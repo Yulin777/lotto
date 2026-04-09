@@ -70,6 +70,7 @@ Deno.serve(async (req) => {
     const { data: setRows, error: setsError } = await supabaseAdmin
       .from('sets')
       .select('id, numbers, strong_number, set_size')
+      .order('id', { ascending: true })
       .range(offset, offset + BATCH_SIZE - 1);
 
     if (setsError) {

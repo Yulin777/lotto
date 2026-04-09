@@ -99,12 +99,12 @@ export default function GuruPickModal() {
   }, [config, draws, reduceMotion, isGenerating, canSmartPick, recordUsage]);
 
   const handleSave = useCallback(() => {
-    if (!generatedSet) return;
+    if (!generatedSet || !canSaveSet) return;
     addSet({
       userId: '',
       numbers: generatedSet.numbers,
       strongNumber: generatedSet.strongNumber,
-      setSize: 6,
+      setSize: generatedSet.numbers.length as 6 | 8 | 10 | 12,
       isDoubleLotto: false,
       isPinned: false,
       source: 'smart_pick',
@@ -112,7 +112,7 @@ export default function GuruPickModal() {
     });
     try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {}
     router.back();
-  }, [generatedSet, config, addSet]);
+  }, [generatedSet, config, addSet, canSaveSet]);
 
   const [generateError, setGenerateError] = useState<string | null>(null);
 

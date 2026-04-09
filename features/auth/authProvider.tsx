@@ -60,17 +60,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Listen for auth state changes (supports future upgrade flow)
     // Ignore events fired before init completes to prevent stale overwrites
+    let reCreatingAnonymous = false;
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, newSession) => {
       if (initialized) {
         setSession(newSession);
-        // Re-create anonymous session after sign-out
-        if (event === 'SIGNED_OUT') {
+        // Re-create anonymous session after deliberate sign-out
+        // Guard prevents infinite loop: SIGNED_OUT → signInAnonymously → SIGNED_IN → …
+        if (event === 'SIGNED_OUT' && !reCreatingAnonymous) {
+          reCreatingAnonymous = true;
           supabase.auth.signInAnonymously().then(({ data }) => {
             setSession(data.session ?? null);
           }).catch(() => {
             // Offline — app still works without auth
+          }).finally(() => {
+            reCreatingAnonymous = false;
           });
         }
       }

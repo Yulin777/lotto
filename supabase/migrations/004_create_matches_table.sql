@@ -23,6 +23,11 @@ CREATE POLICY "Users read own matches" ON matches
 CREATE POLICY "Service role inserts matches" ON matches
   FOR INSERT WITH CHECK (auth.role() = 'service_role');
 
+CREATE POLICY "Users update own matches" ON matches
+  FOR UPDATE USING (
+    auth.uid() = (SELECT user_id FROM sets WHERE sets.id = matches.set_id)
+  );
+
 -- Index for efficient lookups
 CREATE INDEX idx_matches_set_draw ON matches (set_id, draw_number);
 CREATE INDEX idx_matches_draw_number ON matches (draw_number);

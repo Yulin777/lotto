@@ -71,9 +71,19 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Build notification messages
+    // Get users who actually have sets
+    const { data: setOwners } = await supabaseAdmin
+      .from('sets')
+      .select('user_id')
+      .in('user_id', Array.from(userTokens.keys()));
+
+    const usersWithSets = new Set((setOwners ?? []).map((r: { user_id: string }) => r.user_id));
+
+    // Build notification messages (only for users who have sets)
     const messages: PushMessage[] = [];
     for (const [userId, pushTokens] of userTokens) {
+      if (!usersWithSets.has(userId)) continue;
+
       const matchCount = bestMatch.get(userId) ?? 0;
       const body = matchCount > 0
         ? `Your set matched ${matchCount} — tap to reveal`

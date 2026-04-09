@@ -53,8 +53,9 @@ export function useSyncSets() {
       const serverIds = new Set(serverSets.map(s => s.id));
       const localIds = new Set(localSets.map(s => s.id));
 
-      // 3. Push: local sets not on server
-      const toInsert = localSets.filter(s => !serverIds.has(s.id));
+      // 3. Push: local sets not on server (re-read fresh state)
+      const freshForPush = useSetStore.getState().sets;
+      const toInsert = freshForPush.filter(s => !serverIds.has(s.id));
       for (const s of toInsert) {
         await supabase.from('sets').upsert(mapToDb(s, userId), { onConflict: 'id' });
       }
@@ -69,8 +70,9 @@ export function useSyncSets() {
         useSetStore.getState().mergeSets(toPull);
       }
 
-      // 5. Sync pin status (last-write-wins: local wins)
-      for (const local of localSets) {
+      // 5. Sync pin status (last-write-wins: local wins, re-read fresh state)
+      const freshForPins = useSetStore.getState().sets;
+      for (const local of freshForPins) {
         const server = serverSets.find(s => s.id === local.id);
         if (server && server.isPinned !== local.isPinned) {
           await supabase.from('sets').update({ is_pinned: local.isPinned }).eq('id', local.id);
