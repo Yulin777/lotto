@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Appearance } from 'react-native';
+import { colorScheme as nwColorScheme } from 'nativewind';
 
 export type ColorScheme = 'light' | 'dark' | 'system';
 
@@ -38,7 +38,11 @@ export const useUIStore = create<UIState>()(
       setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
       setColorScheme: (scheme) => {
         try {
-          Appearance.setColorScheme(scheme === 'system' ? null : scheme);
+          if (scheme === 'system') {
+            nwColorScheme.set('system');
+          } else {
+            nwColorScheme.set(scheme);
+          }
         } catch (e) {
           console.warn('[uiStore] setColorScheme failed:', e);
         }
@@ -51,7 +55,7 @@ export const useUIStore = create<UIState>()(
       onRehydrateStorage: () => (state) => {
         if (state?.colorScheme && state.colorScheme !== 'system') {
           try {
-            Appearance.setColorScheme(state.colorScheme as 'light' | 'dark');
+            nwColorScheme.set(state.colorScheme as 'light' | 'dark');
           } catch (e) {
             console.warn('[uiStore] rehydration setColorScheme failed:', e);
           }
