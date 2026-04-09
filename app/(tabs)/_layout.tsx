@@ -88,10 +88,7 @@ export default function TabLayout() {
       <DrawDayBanner phase={phase} bannerText={bannerText} />
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: C.tabActive,
-          tabBarInactiveTintColor: C.tabInactive,
-          tabBarStyle: [styles.tabBar, isDark && styles.tabBarDark],
-          tabBarLabelStyle: styles.tabLabel,
+          tabBarStyle: { display: 'none' },
           headerShown: false,
         }}
       >
