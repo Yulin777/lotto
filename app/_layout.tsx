@@ -34,7 +34,15 @@ export default function RootLayout() {
       <StatusBar style="auto" translucent={true} />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="modal"
+          options={{
+            headerShown: false,
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
+            animationDuration: 300,
+          }}
+        />
       </Stack>
     </Providers>
   );
