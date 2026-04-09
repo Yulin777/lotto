@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, Dimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
+  withSequence,
+  withDelay,
   runOnJS,
   useReducedMotion,
 } from 'react-native-reanimated';
@@ -36,6 +38,19 @@ export const SwipeCard = React.memo(function SwipeCard({
   const reduceMotion = useReducedMotion();
   const THRESHOLD = 80;
   const SCREEN_WIDTH = Dimensions.get('window').width;
+
+  // Peek animation on first card to hint that swiping is possible
+  useEffect(() => {
+    if (index !== 0 || reduceMotion) return;
+    translateX.value = withDelay(
+      600,
+      withSequence(
+        withTiming(30, { duration: 300 }),
+        withTiming(-20, { duration: 250 }),
+        withTiming(0, { duration: 200 }),
+      ),
+    );
+  }, [index, reduceMotion, translateX]);
 
   const gesture = Gesture.Pan()
     .onUpdate((e) => {
@@ -170,7 +185,7 @@ export const SwipeCard = React.memo(function SwipeCard({
                 <Text
                   style={{
                     color: '#F0F0F5',
-                    fontFamily: 'Courier',
+                    fontVariant: ['tabular-nums'],
                     fontWeight: '600',
                     fontSize: 14,
                   }}
@@ -195,7 +210,7 @@ export const SwipeCard = React.memo(function SwipeCard({
               <Text
                 style={{
                   color: 'white',
-                  fontFamily: 'Courier',
+                  fontVariant: ['tabular-nums'],
                   fontWeight: '600',
                   fontSize: 14,
                 }}

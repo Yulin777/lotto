@@ -3,6 +3,7 @@ import { View, Text, Pressable, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { X } from 'lucide-react-native';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { useSetStore } from '@/features/sets/setStore';
 import { useEntitlements } from '@/lib/entitlements';
@@ -92,12 +93,23 @@ export default function BulkReviewScreen() {
       <SafeAreaView style={{ backgroundColor: '#08080E', flex: 1 }}>
         {/* Header */}
         <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
-          <Text
-            style={{ color: '#F0F0F5', fontSize: 18, fontWeight: '700' }}
-          >
-            Review Generated Sets
-          </Text>
-          <Text style={{ color: '#9CA3AF', fontSize: 13, marginTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pressable
+              onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <X size={22} color="#9CA3AF" />
+            </Pressable>
+            <Text
+              style={{ color: '#F0F0F5', fontSize: 18, fontWeight: '700' }}
+            >
+              Review Generated Sets
+            </Text>
+          </View>
+          <Text style={{ color: '#9CA3AF', fontSize: 13, marginTop: 4, marginStart: 44 }}>
             Swipe right to save, left to dismiss
           </Text>
         </View>
