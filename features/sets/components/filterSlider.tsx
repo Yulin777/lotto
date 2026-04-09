@@ -83,7 +83,7 @@ function CustomSlider({
     });
 
   const thumbStyle = useAnimatedStyle(() => ({
-    left: trackWidth > 0 ? Math.max(0, Math.min(trackWidth - 24, thumbLeft.value * trackWidth - 12)) : 0,
+    left: trackWidth > 0 ? Math.max(0, Math.min(trackWidth - 20, thumbLeft.value * trackWidth - 10)) : 0,
   }));
 
   const fillStyle = useAnimatedStyle(() => ({
@@ -100,13 +100,14 @@ function CustomSlider({
         }}
       >
         {minLabel ? (
-          <Text style={{ color: '#6B7280', fontSize: 11 }}>{minLabel}</Text>
+          <Text style={{ color: '#555', fontSize: 10 }}>{minLabel}</Text>
         ) : null}
         <Text
           style={{
-            color: disabled ? '#6B7280' : '#F0F0F5',
-            fontSize: 13,
-            fontWeight: '600',
+            color: disabled ? '#555' : '#D1D5DB',
+            fontSize: 11.5,
+            fontWeight: '500',
+            fontVariant: ['tabular-nums'],
             textAlign: 'center',
             flex: 1,
           }}
@@ -115,12 +116,12 @@ function CustomSlider({
           {formatValue(safeValue, step)}
         </Text>
         {maxLabel ? (
-          <Text style={{ color: '#6B7280', fontSize: 11 }}>{maxLabel}</Text>
+          <Text style={{ color: '#555', fontSize: 10 }}>{maxLabel}</Text>
         ) : null}
       </View>
       <GestureDetector gesture={gesture}>
         <Animated.View
-          style={{ height: 44, justifyContent: 'center' }}
+          style={{ height: 36, justifyContent: 'center' }}
           accessibilityRole="adjustable"
           accessibilityLabel={`${label} slider, current value ${formatValue(safeValue, step)}`}
         >
@@ -149,11 +150,11 @@ function CustomSlider({
               style={[
                 {
                   position: 'absolute',
-                  width: 24,
-                  height: 24,
-                  borderRadius: 12,
+                  width: 20,
+                  height: 20,
+                  borderRadius: 10,
                   backgroundColor: disabled ? '#6B7280' : 'white',
-                  top: 10,
+                  top: 8,
                   shadowColor: '#000',
                   shadowOffset: { width: 0, height: 1 },
                   shadowOpacity: 0.3,
@@ -237,12 +238,12 @@ export function FilterSlider({
   };
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 8 }}>
       <FilterToggle value={enabled} onToggle={onToggle} label={label} />
 
       {isDual ? (
-        <View style={{ opacity: enabled ? 1 : 0.4, gap: 8 }}>
-          <Text style={{ color: '#9CA3AF', fontSize: 12, fontWeight: '500' }}>Min</Text>
+        <View style={{ opacity: enabled ? 1 : 0.4, gap: 6 }}>
+          <Text style={{ color: '#6B7280', fontSize: 10, fontWeight: '500' }}>Min</Text>
           <CustomSlider
             value={minValue ?? dualMin}
             onValueChange={handleMinChange}
@@ -252,7 +253,7 @@ export function FilterSlider({
             disabled={!enabled}
             label={`${label} minimum`}
           />
-          <Text style={{ color: '#9CA3AF', fontSize: 12, fontWeight: '500', marginTop: 4 }}>
+          <Text style={{ color: '#6B7280', fontSize: 10, fontWeight: '500', marginTop: 2 }}>
             Max
           </Text>
           <CustomSlider

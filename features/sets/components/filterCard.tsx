@@ -16,21 +16,23 @@ export function FilterCard({ name, description, isActive, children }: FilterCard
     <View
       style={{
         backgroundColor: '#1C1C24',
-        borderRadius: 12,
+        borderRadius: 8,
         borderWidth: 1,
-        borderColor: isActive ? 'rgba(124, 58, 237, 0.4)' : '#2D2D3A',
-        padding: 16,
-        gap: 8,
+        borderColor: isActive ? 'rgba(124, 58, 237, 0.3)' : '#2D2D3A',
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        gap: 6,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-          {isActive && <Zap size={14} color="#7C3AED" fill="#7C3AED" />}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1 }}>
+          {isActive && <Zap size={11} color="#7C3AED" fill="#7C3AED" />}
           <Text
             style={{
-              color: isActive ? '#F0F0F5' : '#9CA3AF',
-              fontSize: 15,
-              fontWeight: '600',
+              color: isActive ? '#E0E0E8' : '#8B8B9A',
+              fontSize: 13,
+              fontWeight: '500',
+              letterSpacing: 0.1,
             }}
           >
             {name}
@@ -41,29 +43,21 @@ export function FilterCard({ name, description, isActive, children }: FilterCard
           accessibilityRole="button"
           accessibilityLabel={`Info about ${name}`}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          style={{ padding: 4 }}
+          style={{ padding: 2 }}
         >
-          <Info size={16} color={showTooltip ? '#A78BFA' : '#6B7280'} />
+          <Info size={13} color={showTooltip ? '#A78BFA' : '#555'} />
         </Pressable>
       </View>
       {showTooltip && (
-        <View
+        <Text
           style={{
-            backgroundColor: '#2D2D3A',
-            borderRadius: 8,
-            padding: 10,
+            color: '#888',
+            fontSize: 11.5,
+            lineHeight: 16,
           }}
         >
-          <Text
-            style={{
-              color: '#D1D5DB',
-              fontSize: 13,
-              lineHeight: 18,
-            }}
-          >
-            {description}
-          </Text>
-        </View>
+          {description}
+        </Text>
       )}
       {children}
     </View>

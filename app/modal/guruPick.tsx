@@ -134,16 +134,16 @@ export default function GuruPickModal() {
   return (
     <SafeAreaView style={{ backgroundColor: '#08080E', flex: 1 }}>
       {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel="Close"
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
         >
-          <X size={24} color="#9CA3AF" />
+          <X size={20} color="#6B7280" />
         </Pressable>
-        <Text style={{ color: '#7C3AED', fontSize: 18, fontWeight: '700', marginStart: 8 }}>
+        <Text style={{ color: '#A78BFA', fontSize: 15, fontWeight: '600', marginStart: 6, letterSpacing: 0.2 }}>
           Guru Pick
         </Text>
       </View>
@@ -171,7 +171,7 @@ export default function GuruPickModal() {
       )}
 
       {/* Filter Cards */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 12 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 8 }}>
         {/* Frequency Bias */}
         <FilterCard
           name="Frequency Bias"
@@ -324,7 +324,7 @@ export default function GuruPickModal() {
                 }}
               >
                 {displayedNumbers.includes(n) && (
-                  <Text style={{ color: 'white', fontFamily: 'Courier', fontWeight: '600', fontSize: 14 }}>
+                  <Text style={{ color: 'white', fontVariant: ['tabular-nums'], fontWeight: '600', fontSize: 14 }}>
                     {n}
                   </Text>
                 )}
@@ -343,7 +343,7 @@ export default function GuruPickModal() {
               }}
             >
               {displayedStrong !== null && (
-                <Text style={{ color: 'white', fontFamily: 'Courier', fontWeight: '600', fontSize: 14 }}>
+                <Text style={{ color: 'white', fontVariant: ['tabular-nums'], fontWeight: '600', fontSize: 14 }}>
                   {displayedStrong}
                 </Text>
               )}

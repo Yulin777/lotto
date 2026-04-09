@@ -13,7 +13,7 @@ export function FilterPreset({ value, onSelect, options, label }: FilterPresetPr
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}
+      style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}
     >
       {options.map((option) => {
         const isActive = value === option.value;
@@ -25,22 +25,22 @@ export function FilterPreset({ value, onSelect, options, label }: FilterPresetPr
             accessibilityState={{ selected: isActive }}
             onPress={() => onSelect(isActive ? null : option.value)}
             style={{
-              minHeight: 44,
-              paddingHorizontal: 16,
-              paddingVertical: 8,
+              minHeight: 32,
+              paddingHorizontal: 14,
+              paddingVertical: 5,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: 9999,
-              backgroundColor: isActive ? '#7C3AED' : '#1C1C24',
+              borderRadius: 6,
+              backgroundColor: isActive ? '#7C3AED' : 'transparent',
               borderWidth: 1,
-              borderColor: isActive ? '#7C3AED' : '#2D2D3A',
+              borderColor: isActive ? '#7C3AED' : '#3A3A4A',
             }}
           >
             <Text
               style={{
-                color: isActive ? 'white' : '#9CA3AF',
-                fontSize: 14,
-                fontWeight: '600',
+                color: isActive ? 'white' : '#8B8B9A',
+                fontSize: 12,
+                fontWeight: '500',
               }}
             >
               {option.label}

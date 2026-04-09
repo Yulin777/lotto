@@ -7,10 +7,10 @@ interface FilterToggleProps {
   label: string;
 }
 
-const TRACK_WIDTH = 52;
-const TRACK_HEIGHT = 30;
-const THUMB_SIZE = 24;
-const THUMB_MARGIN = 3;
+const TRACK_WIDTH = 40;
+const TRACK_HEIGHT = 22;
+const THUMB_SIZE = 18;
+const THUMB_MARGIN = 2;
 
 export function FilterToggle({ value, onToggle, label }: FilterToggleProps) {
   return (
@@ -21,7 +21,7 @@ export function FilterToggle({ value, onToggle, label }: FilterToggleProps) {
       accessibilityState={{ checked: value }}
       style={{
         minWidth: 44,
-        minHeight: 44,
+        minHeight: 36,
         justifyContent: 'center',
         alignItems: 'flex-start',
       }}

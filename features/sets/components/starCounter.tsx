@@ -38,7 +38,7 @@ const AnimatedZap = React.memo(function AnimatedZap({
   return (
     <Animated.View style={animatedStyle}>
       <Zap
-        size={18}
+        size={13}
         color={active ? '#F59E0B' : '#3A3A4A'}
         fill={active ? '#F59E0B' : 'transparent'}
       />
@@ -50,8 +50,8 @@ export function StarCounter({ activeCount }: StarCounterProps) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <View style={{ alignItems: 'center', gap: 4 }}>
-      <View style={{ flexDirection: 'row', gap: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 }}>
+      <View style={{ flexDirection: 'row', gap: 3 }}>
         {Array.from({ length: 7 }, (_, i) => (
           <AnimatedZap
             key={i}
@@ -60,14 +60,9 @@ export function StarCounter({ activeCount }: StarCounterProps) {
           />
         ))}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-        <Text style={{ color: '#F0F0F5', fontWeight: '600', fontSize: 14 }}>
-          {activeCount}
-        </Text>
-        <Text style={{ color: '#9CA3AF', fontSize: 14 }}>
-          Improvements Applied
-        </Text>
-      </View>
+      <Text style={{ color: '#6B7280', fontSize: 11.5 }}>
+        {activeCount}/7
+      </Text>
     </View>
   );
 }
