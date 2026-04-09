@@ -38,7 +38,7 @@ export const useUIStore = create<UIState>()(
       setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
       setColorScheme: (scheme) => {
         try {
-          Appearance.setColorScheme(scheme === 'system' ? 'unspecified' : scheme);
+          Appearance.setColorScheme(scheme === 'system' ? null : scheme);
         } catch (e) {
           console.warn('[uiStore] setColorScheme failed:', e);
         }

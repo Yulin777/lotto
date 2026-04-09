@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase';
 
 /** Register for push notifications and save token to Supabase */
 export async function registerForPushNotifications(): Promise<{ granted: boolean; token?: string }> {
-  if (!Device.isDevice) {
+  // Web push requires VAPID keys and isn't needed for this app
+  if (Platform.OS === 'web' || !Device.isDevice) {
     return { granted: false };
   }
 
