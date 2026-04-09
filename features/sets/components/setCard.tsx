@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Text, Pressable, Modal, useColorScheme } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Star, Trash2 } from 'lucide-react-native';
+import { Zap, Trash2 } from 'lucide-react-native';
 import type { LottoSet, Match } from '../../../lib/types';
 import { getActiveFilterCount } from '../types';
 import { PreRevealCard } from '../../reveal/components/preRevealCard';
@@ -99,12 +99,12 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 {isGuruPick && (
                   <View style={{ backgroundColor: '#7C3AED', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
                     <Text style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>
-                      {guruStarCount > 0 ? `Guru \u2605${guruStarCount}` : 'Guru'}
+                      {guruStarCount > 0 ? `Guru \u26A1${guruStarCount}` : 'Guru'}
                     </Text>
                   </View>
                 )}
                 {set.isPinned && (
-                  <Star
+                  <Zap
                     size={14}
                     color={isDark ? C.strongDark : C.strong}
                     fill={isDark ? C.strongDark : C.strong}
@@ -126,7 +126,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 >
                   <Text
                     className="text-text dark:text-text-dark"
-                    style={{ fontFamily: 'Courier', fontWeight: '600', fontSize: 12 }}
+                    style={{ fontVariant: ['tabular-nums'], fontWeight: '600', fontSize: 12 }}
                   >
                     {n}
                   </Text>
@@ -143,7 +143,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 }}
               >
                 <Text
-                  style={{ fontFamily: 'Courier', fontWeight: '600', fontSize: 12, color: 'white' }}
+                  style={{ fontVariant: ['tabular-nums'], fontWeight: '600', fontSize: 12, color: 'white' }}
                 >
                   {set.strongNumber}
                 </Text>
@@ -168,7 +168,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 className="flex-row items-center px-4 py-3"
                 style={{ minHeight: 44 }}
               >
-                <Star size={18} color={isDark ? C.strongDark : C.strong} style={{ marginEnd: 12 }} />
+                <Zap size={18} color={isDark ? C.strongDark : C.strong} style={{ marginEnd: 12 }} />
                 <Text className="text-body text-text dark:text-text-dark">
                   {set.isPinned ? 'Unpin' : 'Pin'}
                 </Text>

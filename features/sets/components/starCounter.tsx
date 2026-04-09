@@ -6,12 +6,13 @@ import Animated, {
   withSpring,
   useReducedMotion,
 } from 'react-native-reanimated';
+import { Zap } from 'lucide-react-native';
 
 interface StarCounterProps {
   activeCount: number;
 }
 
-const AnimatedStar = React.memo(function AnimatedStar({
+const AnimatedZap = React.memo(function AnimatedZap({
   active,
   reduceMotion,
 }: {
@@ -36,9 +37,11 @@ const AnimatedStar = React.memo(function AnimatedStar({
 
   return (
     <Animated.View style={animatedStyle}>
-      <Text style={{ fontSize: 20, color: active ? '#F59E0B' : '#3A3A4A' }}>
-        ★
-      </Text>
+      <Zap
+        size={18}
+        color={active ? '#F59E0B' : '#3A3A4A'}
+        fill={active ? '#F59E0B' : 'transparent'}
+      />
     </Animated.View>
   );
 });
@@ -50,7 +53,7 @@ export function StarCounter({ activeCount }: StarCounterProps) {
     <View style={{ alignItems: 'center', gap: 4 }}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {Array.from({ length: 7 }, (_, i) => (
-          <AnimatedStar
+          <AnimatedZap
             key={i}
             active={i < activeCount}
             reduceMotion={reduceMotion}

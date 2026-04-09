@@ -11,6 +11,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { Zap } from 'lucide-react-native';
 import type { FilteredSet } from '../types';
 
 interface SwipeCardProps {
@@ -162,9 +163,12 @@ export const SwipeCard = React.memo(function SwipeCard({
             >
               {index + 1} / {total}
             </Text>
-            <Text style={{ color: '#F59E0B', fontSize: 12 }}>
-              {'\u2605'} {set.appliedFilters}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <Zap size={12} color="#F59E0B" fill="#F59E0B" />
+              <Text style={{ color: '#F59E0B', fontSize: 12 }}>
+                {set.appliedFilters}
+              </Text>
+            </View>
           </View>
 
           {/* Numbers */}
