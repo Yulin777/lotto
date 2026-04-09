@@ -1,0 +1,138 @@
+import React from 'react';
+import { render, fireEvent } from '@testing-library/react-native';
+import { MySetsScreen } from './mySetsScreen';
+import { useSetStore } from './setStore';
+import type { LottoSet } from '../../lib/types';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+}));
+
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => 'mock-uuid-' + Math.random().toString(36).slice(2),
+}));
+
+jest.mock('../../lib/supabase', () => ({
+  supabase: {
+    auth: { getSession: () => Promise.resolve({ data: { session: null } }) },
+    from: () => ({
+      insert: () => Promise.resolve({ error: null }),
+      update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+      delete: () => ({ eq: () => Promise.resolve({ error: null }) }),
+    }),
+  },
+}));
+
+jest.mock('lucide-react-native', () => {
+  const { View } = require('react-native');
+  return {
+    Star: (props: any) => <View testID="star-icon" {...props} />,
+    Trash2: (props: any) => <View testID="trash-icon" {...props} />,
+    Bookmark: (props: any) => <View testID="bookmark-icon" {...props} />,
+    Check: (props: any) => <View testID="check-icon" {...props} />,
+    Wifi: (props: any) => <View testID="wifi-icon" {...props} />,
+    WifiOff: (props: any) => <View testID="wifioff-icon" {...props} />,
+  };
+});
+
+jest.mock('./useSyncSets', () => ({
+  useSyncSets: () => ({ status: 'idle', sync: jest.fn() }),
+}));
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ navigate: jest.fn() }),
+}));
+
+jest.mock('../reveal/useLatestMatches', () => ({
+  useLatestMatches: () => ({ matchesBySet: new Map(), isLoading: false, refetch: jest.fn() }),
+}));
+
+jest.mock('../reveal/components/revealCard', () => ({
+  RevealCard: () => null,
+}));
+
+jest.mock('../reveal/components/postRevealCard', () => ({
+  PostRevealCard: () => null,
+}));
+
+const mockSet: LottoSet = {
+  id: 'set-1',
+  userId: 'user-1',
+  numbers: [1, 7, 14, 21, 28, 35],
+  strongNumber: 3,
+  setSize: 6,
+  isDoubleLotto: false,
+  isPinned: false,
+  source: 'manual',
+  filterConfig: null,
+  createdAt: '2026-04-06T12:00:00.000Z',
+};
+
+const mockSet2: LottoSet = {
+  ...mockSet,
+  id: 'set-2',
+  source: 'quick_pick',
+  createdAt: '2026-04-05T12:00:00.000Z',
+};
+
+beforeEach(() => {
+  useSetStore.setState({ sets: [] });
+});
+
+describe('MySetsScreen', () => {
+  it('shows empty state when no sets exist', () => {
+    const { getByText } = render(<MySetsScreen />);
+    expect(getByText('No Sets Yet')).toBeTruthy();
+  });
+
+  it('renders set cards when sets exist', () => {
+    useSetStore.setState({ sets: [mockSet] });
+    const { getByText } = render(<MySetsScreen />);
+    expect(getByText('Manual')).toBeTruthy();
+    expect(getByText('Apr 6, 2026')).toBeTruthy();
+  });
+
+  it('shows count badge when sets exist', () => {
+    useSetStore.setState({ sets: [mockSet, mockSet2] });
+    const { getByText } = render(<MySetsScreen />);
+    expect(getByText('2')).toBeTruthy();
+  });
+
+  it('toggles pin on context menu pin action', () => {
+    useSetStore.setState({ sets: [mockSet] });
+    const { getByA11yHint, getByText } = render(<MySetsScreen />);
+    fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    fireEvent.press(getByText('Pin'));
+    expect(useSetStore.getState().sets[0].isPinned).toBe(true);
+  });
+
+  it('opens delete confirmation on context menu delete action', () => {
+    useSetStore.setState({ sets: [mockSet] });
+    const { getByA11yHint, getByText } = render(<MySetsScreen />);
+    fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    fireEvent.press(getByText('Delete'));
+    expect(getByText('Delete this set?')).toBeTruthy();
+  });
+
+  it('removes set on delete confirmation', () => {
+    useSetStore.setState({ sets: [mockSet] });
+    const { getByA11yHint, getAllByText } = render(<MySetsScreen />);
+    fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    // First "Delete" is in context menu, second appears in confirmation sheet
+    const deleteButtons = getAllByText('Delete');
+    fireEvent.press(deleteButtons[0]); // context menu delete
+    // Now confirmation sheet is showing
+    fireEvent.press(getAllByText('Delete')[0]); // confirm delete
+    expect(useSetStore.getState().sets).toHaveLength(0);
+  });
+
+  it('cancels delete confirmation without removing', () => {
+    useSetStore.setState({ sets: [mockSet] });
+    const { getByA11yHint, getByText, getAllByText } = render(<MySetsScreen />);
+    fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    fireEvent.press(getAllByText('Delete')[0]); // open confirmation
+    fireEvent.press(getByText('Cancel'));
+    expect(useSetStore.getState().sets).toHaveLength(1);
+  });
+});

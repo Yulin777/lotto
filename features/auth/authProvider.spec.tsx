@@ -1,0 +1,197 @@
+import React from 'react';
+import { render, waitFor } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { AuthProvider, useAuth } from './authProvider';
+
+// Mock supabase
+const mockGetSession = jest.fn();
+const mockSignInAnonymously = jest.fn();
+const mockOnAuthStateChange = jest.fn();
+const mockUnsubscribe = jest.fn();
+
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: (...args: unknown[]) => mockGetSession(...args),
+      signInAnonymously: (...args: unknown[]) => mockSignInAnonymously(...args),
+      onAuthStateChange: (...args: unknown[]) => mockOnAuthStateChange(...args),
+    },
+  },
+}));
+
+function AuthConsumer() {
+  const { user, isLoading, isAnonymous } = useAuth();
+  return (
+    <>
+      <Text testID="loading">{String(isLoading)}</Text>
+      <Text testID="userId">{user?.id ?? 'none'}</Text>
+      <Text testID="isAnonymous">{String(isAnonymous)}</Text>
+    </>
+  );
+}
+
+const mockSession = (overrides?: { is_anonymous?: boolean }) => ({
+  access_token: 'test-token',
+  refresh_token: 'test-refresh',
+  expires_in: 3600,
+  token_type: 'bearer' as const,
+  user: {
+    id: 'test-uid-123',
+    app_metadata: {},
+    user_metadata: {},
+    aud: 'authenticated',
+    created_at: '2026-01-01',
+    is_anonymous: overrides?.is_anonymous ?? true,
+  },
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockOnAuthStateChange.mockReturnValue({
+    data: { subscription: { unsubscribe: mockUnsubscribe } },
+  });
+});
+
+describe('AuthProvider', () => {
+  it('calls signInAnonymously when no existing session', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
+
+    const { getByTestId } = render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    // Initially loading
+    expect(getByTestId('loading').props.children).toBe('true');
+
+    await waitFor(() => {
+      expect(getByTestId('loading').props.children).toBe('false');
+    });
+
+    expect(mockGetSession).toHaveBeenCalledTimes(1);
+    expect(mockSignInAnonymously).toHaveBeenCalledTimes(1);
+    expect(getByTestId('userId').props.children).toBe('test-uid-123');
+    expect(getByTestId('isAnonymous').props.children).toBe('true');
+  });
+
+  it('restores existing session without calling signInAnonymously', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: mockSession() } });
+
+    const { getByTestId } = render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('loading').props.children).toBe('false');
+    });
+
+    expect(mockGetSession).toHaveBeenCalledTimes(1);
+    expect(mockSignInAnonymously).not.toHaveBeenCalled();
+    expect(getByTestId('userId').props.children).toBe('test-uid-123');
+  });
+
+  it('falls back to signInAnonymously when session restore fails', async () => {
+    mockGetSession.mockRejectedValue(new Error('SecureStore corrupted'));
+    mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
+
+    const { getByTestId } = render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('loading').props.children).toBe('false');
+    });
+
+    expect(mockSignInAnonymously).toHaveBeenCalledTimes(1);
+    expect(getByTestId('userId').props.children).toBe('test-uid-123');
+  });
+
+  it('exposes isAnonymous from user.is_anonymous', async () => {
+    mockGetSession.mockResolvedValue({
+      data: { session: mockSession({ is_anonymous: false }) },
+    });
+
+    const { getByTestId } = render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('isAnonymous').props.children).toBe('false');
+    });
+  });
+
+  it('sets isLoading false and user null when both getSession and signInAnonymously fail', async () => {
+    mockGetSession.mockRejectedValue(new Error('SecureStore corrupted'));
+    mockSignInAnonymously.mockRejectedValue(new Error('Network offline'));
+
+    const { getByTestId } = render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('loading').props.children).toBe('false');
+    });
+
+    expect(getByTestId('userId').props.children).toBe('none');
+  });
+
+  it('updates session when onAuthStateChange fires after init', async () => {
+    let authChangeCallback: (event: string, session: unknown) => void;
+    mockOnAuthStateChange.mockImplementation((cb: (event: string, session: unknown) => void) => {
+      authChangeCallback = cb;
+      return { data: { subscription: { unsubscribe: mockUnsubscribe } } };
+    });
+    mockGetSession.mockResolvedValue({ data: { session: mockSession() } });
+
+    const { getByTestId } = render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('loading').props.children).toBe('false');
+    });
+
+    expect(getByTestId('userId').props.children).toBe('test-uid-123');
+
+    // Simulate auth state change (e.g., token refresh or future OAuth upgrade)
+    const upgradedSession = mockSession({ is_anonymous: false });
+    upgradedSession.user.id = 'upgraded-uid-456';
+
+    await waitFor(() => {
+      authChangeCallback('TOKEN_REFRESHED', upgradedSession);
+    });
+
+    await waitFor(() => {
+      expect(getByTestId('userId').props.children).toBe('upgraded-uid-456');
+      expect(getByTestId('isAnonymous').props.children).toBe('false');
+    });
+  });
+
+  it('sets up onAuthStateChange listener and cleans up', () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
+
+    const { unmount } = render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    expect(mockOnAuthStateChange).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
+  });
+});

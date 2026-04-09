@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Israeli Lotto - Design Direction v3</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#F5F5F7;--surface:#FFF;--surfaceUp:#FFF;--text:#1A1A2E;--text2:#6B7280;--textM:#9CA3AF;
+  --brd:#E8E8ED;--primary:#DC2626;--primaryLt:#FEE2E2;--strong:#F59E0B;--strongLt:#FEF3C7;
+  --ok:#22C55E;--okLt:#DCFCE7;--miss:#D1D5DB;--missBg:#F3F4F6;--pro:#7C3AED;
+  --sh:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.03);
+  --shUp:0 4px 12px rgba(0,0,0,.07);--shPop:0 3px 10px rgba(220,38,38,.22);
+}
+.dk{
+  --bg:#121218;--surface:#1C1C26;--surfaceUp:#24242F;--text:#EAEAF0;--text2:#94949F;--textM:#5C5C6E;
+  --brd:#28283A;--primary:#EF4444;--primaryLt:#2A1212;--strong:#FBBF24;--strongLt:#2A2210;
+  --ok:#34D399;--okLt:#0C2318;--miss:#4B5563;--missBg:#1C1C26;
+  --sh:0 1px 2px rgba(0,0,0,.3);--shUp:0 4px 12px rgba(0,0,0,.4);--shPop:0 3px 10px rgba(239,68,68,.3);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,Roboto,sans-serif;background:#0C0C12;color:#EAEAF0;padding:20px}
+h1{font-size:24px;font-weight:700;text-align:center;margin:16px 0 4px}
+.sub{text-align:center;color:#5C5C6E;font-size:13px;margin-bottom:24px}
+.ctrl{display:flex;justify-content:center;gap:8px;margin:0 0 36px;flex-wrap:wrap}
+.ctrl button{padding:7px 18px;border-radius:8px;border:1.5px solid #28283A;background:#1C1C26;color:#EAEAF0;cursor:pointer;font-size:12px;font-weight:600;transition:.15s}
+.ctrl button:hover{border-color:#EF4444}
+.ctrl button.on{background:#DC2626;border-color:#DC2626;color:#fff}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;max-width:1400px;margin:0 auto}
+.col{text-align:center}
+.lbl{font-size:11px;color:#5C5C6E;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px}
+.ph{width:375px;height:812px;border-radius:44px;overflow:hidden;border:2px solid #28283A;position:relative;background:var(--bg);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+
+/* Status bar */
+.sb{height:52px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px 8px;font-size:14px;font-weight:600;color:var(--text);z-index:10;position:relative}
+.sb small{font-size:11px;font-weight:500}
+
+/* Draw banner */
+.dbr{background:linear-gradient(135deg,#DC2626 0%,#E8621F 50%,#F59E0B 100%);padding:10px 20px;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.dbr .dl{font-size:12px;opacity:.9;font-weight:500}
+.dbr .ct{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+
+/* Content */
+.cn{padding:2px 18px 0;overflow-y:auto;color:var(--text)}
+.cn.full{height:calc(100% - 52px - 82px)}
+.cn.ban{height:calc(100% - 52px - 82px - 40px)}
+
+.sl{font-size:13px;font-weight:600;color:var(--text2);margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.sl .ct{color:var(--primary);font-weight:700;font-size:12px}
+
+/* Number grid - Courier font */
+.ng{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0;justify-items:center}
+.nc{
+  width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'Courier New',Courier,monospace;font-size:15px;font-weight:600;
+  border:1.5px solid var(--brd);color:var(--text);cursor:pointer;
+  font-variant-numeric:tabular-nums;transition:all .12s;flex-shrink:0;aspect-ratio:1;
+}
+.nc.s{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:var(--shPop);transform:translateY(-1px)}
+
+.sr{display:flex;gap:8px;margin:6px 0}
+.sc{
+  width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'Courier New',Courier,monospace;font-size:15px;font-weight:600;
+  border:2px solid var(--strong);color:var(--strong);cursor:pointer;flex-shrink:0;aspect-ratio:1;
+}
+.sc.s{background:var(--strong);color:#fff;box-shadow:0 3px 10px rgba(245,158,11,.25);transform:translateY(-1px)}
+
+/* Buttons */
+.bp{display:flex;gap:10px;margin:12px 0 6px}
+.bq,.bg_{flex:1;padding:12px 6px;border-radius:12px;font-size:14px;font-weight:600;border:none;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bq{background:var(--surface);border:1.5px solid var(--brd);color:var(--text)}
+.bg_{background:var(--surface);color:var(--text);position:relative;border:2px solid transparent}
+.bg_::before{content:'';position:absolute;inset:-2px;border-radius:14px;background:linear-gradient(135deg,#7C3AED,#06B6D4);z-index:-1}
+.bg_ .st{font-size:10px;color:var(--textM);font-weight:400}
+.bsv{background:var(--primary);color:#fff;width:100%;padding:14px;border-radius:12px;font-size:16px;font-weight:700;border:none;cursor:pointer;margin-top:4px}
+.bli{background:linear-gradient(135deg,#DC2626,#E8621F,#F59E0B);color:#fff;width:100%;padding:14px;border-radius:12px;font-size:16px;font-weight:700;border:none;cursor:pointer;margin-top:4px}
+
+/* Tab bar */
+.tb{position:absolute;bottom:0;left:0;right:0;height:82px;background:var(--surface);border-top:1px solid var(--brd);display:flex;align-items:flex-start;justify-content:space-around;padding:8px 10px 0}
+.ti{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:500;color:var(--textM);cursor:pointer;min-width:44px}
+.ti.a{color:var(--primary)}
+.ti svg{width:22px;height:22px;stroke:var(--textM)}
+.ti.a svg{stroke:var(--primary)}
+.tc{display:flex;flex-direction:column;align-items:center;margin-top:-16px}
+.fb{width:54px;height:54px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(220,38,38,.3);aspect-ratio:1;flex-shrink:0}
+.fb svg{width:26px;height:26px;stroke:#fff;stroke-width:2.5}
+.fb.pl{animation:fp 2s ease-in-out infinite}
+@keyframes fp{0%,100%{box-shadow:0 4px 14px rgba(220,38,38,.3);transform:scale(1)}50%{box-shadow:0 4px 24px rgba(220,38,38,.5);transform:scale(1.03)}}
+.tc span{font-size:10px;font-weight:500;color:var(--textM);margin-top:3px}
+.tc.a span{color:var(--primary)}
+
+/* Cards */
+.cd{background:var(--surface);border-radius:14px;padding:14px 14px 14px 18px;margin:9px 0;box-shadow:var(--sh);border:1px solid var(--brd);position:relative;overflow:hidden}
+.cd::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.cd.guru::before{background:#7C3AED}
+.cd.quick::before{background:#DC2626}
+.cd.manual::before{background:#9CA3AF}
+.dk .cd.manual::before{background:#5C5C6E}
+.cdh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cdt{font-size:14px;font-weight:600;display:flex;align-items:center;gap:5px}
+.bdg{font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.5px}
+.bdg.g{background:#7C3AED15;color:#7C3AED}
+.bdg.q{background:var(--primaryLt);color:var(--primary)}
+.bdg.m{background:#E5E7EB;color:#6B7280}
+.dk .bdg.m{background:#28283A;color:#94949F}
+
+.sn{display:flex;gap:5px;flex-wrap:wrap}
+.n{
+  width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'Courier New',Courier,monospace;font-size:13px;font-weight:600;
+  font-variant-numeric:tabular-nums;flex-shrink:0;aspect-ratio:1;
+  background:var(--primaryLt);color:var(--primary);
+}
+.n.str{background:var(--strongLt);color:var(--strong)}
+.n.mt{background:var(--okLt);color:var(--ok)}
+.n.ms{background:var(--missBg);color:var(--miss)}
+.n.sm{background:var(--strongLt);color:var(--strong);border:2px solid var(--strong)}
+.n.smm{background:var(--missBg);color:var(--miss)}
+.n.hd{background:var(--brd);color:var(--textM)}
+.cdm{font-size:11px;color:var(--textM);margin-top:7px;display:flex;justify-content:space-between}
+.pin{color:var(--primary)}
+.rb{text-align:center;margin-top:8px}
+.rs{font-size:18px;font-weight:800;color:var(--text);font-family:'Courier New',Courier,monospace}
+.rp{font-size:12px;color:var(--text2);margin-top:2px}
+
+/* Shimmer */
+.shm{position:relative;overflow:hidden}
+.shm::after{content:'';position:absolute;top:0;left:-150%;width:150%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.03),transparent);animation:sh 2.5s ease-in-out infinite}
+@keyframes sh{0%{left:-150%}100%{left:150%}}
+.tpl{text-align:center;color:var(--textM);font-size:12px;margin-top:5px;font-weight:500}
+
+/* Reveal view */
+.rvn{display:flex;gap:10px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+.rn{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Courier New',Courier,monospace;font-size:18px;font-weight:600;flex-shrink:0;aspect-ratio:1}
+.rn.mt{background:var(--okLt);color:var(--ok)}
+.rn.ms{background:var(--missBg);color:var(--miss)}
+.srv{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Courier New',Courier,monospace;font-size:22px;font-weight:600;margin:10px auto;flex-shrink:0;aspect-ratio:1}
+.srv.mt{background:var(--strongLt);color:var(--strong);border:2.5px solid var(--strong)}
+.srv.ms{background:var(--missBg);color:var(--miss);border:2.5px solid var(--miss)}
+.bsc{font-size:42px;font-weight:800;text-align:center;margin:14px 0 2px;font-family:'Courier New',Courier,monospace;color:var(--text)}
+.bpt{font-size:14px;color:var(--text2);text-align:center}
+.btr{font-size:11px;color:var(--textM);text-align:center;margin-top:2px}
+.rfb{display:block;margin:22px auto 0;padding:10px 24px;background:var(--surface);border:1.5px solid var(--brd);border-radius:10px;color:var(--text2);font-size:13px;font-weight:600;cursor:pointer}
+
+/* Jackpot */
+.jp{background:linear-gradient(135deg,rgba(220,38,38,.04),rgba(245,158,11,.06));border:1px solid var(--brd);border-radius:14px;padding:20px;text-align:center;margin:6px 0 14px;position:relative;overflow:hidden}
+.jp::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(245,158,11,.08),transparent);animation:jg 3.5s ease-in-out infinite}
+@keyframes jg{0%{left:-60%}100%{left:160%}}
+.jp .jl{font-size:11px;color:var(--textM);text-transform:uppercase;letter-spacing:1.5px;font-weight:600}
+.jp .ja{font-size:46px;font-weight:800;color:var(--primary);margin:4px 0;letter-spacing:-1.5px;line-height:1}
+.jp .js{font-size:12px;color:var(--text2)}
+
+/* Draw cards */
+.dc{background:var(--surface);border-radius:14px;padding:12px 14px;margin:8px 0;box-shadow:var(--sh);border:1px solid var(--brd)}
+.dch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dci{font-size:13px;font-weight:700}
+.dcd{font-size:11px;color:var(--textM)}
+.dn_{display:flex;gap:6px;justify-content:center}
+.d_{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Courier New',Courier,monospace;font-size:14px;font-weight:600;background:var(--primary);color:#fff;flex-shrink:0;aspect-ratio:1}
+.d_.st{background:var(--strong)}
+.dtl{text-align:center;font-size:11px;color:var(--textM);margin-top:6px}
+
+/* Analytics */
+.ttb{display:flex;gap:5px;margin:6px 0 12px}
+.tt{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid var(--brd);color:var(--text2);cursor:pointer}
+.tt.a{background:var(--primary);color:#fff;border-color:var(--primary)}
+.hg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0;justify-items:center}
+.hc{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Courier New',Courier,monospace;font-size:11px;font-weight:600;flex-shrink:0;aspect-ratio:1}
+.hc.h5{background:rgba(220,38,38,.2);color:var(--primary)}
+.hc.h4{background:rgba(220,38,38,.1);color:#E87070}.dk .hc.h4{color:#EF8888}
+.hc.h3{background:var(--surface);color:var(--text2);border:1px solid var(--brd)}
+.hc.h2{background:rgba(59,130,246,.1);color:#60A5FA}
+.hc.h1{background:rgba(99,102,241,.1);color:#818CF8}
+
+.wg{background:var(--surface);border-radius:14px;padding:12px;margin:8px 0;box-shadow:var(--sh);border:1px solid var(--brd)}
+.wt{font-size:12px;font-weight:600;margin-bottom:8px;color:var(--text2)}
+.odr{display:flex;justify-content:space-around}
+.odi{text-align:center}
+.odn{font-size:24px;font-weight:800;color:var(--primary);font-family:'Courier New',Courier,monospace}
+.odd{font-size:10px;color:var(--textM);margin-top:1px}
+
+.pg{position:relative;border-radius:14px;margin:8px 0;overflow:hidden}
+.pgb{filter:blur(4px);opacity:.35;pointer-events:none}
+.pgo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid transparent;border-radius:14px;background-image:linear-gradient(var(--bg),var(--bg)),linear-gradient(135deg,#7C3AED,#06B6D4);background-origin:border-box;background-clip:padding-box,border-box}
+.pgo svg{width:18px;height:18px;stroke:#7C3AED;margin-bottom:3px}
+.pgo span{font-size:11px;font-weight:700;color:#7C3AED}
+
+/* Guru modal */
+.gm{background:#08080E;position:absolute;inset:0;z-index:100;border-radius:44px;overflow-y:auto;color:#EAEAF0}
+.gm .sb{color:#8888A0}
+.gt{padding:0 20px;display:flex;justify-content:space-between;align-items:center}
+.gt svg{width:22px;height:22px;stroke:#5C5C6E;cursor:pointer}
+.gti{font-size:28px;font-weight:800;text-align:center;margin:6px 0 2px;background:linear-gradient(135deg,#C084FC,#67E8F9);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.gsu{text-align:center;color:#5C5C6E;font-size:12px;margin-bottom:18px}
+.stb{margin:0 20px 16px;padding:14px;background:#10101A;border-radius:14px;text-align:center;border:1px solid #1A1A28}
+.sts{font-size:20px;letter-spacing:5px}.sts .on{color:#FBBF24}.sts .off{color:#222230}
+.stl{font-size:11px;color:#5C5C6E;margin-top:5px}
+.fc{margin:7px 20px;padding:14px 16px;background:#10101A;border-radius:14px;border:1.5px solid #1A1A28;transition:.2s}
+.fc.a{border-color:#7C3AED;box-shadow:0 0 24px rgba(124,58,237,.12),inset 0 1px 0 rgba(124,58,237,.1)}
+.fch{display:flex;justify-content:space-between;align-items:center}
+.fcn{font-size:14px;font-weight:600}
+.fcn .gl{color:#C084FC}
+.ftg{width:42px;height:24px;border-radius:12px;background:#222230;position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+.ftg.on{background:#7C3AED}
+.ftg::after{content:'';width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:.2s}
+.ftg.on::after{transform:translateX(18px)}
+.fcd{font-size:11px;color:#5C5C6E;margin-top:5px;line-height:1.4}
+.fsl{width:100%;height:3px;border-radius:2px;background:#222230;margin-top:12px;position:relative}
+.fsf{height:100%;border-radius:2px;background:linear-gradient(90deg,#06B6D4,#7C3AED)}
+.fst{width:14px;height:14px;border-radius:50%;background:#fff;position:absolute;top:-5.5px;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.ggn{margin:22px 20px 20px;padding:15px;border-radius:12px;background:linear-gradient(135deg,#7C3AED,#06B6D4);color:#fff;font-size:16px;font-weight:700;text-align:center;border:none;width:calc(100% - 40px);cursor:pointer;letter-spacing:.3px}
+
+.set{margin-bottom:56px}
+.stt{font-size:12px;color:#DC2626;font-weight:700;text-align:center;margin-bottom:18px;text-transform:uppercase;letter-spacing:2px}
+
+/* Lucide icons */
+svg{display:inline-block;vertical-align:middle}
+</style>
+</head>
+<body>
+
+<h1>Israeli Lotto &mdash; v3</h1>
+<p class="sub">Courier numbers &middot; card stripes &middot; popping selected cells &middot; no titles &middot; Build center FAB</p>
+
+<div class="ctrl">
+  <button class="on" onclick="th('l',this)">Light</button>
+  <button onclick="th('d',this)">Dark</button>
+</div>
+
+<svg style="display:none">
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+</svg>
+
+<!-- BUILD -->
+<div class="set">
+<div class="stt">Build Screen</div>
+<div class="row">
+<div class="col"><div class="lbl">Default</div>
+<div class="ph tm">
+<div class="sb"><span>9:41</span><span><small>LTE&ensp;100%</small></span></div>
+<div class="cn full">
+<div class="sl">Pick 6 Numbers <span class="ct">4/6</span></div>
+<div class="ng">
+<div class="nc">1</div><div class="nc s">2</div><div class="nc">3</div><div class="nc">4</div><div class="nc s">5</div><div class="nc">6</div><div class="nc">7</div>
+<div class="nc">8</div><div class="nc">9</div><div class="nc">10</div><div class="nc s">11</div><div class="nc">12</div><div class="nc">13</div><div class="nc">14</div>
+<div class="nc">15</div><div class="nc">16</div><div class="nc">17</div><div class="nc">18</div><div class="nc">19</div><div class="nc">20</div><div class="nc">21</div>
+<div class="nc">22</div><div class="nc">23</div><div class="nc">24</div><div class="nc">25</div><div class="nc">26</div><div class="nc s">27</div><div class="nc">28</div>
+<div class="nc">29</div><div class="nc">30</div><div class="nc">31</div><div class="nc">32</div><div class="nc">33</div><div class="nc">34</div><div class="nc">35</div>
+<div class="nc">36</div><div class="nc">37</div>
+</div>
+<div class="sl">Strong Number</div>
+<div class="sr"><div class="sc s">1</div><div class="sc">2</div><div class="sc">3</div><div class="sc">4</div><div class="sc">5</div><div class="sc">6</div><div class="sc">7</div></div>
+<div class="bp">
+<button class="bq"><svg style="width:18px;height:18px;stroke:var(--text2)"><use href="#i-shuffle"/></svg>Quick Pick</button>
+<button class="bg_"><svg style="width:18px;height:18px;stroke:#7C3AED"><use href="#i-sparkles"/></svg>Guru Pick<span class="st">Smart Filters</span></button>
+</div>
+<button class="bsv">Save to My Sets</button>
+</div>
+<div class="tb">
+<div class="ti"><svg><use href="#i-list"/></svg>My Sets</div>
+<div class="ti"><svg><use href="#i-trophy"/></svg>Results</div>
+<div class="tc a"><div class="fb"><svg><use href="#i-plus"/></svg></div><span>Build</span></div>
+<div class="ti"><svg><use href="#i-chart"/></svg>Analytics</div>
+<div class="ti"><svg><use href="#i-user"/></svg>Profile</div>
+</div></div></div>
+
+<div class="col"><div class="lbl">Draw Day</div>
+<div class="ph tm">
+<div class="sb" style="color:#fff"><span>14:22</span><span><small>LTE&ensp;88%</small></span></div>
+<div class="dbr"><div class="dl">Draw tonight</div><div class="ct">09h 38m</div></div>
+<div class="cn ban">
+<div class="sl">Pick 6 Numbers <span class="ct">6/6</span></div>
+<div class="ng">
+<div class="nc">1</div><div class="nc s">2</div><div class="nc">3</div><div class="nc">4</div><div class="nc s">5</div><div class="nc">6</div><div class="nc">7</div>
+<div class="nc">8</div><div class="nc">9</div><div class="nc">10</div><div class="nc s">11</div><div class="nc">12</div><div class="nc">13</div><div class="nc">14</div>
+<div class="nc">15</div><div class="nc">16</div><div class="nc">17</div><div class="nc">18</div><div class="nc s">19</div><div class="nc">20</div><div class="nc">21</div>
+<div class="nc">22</div><div class="nc s">23</div><div class="nc">24</div><div class="nc">25</div><div class="nc">26</div><div class="nc s">27</div><div class="nc">28</div>
+<div class="nc">29</div><div class="nc">30</div><div class="nc">31</div><div class="nc">32</div><div class="nc">33</div><div class="nc">34</div><div class="nc">35</div>
+<div class="nc">36</div><div class="nc">37</div>
+</div>
+<div class="sl">Strong Number</div>
+<div class="sr"><div class="sc">1</div><div class="sc">2</div><div class="sc s">3</div><div class="sc">4</div><div class="sc">5</div><div class="sc">6</div><div class="sc">7</div></div>
+<div class="bp">
+<button class="bq"><svg style="width:18px;height:18px;stroke:var(--text2)"><use href="#i-shuffle"/></svg>Quick Pick</button>
+<button class="bg_"><svg style="width:18px;height:18px;stroke:#7C3AED"><use href="#i-sparkles"/></svg>Guru Pick<span class="st">Smart Filters</span></button>
+</div>
+<button class="bli">Lock In Before Draw</button>
+</div>
+<div class="tb">
+<div class="ti"><svg><use href="#i-list"/></svg>My Sets</div>
+<div class="ti"><svg><use href="#i-trophy"/></svg>Results</div>
+<div class="tc a"><div class="fb pl"><svg><use href="#i-plus"/></svg></div><span>Build</span></div>
+<div class="ti"><svg><use href="#i-chart"/></svg>Analytics</div>
+<div class="ti"><svg><use href="#i-user"/></svg>Profile</div>
+</div></div></div>
+</div></div>
+
+<!-- MY SETS -->
+<div class="set">
+<div class="stt">My Sets & Reveal</div>
+<div class="row">
+<div class="col"><div class="lbl">Sets List</div>
+<div class="ph tm">
+<div class="sb"><span>22:47</span><span><small>LTE&ensp;85%</small></span></div>
+<div class="cn full">
+<div class="cd guru shm">
+<div class="cdh"><span class="cdt">Set #1</span><span class="bdg g">Guru</span></div>
+<div class="sn"><div class="n hd">?</div><div class="n hd">?</div><div class="n hd">?</div><div class="n hd">?</div><div class="n hd">?</div><div class="n hd">?</div><div class="n hd" style="border:1.5px solid var(--textM)">?</div></div>
+<div class="tpl">Tap to reveal</div>
+</div>
+<div class="cd manual">
+<div class="cdh"><span class="cdt"><span class="pin">&#9733;</span> Set #2</span><span class="bdg m">Manual</span></div>
+<div class="sn"><div class="n mt">7</div><div class="n ms">14</div><div class="n mt">19</div><div class="n ms">23</div><div class="n mt">31</div><div class="n ms">35</div><div class="n smm">3</div></div>
+<div class="rb"><div class="rs">3/6</div><div class="rp">Better than 78% of combinations</div></div>
+</div>
+<div class="cd quick">
+<div class="cdh"><span class="cdt">Set #3</span><span class="bdg q">Quick</span></div>
+<div class="sn"><div class="n">3</div><div class="n">12</div><div class="n">18</div><div class="n">25</div><div class="n">29</div><div class="n">36</div><div class="n str">5</div></div>
+<div class="cdm"><span>Mar 19, 2026</span></div>
+</div>
+<div class="cd guru">
+<div class="cdh"><span class="cdt">Set #4</span><span class="bdg g">Guru</span></div>
+<div class="sn"><div class="n">1</div><div class="n">8</div><div class="n">15</div><div class="n">22</div><div class="n">33</div><div class="n">37</div><div class="n str">4</div></div>
+<div class="cdm"><span>Mar 18, 2026</span><span class="pin" style="color:var(--strong)">&#9733;&#9733;&#9733;</span></div>
+</div>
+</div>
+<div class="tb">
+<div class="ti a"><svg><use href="#i-list"/></svg>My Sets</div>
+<div class="ti"><svg><use href="#i-trophy"/></svg>Results</div>
+<div class="tc"><div class="fb"><svg><use href="#i-plus"/></svg></div><span>Build</span></div>
+<div class="ti"><svg><use href="#i-chart"/></svg>Analytics</div>
+<div class="ti"><svg><use href="#i-user"/></svg>Profile</div>
+</div></div></div>
+
+<div class="col"><div class="lbl">Post Reveal</div>
+<div class="ph tm">
+<div class="sb"><span>22:52</span><span><small>LTE&ensp;85%</small></span></div>
+<div class="cn full" style="display:flex;flex-direction:column;align-items:center;padding-top:50px">
+<div style="font-size:12px;color:var(--textM);letter-spacing:1.5px;text-transform:uppercase;font-weight:600">Draw #3907</div>
+<div style="font-size:12px;color:var(--textM);margin:3px 0 24px">March 17, 2026</div>
+<div class="rvn">
+<div class="rn mt">5</div><div class="rn ms">14</div><div class="rn mt">19</div>
+<div class="rn mt">22</div><div class="rn mt">31</div><div class="rn ms">35</div>
+</div>
+<div class="srv mt">3</div>
+<div class="bsc">4/6</div>
+<div class="bpt">Better than 96% of combinations</div>
+<div class="btr">Average over 5 draws: 2/6</div>
+<button class="rfb">Refine Your Filters</button>
+</div>
+<div class="tb">
+<div class="ti a"><svg><use href="#i-list"/></svg>My Sets</div>
+<div class="ti"><svg><use href="#i-trophy"/></svg>Results</div>
+<div class="tc"><div class="fb"><svg><use href="#i-plus"/></svg></div><span>Build</span></div>
+<div class="ti"><svg><use href="#i-chart"/></svg>Analytics</div>
+<div class="ti"><svg><use href="#i-user"/></svg>Profile</div>
+</div></div></div>
+</div></div>
+
+<!-- RESULTS + ANALYTICS -->
+<div class="set">
+<div class="stt">Results & Analytics</div>
+<div class="row">
+<div class="col"><div class="lbl">Results</div>
+<div class="ph tm">
+<div class="sb"><span>22:50</span><span><small>LTE&ensp;85%</small></span></div>
+<div class="cn full">
+<div class="jp">
+<div class="jl">Next Jackpot</div>
+<div class="ja">&#8362;5,000,000</div>
+<div class="js">Draw #3908 &middot; Saturday, Mar 21</div>
+</div>
+<div class="sl" style="margin-top:4px">Latest Results</div>
+<div class="dc">
+<div class="dch"><span class="dci">#3907</span><span class="dcd">Mar 17 &middot; 23:10</span></div>
+<div class="dn_"><div class="d_">5</div><div class="d_">19</div><div class="d_">22</div><div class="d_">24</div><div class="d_">30</div><div class="d_">37</div><div class="d_ st">2</div></div>
+<div class="dtl">&#8362;12,325,873</div>
+</div>
+<div class="dc">
+<div class="dch"><span class="dci">#3906</span><span class="dcd">Mar 14 &middot; 23:08</span></div>
+<div class="dn_"><div class="d_">5</div><div class="d_">7</div><div class="d_">20</div><div class="d_">22</div><div class="d_">31</div><div class="d_">35</div><div class="d_ st">2</div></div>
+<div class="dtl">&#8362;3,841,558</div>
+</div>
+</div>
+<div class="tb">
+<div class="ti"><svg><use href="#i-list"/></svg>My Sets</div>
+<div class="ti a"><svg><use href="#i-trophy"/></svg>Results</div>
+<div class="tc"><div class="fb"><svg><use href="#i-plus"/></svg></div><span>Build</span></div>
+<div class="ti"><svg><use href="#i-chart"/></svg>Analytics</div>
+<div class="ti"><svg><use href="#i-user"/></svg>Profile</div>
+</div></div></div>
+
+<div class="col"><div class="lbl">Analytics</div>
+<div class="ph tm">
+<div class="sb"><span>15:30</span><span><small>LTE&ensp;92%</small></span></div>
+<div class="cn full">
+<div class="ttb"><div class="tt a">All Time</div><div class="tt">Last Year</div><div class="tt">6 Months</div><div class="tt">30 Days</div></div>
+<div class="sl">Frequency Heatmap</div>
+<div class="hg">
+<div class="hc h5">1</div><div class="hc h4">2</div><div class="hc h3">3</div><div class="hc h1">4</div><div class="hc h5">5</div><div class="hc h2">6</div><div class="hc h4">7</div>
+<div class="hc h3">8</div><div class="hc h5">9</div><div class="hc h2">10</div><div class="hc h4">11</div><div class="hc h1">12</div><div class="hc h3">13</div><div class="hc h5">14</div>
+<div class="hc h4">15</div><div class="hc h3">16</div><div class="hc h2">17</div><div class="hc h5">18</div><div class="hc h1">19</div><div class="hc h4">20</div><div class="hc h3">21</div>
+<div class="hc h5">22</div><div class="hc h2">23</div><div class="hc h3">24</div><div class="hc h4">25</div><div class="hc h1">26</div><div class="hc h5">27</div><div class="hc h3">28</div>
+<div class="hc h4">29</div><div class="hc h2">30</div><div class="hc h5">31</div><div class="hc h3">32</div><div class="hc h4">33</div><div class="hc h1">34</div><div class="hc h5">35</div>
+<div class="hc h2">36</div><div class="hc h4">37</div>
+</div>
+<div class="wg">
+<div class="wt">Overdue Numbers</div>
+<div class="odr">
+<div class="odi"><div class="odn">11</div><div class="odd">42 days</div></div>
+<div class="odi"><div class="odn">29</div><div class="odd">38 days</div></div>
+<div class="odi"><div class="odn">3</div><div class="odd">35 days</div></div>
+<div class="odi"><div class="odn">14</div><div class="odd">27 days</div></div>
+</div></div>
+<div class="pg">
+<div class="pgb"><div class="wg"><div class="wt">Pair Correlation</div><div style="height:45px"></div></div></div>
+<div class="pgo"><svg><use href="#i-lock"/></svg><span>Unlock with Pro</span></div>
+</div>
+</div>
+<div class="tb">
+<div class="ti"><svg><use href="#i-list"/></svg>My Sets</div>
+<div class="ti"><svg><use href="#i-trophy"/></svg>Results</div>
+<div class="tc"><div class="fb"><svg><use href="#i-plus"/></svg></div><span>Build</span></div>
+<div class="ti a"><svg><use href="#i-chart"/></svg>Analytics</div>
+<div class="ti"><svg><use href="#i-user"/></svg>Profile</div>
+</div></div></div>
+</div></div>
+
+<!-- GURU PICK -->
+<div class="set">
+<div class="stt">Guru Pick Modal</div>
+<div class="row" style="justify-content:center">
+<div class="col"><div class="lbl">The Lab</div>
+<div class="ph" style="background:#08080E">
+<div class="gm">
+<div class="sb" style="color:#5C5C6E"><span>9:41</span><span><small>LTE&ensp;100%</small></span></div>
+<div class="gt"><svg><use href="#i-x"/></svg><span></span></div>
+<div class="gti">Guru Pick</div>
+<div class="gsu">Activate your strategy</div>
+<div class="stb">
+<div class="sts"><span class="on">&#9733;</span> <span class="on">&#9733;</span> <span class="on">&#9733;</span> <span class="off">&#9733;</span> <span class="off">&#9733;</span> <span class="off">&#9733;</span> <span class="off">&#9733;</span></div>
+<div class="stl">3 Improvements Applied</div>
+</div>
+<div class="fc a">
+<div class="fch"><span class="fcn"><span class="gl">&#9889;</span> Frequency Bias</span><div class="ftg on"></div></div>
+<div class="fcd">Favor numbers drawn frequently &mdash; or those due for a comeback</div>
+<div class="fsl"><div class="fsf" style="width:65%"></div><div class="fst" style="left:calc(65% - 7px)"></div></div>
+</div>
+<div class="fc a">
+<div class="fch"><span class="fcn"><span class="gl">&#9889;</span> Overdue Priority</span><div class="ftg on"></div></div>
+<div class="fcd">Boost numbers that haven't appeared recently</div>
+</div>
+<div class="fc a">
+<div class="fch"><span class="fcn"><span class="gl">&#9889;</span> Pair Synergy</span><div class="ftg on"></div></div>
+<div class="fcd">Include pairs that historically appear together</div>
+</div>
+<div class="fc">
+<div class="fch"><span class="fcn">Balance: Odd/Even</span><div class="ftg"></div></div>
+<div class="fcd">Control the odd-to-even ratio in your set</div>
+</div>
+<div class="fc">
+<div class="fch"><span class="fcn">Sum Zone</span><div class="ftg"></div></div>
+<div class="fcd">Target the statistical sweet spot</div>
+</div>
+<button class="ggn">Generate Set</button>
+</div></div></div>
+</div></div>
+
+<script>
+function th(m,b){
+  document.querySelectorAll('.ctrl button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.querySelectorAll('.ph.tm').forEach(p=>{
+    if(m==='d')p.classList.add('dk');else p.classList.remove('dk');
+  });
+}
+</script>
+</body>
+</html>

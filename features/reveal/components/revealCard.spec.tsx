@@ -1,0 +1,130 @@
+import React from 'react';
+import { render } from '@testing-library/react-native';
+import { RevealCard } from './revealCard';
+import type { LottoSet, Match } from '../../../lib/types';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium', Heavy: 'Heavy' },
+}));
+
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => 'mock-uuid',
+}));
+
+jest.mock('../../../lib/supabase', () => ({
+  supabase: {
+    auth: { getSession: () => Promise.resolve({ data: { session: null } }) },
+    from: () => ({
+      update: () => ({ eq: () => Promise.resolve({ error: null }) }),
+    }),
+  },
+}));
+
+const mockSet: LottoSet = {
+  id: 'set-1',
+  userId: 'user-1',
+  numbers: [1, 7, 14, 21, 28, 35],
+  strongNumber: 3,
+  setSize: 6,
+  isDoubleLotto: false,
+  isPinned: false,
+  source: 'manual',
+  filterConfig: null,
+  createdAt: '2026-04-06T12:00:00.000Z',
+};
+
+const mockMatch: Match = {
+  id: 'match-1',
+  setId: 'set-1',
+  drawNumber: 3900,
+  matchedNumbers: [7, 21, 35],
+  strongMatched: true,
+  bestMatchCount: 3,
+  bestCombination: null,
+  percentile: 97,
+  revealed: false,
+  createdAt: '2026-04-06T12:00:00.000Z',
+};
+
+const reanimated = require('react-native-reanimated');
+
+describe('RevealCard', () => {
+  it('renders with reveal-card testID', () => {
+    const onComplete = jest.fn();
+    const { getByTestId } = render(
+      <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
+    );
+    expect(getByTestId('reveal-card')).toBeTruthy();
+  });
+
+  it('renders all numbers', () => {
+    const onComplete = jest.fn();
+    const { getByText } = render(
+      <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
+    );
+    // Numbers should be visible (in mocked reanimated, opacity resolves immediately)
+    for (const n of mockSet.numbers) {
+      expect(getByText(String(n))).toBeTruthy();
+    }
+  });
+
+  it('renders strong number', () => {
+    const onComplete = jest.fn();
+    const { getByText } = render(
+      <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
+    );
+    expect(getByText(String(mockSet.strongNumber))).toBeTruthy();
+  });
+
+  it('renders summary text', () => {
+    const onComplete = jest.fn();
+    const { getByTestId } = render(
+      <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
+    );
+    expect(getByTestId('reveal-summary')).toBeTruthy();
+  });
+
+  it('renders draw number in header', () => {
+    const onComplete = jest.fn();
+    const { getByText } = render(
+      <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
+    );
+    expect(getByText('Draw #3900')).toBeTruthy();
+  });
+
+  it('renders source badge', () => {
+    const onComplete = jest.fn();
+    const { getByText } = render(
+      <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
+    );
+    expect(getByText('Manual')).toBeTruthy();
+  });
+
+  it('calls onComplete immediately when reduce motion is enabled', () => {
+    const original = reanimated.useReducedMotion;
+    reanimated.useReducedMotion = () => true;
+    try {
+      const onComplete = jest.fn();
+      render(
+        <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
+      );
+      expect(onComplete).toHaveBeenCalledWith('set-1', 'match-1');
+    } finally {
+      reanimated.useReducedMotion = original;
+    }
+  });
+
+  it('calls onComplete on unmount if not already called', () => {
+    const onComplete = jest.fn();
+    const { unmount } = render(
+      <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
+    );
+    // In mocked reanimated, withDelay/withTiming resolve instantly,
+    // but setTimeout callbacks haven't fired yet
+    onComplete.mockClear();
+    unmount();
+    // fireComplete should be called in cleanup
+    expect(onComplete).toHaveBeenCalledWith('set-1', 'match-1');
+  });
+});
