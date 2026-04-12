@@ -153,7 +153,8 @@ export function useEntitlements(): Entitlements {
   const optimisticPro = useSubscriptionStore((s) => s.isPro);
   const setCount = useSetStore((s) => s.sets.length);
 
-  const isPro = optimisticPro || (subData?.isPro ?? false);
+  // TODO: Remove DEV override before release
+  const isPro = true || optimisticPro || (subData?.isPro ?? false);
 
   return computeEntitlements(
     isPro,

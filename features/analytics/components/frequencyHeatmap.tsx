@@ -1,5 +1,6 @@
-import { View, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { HeatmapCell } from './heatmapCell';
+import { WidgetHeader } from './cardInfoButton';
 import type { FrequencyData } from '../types';
 
 interface FrequencyHeatmapProps {
@@ -8,14 +9,13 @@ interface FrequencyHeatmapProps {
 }
 
 const NUMBERS = Array.from({ length: 37 }, (_, i) => i + 1);
+const COLS = 7;
 
 function computePercentiles(frequencies: Record<number, number>): Map<number, number> {
   const entries = NUMBERS.map((n) => ({ n, freq: frequencies[n] ?? 0 }));
-  // Sort ascending by frequency
   const sorted = [...entries].sort((a, b) => a.freq - b.freq);
   const percentiles = new Map<number, number>();
   for (let i = 0; i < sorted.length; i++) {
-    // Rank-based percentile: position / total
     percentiles.set(sorted[i].n, (i + 1) / sorted.length);
   }
   return percentiles;
@@ -24,22 +24,63 @@ function computePercentiles(frequencies: Record<number, number>): Map<number, nu
 export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps) {
   const percentiles = computePercentiles(data.frequencies);
 
+  // Group into rows of 7
+  const rows: number[][] = [];
+  for (let i = 0; i < NUMBERS.length; i += COLS) {
+    rows.push(NUMBERS.slice(i, i + COLS));
+  }
+
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-      {NUMBERS.map((n) => (
-        <Pressable
-          key={n}
-          onPress={() => onNumberPress?.(n)}
-          accessibilityRole="button"
-        >
-          <HeatmapCell
-            number={n}
-            frequency={data.frequencies[n] ?? 0}
-            percentile={percentiles.get(n) ?? 0}
-            totalDraws={data.totalDraws}
-          />
-        </Pressable>
+    <View>
+      <WidgetHeader
+        title="Frequency Heatmap"
+        description="Shows how often each number (1-37) was drawn. Red = hot (drawn often), blue = cold (drawn rarely). Tap a number for details."
+        right={<Text style={{ fontSize: 12, color: '#9CA3AF' }}>1-37</Text>}
+      />
+      <View
+        style={{
+          backgroundColor: 'white',
+          borderRadius: 12,
+          padding: 12,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.05,
+          shadowRadius: 4,
+          elevation: 1,
+        }}
+      >
+
+      {rows.map((row, rowIdx) => (
+        <View key={rowIdx} style={{ flexDirection: 'row', justifyContent: 'flex-start' }}>
+          {row.map((n) => (
+            <Pressable
+              key={n}
+              onPress={() => onNumberPress?.(n)}
+              accessibilityRole="button"
+            >
+              <HeatmapCell
+                number={n}
+                frequency={data.frequencies[n] ?? 0}
+                percentile={percentiles.get(n) ?? 0}
+                totalDraws={data.totalDraws}
+              />
+            </Pressable>
+          ))}
+        </View>
       ))}
+
+      {/* Legend */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#93C5FD' }} />
+          <Text style={{ fontSize: 11, color: '#9CA3AF' }}>Cold</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#DC2626' }} />
+          <Text style={{ fontSize: 11, color: '#9CA3AF' }}>Hot</Text>
+        </View>
+      </View>
+      </View>
     </View>
   );
 }

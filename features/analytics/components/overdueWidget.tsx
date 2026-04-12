@@ -1,53 +1,63 @@
 import React from 'react';
 import { View, Text } from 'react-native';
+import { WidgetHeader } from './cardInfoButton';
 import type { OverdueEntry } from '../useOverdueData';
 
 interface OverdueWidgetProps {
-  entries: OverdueEntry[]; // already sorted most-overdue first
+  entries: OverdueEntry[];
 }
+
+const GRADIENT_COLORS = ['#DC2626', '#EF4444', '#F97316', '#FB923C'];
 
 export function OverdueWidget({ entries }: OverdueWidgetProps) {
   const top4 = entries.slice(0, 4);
 
   return (
-    <View className="mt-4">
-      <Text className="text-base font-semibold text-zinc-800 dark:text-zinc-200 mb-3">
-        Sleeping Numbers
-      </Text>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-        {top4.map((entry) => (
+    <View>
+      <WidgetHeader
+        title="Overdue Numbers"
+        description="Numbers that haven't appeared in the longest time. Some players pick overdue numbers expecting them to 'catch up' — this is known as the gambler's fallacy, but it's a popular strategy."
+      />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {top4.map((entry, i) => (
           <View
             key={entry.number}
             accessible
             accessibilityLabel={`Number ${entry.number}, last drawn ${entry.daysSince} days ago`}
-            style={{ alignItems: 'center' }}
+            style={{
+              flex: 1,
+              backgroundColor: 'white',
+              borderRadius: 10,
+              paddingVertical: 12,
+              alignItems: 'center',
+              borderTopWidth: 3,
+              borderTopColor: GRADIENT_COLORS[i] ?? '#F97316',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: 0.05,
+              shadowRadius: 3,
+              elevation: 1,
+            }}
           >
-            <View
+            <Text
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                backgroundColor: '#312E81',
-                alignItems: 'center',
-                justifyContent: 'center',
+                fontSize: 28,
+                fontWeight: '700',
+                color: '#1A1A2E',
+                fontVariant: ['tabular-nums'],
               }}
             >
-              <Text
-                style={{
-                  color: 'white',
-                  fontFamily: 'Courier',
-                  fontWeight: '600',
-                  fontSize: 14,
-                }}
-              >
-                {entry.number}
-              </Text>
-            </View>
-            <Text className="text-xs text-zinc-700 dark:text-zinc-300 mt-1">
-              {entry.daysSince} days since
+              {String(entry.number).padStart(2, '0')}
             </Text>
-            <Text className="text-xs text-zinc-400 dark:text-zinc-500">
-              last drawn
+            <Text
+              style={{
+                fontSize: 11,
+                color: GRADIENT_COLORS[i] ?? '#F97316',
+                fontWeight: '600',
+                marginTop: 2,
+              }}
+            >
+              {entry.daysSince} days
             </Text>
           </View>
         ))}

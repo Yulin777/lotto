@@ -151,7 +151,7 @@ export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupP
               <Text
                 style={{
                   color: frequency === 0 ? '#4B5563' : 'white',
-                  fontFamily: 'Courier',
+                  fontVariant: ['tabular-nums'],
                   fontWeight: '600',
                   fontSize: 22,
                 }}
@@ -200,7 +200,7 @@ export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupP
                   style={{
                     color: '#D1D5DB',
                     fontSize: 13,
-                    fontFamily: 'Courier',
+                    fontVariant: ['tabular-nums'],
                     fontWeight: '600',
                     paddingVertical: 3,
                   }}

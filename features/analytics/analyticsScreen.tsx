@@ -12,26 +12,18 @@ import { NumberDetailPopup } from './components/numberDetailPopup';
 import { OverdueWidget } from './components/overdueWidget';
 import { OddEvenChart } from './components/oddEvenChart';
 import { SumDistributionChart } from './components/sumDistributionChart';
+import { CommonPairsWidget } from './components/commonPairsWidget';
 import { MatchHistoryChart } from './components/matchHistoryChart';
 import { ProGate } from '@/components/proGate';
 import { useEntitlements } from '@/lib/entitlements';
 import { PRO_TIME_RANGES } from './types';
 import type { TimeRange } from './types';
 
-const LEGEND_ITEMS = [
-  { color: '#EF4444', label: 'Hot' },
-  { color: '#F97316', label: 'Warm' },
-  { color: '#EAB308', label: 'Average' },
-  { color: '#6366F1', label: 'Cool' },
-  { color: '#312E81', label: 'Cold' },
-] as const;
-
 export function AnalyticsScreen() {
   const [timeRange, setTimeRange] = useState<TimeRange>('last_30_days');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
 
-  // Combine all draws for analytics
   const allDraws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
 
   const { data: frequencyData, isLoading: freqLoading } = useFrequencyData(allDraws, timeRange);
@@ -40,7 +32,7 @@ export function AnalyticsScreen() {
 
   const isLoading = drawsLoading || freqLoading;
 
-  const { isPro, allowedTimeRanges } = useEntitlements();
+  const { isPro } = useEntitlements();
   const isProTimeRange = PRO_TIME_RANGES.includes(timeRange);
 
   const handleNumberPress = useCallback((n: number) => {
@@ -52,89 +44,63 @@ export function AnalyticsScreen() {
   }, []);
 
   return (
-    <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark" edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F5F5F7' }} edges={['top']}>
       {/* Header */}
-      <View className="px-screenPadding mt-2 mb-sectionGap">
-        <Text className="text-heading text-text dark:text-text-dark">
+      <View style={{ paddingHorizontal: 16, marginTop: 8, marginBottom: 16 }}>
+        <Text style={{ fontSize: 24, fontWeight: '700', color: '#1A1A2E' }}>
           Analytics
         </Text>
       </View>
 
       {/* Time Range Selector */}
-      <View className="mb-sectionGap">
+      <View style={{ marginBottom: 20 }}>
         <TimeRangeSelector value={timeRange} onChange={setTimeRange} />
       </View>
 
       <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 20 }}
       >
         <ProGate locked={isProTimeRange && !isPro} feature="Full analytics history">
           {/* Frequency Heatmap */}
-          <View className="mb-sectionGap">
-            <Text className="text-subheading text-text dark:text-text-dark mb-3">
-              Number Frequency
-            </Text>
-            {isLoading ? (
-              <HeatmapSkeleton />
-            ) : (
-              <FrequencyHeatmap data={frequencyData} onNumberPress={handleNumberPress} />
-            )}
-          </View>
+          {isLoading ? (
+            <HeatmapSkeleton />
+          ) : (
+            <FrequencyHeatmap data={frequencyData} onNumberPress={handleNumberPress} />
+          )}
 
-          {/* Legend */}
-          <View
-            className="mb-sectionGap"
-            style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}
-          >
-            {LEGEND_ITEMS.map(({ color, label }) => (
-              <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color }} />
-                <Text className="text-caption text-textSecondary dark:text-textSecondary-dark">
-                  {label}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Overdue Widget */}
+          {/* Overdue Numbers */}
           {!overdueLoading && overdueEntries.length > 0 && (
-            <View className="mb-sectionGap">
-              <OverdueWidget entries={overdueEntries} />
-            </View>
+            <OverdueWidget entries={overdueEntries} />
           )}
 
-          {/* Odd/Even Distribution */}
+          {/* Odd/Even + Sum Distribution side by side */}
           {!isLoading && allDraws.length > 0 && (
-            <View className="mb-sectionGap">
+            <View style={{ flexDirection: 'row', gap: 10 }}>
               <OddEvenChart draws={allDraws} />
-            </View>
-          )}
-
-          {/* Sum Distribution */}
-          {!isLoading && allDraws.length > 0 && (
-            <View className="mb-sectionGap">
               <SumDistributionChart draws={allDraws} />
             </View>
           )}
+
+          {/* Common Pairs */}
+          {!isLoading && allDraws.length > 0 && (
+            <CommonPairsWidget draws={allDraws} />
+          )}
         </ProGate>
 
-        {/* Match History — always visible (personal data, not time-range gated) */}
+        {/* Match History */}
         {hasMatches && (
-          <View className="mb-sectionGap">
-            <MatchHistoryChart points={points} />
-          </View>
+          <MatchHistoryChart points={points} />
         )}
 
-        {/* Draw count info */}
+        {/* Draw count */}
         {!isLoading && (
-          <Text className="text-caption text-textMuted dark:text-textMuted-dark text-center">
+          <Text style={{ fontSize: 12, color: '#9CA3AF', textAlign: 'center' }}>
             Based on {frequencyData?.totalDraws ?? 0} draws
           </Text>
         )}
       </ScrollView>
 
-      {/* Number Detail Popup */}
       <NumberDetailPopup
         number={selectedNumber}
         draws={allDraws}
