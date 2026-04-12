@@ -1,5 +1,7 @@
 import { ScrollView, Pressable, Text } from 'react-native';
 import { Lock } from 'lucide-react-native';
+import { C } from '@/constants/Colors';
+import { useIsDark } from '@/lib/useIsDark';
 import { TIME_RANGES, TIME_RANGE_LABELS, PRO_TIME_RANGES } from '../types';
 import type { TimeRange } from '../types';
 
@@ -9,6 +11,7 @@ interface TimeRangeSelectorProps {
 }
 
 export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
+  const isDark = useIsDark();
   return (
     <ScrollView
       horizontal
@@ -34,9 +37,9 @@ export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
               flexDirection: 'row',
               alignItems: 'center',
               gap: 4,
-              backgroundColor: isActive ? '#DC2626' : 'transparent',
+              backgroundColor: isActive ? C.primary : (isDark ? C.surfaceDark : 'transparent'),
               borderWidth: isActive ? 0 : 1,
-              borderColor: '#D1D5DB',
+              borderColor: isDark ? C.borderDark : C.border,
             }}
           >
             {isPro && <Lock size={11} color={isActive ? 'white' : '#7C3AED'} />}
@@ -44,7 +47,7 @@ export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
               style={{
                 fontSize: 12,
                 fontWeight: '600',
-                color: isActive ? 'white' : '#374151',
+                color: isActive ? '#FFFFFF' : (isDark ? '#F0F0F5' : C.text),
               }}
             >
               {TIME_RANGE_LABELS[range]}
