@@ -1,6 +1,8 @@
 import { View, Text, Pressable } from 'react-native';
+import { useIsDark } from '@/lib/useIsDark';
 import { HeatmapCell } from './heatmapCell';
 import { WidgetHeader } from './cardInfoButton';
+import { C } from '@/constants/Colors';
 import type { FrequencyData } from '../types';
 
 interface FrequencyHeatmapProps {
@@ -22,6 +24,7 @@ function computePercentiles(frequencies: Record<number, number>): Map<number, nu
 }
 
 export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps) {
+  const isDark = useIsDark();
   const percentiles = computePercentiles(data.frequencies);
 
   // Group into rows of 7
@@ -35,28 +38,29 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
       <WidgetHeader
         title="Frequency Heatmap"
         description="Shows how often each number (1-37) was drawn. Red = hot (drawn often), blue = cold (drawn rarely). Tap a number for details."
-        right={<Text style={{ fontSize: 12, color: '#9CA3AF' }}>1-37</Text>}
+        right={<Text style={{ fontSize: 12, color: C.textMuted }}>1-37</Text>}
       />
       <View
         style={{
-          backgroundColor: 'white',
+          backgroundColor: isDark ? C.surfaceDark : C.surface,
           borderRadius: 12,
           padding: 12,
           shadowColor: '#000',
           shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.05,
+          shadowOpacity: isDark ? 0 : 0.05,
           shadowRadius: 4,
-          elevation: 1,
+          elevation: isDark ? 0 : 1,
         }}
       >
 
       {rows.map((row, rowIdx) => (
-        <View key={rowIdx} style={{ flexDirection: 'row', justifyContent: 'flex-start' }}>
+        <View key={rowIdx} style={{ flexDirection: 'row' }}>
           {row.map((n) => (
             <Pressable
               key={n}
               onPress={() => onNumberPress?.(n)}
               accessibilityRole="button"
+              style={{ flex: 1, alignItems: 'center', maxWidth: `${100 / COLS}%` }}
             >
               <HeatmapCell
                 number={n}
@@ -72,12 +76,12 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
       {/* Legend */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#93C5FD' }} />
-          <Text style={{ fontSize: 11, color: '#9CA3AF' }}>Cold</Text>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.cold }} />
+          <Text style={{ fontSize: 11, color: C.textMuted }}>Cold</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#DC2626' }} />
-          <Text style={{ fontSize: 11, color: '#9CA3AF' }}>Hot</Text>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.hot }} />
+          <Text style={{ fontSize: 11, color: C.textMuted }}>Hot</Text>
         </View>
       </View>
       </View>

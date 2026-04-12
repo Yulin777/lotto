@@ -1,5 +1,7 @@
 import { useState, useCallback } from 'react';
 import { View, Text, ScrollView } from 'react-native';
+import { C } from '@/constants/Colors';
+import { useIsDark } from '@/lib/useIsDark';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDraws } from '@/features/results/useDraws';
 import { useFrequencyData } from './useAnalytics';
@@ -20,6 +22,7 @@ import { PRO_TIME_RANGES } from './types';
 import type { TimeRange } from './types';
 
 export function AnalyticsScreen() {
+  const isDark = useIsDark();
   const [timeRange, setTimeRange] = useState<TimeRange>('last_30_days');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
@@ -44,10 +47,10 @@ export function AnalyticsScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F5F5F7' }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? C.bgDark : C.bg }} edges={['top']}>
       {/* Header */}
       <View style={{ paddingHorizontal: 16, marginTop: 8, marginBottom: 16 }}>
-        <Text style={{ fontSize: 24, fontWeight: '700', color: '#1A1A2E' }}>
+        <Text style={{ fontSize: 24, fontWeight: '700', color: isDark ? '#F0F0F5' : C.text }}>
           Analytics
         </Text>
       </View>
@@ -95,7 +98,7 @@ export function AnalyticsScreen() {
 
         {/* Draw count */}
         {!isLoading && (
-          <Text style={{ fontSize: 12, color: '#9CA3AF', textAlign: 'center' }}>
+          <Text style={{ fontSize: 12, color: C.textMuted, textAlign: 'center' }}>
             Based on {frequencyData?.totalDraws ?? 0} draws
           </Text>
         )}

@@ -1,5 +1,7 @@
 import React from 'react';
 import { View, Text } from 'react-native';
+import { useIsDark } from '@/lib/useIsDark';
+import { C } from '@/constants/Colors';
 
 interface HeatmapCellProps {
   number: number;
@@ -8,13 +10,13 @@ interface HeatmapCellProps {
   totalDraws: number;
 }
 
-function getColor(percentile: number, frequency: number): { bg: string; text: string } {
-  if (frequency === 0) return { bg: '#E5E7EB', text: '#9CA3AF' };
-  if (percentile >= 0.8) return { bg: '#DC2626', text: 'white' };
-  if (percentile >= 0.6) return { bg: '#F87171', text: 'white' };
+function getColor(percentile: number, frequency: number, isDark: boolean): { bg: string; text: string } {
+  if (frequency === 0) return { bg: isDark ? '#374151' : '#E5E7EB', text: C.textMuted };
+  if (percentile >= 0.8) return { bg: C.hot, text: isDark ? '#FFFFFF' : '#FFFFFF' };
+  if (percentile >= 0.6) return { bg: '#F87171', text: '#FFFFFF' };
   if (percentile >= 0.4) return { bg: '#FCA5A5', text: '#7F1D1D' };
   if (percentile >= 0.2) return { bg: '#BFDBFE', text: '#1E3A5F' };
-  return { bg: '#93C5FD', text: '#1E3A5F' };
+  return { bg: C.cold, text: '#1E3A5F' };
 }
 
 function getSize(percentile: number): number {
@@ -32,7 +34,8 @@ export const HeatmapCell = React.memo(function HeatmapCell({
   percentile,
   totalDraws,
 }: HeatmapCellProps) {
-  const { bg, text } = getColor(percentile, frequency);
+  const isDark = useIsDark();
+  const { bg, text } = getColor(percentile, frequency, isDark);
   const size = frequency === 0 ? 34 : getSize(percentile);
 
   return (

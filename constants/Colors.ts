@@ -18,18 +18,29 @@ export const C = {
   miss: '#9CA3AF',
   pro: '#7C3AED',
 
+  // Analytics accents
+  even: '#1D4ED8',
+  evenLight: '#93C5FD',
+  cold: '#93C5FD',
+  hot: '#DC2626',
+
   bg: '#F5F5F7',
+  bgDark: '#0C0C12',
   surface: '#FFFFFF',
-  surfaceElevated: '#FFFFFF',
+  surfaceElevated: '#F8F8FA',
+  surfaceElevatedDark: '#24242F',
   text: '#1A1A2E',
   textSecondary: '#6B7280',
   textMuted: '#9CA3AF',
   border: '#E5E7EB',
-  borderDark: '#2D2D3A',
+  borderDark: '#3A3A4A',
 
   borderLight: '#F3F4F6',
 
-  surfaceDark: '#1C1C24',
+  surfaceDark: '#1A1A24',
+
+  cell: '#F0F0F5',
+  cellDark: '#262636',
 
   tabActive: '#DC2626',
   tabInactive: '#9CA3AF',

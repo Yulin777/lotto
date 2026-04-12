@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text } from 'react-native';
+import { useIsDark } from '@/lib/useIsDark';
 import { WidgetHeader } from './cardInfoButton';
+import { C } from '@/constants/Colors';
 import type { DrawResult } from '@/lib/types';
 
 interface SumDistributionChartProps {
@@ -40,6 +42,7 @@ function computeBuckets(draws: DrawResult[]): Bucket[] {
 export const SumDistributionChart = React.memo(function SumDistributionChart({
   draws,
 }: SumDistributionChartProps) {
+  const isDark = useIsDark();
   if (draws.length === 0) return null;
 
   const buckets = computeBuckets(draws);
@@ -55,15 +58,16 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
       <View
         style={{
           flex: 1,
-          backgroundColor: 'white',
+          backgroundColor: isDark ? C.surfaceDark : C.surface,
           borderRadius: 12,
           padding: 16,
           alignItems: 'center',
+          justifyContent: 'flex-end',
           shadowColor: '#000',
           shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.05,
+          shadowOpacity: isDark ? 0 : 0.05,
           shadowRadius: 4,
-          elevation: 1,
+          elevation: isDark ? 0 : 1,
         }}
       >
 
@@ -79,7 +83,7 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
                 style={{
                   width: '70%',
                   height: barHeight,
-                  backgroundColor: bucket.isGolden ? '#DC2626' : '#FECACA',
+                  backgroundColor: bucket.isGolden ? C.primary : C.primaryLight,
                   borderRadius: 3,
                 }}
               />
@@ -95,7 +99,7 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
             <Text
               style={{
                 fontSize: 11,
-                color: bucket.isGolden ? '#DC2626' : '#9CA3AF',
+                color: bucket.isGolden ? C.primary : C.textMuted,
                 fontWeight: bucket.isGolden ? '600' : '400',
               }}
             >
