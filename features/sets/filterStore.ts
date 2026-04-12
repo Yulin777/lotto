@@ -13,6 +13,10 @@ interface FilterState {
   setHighLowBalance: (value: 'auto' | '3:3' | '4:2' | null) => void;
   setSumRange: (value: { enabled: boolean; min: number; max: number } | null) => void;
   setPrimeBias: (enabled: boolean) => void;
+  setWhitelist: (numbers: number[]) => void;
+  setBlacklist: (numbers: number[]) => void;
+  setMaxConsecutive: (value: number | null) => void;
+  setAvoidPastWinners: (enabled: boolean) => void;
   resetFilters: () => void;
 }
 
@@ -34,6 +38,14 @@ export const useFilterStore = create<FilterState>()(
         set((s) => ({ config: { ...s.config, sumRange: value } })),
       setPrimeBias: (enabled) =>
         set((s) => ({ config: { ...s.config, primeBias: enabled } })),
+      setWhitelist: (numbers) =>
+        set((s) => ({ config: { ...s.config, whitelist: numbers } })),
+      setBlacklist: (numbers) =>
+        set((s) => ({ config: { ...s.config, blacklist: numbers } })),
+      setMaxConsecutive: (value) =>
+        set((s) => ({ config: { ...s.config, maxConsecutive: value } })),
+      setAvoidPastWinners: (enabled) =>
+        set((s) => ({ config: { ...s.config, avoidPastWinners: enabled } })),
       resetFilters: () =>
         set({ config: DEFAULT_FILTER_CONFIG }),
     }),

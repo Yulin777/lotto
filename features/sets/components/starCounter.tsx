@@ -52,7 +52,7 @@ export function StarCounter({ activeCount }: StarCounterProps) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 }}>
       <View style={{ flexDirection: 'row', gap: 3 }}>
-        {Array.from({ length: 7 }, (_, i) => (
+        {Array.from({ length: 11 }, (_, i) => (
           <AnimatedZap
             key={i}
             active={i < activeCount}
@@ -61,7 +61,7 @@ export function StarCounter({ activeCount }: StarCounterProps) {
         ))}
       </View>
       <Text style={{ color: '#6B7280', fontSize: 11.5 }}>
-        {activeCount}/7
+        {activeCount}/11
       </Text>
     </View>
   );

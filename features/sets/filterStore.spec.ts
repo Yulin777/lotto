@@ -64,7 +64,7 @@ describe('getActiveFilterCount', () => {
     expect(getActiveFilterCount(DEFAULT_FILTER_CONFIG)).toBe(0);
   });
 
-  it('returns 7 when all filters are active', () => {
+  it('returns 11 when all filters are active', () => {
     const allActive: FilterConfig = {
       frequencyBias: { enabled: true, value: 0.5 },
       overduePriority: { enabled: true, intensity: 0.7 },
@@ -73,8 +73,12 @@ describe('getActiveFilterCount', () => {
       highLowBalance: 'auto',
       sumRange: { enabled: true, min: 100, max: 150 },
       primeBias: true,
+      whitelist: [7, 13],
+      blacklist: [4, 22],
+      maxConsecutive: 2,
+      avoidPastWinners: true,
     };
-    expect(getActiveFilterCount(allActive)).toBe(7);
+    expect(getActiveFilterCount(allActive)).toBe(11);
   });
 
   it('returns correct partial count', () => {

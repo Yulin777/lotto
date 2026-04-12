@@ -10,6 +10,7 @@ import { FilterCard } from '@/features/sets/components/filterCard';
 import { FilterSlider } from '@/features/sets/components/filterSlider';
 import { FilterToggle } from '@/features/sets/components/filterToggle';
 import { FilterPreset } from '@/features/sets/components/filterPreset';
+import { NumberPicker } from '@/features/sets/components/numberPicker';
 import { StarCounter } from '@/features/sets/components/starCounter';
 import { getActiveFilterCount } from '@/features/sets/types';
 import { generateFilteredSet, generateBulk } from '@/features/sets/filterEngine';
@@ -28,6 +29,10 @@ export default function GuruPickModal() {
   const setHighLowBalance = useFilterStore((s) => s.setHighLowBalance);
   const setSumRange = useFilterStore((s) => s.setSumRange);
   const setPrimeBias = useFilterStore((s) => s.setPrimeBias);
+  const setWhitelist = useFilterStore((s) => s.setWhitelist);
+  const setBlacklist = useFilterStore((s) => s.setBlacklist);
+  const setMaxConsecutive = useFilterStore((s) => s.setMaxConsecutive);
+  const setAvoidPastWinners = useFilterStore((s) => s.setAvoidPastWinners);
 
   const { canSmartPick, smartPicksRemaining, gateReason, canSaveSet } = useEntitlements();
   const recordUsage = useRecordSmartPick();
@@ -174,8 +179,8 @@ export default function GuruPickModal() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 8 }}>
         {/* Frequency Bias */}
         <FilterCard
-          name="Frequency Bias"
-          description="Favor numbers drawn frequently — or those due for a comeback"
+          name="Hot / Cold Bias"
+          description="Slides the generator toward frequently drawn (hot) numbers or rarely drawn (cold) numbers from the last 30-90 days. At full hot, the most-drawn numbers get 2-3x weight; at full cold, the rarest numbers get boosted instead."
           isActive={!!config.frequencyBias?.enabled}
         >
           <FilterSlider
@@ -183,7 +188,7 @@ export default function GuruPickModal() {
             onToggle={(on) =>
               setFrequencyBias(on ? { enabled: true, value: config.frequencyBias?.value ?? 0 } : null)
             }
-            label="Frequency Bias"
+            label="Hot / Cold Bias"
             value={config.frequencyBias?.value ?? 0}
             onValueChange={(v) => setFrequencyBias({ enabled: true, value: v })}
             minimumValue={-1}
@@ -197,7 +202,7 @@ export default function GuruPickModal() {
         {/* Overdue Priority */}
         <FilterCard
           name="Overdue Priority"
-          description="Boost numbers that haven't appeared recently"
+          description="Forces the algorithm to include 1-2 'sleeping' numbers — ones that haven't appeared in the longest time. Higher intensity means overdue numbers get a stronger boost in the selection pool."
           isActive={!!config.overduePriority?.enabled}
         >
           <FilterSlider
@@ -218,17 +223,17 @@ export default function GuruPickModal() {
 
         {/* Pair Synergy */}
         <FilterCard
-          name="Pair Synergy"
-          description="Include number pairs that historically appear together"
+          name="Common Pairs"
+          description="When the generator picks a number, it checks historical data for its most frequent partners and heavily weights them for the next pick. Example: if 7 is selected and historically pairs with 23, then 23 gets a big boost."
           isActive={config.pairSynergy}
         >
-          <FilterToggle value={config.pairSynergy} onToggle={setPairSynergy} label="Pair Synergy" />
+          <FilterToggle value={config.pairSynergy} onToggle={setPairSynergy} label="Common Pairs" />
         </FilterCard>
 
         {/* Balance: Odd/Even */}
         <FilterCard
-          name="Balance: Odd/Even"
-          description="Control the odd-to-even ratio in your set"
+          name="Odd / Even Ratio"
+          description="Prevents lopsided tickets like 6-odd / 0-even (which rarely win). Lock to 3:3 for an even split, or 4:2 for a slight lean. 'Auto' applies a soft statistical preference without a hard constraint."
           isActive={config.oddEvenRatio !== null}
         >
           <FilterPreset
@@ -245,8 +250,8 @@ export default function GuruPickModal() {
 
         {/* Balance: High/Low */}
         <FilterCard
-          name="Balance: High/Low"
-          description="Control the split between high (19-37) and low (1-18)"
+          name="High / Low Balance"
+          description="Divides the board into low (1-18) and high (19-37) halves. Ensures the generator picks evenly from both, preventing tickets clustered entirely in one range. Same options as Odd/Even."
           isActive={config.highLowBalance !== null}
         >
           <FilterPreset
@@ -263,8 +268,8 @@ export default function GuruPickModal() {
 
         {/* Sum Zone */}
         <FilterCard
-          name="Sum Zone"
-          description="Target the statistical sweet spot for number totals"
+          name="Sum Range"
+          description="Adds up your 6 numbers and checks that the total falls in the 'Golden Zone' (typically 100-130). If it doesn't, the generator discards the set and tries again. Based on the bell-curve distribution of winning tickets."
           isActive={!!config.sumRange?.enabled}
         >
           <FilterSlider
@@ -272,7 +277,7 @@ export default function GuruPickModal() {
             onToggle={(on) =>
               setSumRange(on ? { enabled: true, min: config.sumRange?.min ?? 100, max: config.sumRange?.max ?? 130 } : null)
             }
-            label="Sum Zone"
+            label="Sum Range"
             isDual
             minValue={config.sumRange?.min ?? 100}
             maxValue={config.sumRange?.max ?? 130}
@@ -290,10 +295,63 @@ export default function GuruPickModal() {
         {/* Prime Bias */}
         <FilterCard
           name="Prime Bias"
-          description="Favor prime numbers in your set"
+          description="Doubles the selection weight of prime numbers (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37). Primes make up 12 of the 37 numbers — this filter makes them twice as likely to appear."
           isActive={config.primeBias}
         >
           <FilterToggle value={config.primeBias} onToggle={setPrimeBias} label="Prime Bias" />
+        </FilterCard>
+
+        {/* Whitelist */}
+        <FilterCard
+          name="Must Have"
+          description="Lock in your lucky numbers. These will always appear in every generated set — the algorithm only randomizes the remaining spots. Max 5 numbers."
+          isActive={(config.whitelist?.length ?? 0) > 0}
+        >
+          <NumberPicker
+            selected={config.whitelist ?? []}
+            onChange={setWhitelist}
+            disabled={config.blacklist ?? []}
+            maxSelectable={5}
+          />
+        </FilterCard>
+
+        {/* Blacklist */}
+        <FilterCard
+          name="Must Not Have"
+          description="Ban specific numbers from ever appearing. They're completely removed from the 1-37 pool before generation begins — the algorithm can't pick them."
+          isActive={(config.blacklist?.length ?? 0) > 0}
+        >
+          <NumberPicker
+            selected={config.blacklist ?? []}
+            onChange={setBlacklist}
+            disabled={config.whitelist ?? []}
+          />
+        </FilterCard>
+
+        {/* Sequential Limiter */}
+        <FilterCard
+          name="Sequential Limiter"
+          description="Prevents the generator from producing patterns like 1, 2, 3, 4, 5, 6. Set the maximum number of consecutive numbers allowed per ticket. For example, '2' allows pairs like 14-15 but rejects runs of 3+."
+          isActive={config.maxConsecutive !== null && config.maxConsecutive !== undefined}
+        >
+          <FilterPreset
+            value={config.maxConsecutive !== null && config.maxConsecutive !== undefined ? String(config.maxConsecutive) : null}
+            onSelect={(v) => setMaxConsecutive(v ? Number(v) : null)}
+            options={[
+              { value: '2', label: 'Max 2' },
+              { value: '3', label: 'Max 3' },
+            ]}
+            label="Max consecutive"
+          />
+        </FilterCard>
+
+        {/* Avoid Past Winners */}
+        <FilterCard
+          name="Avoid Past Winners"
+          description="Cross-checks every generated set against the full history of Israeli Lotto results. If the exact 6-number combination has already won a jackpot, it's discarded and a new one is generated."
+          isActive={config.avoidPastWinners}
+        >
+          <FilterToggle value={config.avoidPastWinners} onToggle={setAvoidPastWinners} label="Avoid Past Winners" />
         </FilterCard>
       </ScrollView>
 

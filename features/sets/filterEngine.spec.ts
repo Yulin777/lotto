@@ -302,6 +302,10 @@ describe('filterEngine', () => {
         highLowBalance: null,
         sumRange: { enabled: true, min: 60, max: 160 },
         primeBias: true,
+        whitelist: [],
+        blacklist: [],
+        maxConsecutive: null,
+        avoidPastWinners: false,
       };
 
       const result = generateFilteredSet(config, 6, mockDraws, seededRandom(42));

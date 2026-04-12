@@ -1,4 +1,5 @@
 import { View, Text, Pressable, StyleSheet, useColorScheme } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, router } from 'expo-router';
 import { Bookmark, Trophy, Plus, BarChart3, User } from 'lucide-react-native';
 import { C } from '@/constants/Colors';
@@ -23,6 +24,7 @@ export function PersistentTabBar() {
   const pathname = usePathname();
   const isDark = useColorScheme() === 'dark';
   const active = resolveActive(pathname);
+  const { bottom } = useSafeAreaInsets();
 
   const handlePress = (route: string) => {
     // Dismiss any open modals first
@@ -33,7 +35,7 @@ export function PersistentTabBar() {
   };
 
   return (
-    <View style={[styles.bar, isDark && styles.barDark]}>
+    <View style={[styles.bar, isDark && styles.barDark, { paddingBottom: Math.max(bottom, 4) }]}>
       {tabs.map((tab) => {
         const isActive = active === tab.name;
         const color = isActive ? C.tabActive : C.tabInactive;
@@ -46,10 +48,10 @@ export function PersistentTabBar() {
               accessibilityRole="tab"
               accessibilityLabel="Build"
               accessibilityState={{ selected: isActive }}
-              style={styles.tabItem}
+              style={styles.fabWrapper}
             >
               <View style={[styles.fab, isDark && styles.fabDark]}>
-                <Plus size={24} color="#fff" />
+                <Plus size={22} color="#fff" />
               </View>
             </Pressable>
           );
@@ -80,9 +82,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface,
     borderTopColor: C.border,
     borderTopWidth: StyleSheet.hairlineWidth,
-    height: 85,
-    paddingTop: 8,
-    paddingBottom: 28,
+    paddingTop: 6,
     alignItems: 'center',
   },
   barDark: {
@@ -93,25 +93,30 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
+  },
+  fabWrapper: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -28,
   },
   label: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
   },
   fab: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     backgroundColor: C.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
     shadowColor: C.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 8,
   },
   fabDark: {
     backgroundColor: C.primaryDark,

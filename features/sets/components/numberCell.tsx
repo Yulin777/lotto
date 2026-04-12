@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, Text, useColorScheme } from 'react-native';
+import { Pressable, Text, View, useColorScheme } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -19,8 +19,6 @@ export interface NumberCellProps {
   size?: number;
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 export function NumberCell({
   value,
   selected = false,
@@ -37,8 +35,8 @@ export function NumberCell({
     if (reduceMotion) return;
     if (selected) {
       scale.value = withSequence(
-        withSpring(1.05, { damping: 15, stiffness: 150 }),
-        withSpring(1, { damping: 15, stiffness: 150 }),
+        withSpring(1.1, { damping: 12, stiffness: 200 }),
+        withSpring(1, { damping: 12, stiffness: 200 }),
       );
     }
   }, [selected, reduceMotion, scale]);
@@ -66,50 +64,71 @@ export function NumberCell({
     onPress?.(value);
   };
 
+  const cellBg = selected
+    ? accentColor
+    : isDark ? '#1C1C28' : '#FFFFFF';
+
+  const cellBorder = selected
+    ? accentColor
+    : isStrong
+      ? isDark ? C.strongDark : C.strong
+      : isDark ? '#3A3A4A' : '#D1D5DB';
+
+  const textColor = selected
+    ? '#FFFFFF'
+    : isDark ? '#F0F0F5' : '#1A1A2E';
+
+  const dimmed = disabled && !selected;
+
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={handlePress}
-      style={[
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: selected
-            ? accentColor
-            : isDark ? C.surfaceDark : C.surface,
-          borderWidth: selected ? 0 : 1,
-          borderColor: selected
-            ? 'transparent'
-            : isStrong
-              ? isDark ? C.strongDark : C.strong
-              : isDark ? C.borderDark : C.border,
-          ...(selected ? {
-            shadowColor: accentColor,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.25,
-            shadowRadius: 8,
-            elevation: 4,
-          } : {}),
-        },
-        animatedStyle,
-      ]}
-      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+      style={{ width: size, height: size }}
+      hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
       accessibilityRole="button"
       accessibilityLabel={`Number ${value}${selected ? ', selected' : ''}`}
-      accessibilityState={{ disabled: disabled && !selected }}
+      accessibilityState={{ disabled: dimmed }}
     >
-      <Text
-        style={{
-          fontFamily: 'Courier',
-          fontSize: 16,
-          fontWeight: '600',
-          color: selected ? '#FFFFFF' : isDark ? '#F0F0F5' : C.text,
-        }}
+      <Animated.View
+        style={[
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: cellBg,
+            borderWidth: isStrong && !selected ? 2 : 1.5,
+            borderColor: cellBorder,
+            opacity: dimmed ? 0.4 : 1,
+            ...(selected ? {
+              shadowColor: accentColor,
+              shadowOffset: { width: 0, height: 3 },
+              shadowOpacity: 0.4,
+              shadowRadius: 6,
+              elevation: 6,
+            } : {
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: isDark ? 0.3 : 0.08,
+              shadowRadius: 2,
+              elevation: 1,
+            }),
+          },
+          animatedStyle,
+        ]}
       >
-        {value}
-      </Text>
-    </AnimatedPressable>
+        <Text
+          style={{
+            fontSize: size > 40 ? 17 : 15,
+            fontWeight: '700',
+            color: textColor,
+            fontVariant: ['tabular-nums'],
+          }}
+        >
+          {value}
+        </Text>
+      </Animated.View>
+    </Pressable>
   );
 }

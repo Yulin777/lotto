@@ -16,6 +16,10 @@ export interface FilterConfig {
     max: number;
   } | null;
   primeBias: boolean;
+  whitelist: number[];
+  blacklist: number[];
+  maxConsecutive: number | null;
+  avoidPastWinners: boolean;
 }
 
 export const DEFAULT_FILTER_CONFIG: FilterConfig = {
@@ -26,6 +30,10 @@ export const DEFAULT_FILTER_CONFIG: FilterConfig = {
   highLowBalance: null,
   sumRange: null,
   primeBias: false,
+  whitelist: [],
+  blacklist: [],
+  maxConsecutive: null,
+  avoidPastWinners: false,
 };
 
 export function getActiveFilterCount(config: FilterConfig): number {
@@ -37,6 +45,10 @@ export function getActiveFilterCount(config: FilterConfig): number {
   if (config.highLowBalance !== null) count++;
   if (config.sumRange?.enabled) count++;
   if (config.primeBias) count++;
+  if (config.whitelist?.length > 0) count++;
+  if (config.blacklist?.length > 0) count++;
+  if (config.maxConsecutive !== null && config.maxConsecutive !== undefined) count++;
+  if (config.avoidPastWinners) count++;
   return count;
 }
 

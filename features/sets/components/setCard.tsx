@@ -121,12 +121,23 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
               {set.numbers.map((n) => (
                 <View
                   key={n}
-                  className="items-center justify-center rounded-full border border-border dark:border-border-dark"
-                  style={{ width: 28, height: 28 }}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 14,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderWidth: 1,
+                    borderColor: isDark ? '#3A3A4A' : '#D1D5DB',
+                  }}
                 >
                   <Text
-                    className="text-text dark:text-text-dark"
-                    style={{ fontVariant: ['tabular-nums'], fontWeight: '600', fontSize: 12 }}
+                    style={{
+                      fontVariant: ['tabular-nums'],
+                      fontWeight: '600',
+                      fontSize: 12,
+                      color: isDark ? '#F0F0F5' : '#1A1A2E',
+                    }}
                   >
                     {n}
                   </Text>

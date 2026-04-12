@@ -118,8 +118,31 @@ function hasDrawDependentFilter(config: FilterConfig): boolean {
   return !!(
     config.frequencyBias?.enabled ||
     config.overduePriority?.enabled ||
-    config.pairSynergy
+    config.pairSynergy ||
+    config.avoidPastWinners
   );
+}
+
+function checkConsecutive(numbers: number[], maxConsec: number): boolean {
+  const sorted = numbers.slice().sort((a, b) => a - b);
+  let streak = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === sorted[i - 1] + 1) {
+      streak++;
+      if (streak > maxConsec) return false;
+    } else {
+      streak = 1;
+    }
+  }
+  return true;
+}
+
+function checkAvoidPastWinners(numbers: number[], draws: DrawResult[]): boolean {
+  const key = numbers.slice().sort((a, b) => a - b).join(',');
+  for (const draw of draws) {
+    if (draw.numbers.slice().sort((a, b) => a - b).join(',') === key) return false;
+  }
+  return true;
 }
 
 function getRatioTarget(
@@ -231,6 +254,29 @@ export function generateFilteredSet(
     }
   }
 
+  // Blacklist: zero out banned numbers
+  if (config.blacklist?.length > 0) {
+    for (const n of config.blacklist) {
+      if (n >= 1 && n <= MAX_NUMBER) baseWeights[n - 1] = 0;
+    }
+  }
+
+  // Whitelist: these numbers are forced into the set
+  const whitelist = (config.whitelist ?? []).filter((n) => n >= 1 && n <= MAX_NUMBER);
+  const remainingSlots = setSize - whitelist.length;
+
+  if (remainingSlots < 0) {
+    return err({
+      code: 'GENERATION_FAILED' as const,
+      message: `Whitelist has ${whitelist.length} numbers but set size is ${setSize}`,
+    });
+  }
+
+  // Remove whitelisted numbers from the random pool
+  for (const n of whitelist) {
+    baseWeights[n - 1] = 0;
+  }
+
   // Co-occurrence matrix (computed once, used during selection)
   const coOccurrence = config.pairSynergy ? computeCoOccurrence(draws) : null;
 
@@ -238,14 +284,17 @@ export function generateFilteredSet(
   let lastNumbers: number[] = [];
 
   for (let attempt = 0; attempt < MAX_RETRY; attempt++) {
-    const numbers = weightedSelect(baseWeights, setSize, random, coOccurrence);
+    const randomPicks = weightedSelect(baseWeights, remainingSlots, random, coOccurrence);
+    const numbers = [...whitelist, ...randomPicks];
 
     if (numbers.length < setSize) continue;
 
     if (
       checkOddEven(numbers, config, setSize) &&
       checkHighLow(numbers, config, setSize) &&
-      checkSumRange(numbers, config)
+      checkSumRange(numbers, config) &&
+      (config.maxConsecutive === null || config.maxConsecutive === undefined || checkConsecutive(numbers, config.maxConsecutive)) &&
+      (!config.avoidPastWinners || checkAvoidPastWinners(numbers, draws))
     ) {
       // 7. Sort ascending
       numbers.sort((a, b) => a - b);
