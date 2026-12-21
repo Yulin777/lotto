@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { Providers } from '@/components/providers';
 import { PersistentTabBar } from '@/components/persistentTabBar';
@@ -32,8 +33,9 @@ export default function RootLayout() {
   if (!loaded) return null;
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <Providers>
-      <StatusBar style="auto" translucent={true} />
+      <StatusBar style="auto" />
       <View style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
@@ -49,5 +51,6 @@ export default function RootLayout() {
         <PersistentTabBar />
       </View>
     </Providers>
+    </GestureHandlerRootView>
   );
 }

@@ -94,7 +94,7 @@ export function useSyncSets() {
 
     // Sync on foreground
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
-      if (appState.current.match(/inactive|background/) && nextState === 'active') {
+      if (appState.current?.match(/inactive|background/) && nextState === 'active') {
         sync();
       }
       appState.current = nextState;

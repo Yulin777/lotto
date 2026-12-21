@@ -30,6 +30,7 @@ const NEON_COLORS = [
 ];
 
 function interpolateColor(progress: number): string {
+  'worklet';
   const segment = progress * (NEON_COLORS.length - 1);
   const i = Math.floor(segment);
   const t = segment - i;
