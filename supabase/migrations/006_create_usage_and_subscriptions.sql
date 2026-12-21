@@ -34,8 +34,11 @@ CREATE OR REPLACE FUNCTION increment_smart_picks(p_user_id UUID, p_week_start DA
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-AS $$
+AS $
 BEGIN
+  IF auth.uid() IS DISTINCT FROM p_user_id THEN
+    RAISE EXCEPTION 'unauthorized';
+  END IF;
   INSERT INTO usage_limits (user_id, week_start, smart_picks_used)
   VALUES (p_user_id, p_week_start, 1)
   ON CONFLICT (user_id, week_start)

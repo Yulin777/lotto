@@ -37,7 +37,7 @@ export default function GuruPickModal() {
   const setMaxConsecutive = useFilterStore((s) => s.setMaxConsecutive);
   const setAvoidPastWinners = useFilterStore((s) => s.setAvoidPastWinners);
 
-  const { canSmartPick, gateReason, canSaveSet } = useEntitlements();
+  const { canSmartPick, gateReason, canSaveSet, setCount, setLimit } = useEntitlements();
   const recordUsage = useRecordSmartPick();
   const activeCount = getActiveFilterCount(config);
 
@@ -465,10 +465,24 @@ export default function GuruPickModal() {
           </View>
         )}
 
+        {generatedSet && !isGenerating && !canSaveSet && (
+          <Pressable
+            onPress={() => router.push('/modal/upgrade')}
+            accessibilityRole="button"
+            accessibilityLabel="Set limit reached, upgrade to Pro"
+            style={{ marginBottom: 8, alignItems: 'center' }}
+          >
+            <Text style={{ color: colors.strong, fontSize: 12.5, textAlign: 'center' }}>
+              Set limit reached ({setCount}/{setLimit}) — Upgrade to Pro
+            </Text>
+          </Pressable>
+        )}
+
         {generatedSet && !isGenerating ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <ThemedPressable
               onPress={handleGenerate}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
               accessibilityLabel="Re-generate set"
               style={{
@@ -480,6 +494,7 @@ export default function GuruPickModal() {
                 backgroundColor: colors.surfaceSecondary,
                 alignItems: 'center',
                 justifyContent: 'center',
+                opacity: activeCount === 0 || !canSmartPick ? 0.4 : 1,
               }}
             >
               <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>
