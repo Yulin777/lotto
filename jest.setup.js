@@ -36,3 +36,35 @@ jest.mock('react-native-reanimated', () => {
     createAnimatedComponent: (component) => component,
   };
 });
+
+// Mock react-native-gesture-handler v3 to avoid native UI runtime binding errors in Jest
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = require('react-native');
+  const createChainableGesture = () => {
+    const chain = {
+      enabled: () => chain,
+      minDistance: () => chain,
+      activeOffsetX: () => chain,
+      activeOffsetY: () => chain,
+      failOffsetX: () => chain,
+      failOffsetY: () => chain,
+      hitSlop: () => chain,
+      onBegin: () => chain,
+      onStart: () => chain,
+      onUpdate: () => chain,
+      onEnd: () => chain,
+      onFinalize: () => chain,
+    };
+    return chain;
+  };
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }) => children,
+    Gesture: {
+      Pan: createChainableGesture,
+      Tap: createChainableGesture,
+      Simultaneous: (...gestures) => gestures,
+      Race: (...gestures) => gestures,
+    },
+  };
+});
