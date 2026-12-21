@@ -252,12 +252,16 @@ export function ProfileScreen() {
               trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor={colors.surface}
               onValueChange={async (value) => {
-                if (value) {
-                  const result = await registerForPushNotifications();
-                  setNotificationsEnabled(result.granted);
-                } else {
-                  await unregisterPushNotifications();
-                  setNotificationsEnabled(false);
+                try {
+                  if (value) {
+                    const result = await registerForPushNotifications();
+                    setNotificationsEnabled(result.granted);
+                  } else {
+                    await unregisterPushNotifications();
+                    setNotificationsEnabled(false);
+                  }
+                } catch {
+                  Alert.alert('Error', 'Unable to update notification settings. Please try again.');
                 }
               }}
               accessibilityLabel="Toggle notifications"

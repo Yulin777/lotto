@@ -21,10 +21,11 @@ interface CustomSliderProps {
   maxLabel?: string;
 }
 
-function snapWorklet(raw: number, min: number, max: number, step?: number): number {
+export function snapWorklet(raw: number, min: number, max: number, step?: number): number {
   'worklet';
-  let v = Math.max(min, Math.min(max, raw));
-  if (step) {
+  const safeRaw = Number.isFinite(raw) ? raw : min;
+  let v = Math.max(min, Math.min(max, safeRaw));
+  if (step !== undefined && step > 0) {
     v = Math.round((v - min) / step) * step + min;
     const decimals = step < 1 ? Math.max(0, -Math.floor(Math.log10(step))) : 0;
     const factor = Math.pow(10, decimals);
@@ -229,7 +230,7 @@ function CustomSlider({
   );
 }
 
-function formatValue(value: number, step?: number): string {
+export function formatValue(value: number, step?: number): string {
   if (!Number.isFinite(value)) return '0';
   if (step && step >= 1) return String(Math.round(value));
   if (step) return value.toFixed(Math.max(0, -Math.floor(Math.log10(step))));

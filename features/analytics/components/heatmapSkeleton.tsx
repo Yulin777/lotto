@@ -5,22 +5,26 @@ import Animated, {
   useAnimatedStyle,
   withRepeat,
   withTiming,
+  cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
+import { useTheme } from '@/lib/theme';
 
 const CIRCLES = Array.from({ length: 37 });
 
 export function HeatmapSkeleton() {
-  const opacity = useSharedValue(0.3);
+  const { colors } = useTheme();
+  const opacity = useSharedValue(0.35);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (reduceMotion) return;
-    opacity.value = withRepeat(withTiming(0.7, { duration: 800 }), -1, true);
+    opacity.value = withRepeat(withTiming(0.85, { duration: 800 }), -1, true);
     return () => {
-      opacity.value = 0.3;
+      cancelAnimation(opacity);
+      opacity.value = 0.35;
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, opacity]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: reduceMotion ? 0.5 : opacity.value,
@@ -36,7 +40,7 @@ export function HeatmapSkeleton() {
               width: 40,
               height: 40,
               borderRadius: 20,
-              backgroundColor: '#9CA3AF',
+              backgroundColor: colors.skeleton,
             },
             animatedStyle,
           ]}

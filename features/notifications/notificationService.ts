@@ -11,12 +11,18 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
     return { granted: false };
   }
 
-  const { status: existingStatus } = await Notifications.getPermissionsAsync();
-  let finalStatus = existingStatus;
+  let finalStatus: string;
+  try {
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    finalStatus = existingStatus;
 
-  if (existingStatus !== 'granted') {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+  } catch (err) {
+    console.warn('[notifications] Permission check failed:', err);
+    return { granted: false };
   }
 
   if (finalStatus !== 'granted') {
@@ -40,15 +46,19 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
   }
   const platform = Platform.OS as 'ios' | 'android';
 
-  // Save to Supabase
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session?.user?.id) {
-    await supabase
-      .from('push_tokens')
-      .upsert(
-        { user_id: session.user.id, token, platform },
-        { onConflict: 'user_id,token' },
-      );
+  // Save to Supabase (best-effort; never fail permission grant on transient network error)
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user?.id) {
+      await supabase
+        .from('push_tokens')
+        .upsert(
+          { user_id: session.user.id, token, platform },
+          { onConflict: 'user_id,token' },
+        );
+    }
+  } catch (err) {
+    console.warn('[notifications] Failed to save push token:', err);
   }
 
   return { granted: true, token };
@@ -56,17 +66,25 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
 
 /** Remove all push tokens for the current user */
 export async function unregisterPushNotifications(): Promise<void> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.user?.id) return;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user?.id) return;
 
-  await supabase
-    .from('push_tokens')
-    .delete()
-    .eq('user_id', session.user.id);
+    await supabase
+      .from('push_tokens')
+      .delete()
+      .eq('user_id', session.user.id);
+  } catch (err) {
+    console.warn('[notifications] Failed to remove push tokens:', err);
+  }
 }
 
 /** Check current notification permission status */
 export async function getNotificationPermissionStatus(): Promise<'granted' | 'denied' | 'undetermined'> {
-  const { status } = await Notifications.getPermissionsAsync();
-  return status;
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    return status;
+  } catch {
+    return 'undetermined';
+  }
 }

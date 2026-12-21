@@ -1,5 +1,7 @@
 import React, { Component, type ReactNode } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 interface Props {
   children: ReactNode;
@@ -7,6 +9,49 @@ interface Props {
 
 interface State {
   hasError: boolean;
+}
+
+function ErrorFallback({ onReset }: { onReset: () => void }) {
+  const { colors } = useTheme();
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.bg,
+        padding: 24,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 18,
+          fontWeight: '600',
+          color: colors.text,
+          marginBottom: 16,
+          textAlign: 'center',
+        }}
+      >
+        Something went wrong
+      </Text>
+      <ThemedPressable
+        onPress={onReset}
+        accessibilityRole="button"
+        accessibilityLabel="Try again"
+        style={{
+          backgroundColor: colors.primary,
+          paddingHorizontal: 24,
+          paddingVertical: 12,
+          borderRadius: 12,
+        }}
+      >
+        <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '600' }}>
+          Try Again
+        </Text>
+      </ThemedPressable>
+    </View>
+  );
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -24,21 +69,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      return (
-        <View className="flex-1 items-center justify-center bg-bg dark:bg-bg-dark p-screenPadding">
-          <Text className="text-subheading text-text dark:text-text-dark mb-4">
-            Something went wrong
-          </Text>
-          <Pressable
-            onPress={this.resetError}
-            className="bg-primary dark:bg-primary-dark px-6 py-3 rounded-md"
-            accessibilityRole="button"
-            accessibilityLabel="Try again"
-          >
-            <Text className="text-white text-body font-semibold">Try Again</Text>
-          </Pressable>
-        </View>
-      );
+      return <ErrorFallback onReset={this.resetError} />;
     }
     return this.props.children;
   }

@@ -5,6 +5,7 @@ import Animated, {
   useAnimatedStyle,
   withRepeat,
   withTiming,
+  cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -32,6 +33,7 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
       shimmerX.value = -60;
     }
     return () => {
+      cancelAnimation(shimmerX);
       shimmerX.value = -60;
     };
   }, [reduceMotion, cardWidth, shimmerX]);
@@ -43,7 +45,7 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
   const isQuickPick = set.source === 'quick_pick';
 
   const handlePress = () => {
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
     onReveal(set.id, match);
   };
 

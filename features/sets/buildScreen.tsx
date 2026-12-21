@@ -87,7 +87,7 @@ export function BuildScreen() {
       const id = setTimeout(() => {
         toggleNumber(n);
         try {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {});
         } catch {}
         if (i === numbers.length - 1) {
           const finalId = setTimeout(() => {
@@ -101,20 +101,34 @@ export function BuildScreen() {
     });
   }, [setSize, reduceMotion, hasSeenPrompt, dismissPrompt, applyQuickPick, clear, toggleNumber, selectStrong]);
 
+  const cancelQuickPickAnimation = useCallback(() => {
+    cancelQuickPickAnimation();
+  }, []);
+
   const handleManualToggle = useCallback(
     (n: number) => {
+      cancelQuickPickAnimation();
       lastAction.current = 'manual';
       toggleNumber(n);
     },
-    [toggleNumber],
+    [cancelQuickPickAnimation, toggleNumber],
   );
 
   const handleManualStrong = useCallback(
     (n: number) => {
+      cancelQuickPickAnimation();
       lastAction.current = 'manual';
       selectStrong(n);
     },
-    [selectStrong],
+    [cancelQuickPickAnimation, selectStrong],
+  );
+
+  const handleChangeSetSize = useCallback(
+    (newSize: 6 | 8 | 10 | 12) => {
+      cancelQuickPickAnimation();
+      changeSetSize(newSize);
+    },
+    [cancelQuickPickAnimation, changeSetSize],
   );
 
   const handleSave = useCallback(() => {
@@ -132,7 +146,7 @@ export function BuildScreen() {
     });
 
     try {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)?.catch?.(() => {});
     } catch {}
 
     clear();
@@ -152,7 +166,7 @@ export function BuildScreen() {
     clear();
     changeSetSize(6);
     lastAction.current = 'manual';
-  }, [clear, changeSetSize]);
+  }, [cancelQuickPickAnimation, clear, changeSetSize]);
 
   const handleDismissNudge = useCallback(() => {
     setShowGuruNudge(false);
@@ -220,7 +234,7 @@ export function BuildScreen() {
 
         {/* Set Size Picker */}
         <View style={{ marginBottom: 16 }}>
-          <SetSizePicker value={setSize} onChange={changeSetSize} />
+          <SetSizePicker value={setSize} onChange={handleChangeSetSize} />
           <CombinationBadge setSize={setSize} />
         </View>
 

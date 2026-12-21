@@ -5,6 +5,7 @@ import Animated, {
   useAnimatedStyle,
   withRepeat,
   withTiming,
+  cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
@@ -51,6 +52,7 @@ export function PulsingPlaceholder({ testID = 'pulsing-placeholder' }: { testID?
       opacity.value = 1;
     }
     return () => {
+      cancelAnimation(opacity);
       opacity.value = 1;
     };
   }, [reduceMotion, opacity]);

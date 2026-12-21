@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View, Text, Dimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -25,7 +25,7 @@ interface SwipeCardProps {
 
 function triggerHaptic() {
   try {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)?.catch?.(() => {});
   } catch {}
 }
 
@@ -54,32 +54,39 @@ export const SwipeCard = React.memo(function SwipeCard({
     );
   }, [index, reduceMotion, translateX]);
 
-  const gesture = Gesture.Pan()
-    .onUpdate((e) => {
-      translateX.value = e.translationX;
-    })
-    .onEnd((e) => {
-      if (e.translationX > THRESHOLD) {
-        runOnJS(triggerHaptic)();
-        translateX.value = withTiming(
-          SCREEN_WIDTH,
-          { duration: reduceMotion ? 0 : 200 },
-          () => {
-            runOnJS(onSave)();
-          },
-        );
-      } else if (e.translationX < -THRESHOLD) {
-        translateX.value = withTiming(
-          -SCREEN_WIDTH,
-          { duration: reduceMotion ? 0 : 200 },
-          () => {
-            runOnJS(onDismiss)();
-          },
-        );
-      } else {
-        translateX.value = withTiming(0, { duration: reduceMotion ? 0 : 150 });
-      }
-    });
+  const gesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-12, 12])
+        .onUpdate((e) => {
+          'worklet';
+          translateX.value = e.translationX;
+        })
+        .onEnd((e) => {
+          'worklet';
+          if (e.translationX > THRESHOLD) {
+            runOnJS(triggerHaptic)();
+            translateX.value = withTiming(
+              SCREEN_WIDTH,
+              { duration: reduceMotion ? 0 : 200 },
+              (finished) => {
+                if (finished) runOnJS(onSave)();
+              },
+            );
+          } else if (e.translationX < -THRESHOLD) {
+            translateX.value = withTiming(
+              -SCREEN_WIDTH,
+              { duration: reduceMotion ? 0 : 200 },
+              (finished) => {
+                if (finished) runOnJS(onDismiss)();
+              },
+            );
+          } else {
+            translateX.value = withTiming(0, { duration: reduceMotion ? 0 : 150 });
+          }
+        }),
+    [THRESHOLD, SCREEN_WIDTH, reduceMotion, translateX, onSave, onDismiss],
+  );
 
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],

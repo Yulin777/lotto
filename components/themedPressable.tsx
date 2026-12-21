@@ -38,6 +38,7 @@ const OUTER_KEYS = new Set<string>([
   'bottom',
   'left',
   'right',
+  'zIndex',
 ]);
 
 /**

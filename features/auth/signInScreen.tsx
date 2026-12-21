@@ -1,12 +1,15 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, Pressable, Platform } from 'react-native';
+import { View, Text, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from './authProvider';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 export function SignInScreen() {
   const { isAnonymous } = useAuth();
+  const { colors } = useTheme();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,21 +48,38 @@ export function SignInScreen() {
       }
       // OAuth redirect initiated — modal will dismiss via useEffect
       // when auth state change fires (isAnonymous → false)
-    } catch (e) {
+    } catch {
       setError('Something went wrong. Please try again.');
     } finally {
       setIsLoading(false);
     }
-  }, [isAnonymous, isLoading, router]);
+  }, [isAnonymous, isLoading]);
 
   return (
-    <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark" edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
       <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center' }}>
         {/* Header */}
-        <Text className="text-heading text-text dark:text-text-dark text-center mb-2">
+        <Text
+          style={{
+            fontSize: 26,
+            fontWeight: '600',
+            letterSpacing: -0.5,
+            color: colors.text,
+            textAlign: 'center',
+            marginBottom: 8,
+          }}
+        >
           Sign In
         </Text>
-        <Text className="text-body text-textSecondary dark:text-textSecondary-dark text-center mb-8">
+        <Text
+          style={{
+            fontSize: 15,
+            lineHeight: 21,
+            color: colors.textSecondary,
+            textAlign: 'center',
+            marginBottom: 32,
+          }}
+        >
           Sign in to sync your sets across devices. Your existing data will be preserved.
         </Text>
 
@@ -67,43 +87,48 @@ export function SignInScreen() {
         {error && (
           <View
             style={{
-              backgroundColor: 'rgba(220, 38, 38, 0.1)',
-              borderRadius: 8,
+              backgroundColor: colors.surfaceSecondary,
+              borderWidth: 1,
+              borderColor: colors.danger,
+              borderRadius: 10,
               padding: 12,
               marginBottom: 16,
             }}
           >
-            <Text style={{ color: '#DC2626', fontSize: 14, textAlign: 'center' }}>
+            <Text style={{ color: colors.danger, fontSize: 14, textAlign: 'center' }}>
               {error}
             </Text>
           </View>
         )}
 
         {/* Google Sign In */}
-        <Pressable
+        <ThemedPressable
           onPress={() => handleSignIn('google')}
           disabled={isLoading}
           accessibilityLabel="Sign in with Google"
           accessibilityRole="button"
-          className="rounded-md bg-surface dark:bg-surface-dark border border-border dark:border-border-dark"
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
             paddingVertical: 14,
             marginBottom: 12,
+            borderRadius: 12,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
             opacity: isLoading ? 0.5 : 1,
             minHeight: 52,
           }}
         >
-          <Text className="text-body font-semibold text-text dark:text-text-dark">
+          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
             Continue with Google
           </Text>
-        </Pressable>
+        </ThemedPressable>
 
         {/* Apple Sign In (iOS only) */}
         {Platform.OS === 'ios' && (
-          <Pressable
+          <ThemedPressable
             onPress={() => handleSignIn('apple')}
             disabled={isLoading}
             accessibilityLabel="Sign in with Apple"
@@ -114,29 +139,29 @@ export function SignInScreen() {
               justifyContent: 'center',
               paddingVertical: 14,
               marginBottom: 12,
-              backgroundColor: '#000',
-              borderRadius: 8,
+              backgroundColor: colors.primary,
+              borderRadius: 12,
               opacity: isLoading ? 0.5 : 1,
               minHeight: 52,
             }}
           >
-            <Text style={{ color: 'white', fontSize: 16, fontWeight: '600' }}>
+            <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '600' }}>
               Continue with Apple
             </Text>
-          </Pressable>
+          </ThemedPressable>
         )}
 
         {/* Cancel */}
-        <Pressable
+        <ThemedPressable
           onPress={() => router.canDismiss() && router.dismiss()}
           accessibilityLabel="Cancel sign in"
           accessibilityRole="button"
           style={{ paddingVertical: 12, alignItems: 'center' }}
         >
-          <Text className="text-body text-textMuted dark:text-textMuted-dark">
+          <Text style={{ fontSize: 15, color: colors.textMuted }}>
             Not now
           </Text>
-        </Pressable>
+        </ThemedPressable>
       </View>
     </SafeAreaView>
   );
