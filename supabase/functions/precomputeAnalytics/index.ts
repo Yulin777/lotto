@@ -153,10 +153,10 @@ Deno.serve(async (req) => {
     // Auth: service role or CRON_SECRET
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (
-      authHeader !== `Bearer ${serviceRoleKey}` &&
-      authHeader !== `Bearer ${Deno.env.get('CRON_SECRET')}`
-    ) {
+    const cronSecret = Deno.env.get('CRON_SECRET');
+    const isServiceRole = Boolean(serviceRoleKey) && authHeader === `Bearer ${serviceRoleKey}`;
+    const isCron = Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`;
+    if (!isServiceRole && !isCron) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 

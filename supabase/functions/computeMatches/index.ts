@@ -38,10 +38,10 @@ Deno.serve(async (req) => {
     // Auth: service role or CRON_SECRET
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (
-      authHeader !== `Bearer ${serviceRoleKey}` &&
-      authHeader !== `Bearer ${Deno.env.get('CRON_SECRET')}`
-    ) {
+    const cronSecret = Deno.env.get('CRON_SECRET');
+    const isServiceRole = Boolean(serviceRoleKey) && authHeader === `Bearer ${serviceRoleKey}`;
+    const isCron = Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`;
+    if (!isServiceRole && !isCron) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
@@ -83,6 +83,19 @@ Deno.serve(async (req) => {
 
     if (sets.length === 0) {
       console.log(`[computeMatches] No sets at offset ${offset}, done`);
+      if (offset > 0) {
+        const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
+        fetch(notifyUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${serviceRoleKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ drawNumber }),
+        }).catch((err) =>
+          console.error('[computeMatches] sendNotifications invoke failed:', err)
+        );
+      }
       return jsonResponse({ processed: 0, inserted: 0, skipped: 0, hasMore: false });
     }
 

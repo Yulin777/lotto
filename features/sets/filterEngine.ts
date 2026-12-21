@@ -255,14 +255,17 @@ export function generateFilteredSet(
   }
 
   // Blacklist: zero out banned numbers
-  if (config.blacklist?.length > 0) {
-    for (const n of config.blacklist) {
-      if (n >= 1 && n <= MAX_NUMBER) baseWeights[n - 1] = 0;
-    }
+  const blacklistSet = new Set(
+    (config.blacklist ?? []).filter((n) => n >= 1 && n <= MAX_NUMBER),
+  );
+  for (const n of blacklistSet) {
+    baseWeights[n - 1] = 0;
   }
 
-  // Whitelist: these numbers are forced into the set
-  const whitelist = (config.whitelist ?? []).filter((n) => n >= 1 && n <= MAX_NUMBER);
+  // Whitelist: deduplicated numbers forced into the set
+  const whitelist = Array.from(
+    new Set((config.whitelist ?? []).filter((n) => n >= 1 && n <= MAX_NUMBER)),
+  );
   const remainingSlots = setSize - whitelist.length;
 
   if (remainingSlots < 0) {
@@ -275,6 +278,14 @@ export function generateFilteredSet(
   // Remove whitelisted numbers from the random pool
   for (const n of whitelist) {
     baseWeights[n - 1] = 0;
+  }
+
+  const availablePoolCount = baseWeights.filter((w) => w > 0).length;
+  if (availablePoolCount < remainingSlots) {
+    return err({
+      code: 'GENERATION_FAILED' as const,
+      message: 'Too many numbers blacklisted for the selected set size',
+    });
   }
 
   // Co-occurrence matrix (computed once, used during selection)
@@ -311,15 +322,17 @@ export function generateFilteredSet(
     lastNumbers = numbers;
   }
 
-  // Best-effort: pad with random numbers if short
+  // Best-effort: preserve whitelist and exclude blacklisted numbers when padding
   if (lastNumbers.length < setSize) {
-    const pool = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1)
-      .filter((n) => !lastNumbers.includes(n));
+    const seeded = Array.from(new Set([...whitelist, ...lastNumbers]));
+    const pool = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1).filter(
+      (n) => !seeded.includes(n) && !blacklistSet.has(n),
+    );
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    lastNumbers.push(...pool.slice(0, setSize - lastNumbers.length));
+    lastNumbers = [...seeded, ...pool.slice(0, setSize - seeded.length)].slice(0, setSize);
   }
   lastNumbers.sort((a, b) => a - b);
   const strongNumber = Math.floor(random() * MAX_STRONG) + 1;

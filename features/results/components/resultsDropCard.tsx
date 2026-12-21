@@ -53,7 +53,7 @@ const DropBall = memo(function DropBall({
 
     const timer = setTimeout(() => {
       try {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {});
       } catch {}
     }, delayMs + DROP_DURATION);
 

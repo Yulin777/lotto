@@ -151,6 +151,7 @@ export default function BulkReviewScreen() {
                   set={set}
                   index={index}
                   total={sets.length}
+                  canSave={canSaveSet}
                   onSave={() => handleSave(index)}
                   onDismiss={() => handleDismiss(index)}
                 />

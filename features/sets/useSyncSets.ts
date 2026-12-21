@@ -25,14 +25,17 @@ export function useSyncSets() {
       }
 
       const userId = session.user.id;
-      const localSets = useSetStore.getState().sets;
       const pendingDeletes = useSetStore.getState().pendingDeletes;
+      let hadWriteError = false;
 
       // 1. Push pending deletes
       for (const id of pendingDeletes) {
         const { error } = await supabase.from('sets').delete().eq('id', id);
         if (!error) {
           useSetStore.getState().clearPendingDelete(id);
+        } else {
+          console.warn('[sync] Delete failed:', error.message);
+          hadWriteError = true;
         }
       }
 
@@ -51,13 +54,16 @@ export function useSyncSets() {
 
       const serverSets = (serverRows ?? []).map(mapFromDb);
       const serverIds = new Set(serverSets.map(s => s.id));
-      const localIds = new Set(localSets.map(s => s.id));
 
       // 3. Push: local sets not on server (re-read fresh state)
       const freshForPush = useSetStore.getState().sets;
       const toInsert = freshForPush.filter(s => !serverIds.has(s.id));
       for (const s of toInsert) {
-        await supabase.from('sets').upsert(mapToDb(s, userId), { onConflict: 'id' });
+        const { error: upsertError } = await supabase.from('sets').upsert(mapToDb(s, userId), { onConflict: 'id' });
+        if (upsertError) {
+          console.warn('[sync] Upsert failed:', upsertError.message);
+          hadWriteError = true;
+        }
       }
 
       // 4. Pull: server sets not in local (exclude pending deletes to avoid resurrecting deleted sets)
@@ -75,11 +81,15 @@ export function useSyncSets() {
       for (const local of freshForPins) {
         const server = serverSets.find(s => s.id === local.id);
         if (server && server.isPinned !== local.isPinned) {
-          await supabase.from('sets').update({ is_pinned: local.isPinned }).eq('id', local.id);
+          const { error: pinError } = await supabase.from('sets').update({ is_pinned: local.isPinned }).eq('id', local.id);
+          if (pinError) {
+            console.warn('[sync] Pin update failed:', pinError.message);
+            hadWriteError = true;
+          }
         }
       }
 
-      setStatus('synced');
+      setStatus(hadWriteError ? 'offline' : 'synced');
     } catch (e) {
       console.warn('[sync] Error:', e);
       setStatus('offline');

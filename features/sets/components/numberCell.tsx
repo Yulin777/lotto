@@ -53,7 +53,7 @@ export function NumberCell({
     try {
       Haptics.impactAsync(
         selected ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium,
-      );
+      )?.catch?.(() => {});
     } catch {
       // Haptics unavailable
     }

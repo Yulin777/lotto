@@ -1,4 +1,4 @@
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { LottoSet, Match } from '@/lib/types';
 import { getPercentileText } from '../percentileLookup';

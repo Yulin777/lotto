@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 
-const BATCH_SIZE = 500;
+const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
 interface PushMessage {
@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     // Auth: service role only
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (authHeader !== `Bearer ${serviceRoleKey}`) {
+    if (!serviceRoleKey || authHeader !== `Bearer ${serviceRoleKey}`) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
@@ -119,6 +119,24 @@ Deno.serve(async (req) => {
 
         if (response.ok) {
           sent += batch.length;
+          try {
+            const payload = await response.json();
+            const tickets: Array<{ status?: string; details?: { error?: string } }> =
+              Array.isArray(payload?.data) ? payload.data : [];
+            const invalidTokens: string[] = [];
+            tickets.forEach((ticket, idx) => {
+              if (ticket?.status === 'error' && ticket?.details?.error === 'DeviceNotRegistered') {
+                const token = batch[idx]?.to;
+                if (token) invalidTokens.push(token);
+              }
+            });
+            if (invalidTokens.length > 0) {
+              await supabaseAdmin.from('push_tokens').delete().in('token', invalidTokens);
+              console.log(`[sendNotifications] Removed ${invalidTokens.length} stale push token(s)`);
+            }
+          } catch {
+            // Non-JSON or empty body; ignore ticket cleanup
+          }
         } else {
           const errorBody = await response.text();
           console.error(`[sendNotifications] Expo push failed: ${response.status} ${errorBody}`);

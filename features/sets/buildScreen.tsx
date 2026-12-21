@@ -102,7 +102,11 @@ export function BuildScreen() {
   }, [setSize, reduceMotion, hasSeenPrompt, dismissPrompt, applyQuickPick, clear, toggleNumber, selectStrong]);
 
   const cancelQuickPickAnimation = useCallback(() => {
-    cancelQuickPickAnimation();
+    if (isAnimating.current) {
+      timeoutIds.current.forEach(clearTimeout);
+      timeoutIds.current = [];
+      isAnimating.current = false;
+    }
   }, []);
 
   const handleManualToggle = useCallback(
@@ -158,11 +162,7 @@ export function BuildScreen() {
   }, [isComplete, strongNumber, selectedNumbers, setSize, addSet, clear, hasSeenGuruNudge, canSaveSet]);
 
   const handleClear = useCallback(() => {
-    if (isAnimating.current) {
-      timeoutIds.current.forEach(clearTimeout);
-      timeoutIds.current = [];
-      isAnimating.current = false;
-    }
+    cancelQuickPickAnimation();
     clear();
     changeSetSize(6);
     lastAction.current = 'manual';

@@ -65,10 +65,10 @@ export function RevealCard({ set, match, onComplete }: RevealCardProps) {
 
     timers.push(setTimeout(() => {
       if (match.strongMatched) {
-        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); } catch {}
+        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)?.catch?.(() => {}); } catch {}
         AccessibilityInfo.announceForAccessibility?.('Strong number, match!');
       } else {
-        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
         AccessibilityInfo.announceForAccessibility?.('Strong number, miss');
       }
     }, strongDelay));
@@ -208,10 +208,10 @@ const NumberBall = memo(function NumberBall({
 
     const timer = setTimeout(() => {
       if (isMatch) {
-        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch {}
+        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)?.catch?.(() => {}); } catch {}
         AccessibilityInfo.announceForAccessibility?.(`Number ${number}, match!`);
       } else {
-        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
         AccessibilityInfo.announceForAccessibility?.(`Number ${number}, miss`);
       }
     }, delayMs);

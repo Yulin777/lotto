@@ -14,7 +14,8 @@ Deno.serve(async (req) => {
   try {
     // Auth check
     const authHeader = req.headers.get('Authorization');
-    if (authHeader !== `Bearer ${Deno.env.get('CRON_SECRET')}`) {
+    const cronSecret = Deno.env.get('CRON_SECRET');
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 

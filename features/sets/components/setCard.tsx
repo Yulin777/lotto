@@ -41,7 +41,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
   }
 
   const handleLongPress = () => {
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
     setMenuVisible(true);
   };
 

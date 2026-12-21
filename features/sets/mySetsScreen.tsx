@@ -41,7 +41,7 @@ export function MySetsScreen() {
     (id: string) => {
       const currentSet = sets.find((s) => s.id === id);
       togglePin(id);
-      try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+      try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
       if (currentSet) {
         updatePinInSupabase(id, !currentSet.isPinned);
       }
@@ -59,7 +59,7 @@ export function MySetsScreen() {
       setActiveReveal(null);
     }
     removeSet(deleteTargetId);
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch {}
+    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)?.catch?.(() => {}); } catch {}
     setDeleteTargetId(null);
   }, [deleteTargetId, removeSet, activeReveal]);
 

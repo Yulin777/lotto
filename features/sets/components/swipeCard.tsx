@@ -19,6 +19,7 @@ interface SwipeCardProps {
   set: FilteredSet;
   index: number;
   total: number;
+  canSave?: boolean;
   onSave: () => void;
   onDismiss: () => void;
 }
@@ -33,6 +34,7 @@ export const SwipeCard = React.memo(function SwipeCard({
   set,
   index,
   total,
+  canSave = true,
   onSave,
   onDismiss,
 }: SwipeCardProps) {
@@ -64,7 +66,7 @@ export const SwipeCard = React.memo(function SwipeCard({
         })
         .onEnd((e) => {
           'worklet';
-          if (e.translationX > THRESHOLD) {
+          if (e.translationX > THRESHOLD && canSave) {
             runOnJS(triggerHaptic)();
             translateX.value = withTiming(
               SCREEN_WIDTH,
@@ -85,7 +87,7 @@ export const SwipeCard = React.memo(function SwipeCard({
             translateX.value = withTiming(0, { duration: reduceMotion ? 0 : 150 });
           }
         }),
-    [THRESHOLD, SCREEN_WIDTH, reduceMotion, translateX, onSave, onDismiss],
+    [THRESHOLD, SCREEN_WIDTH, reduceMotion, canSave, translateX, onSave, onDismiss],
   );
 
   const cardStyle = useAnimatedStyle(() => ({

@@ -433,3 +433,49 @@ describe('generateBulk', () => {
     }
   });
 });
+
+describe('blacklist & whitelist edge cases', () => {
+  it('deduplicates whitelist numbers', () => {
+    const config: FilterConfig = {
+      ...DEFAULT_FILTER_CONFIG,
+      whitelist: [5, 5, 12],
+    };
+    const result = generateFilteredSet(config, 6, mockDraws, seededRandom(42));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.numbers).toHaveLength(6);
+      expect(new Set(result.data.numbers).size).toBe(6);
+      expect(result.data.numbers).toContain(5);
+      expect(result.data.numbers).toContain(12);
+    }
+  });
+
+  it('returns GENERATION_FAILED when blacklist leaves fewer numbers than needed', () => {
+    const config: FilterConfig = {
+      ...DEFAULT_FILTER_CONFIG,
+      blacklist: Array.from({ length: 33 }, (_, i) => i + 1), // only 4 numbers left for setSize 6
+    };
+    const result = generateFilteredSet(config, 6, mockDraws, seededRandom(7));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe('GENERATION_FAILED');
+    }
+  });
+
+  it('never includes blacklisted numbers even when falling back to best-effort', () => {
+    const blacklisted = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const config: FilterConfig = {
+      ...DEFAULT_FILTER_CONFIG,
+      blacklist: blacklisted,
+      sumRange: { enabled: true, min: 21, max: 30 }, // impossible with numbers >= 11
+    };
+    const result = generateFilteredSet(config, 6, mockDraws, seededRandom(99));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.numbers).toHaveLength(6);
+      for (const banned of blacklisted) {
+        expect(result.data.numbers).not.toContain(banned);
+      }
+    }
+  });
+});

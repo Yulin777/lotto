@@ -10,7 +10,8 @@ Deno.serve(async (req) => {
   try {
     // Auth check — only allow cron or authorized callers
     const authHeader = req.headers.get('Authorization');
-    if (authHeader !== `Bearer ${Deno.env.get('CRON_SECRET')}`) {
+    const cronSecret = Deno.env.get('CRON_SECRET');
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
@@ -85,7 +86,7 @@ Deno.serve(async (req) => {
         console.error('[fetchDrawResults] precomputeAnalytics invoke failed:', err)
       );
     }
-    // TODO: invoke sendNotifications (Story 10.2)
+    // Note: sendNotifications is chained by computeMatches once all set batches finish
 
     return jsonResponse({
       inserted,

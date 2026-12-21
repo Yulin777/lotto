@@ -1,4 +1,4 @@
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -6,8 +6,10 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
+import { useTheme } from '@/lib/theme';
 
-const COLORS = ['#DC2626', '#F59E0B', '#FFFFFF'];
+const DARK_COLORS = ['#DC2626', '#F59E0B', '#FFFFFF'];
+const LIGHT_COLORS = ['#DC2626', '#D97706', '#2563EB'];
 const PARTICLE_COUNT = 24;
 const DURATION = 1500;
 
@@ -18,13 +20,13 @@ interface Particle {
   size: number;
 }
 
-function generateParticles(): Particle[] {
+function generateParticles(palette: readonly string[]): Particle[] {
   const particles: Particle[] = [];
   for (let i = 0; i < PARTICLE_COUNT; i++) {
     particles.push({
       angle: (i / PARTICLE_COUNT) * 360 + (Math.random() * 30 - 15),
       speed: 40 + Math.random() * 60,
-      color: COLORS[i % COLORS.length],
+      color: palette[i % palette.length],
       size: 4 + Math.random() * 2,
     });
   }
@@ -82,7 +84,11 @@ interface ConfettiBurstProps {
 }
 
 export const ConfettiBurst = memo(function ConfettiBurst({ trigger }: ConfettiBurstProps) {
-  const particles = generateParticles();
+  const { isDark } = useTheme();
+  const particles = useMemo(
+    () => generateParticles(isDark ? DARK_COLORS : LIGHT_COLORS),
+    [isDark],
+  );
 
   return (
     <View

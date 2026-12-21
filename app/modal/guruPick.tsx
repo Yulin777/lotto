@@ -92,7 +92,7 @@ export default function GuruPickModal() {
     set.numbers.forEach((n, i) => {
       const id = setTimeout(() => {
         setDisplayedNumbers((prev) => [...prev, n]);
-        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
         if (i === set.numbers.length - 1) {
           const finalId = setTimeout(() => {
             setDisplayedStrong(set.strongNumber);
@@ -117,7 +117,7 @@ export default function GuruPickModal() {
       source: 'smart_pick',
       filterConfig: config,
     });
-    try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {}
+    try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)?.catch?.(() => {}); } catch {}
     router.back();
   }, [generatedSet, config, addSet, canSaveSet]);
 

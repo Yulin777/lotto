@@ -1,10 +1,19 @@
+import { useEffect } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, router } from 'expo-router';
 import { Bookmark, Trophy, Plus, BarChart3, User } from 'lucide-react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withRepeat,
+  cancelAnimation,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
+import { isDrawDay } from '@/lib/drawSchedule';
 
 const tabs = [
   { name: 'my-sets', title: 'My Sets', icon: Bookmark, route: '/(tabs)/my-sets' },
@@ -24,16 +33,40 @@ function resolveActive(pathname: string): string {
 
 function CenterBuildButton({
   isActive,
+  drawDay,
   onPress,
 }: {
   isActive: boolean;
+  drawDay: boolean;
   onPress: () => void;
 }) {
   const { colors, isDark } = useTheme();
+  const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
+  const pulse = useSharedValue(0);
+
+  useEffect(() => {
+    if (!drawDay) {
+      cancelAnimation(pulse);
+      pulse.value = 0;
+      return;
+    }
+    if (reduceMotion) {
+      cancelAnimation(pulse);
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(withTiming(1, { duration: 1000 }), -1, true);
+    return () => cancelAnimation(pulse);
+  }, [drawDay, reduceMotion, pulse]);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
+  }));
+
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: drawDay ? (reduceMotion ? 0.45 : 0.15 + pulse.value * 0.45) : 0,
+    transform: [{ scale: drawDay && !reduceMotion ? 1 + pulse.value * 0.12 : 1 }],
   }));
 
   return (
@@ -50,19 +83,31 @@ function CenterBuildButton({
       accessibilityState={{ selected: isActive }}
       style={styles.fabWrapper}
     >
-      <Animated.View
-        style={[
-          styles.fab,
-          {
-            backgroundColor: colors.primary,
-            borderColor: isActive ? colors.primary : colors.border,
-            shadowColor: isDark ? '#000000' : '#111113',
-          },
-          animStyle,
-        ]}
-      >
-        <Plus size={20} color={colors.primaryText} strokeWidth={2.2} />
-      </Animated.View>
+      <View style={styles.fabContainer}>
+        {drawDay && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.fabPulseRing,
+              { borderColor: colors.strong },
+              ringStyle,
+            ]}
+          />
+        )}
+        <Animated.View
+          style={[
+            styles.fab,
+            {
+              backgroundColor: colors.primary,
+              borderColor: isActive ? colors.primary : colors.border,
+              shadowColor: isDark ? '#000000' : '#111113',
+            },
+            animStyle,
+          ]}
+        >
+          <Plus size={20} color={colors.primaryText} strokeWidth={2.2} />
+        </Animated.View>
+      </View>
     </Pressable>
   );
 }
@@ -72,6 +117,7 @@ export function PersistentTabBar() {
   const { colors } = useTheme();
   const active = resolveActive(pathname);
   const { bottom } = useSafeAreaInsets();
+  const drawDay = isDrawDay(new Date());
 
   const handlePress = (route: string) => {
     Haptics.selectionAsync().catch(() => {});
@@ -101,6 +147,7 @@ export function PersistentTabBar() {
             <CenterBuildButton
               key={tab.name}
               isActive={isActive}
+              drawDay={drawDay}
               onPress={() => handlePress(tab.route)}
             />
           );
@@ -157,6 +204,19 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 10,
     letterSpacing: 0.1,
+  },
+  fabContainer: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fabPulseRing: {
+    position: 'absolute',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 2,
   },
   fab: {
     width: 42,
