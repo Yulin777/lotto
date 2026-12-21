@@ -1,14 +1,15 @@
 import { useEffect } from 'react';
-import { Pressable, Text, View, useColorScheme } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSequence,
   withSpring,
+  withTiming,
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { C } from '@/constants/Colors';
+import { useTheme } from '@/lib/theme';
 
 export interface NumberCellProps {
   value: number;
@@ -27,7 +28,7 @@ export function NumberCell({
   variant = 'regular',
   size = 44,
 }: NumberCellProps) {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
 
@@ -35,8 +36,8 @@ export function NumberCell({
     if (reduceMotion) return;
     if (selected) {
       scale.value = withSequence(
-        withSpring(1.1, { damping: 12, stiffness: 200 }),
-        withSpring(1, { damping: 12, stiffness: 200 }),
+        withSpring(1.08, { damping: 14, stiffness: 260 }),
+        withSpring(1, { damping: 14, stiffness: 260 }),
       );
     }
   }, [selected, reduceMotion, scale]);
@@ -46,43 +47,58 @@ export function NumberCell({
   }));
 
   const isStrong = variant === 'strong';
-  const accentColor = isStrong
-    ? isDark ? C.strongDark : C.strong
-    : isDark ? C.primaryDark : C.primary;
 
   const handlePress = () => {
     if (disabled && !selected) return;
     try {
-      if (selected) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      } else {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      }
+      Haptics.impactAsync(
+        selected ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium,
+      );
     } catch {
-      // Haptics unavailable (web/simulator)
+      // Haptics unavailable
     }
     onPress?.(value);
   };
 
   const cellBg = selected
-    ? accentColor
-    : isDark ? '#1C1C28' : '#FFFFFF';
+    ? isStrong
+      ? colors.strong
+      : colors.primary
+    : isStrong
+      ? colors.strongSubtle
+      : colors.surface;
 
   const cellBorder = selected
-    ? accentColor
+    ? isStrong
+      ? colors.strong
+      : colors.primary
     : isStrong
-      ? isDark ? C.strongDark : C.strong
-      : isDark ? '#3A3A4A' : '#D1D5DB';
+      ? colors.strong
+      : colors.border;
 
   const textColor = selected
-    ? '#FFFFFF'
-    : isDark ? '#F0F0F5' : '#1A1A2E';
+    ? isStrong
+      ? colors.strongText
+      : colors.primaryText
+    : isStrong
+      ? colors.strong
+      : colors.text;
 
   const dimmed = disabled && !selected;
 
   return (
     <Pressable
       onPress={handlePress}
+      onPressIn={() => {
+        if (!dimmed && !reduceMotion) {
+          scale.value = withTiming(0.94, { duration: 90 });
+        }
+      }}
+      onPressOut={() => {
+        if (!dimmed && !reduceMotion) {
+          scale.value = withTiming(1, { duration: 140 });
+        }
+      }}
       style={{ width: size, height: size }}
       hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
       accessibilityRole="button"
@@ -98,30 +114,17 @@ export function NumberCell({
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: cellBg,
-            borderWidth: isStrong && !selected ? 2 : 1.5,
+            borderWidth: 1,
             borderColor: cellBorder,
-            opacity: dimmed ? 0.4 : 1,
-            ...(selected ? {
-              shadowColor: accentColor,
-              shadowOffset: { width: 0, height: 3 },
-              shadowOpacity: 0.4,
-              shadowRadius: 6,
-              elevation: 6,
-            } : {
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: isDark ? 0.3 : 0.08,
-              shadowRadius: 2,
-              elevation: 1,
-            }),
+            opacity: dimmed ? 0.35 : 1,
           },
           animatedStyle,
         ]}
       >
         <Text
           style={{
-            fontSize: size > 40 ? 17 : 15,
-            fontWeight: '700',
+            fontSize: size > 40 ? 15 : 14,
+            fontWeight: selected ? '600' : '500',
             color: textColor,
             fontVariant: ['tabular-nums'],
           }}

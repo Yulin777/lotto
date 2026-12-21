@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { X } from 'lucide-react-native';
+import { X, Sparkles } from 'lucide-react-native';
 import { useFilterStore } from '@/features/sets/filterStore';
 import { FilterCard } from '@/features/sets/components/filterCard';
 import { FilterSlider } from '@/features/sets/components/filterSlider';
@@ -19,8 +19,11 @@ import { useBulkStore } from '@/features/sets/bulkStore';
 import { useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
 import { useDraws } from '@/features/results/useDraws';
 import type { FilteredSet } from '@/features/sets/types';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 export default function GuruPickModal() {
+  const { colors } = useTheme();
   const config = useFilterStore((s) => s.config);
   const setFrequencyBias = useFilterStore((s) => s.setFrequencyBias);
   const setOverduePriority = useFilterStore((s) => s.setOverduePriority);
@@ -34,7 +37,7 @@ export default function GuruPickModal() {
   const setMaxConsecutive = useFilterStore((s) => s.setMaxConsecutive);
   const setAvoidPastWinners = useFilterStore((s) => s.setAvoidPastWinners);
 
-  const { canSmartPick, smartPicksRemaining, gateReason, canSaveSet } = useEntitlements();
+  const { canSmartPick, gateReason, canSaveSet } = useEntitlements();
   const recordUsage = useRecordSmartPick();
   const activeCount = getActiveFilterCount(config);
 
@@ -42,6 +45,7 @@ export default function GuruPickModal() {
   const [displayedNumbers, setDisplayedNumbers] = useState<number[]>([]);
   const [displayedStrong, setDisplayedStrong] = useState<number | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const addSet = useSetStore((s) => s.addSet);
   const setBulkSets = useBulkStore((s) => s.setSets);
@@ -63,7 +67,6 @@ export default function GuruPickModal() {
     setDisplayedNumbers([]);
     setDisplayedStrong(null);
 
-    // Clear any in-flight timeouts from previous generation
     timeoutIds.current.forEach(clearTimeout);
     timeoutIds.current = [];
 
@@ -86,7 +89,6 @@ export default function GuruPickModal() {
       return;
     }
 
-    // Staggered reveal
     set.numbers.forEach((n, i) => {
       const id = setTimeout(() => {
         setDisplayedNumbers((prev) => [...prev, n]);
@@ -119,8 +121,6 @@ export default function GuruPickModal() {
     router.back();
   }, [generatedSet, config, addSet, canSaveSet]);
 
-  const [generateError, setGenerateError] = useState<string | null>(null);
-
   const handleGenerate20 = useCallback(() => {
     if (isGenerating || !canSmartPick) return;
     setIsGenerating(true);
@@ -137,38 +137,68 @@ export default function GuruPickModal() {
   }, [config, draws, isGenerating, setBulkSets, canSmartPick, recordUsage]);
 
   return (
-    <SafeAreaView style={{ backgroundColor: '#08080E', flex: 1 }}>
+    <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
       {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 16,
+          paddingVertical: 10,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Sparkles size={16} color={colors.accent} />
+          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', letterSpacing: -0.2 }}>
+            Guru Pick
+          </Text>
+        </View>
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel="Close"
-          style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 17,
+            backgroundColor: colors.surfaceSecondary,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
-          <X size={20} color="#6B7280" />
+          <X size={17} color={colors.textSecondary} />
         </Pressable>
-        <Text style={{ color: '#A78BFA', fontSize: 15, fontWeight: '600', marginStart: 6, letterSpacing: 0.2 }}>
-          Guru Pick
-        </Text>
       </View>
 
-      {/* Star Counter */}
+      {/* Active Filter Counter */}
       <StarCounter activeCount={activeCount} />
 
       {/* Gate UI */}
       {!canSmartPick && (
-        <View style={{ marginHorizontal: 16, marginTop: 12, padding: 16, borderRadius: 12, backgroundColor: '#1C1C24', borderWidth: 1, borderColor: '#2D2D3A' }}>
-          <Text style={{ color: '#F0F0F5', fontSize: 14, textAlign: 'center' }}>
+        <View
+          style={{
+            marginHorizontal: 16,
+            marginBottom: 10,
+            padding: 14,
+            borderRadius: 12,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <Text style={{ color: colors.text, fontSize: 13.5, textAlign: 'center' }}>
             {gateReason ?? 'Upgrade to unlock unlimited Guru Picks'}
           </Text>
           <Pressable
             onPress={() => router.push('/modal/upgrade')}
             accessibilityRole="button"
             accessibilityLabel="Upgrade to Pro"
-            style={{ marginTop: 12, alignItems: 'center', minHeight: 44, justifyContent: 'center' }}
+            style={{ marginTop: 10, alignItems: 'center', minHeight: 36, justifyContent: 'center' }}
           >
-            <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 14 }}>
+            <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 14 }}>
               Upgrade to Pro
             </Text>
           </Pressable>
@@ -176,8 +206,11 @@ export default function GuruPickModal() {
       )}
 
       {/* Filter Cards */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 8 }}>
-        {/* Frequency Bias */}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, paddingTop: 4, gap: 10 }}
+        showsVerticalScrollIndicator={false}
+      >
         <FilterCard
           name="Hot / Cold Bias"
           description="Slides the generator toward frequently drawn (hot) numbers or rarely drawn (cold) numbers from the last 30-90 days. At full hot, the most-drawn numbers get 2-3x weight; at full cold, the rarest numbers get boosted instead."
@@ -199,7 +232,6 @@ export default function GuruPickModal() {
           />
         </FilterCard>
 
-        {/* Overdue Priority */}
         <FilterCard
           name="Overdue Priority"
           description="Forces the algorithm to include 1-2 'sleeping' numbers — ones that haven't appeared in the longest time. Higher intensity means overdue numbers get a stronger boost in the selection pool."
@@ -221,19 +253,17 @@ export default function GuruPickModal() {
           />
         </FilterCard>
 
-        {/* Pair Synergy */}
         <FilterCard
           name="Common Pairs"
-          description="When the generator picks a number, it checks historical data for its most frequent partners and heavily weights them for the next pick. Example: if 7 is selected and historically pairs with 23, then 23 gets a big boost."
+          description="When the generator picks a number, it checks historical data for its most frequent partners and heavily weights them for the next pick."
           isActive={config.pairSynergy}
         >
           <FilterToggle value={config.pairSynergy} onToggle={setPairSynergy} label="Common Pairs" />
         </FilterCard>
 
-        {/* Balance: Odd/Even */}
         <FilterCard
           name="Odd / Even Ratio"
-          description="Prevents lopsided tickets like 6-odd / 0-even (which rarely win). Lock to 3:3 for an even split, or 4:2 for a slight lean. 'Auto' applies a soft statistical preference without a hard constraint."
+          description="Prevents lopsided tickets like 6-odd / 0-even. Lock to 3:3 for an even split, or 4:2 for a slight lean. 'Auto' applies a soft statistical preference."
           isActive={config.oddEvenRatio !== null}
         >
           <FilterPreset
@@ -248,10 +278,9 @@ export default function GuruPickModal() {
           />
         </FilterCard>
 
-        {/* Balance: High/Low */}
         <FilterCard
           name="High / Low Balance"
-          description="Divides the board into low (1-18) and high (19-37) halves. Ensures the generator picks evenly from both, preventing tickets clustered entirely in one range. Same options as Odd/Even."
+          description="Divides the board into low (1-18) and high (19-37) halves to keep picks balanced across the range."
           isActive={config.highLowBalance !== null}
         >
           <FilterPreset
@@ -266,10 +295,9 @@ export default function GuruPickModal() {
           />
         </FilterCard>
 
-        {/* Sum Zone */}
         <FilterCard
           name="Sum Range"
-          description="Adds up your 6 numbers and checks that the total falls in the 'Golden Zone' (typically 100-130). If it doesn't, the generator discards the set and tries again. Based on the bell-curve distribution of winning tickets."
+          description="Checks that the sum of your 6 numbers falls within the target range (typically 100-130)."
           isActive={!!config.sumRange?.enabled}
         >
           <FilterSlider
@@ -292,19 +320,17 @@ export default function GuruPickModal() {
           />
         </FilterCard>
 
-        {/* Prime Bias */}
         <FilterCard
           name="Prime Bias"
-          description="Doubles the selection weight of prime numbers (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37). Primes make up 12 of the 37 numbers — this filter makes them twice as likely to appear."
+          description="Doubles the selection weight of prime numbers (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)."
           isActive={config.primeBias}
         >
           <FilterToggle value={config.primeBias} onToggle={setPrimeBias} label="Prime Bias" />
         </FilterCard>
 
-        {/* Whitelist */}
         <FilterCard
           name="Must Have"
-          description="Lock in your lucky numbers. These will always appear in every generated set — the algorithm only randomizes the remaining spots. Max 5 numbers."
+          description="Lock in up to 5 numbers that always appear in every generated set."
           isActive={(config.whitelist?.length ?? 0) > 0}
         >
           <NumberPicker
@@ -315,10 +341,9 @@ export default function GuruPickModal() {
           />
         </FilterCard>
 
-        {/* Blacklist */}
         <FilterCard
           name="Must Not Have"
-          description="Ban specific numbers from ever appearing. They're completely removed from the 1-37 pool before generation begins — the algorithm can't pick them."
+          description="Exclude specific numbers from the 1-37 pool before generation."
           isActive={(config.blacklist?.length ?? 0) > 0}
         >
           <NumberPicker
@@ -328,10 +353,9 @@ export default function GuruPickModal() {
           />
         </FilterCard>
 
-        {/* Sequential Limiter */}
         <FilterCard
           name="Sequential Limiter"
-          description="Prevents the generator from producing patterns like 1, 2, 3, 4, 5, 6. Set the maximum number of consecutive numbers allowed per ticket. For example, '2' allows pairs like 14-15 but rejects runs of 3+."
+          description="Limits consecutive number runs per ticket (e.g. Max 2 allows 14-15 but rejects 3+ in a row)."
           isActive={config.maxConsecutive !== null && config.maxConsecutive !== undefined}
         >
           <FilterPreset
@@ -345,10 +369,9 @@ export default function GuruPickModal() {
           />
         </FilterCard>
 
-        {/* Avoid Past Winners */}
         <FilterCard
           name="Avoid Past Winners"
-          description="Cross-checks every generated set against the full history of Israeli Lotto results. If the exact 6-number combination has already won a jackpot, it's discarded and a new one is generated."
+          description="Discards any generated 6-number combination that has already won a historical jackpot."
           isActive={config.avoidPastWinners}
         >
           <FilterToggle value={config.avoidPastWinners} onToggle={setAvoidPastWinners} label="Avoid Past Winners" />
@@ -358,136 +381,173 @@ export default function GuruPickModal() {
       {/* Error Message */}
       {generateError && (
         <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-          <Text style={{ color: '#DC2626', fontSize: 13, textAlign: 'center' }}>
+          <Text style={{ color: colors.danger, fontSize: 13, textAlign: 'center' }}>
             {generateError}
           </Text>
         </View>
       )}
 
       {/* Bottom Bar */}
-      <View style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 8 }}>
-        {/* Number Preview */}
+      <View
+        style={{
+          paddingHorizontal: 16,
+          paddingBottom: 16,
+          paddingTop: 12,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          backgroundColor: colors.surface,
+        }}
+      >
         {generatedSet && (
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
-            {generatedSet.numbers.map((n) => (
-              <View
-                key={`num-${n}`}
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  backgroundColor: displayedNumbers.includes(n) ? '#7C3AED' : '#2D2D3A',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {displayedNumbers.includes(n) && (
-                  <Text style={{ color: 'white', fontVariant: ['tabular-nums'], fontWeight: '600', fontSize: 14 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: 6,
+              marginBottom: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            {generatedSet.numbers.map((n) => {
+              const revealed = displayedNumbers.includes(n);
+              return (
+                <View
+                  key={`num-${n}`}
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: revealed ? colors.primary : colors.surfaceSecondary,
+                    borderWidth: 1,
+                    borderColor: revealed ? colors.primary : colors.border,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: revealed ? colors.primaryText : 'transparent',
+                      fontWeight: '600',
+                      fontSize: 14,
+                      fontVariant: ['tabular-nums'],
+                    }}
+                  >
                     {n}
                   </Text>
-                )}
-              </View>
-            ))}
-            {/* Strong Number */}
+                </View>
+              );
+            })}
             <View
               style={{
                 width: 34,
                 height: 34,
                 borderRadius: 17,
-                backgroundColor: displayedStrong !== null ? '#F59E0B' : '#2D2D3A',
+                backgroundColor: displayedStrong !== null ? colors.strong : colors.surfaceSecondary,
+                borderWidth: 1,
+                borderColor: displayedStrong !== null ? colors.strong : colors.border,
                 alignItems: 'center',
                 justifyContent: 'center',
-                marginStart: 8,
+                marginStart: 4,
               }}
             >
-              {displayedStrong !== null && (
-                <Text style={{ color: 'white', fontVariant: ['tabular-nums'], fontWeight: '600', fontSize: 14 }}>
-                  {displayedStrong}
-                </Text>
-              )}
+              <Text
+                style={{
+                  color: displayedStrong !== null ? colors.strongText : 'transparent',
+                  fontWeight: '700',
+                  fontSize: 14,
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {displayedStrong ?? ''}
+              </Text>
             </View>
           </View>
         )}
 
-        {/* Action Buttons */}
-        {generatedSet ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable
+        {generatedSet && !isGenerating ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <ThemedPressable
               onPress={handleGenerate}
               accessibilityRole="button"
-              accessibilityLabel="Regenerate set"
+              accessibilityLabel="Re-generate set"
               style={{
                 flex: 1,
-                minHeight: 48,
-                borderRadius: 9999,
-                borderWidth: 1.5,
-                borderColor: '#7C3AED',
+                minHeight: 46,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.surfaceSecondary,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 16 }}>
-                Regenerate
+              <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>
+                Re-generate
               </Text>
-            </Pressable>
-            <Pressable
+            </ThemedPressable>
+            <ThemedPressable
               onPress={handleSave}
+              disabled={!canSaveSet}
               accessibilityRole="button"
               accessibilityLabel="Save generated set"
               style={{
                 flex: 1,
-                minHeight: 48,
-                borderRadius: 9999,
-                backgroundColor: '#7C3AED',
+                minHeight: 46,
+                borderRadius: 12,
+                backgroundColor: colors.primary,
                 alignItems: 'center',
                 justifyContent: 'center',
+                opacity: !canSaveSet ? 0.4 : 1,
               }}
             >
-              <Text style={{ color: 'white', fontWeight: '600', fontSize: 16 }}>
-                Save
+              <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 15 }}>
+                Save Set
               </Text>
-            </Pressable>
+            </ThemedPressable>
           </View>
         ) : (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <ThemedPressable
               onPress={handleGenerate}
               disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
               accessibilityLabel="Generate set with filters"
               style={{
                 flex: 1,
-                minHeight: 48,
-                borderRadius: 9999,
-                backgroundColor: '#7C3AED',
+                minHeight: 46,
+                borderRadius: 12,
+                backgroundColor: colors.primary,
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: activeCount === 0 || !canSmartPick ? 0.5 : 1,
+                opacity: activeCount === 0 || !canSmartPick ? 0.4 : 1,
               }}
             >
-              <Text style={{ color: 'white', fontWeight: '600', fontSize: 16 }}>
+              <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 15 }}>
                 Generate
               </Text>
-            </Pressable>
-            <Pressable
+            </ThemedPressable>
+            <ThemedPressable
               onPress={handleGenerate20}
               disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
               accessibilityLabel="Generate 20 sets"
               style={{
                 flex: 1,
-                minHeight: 48,
-                borderRadius: 9999,
-                backgroundColor: '#7C3AED',
+                minHeight: 46,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.surfaceSecondary,
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: activeCount === 0 || !canSmartPick ? 0.5 : 1,
+                opacity: activeCount === 0 || !canSmartPick ? 0.4 : 1,
               }}
             >
-              <Text style={{ color: 'white', fontWeight: '600', fontSize: 16 }}>
+              <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>
                 Generate 20
               </Text>
-            </Pressable>
+            </ThemedPressable>
           </View>
         )}
       </View>

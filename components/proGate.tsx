@@ -2,61 +2,65 @@ import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { Lock } from 'lucide-react-native';
 import { router } from 'expo-router';
+import { useTheme } from '@/lib/theme';
 
 interface ProGateProps {
   children: React.ReactNode;
-  locked: boolean; // whether this content is gated
-  feature?: string; // e.g. "Full analytics history"
+  locked: boolean;
+  feature?: string;
 }
 
 export function ProGate({ children, locked, feature }: ProGateProps) {
+  const { colors } = useTheme();
+
   if (!locked) {
     return <>{children}</>;
   }
 
   return (
-    <View style={{ position: 'relative', overflow: 'hidden', borderRadius: 12 }}>
-      {/* Blurred content */}
-      <View style={{ opacity: 0.3 }} pointerEvents="none">
+    <View style={{ position: 'relative', overflow: 'hidden', borderRadius: 16 }}>
+      <View style={{ opacity: 0.25 }} pointerEvents="none">
         {children}
       </View>
 
-      {/* Overlay */}
       <Pressable
-        onPress={() => {
-          router.push('/modal/upgrade');
-        }}
+        onPress={() => router.push('/modal/upgrade')}
         accessibilityLabel={`Upgrade to Pro for ${feature ?? 'this feature'}`}
         accessibilityRole="button"
         style={{
           position: 'absolute',
-          top: 0, left: 0, right: 0, bottom: 0,
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
           alignItems: 'center',
           justifyContent: 'center',
-          // Gradient border simulation: purple border
           borderWidth: 1,
-          borderColor: '#7C3AED',
-          borderRadius: 12,
-          backgroundColor: 'rgba(124, 58, 237, 0.05)',
+          borderColor: colors.borderStrong,
+          borderRadius: 16,
+          backgroundColor: colors.bg + 'CC',
         }}
       >
         <View style={{ alignItems: 'center', gap: 8 }}>
           <View
             style={{
-              width: 40, height: 40, borderRadius: 20,
-              backgroundColor: '#7C3AED',
-              alignItems: 'center', justifyContent: 'center',
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <Lock size={20} color="white" />
+            <Lock size={17} color={colors.accent} />
           </View>
-          <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 14 }}>
-            Pro
+          <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>
+            Pro Feature
           </Text>
           {feature && (
-            <Text style={{ color: '#9CA3AF', fontSize: 12, textAlign: 'center' }}>
-              {feature}
-            </Text>
+            <Text style={{ color: colors.textSecondary, fontSize: 12.5 }}>{feature}</Text>
           )}
         </View>
       </Pressable>

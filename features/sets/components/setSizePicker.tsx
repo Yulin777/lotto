@@ -1,4 +1,7 @@
 import { View, Pressable, Text } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 const SET_SIZES = [6, 8, 10, 12] as const;
 type ValidSetSize = (typeof SET_SIZES)[number];
@@ -9,32 +12,47 @@ interface SetSizePickerProps {
 }
 
 export function SetSizePicker({ value, onChange }: SetSizePickerProps) {
+  const { colors } = useTheme();
+
   return (
-    <View accessibilityRole="radiogroup" className="flex-row gap-2 px-screenPadding">
+    <View
+      accessibilityRole="radiogroup"
+      style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16 }}
+    >
       {SET_SIZES.map((size) => {
         const isActive = value === size;
         return (
-          <Pressable
+          <ThemedPressable
             key={size}
             accessibilityRole="radio"
             accessibilityState={{ checked: isActive }}
             accessibilityLabel={`Set size ${size}`}
-            onPress={() => onChange(size)}
-            className={`px-4 py-2 items-center justify-center rounded-full ${
-              isActive
-                ? 'bg-primary dark:bg-primary-dark'
-                : 'bg-surface dark:bg-surface-dark border border-border dark:border-border-dark'
-            }`}
-            style={{ minHeight: 44 }}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              onChange(size);
+            }}
+            style={{
+              paddingHorizontal: 16,
+              minHeight: 38,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: 9999,
+              backgroundColor: isActive ? colors.primary : colors.surface,
+              borderWidth: 1,
+              borderColor: isActive ? colors.primary : colors.border,
+            }}
           >
             <Text
-              className={`text-body font-semibold ${
-                isActive ? 'text-white' : 'text-text dark:text-text-dark'
-              }`}
+              style={{
+                fontSize: 14,
+                fontWeight: '600',
+                fontVariant: ['tabular-nums'],
+                color: isActive ? colors.primaryText : colors.textSecondary,
+              }}
             >
               {size}
             </Text>
-          </Pressable>
+          </ThemedPressable>
         );
       })}
     </View>

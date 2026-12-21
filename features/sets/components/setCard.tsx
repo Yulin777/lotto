@@ -1,18 +1,13 @@
 import { useState } from 'react';
-import { View, Text, Pressable, Modal, useColorScheme } from 'react-native';
+import { View, Text, Pressable, Modal } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Zap, Trash2 } from 'lucide-react-native';
+import { Pin, Trash2, Sparkles } from 'lucide-react-native';
 import type { LottoSet, Match } from '../../../lib/types';
 import { getActiveFilterCount } from '../types';
 import { PreRevealCard } from '../../reveal/components/preRevealCard';
 import { PostRevealCard } from '../../reveal/components/postRevealCard';
-
-const C = {
-  strong: '#F59E0B',
-  strongDark: '#FBBF24',
-  primary: '#DC2626',
-  textMuted: '#9CA3AF',
-};
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 function formatDate(iso: string): string {
   return new Intl.DateTimeFormat('en-US', {
@@ -31,19 +26,16 @@ interface SetCardProps {
 }
 
 export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: SetCardProps) {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const isQuickPick = set.source === 'quick_pick';
   const isGuruPick = set.source === 'smart_pick';
-  const stripeColor = isGuruPick ? '#7C3AED' : isQuickPick ? C.primary : C.textMuted;
-  const guruStarCount = isGuruPick && set.filterConfig ? getActiveFilterCount(set.filterConfig) : 0;
+  const guruFilterCount = isGuruPick && set.filterConfig ? getActiveFilterCount(set.filterConfig) : 0;
   const [menuVisible, setMenuVisible] = useState(false);
 
-  // Pre-reveal state: unrevealed match with reveal handler
   if (latestMatch && !latestMatch.revealed && onReveal) {
     return <PreRevealCard set={set} match={latestMatch} onReveal={onReveal} />;
   }
 
-  // Post-reveal state: revealed match
   if (latestMatch && latestMatch.revealed) {
     return <PostRevealCard set={set} match={latestMatch} />;
   }
@@ -63,141 +55,193 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
     onDelete?.(set.id);
   };
 
+  const sourceLabel = isQuickPick ? 'Quick Pick' : isGuruPick ? 'Guru Pick' : 'Manual';
+
   return (
     <>
-      <Pressable
+      <ThemedPressable
         onLongPress={handleLongPress}
         delayLongPress={400}
         accessibilityHint="Long press for options"
+        
       >
         <View
-          className={`flex-row overflow-hidden rounded-2xl ${
-            isDark
-              ? 'bg-surface-dark border border-border-dark'
-              : 'bg-surface'
-          }`}
-          style={!isDark ? { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 } : undefined}
+          style={{
+            borderRadius: 16,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: set.isPinned ? colors.borderStrong : colors.border,
+            padding: 16,
+          }}
         >
-          {/* Left accent stripe */}
-          <View style={{ width: isGuruPick ? 3 : 4, backgroundColor: stripeColor }} />
-
-          {/* Card content */}
-          <View className="flex-1 p-4">
-            {/* Header: source badge + date + pin */}
-            <View className="flex-row items-center justify-between mb-3">
-              <View className="flex-row items-center gap-2">
+          {/* Header */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  backgroundColor: isGuruPick ? colors.accentSubtle : colors.surfaceSecondary,
+                  borderRadius: 6,
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                }}
+              >
+                {isGuruPick && <Sparkles size={11} color={colors.accent} />}
                 <Text
-                  className={`text-caption font-semibold ${
-                    isQuickPick
-                      ? 'text-primary dark:text-primary-dark'
-                      : 'text-textSecondary dark:text-textSecondary-dark'
-                  }`}
-                  style={isGuruPick ? { color: '#7C3AED' } : undefined}
-                >
-                  {isQuickPick ? 'Quick Pick' : isGuruPick ? 'Guru Pick' : 'Manual'}
-                </Text>
-                {isGuruPick && (
-                  <View style={{ backgroundColor: '#7C3AED', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
-                    <Text style={{ color: 'white', fontSize: 10, fontWeight: '600' }}>
-                      {guruStarCount > 0 ? `Guru \u26A1${guruStarCount}` : 'Guru'}
-                    </Text>
-                  </View>
-                )}
-                {set.isPinned && (
-                  <Zap
-                    size={14}
-                    color={isDark ? C.strongDark : C.strong}
-                    fill={isDark ? C.strongDark : C.strong}
-                  />
-                )}
-              </View>
-              <Text className="text-caption text-textSecondary dark:text-textSecondary-dark">
-                {formatDate(set.createdAt)}
-              </Text>
-            </View>
-
-            {/* Numbers row */}
-            <View className="flex-row items-center flex-wrap gap-2">
-              {set.numbers.map((n) => (
-                <View
-                  key={n}
                   style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 14,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderWidth: 1,
-                    borderColor: isDark ? '#3A3A4A' : '#D1D5DB',
+                    fontSize: 11.5,
+                    fontWeight: '600',
+                    color: isGuruPick ? colors.accent : colors.textSecondary,
                   }}
                 >
-                  <Text
-                    style={{
-                      fontVariant: ['tabular-nums'],
-                      fontWeight: '600',
-                      fontSize: 12,
-                      color: isDark ? '#F0F0F5' : '#1A1A2E',
-                    }}
-                  >
-                    {n}
-                  </Text>
-                </View>
-              ))}
+                  {isGuruPick && guruFilterCount > 0 ? `${sourceLabel} · ${guruFilterCount}` : sourceLabel}
+                </Text>
+              </View>
+              {set.isPinned && <Pin size={13} color={colors.strong} />}
+            </View>
+            <Text
+              style={{
+                fontSize: 12,
+                color: colors.textMuted,
+                fontVariant: ['tabular-nums'],
+              }}
+            >
+              {formatDate(set.createdAt)}
+            </Text>
+          </View>
 
-              {/* Strong number — gold */}
+          {/* Numbers row */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
+            {set.numbers.map((n) => (
               <View
-                className="items-center justify-center rounded-full ms-2"
+                key={n}
                 style={{
-                  width: 28,
-                  height: 28,
-                  backgroundColor: isDark ? C.strongDark : C.strong,
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.surfaceSecondary,
                 }}
               >
                 <Text
-                  style={{ fontVariant: ['tabular-nums'], fontWeight: '600', fontSize: 12, color: 'white' }}
+                  style={{
+                    fontSize: 13.5,
+                    fontWeight: '600',
+                    fontVariant: ['tabular-nums'],
+                    color: colors.text,
+                  }}
                 >
-                  {set.strongNumber}
+                  {n}
                 </Text>
               </View>
+            ))}
+
+            {/* Divider dot */}
+            <View
+              style={{
+                width: 3,
+                height: 3,
+                borderRadius: 1.5,
+                backgroundColor: colors.textMuted,
+                marginHorizontal: 2,
+              }}
+            />
+
+            {/* Strong number */}
+            <View
+              accessible
+              accessibilityLabel={`Strong number ${set.strongNumber}`}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.strong,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: '700',
+                  fontVariant: ['tabular-nums'],
+                  color: colors.strongText,
+                }}
+              >
+                {set.strongNumber}
+              </Text>
             </View>
           </View>
         </View>
-      </Pressable>
+      </ThemedPressable>
 
       {/* Context menu */}
       <Modal transparent visible={menuVisible} animationType="fade" onRequestClose={() => setMenuVisible(false)}>
-        <Pressable className="flex-1" style={{ backgroundColor: 'rgba(0,0,0,0.3)' }} onPress={() => setMenuVisible(false)}>
-          <View className="flex-1 justify-center items-center">
-            <Pressable
-              className="bg-surface dark:bg-surface-dark rounded-2xl p-2"
-              style={{ minWidth: 180, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 }}
-              onPress={() => {}}
+        <Pressable
+          style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center' }}
+          onPress={() => setMenuVisible(false)}
+        >
+          <Pressable
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: 6,
+              minWidth: 200,
+            }}
+            onPress={() => {}}
+          >
+            <ThemedPressable
+              accessibilityRole="button"
+              onPress={handlePin}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                borderRadius: 10,
+                backgroundColor: 'transparent',
+                minHeight: 44,
+              }}
             >
-              <Pressable
-                accessibilityRole="button"
-                onPress={handlePin}
-                className="flex-row items-center px-4 py-3"
-                style={{ minHeight: 44 }}
-              >
-                <Zap size={18} color={isDark ? C.strongDark : C.strong} style={{ marginEnd: 12 }} />
-                <Text className="text-body text-text dark:text-text-dark">
-                  {set.isPinned ? 'Unpin' : 'Pin'}
-                </Text>
-              </Pressable>
-              <View className="h-px bg-border dark:bg-border-dark mx-2" />
-              <Pressable
-                accessibilityRole="button"
-                onPress={handleDelete}
-                className="flex-row items-center px-4 py-3"
-                style={{ minHeight: 44 }}
-              >
-                <Trash2 size={18} color={C.primary} style={{ marginEnd: 12 }} />
-                <Text className="text-body" style={{ color: C.primary }}>
-                  Delete
-                </Text>
-              </Pressable>
-            </Pressable>
-          </View>
+              <Pin size={17} color={colors.text} style={{ marginEnd: 12 }} />
+              <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
+                {set.isPinned ? 'Unpin' : 'Pin to top'}
+              </Text>
+            </ThemedPressable>
+            <View style={{ height: 1, backgroundColor: colors.border, marginHorizontal: 10 }} />
+            <ThemedPressable
+              accessibilityRole="button"
+              onPress={handleDelete}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                borderRadius: 10,
+                backgroundColor: 'transparent',
+                minHeight: 44,
+              }}
+            >
+              <Trash2 size={17} color={colors.danger} style={{ marginEnd: 12 }} />
+              <Text style={{ fontSize: 15, fontWeight: '500', color: colors.danger }}>
+                Delete
+              </Text>
+            </ThemedPressable>
+          </Pressable>
         </Pressable>
       </Modal>
     </>

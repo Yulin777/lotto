@@ -13,8 +13,10 @@ import { useLatestMatches } from '../reveal/useLatestMatches';
 import { RevealCard } from '../reveal/components/revealCard';
 import { supabase } from '@/lib/supabase';
 import type { Match } from '@/lib/types';
+import { useTheme } from '@/lib/theme';
 
 export function MySetsScreen() {
+  const { colors } = useTheme();
   const sets = useSetStore((s) => s.sets);
   const togglePin = useSetStore((s) => s.togglePin);
   const removeSet = useSetStore((s) => s.removeSet);
@@ -53,13 +55,11 @@ export function MySetsScreen() {
 
   const handleConfirmDelete = useCallback(() => {
     if (!deleteTargetId) return;
-    // Clear active reveal if deleting the set being revealed
     if (activeReveal?.setId === deleteTargetId) {
       setActiveReveal(null);
     }
     removeSet(deleteTargetId);
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); } catch {}
-    // Supabase delete handled by sync via pendingDeletes
     setDeleteTargetId(null);
   }, [deleteTargetId, removeSet, activeReveal]);
 
@@ -68,7 +68,7 @@ export function MySetsScreen() {
   }, []);
 
   const handleReveal = useCallback((setId: string, match: Match) => {
-    if (activeReveal) return; // prevent rapid taps during active reveal
+    if (activeReveal) return;
     setActiveReveal({ setId, match });
   }, [activeReveal]);
 
@@ -85,20 +85,42 @@ export function MySetsScreen() {
   }, [refetch]);
 
   return (
-    <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark" edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {/* Header */}
-      <View className="flex-row items-center justify-between px-screenPadding mt-2 mb-sectionGap">
-        <Text className="text-heading text-text dark:text-text-dark">
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          marginBottom: 12,
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 28,
+            fontWeight: '600',
+            letterSpacing: -0.6,
+            color: colors.text,
+          }}
+        >
           My Sets
         </Text>
         {sets.length > 0 && (
-          <Text className="text-subheading text-textSecondary dark:text-textSecondary-dark">
-            {sets.length}
+          <Text
+            style={{
+              fontSize: 14,
+              fontWeight: '500',
+              fontVariant: ['tabular-nums'],
+              color: colors.textSecondary,
+            }}
+          >
+            {sets.length} saved
           </Text>
         )}
       </View>
 
-      {/* Sync Status */}
       <SyncIndicator status={syncStatus} />
 
       {sets.length === 0 ? (
@@ -135,8 +157,8 @@ export function MySetsScreen() {
             );
           }}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         />
       )}
 

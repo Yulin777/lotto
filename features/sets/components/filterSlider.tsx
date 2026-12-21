@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { View, Text } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -7,10 +7,7 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { FilterToggle } from './filterToggle';
-
-/* ------------------------------------------------------------------ */
-/*  Custom draggable slider (gesture-handler based)                    */
-/* ------------------------------------------------------------------ */
+import { useTheme } from '@/lib/theme';
 
 interface CustomSliderProps {
   value: number;
@@ -24,13 +21,14 @@ interface CustomSliderProps {
   maxLabel?: string;
 }
 
-function snap(raw: number, min: number, max: number, step?: number): number {
+function snapWorklet(raw: number, min: number, max: number, step?: number): number {
+  'worklet';
   let v = Math.max(min, Math.min(max, raw));
   if (step) {
     v = Math.round((v - min) / step) * step + min;
-    // Fix floating-point drift
     const decimals = step < 1 ? Math.max(0, -Math.floor(Math.log10(step))) : 0;
-    v = Number(v.toFixed(decimals));
+    const factor = Math.pow(10, decimals);
+    v = Math.round(v * factor) / factor;
   }
   return Math.max(min, Math.min(max, v));
 }
@@ -46,48 +44,107 @@ function CustomSlider({
   minLabel,
   maxLabel,
 }: CustomSliderProps) {
+  const { colors } = useTheme();
   const [trackWidth, setTrackWidth] = useState(0);
   const safeValue = Number.isFinite(value) ? value : min;
   const range = max - min;
   const percentage = range === 0 ? 0 : (safeValue - min) / range;
+
+  const [displayValue, setDisplayValue] = useState(safeValue);
+
+  const trackWidthSV = useSharedValue(0);
   const thumbLeft = useSharedValue(percentage);
+  const isDragging = useSharedValue(false);
+  const lastEmitted = useSharedValue(safeValue);
+  const pendingCommit = useSharedValue(safeValue);
 
-  // Keep shared value in sync with prop
-  React.useEffect(() => {
+  // Keep latest callback without recreating the gesture
+  const onValueChangeRef = React.useRef(onValueChange);
+  onValueChangeRef.current = onValueChange;
+
+  useEffect(() => {
+    if (isDragging.value) return;
     thumbLeft.value = range === 0 ? 0 : (safeValue - min) / range;
-  }, [safeValue, min, range, thumbLeft]);
+    lastEmitted.value = safeValue;
+    setDisplayValue(safeValue);
+  }, [safeValue, min, range, thumbLeft, isDragging, lastEmitted]);
 
-  const emitChange = React.useCallback(
-    (ratio: number) => {
-      const raw = min + ratio * range;
-      const snapped = snap(raw, min, max, step);
-      if (Number.isFinite(snapped)) onValueChange(snapped);
-    },
-    [min, max, range, step, onValueChange],
-  );
+  const updateDisplay = useCallback((v: number) => {
+    setDisplayValue(v);
+  }, []);
 
-  const gesture = Gesture.Pan()
-    .enabled(!disabled)
-    .hitSlop({ top: 16, bottom: 16 })
-    .onBegin((e) => {
-      if (trackWidth === 0) return;
-      const ratio = Math.max(0, Math.min(1, e.x / trackWidth));
+  const commit = useCallback((v: number) => {
+    if (Number.isFinite(v)) onValueChangeRef.current(v);
+  }, []);
+
+  const gesture = useMemo(() => {
+    const applyX = (x: number) => {
+      'worklet';
+      const w = trackWidthSV.value;
+      if (w <= 0) return;
+      const ratio = Math.max(0, Math.min(1, x / w));
       thumbLeft.value = ratio;
-      runOnJS(emitChange)(ratio);
-    })
-    .onUpdate((e) => {
-      if (trackWidth === 0) return;
-      const ratio = Math.max(0, Math.min(1, e.x / trackWidth));
-      thumbLeft.value = ratio;
-      runOnJS(emitChange)(ratio);
-    });
+      const snapped = snapWorklet(min + ratio * range, min, max, step);
+      pendingCommit.value = snapped;
+      if (snapped !== lastEmitted.value) {
+        lastEmitted.value = snapped;
+        runOnJS(updateDisplay)(snapped);
+      }
+    };
 
-  const thumbStyle = useAnimatedStyle(() => ({
-    left: trackWidth > 0 ? Math.max(0, Math.min(trackWidth - 20, thumbLeft.value * trackWidth - 10)) : 0,
-  }));
+    const finish = () => {
+      'worklet';
+      if (!isDragging.value) return;
+      isDragging.value = false;
+      runOnJS(commit)(pendingCommit.value);
+    };
+
+    return Gesture.Pan()
+      .enabled(!disabled)
+      .minDistance(0)
+      .activeOffsetX([-4, 4])
+      .hitSlop({ top: 16, bottom: 16 })
+      .onBegin((e) => {
+        'worklet';
+        isDragging.value = true;
+        applyX(e.x);
+      })
+      .onUpdate((e) => {
+        'worklet';
+        applyX(e.x);
+      })
+      .onEnd(() => {
+        'worklet';
+        finish();
+      })
+      .onFinalize(() => {
+        'worklet';
+        finish();
+      });
+  }, [
+    disabled,
+    min,
+    max,
+    range,
+    step,
+    trackWidthSV,
+    thumbLeft,
+    isDragging,
+    lastEmitted,
+    pendingCommit,
+    updateDisplay,
+    commit,
+  ]);
+
+  const thumbStyle = useAnimatedStyle(() => {
+    const w = trackWidthSV.value;
+    return {
+      left: w > 0 ? Math.max(0, Math.min(w - 18, thumbLeft.value * w - 9)) : 0,
+    };
+  });
 
   const fillStyle = useAnimatedStyle(() => ({
-    width: `${Math.max(0, Math.min(100, thumbLeft.value * 100))}%` as unknown as number,
+    width: (Math.max(0, Math.min(100, thumbLeft.value * 100)) + '%') as unknown as number,
   }));
 
   return (
@@ -100,37 +157,41 @@ function CustomSlider({
         }}
       >
         {minLabel ? (
-          <Text style={{ color: '#555', fontSize: 10 }}>{minLabel}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 11 }}>{minLabel}</Text>
         ) : null}
         <Text
           style={{
-            color: disabled ? '#555' : '#D1D5DB',
-            fontSize: 11.5,
-            fontWeight: '500',
+            color: disabled ? colors.textMuted : colors.text,
+            fontSize: 12,
+            fontWeight: '600',
             fontVariant: ['tabular-nums'],
             textAlign: 'center',
             flex: 1,
           }}
-          accessibilityLabel={`${label} value ${formatValue(safeValue, step)}`}
+          accessibilityLabel={label + ' value ' + formatValue(displayValue, step)}
         >
-          {formatValue(safeValue, step)}
+          {formatValue(displayValue, step)}
         </Text>
         {maxLabel ? (
-          <Text style={{ color: '#555', fontSize: 10 }}>{maxLabel}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 11 }}>{maxLabel}</Text>
         ) : null}
       </View>
       <GestureDetector gesture={gesture}>
         <Animated.View
-          style={{ height: 36, justifyContent: 'center' }}
+          style={{ height: 34, justifyContent: 'center' }}
           accessibilityRole="adjustable"
-          accessibilityLabel={`${label} slider, current value ${formatValue(safeValue, step)}`}
+          accessibilityLabel={label + ' slider, current value ' + formatValue(displayValue, step)}
         >
           <View
-            onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+            onLayout={(e) => {
+              const w = e.nativeEvent.layout.width;
+              trackWidthSV.value = w;
+              setTrackWidth(w);
+            }}
             style={{
               height: 4,
               borderRadius: 2,
-              backgroundColor: '#3A3A4A',
+              backgroundColor: colors.border,
               overflow: 'visible',
             }}
           >
@@ -139,7 +200,7 @@ function CustomSlider({
                 {
                   height: 4,
                   borderRadius: 2,
-                  backgroundColor: disabled ? '#6B7280' : '#7C3AED',
+                  backgroundColor: disabled ? colors.textMuted : colors.primary,
                 },
                 fillStyle,
               ]}
@@ -150,16 +211,13 @@ function CustomSlider({
               style={[
                 {
                   position: 'absolute',
-                  width: 20,
-                  height: 20,
-                  borderRadius: 10,
-                  backgroundColor: disabled ? '#6B7280' : 'white',
+                  width: 18,
+                  height: 18,
+                  borderRadius: 9,
+                  backgroundColor: disabled ? colors.textMuted : colors.surface,
+                  borderWidth: 2,
+                  borderColor: disabled ? colors.textMuted : colors.primary,
                   top: 8,
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.3,
-                  shadowRadius: 2,
-                  elevation: 3,
                 },
                 thumbStyle,
               ]}
@@ -178,15 +236,10 @@ function formatValue(value: number, step?: number): string {
   return value.toFixed(2);
 }
 
-/* ------------------------------------------------------------------ */
-/*  FilterSlider — toggle + single or dual slider                      */
-/* ------------------------------------------------------------------ */
-
 interface FilterSliderProps {
   enabled: boolean;
   onToggle: (enabled: boolean) => void;
   label: string;
-  // Single slider mode
   value?: number;
   onValueChange?: (value: number) => void;
   minimumValue?: number;
@@ -194,7 +247,6 @@ interface FilterSliderProps {
   step?: number;
   minLabel?: string;
   maxLabel?: string;
-  // Dual slider mode (Sum Zone)
   isDual?: boolean;
   minValue?: number;
   maxValue?: number;
@@ -208,7 +260,6 @@ export function FilterSlider({
   enabled,
   onToggle,
   label,
-  // Single
   value,
   onValueChange,
   minimumValue = 0,
@@ -216,7 +267,6 @@ export function FilterSlider({
   step,
   minLabel,
   maxLabel,
-  // Dual
   isDual,
   minValue,
   maxValue,
@@ -225,6 +275,8 @@ export function FilterSlider({
   dualMin = 0,
   dualMax = 100,
 }: FilterSliderProps) {
+  const { colors } = useTheme();
+
   const handleMinChange = (v: number) => {
     if (!onMinChange) return;
     const clamped = maxValue != null ? Math.min(v, maxValue) : v;
@@ -243,34 +295,32 @@ export function FilterSlider({
 
       {isDual ? (
         <View style={{ opacity: enabled ? 1 : 0.4, gap: 6 }}>
-          <Text style={{ color: '#6B7280', fontSize: 10, fontWeight: '500' }}>Min</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>Min</Text>
           <CustomSlider
             value={minValue ?? dualMin}
             onValueChange={handleMinChange}
             min={dualMin}
             max={dualMax}
-            step={step ?? 1}
+            step={step}
             disabled={!enabled}
-            label={`${label} minimum`}
+            label={label + ' minimum'}
           />
-          <Text style={{ color: '#6B7280', fontSize: 10, fontWeight: '500', marginTop: 2 }}>
-            Max
-          </Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>Max</Text>
           <CustomSlider
             value={maxValue ?? dualMax}
             onValueChange={handleMaxChange}
             min={dualMin}
             max={dualMax}
-            step={step ?? 1}
+            step={step}
             disabled={!enabled}
-            label={`${label} maximum`}
+            label={label + ' maximum'}
           />
         </View>
       ) : (
         <View style={{ opacity: enabled ? 1 : 0.4 }}>
           <CustomSlider
             value={value ?? minimumValue}
-            onValueChange={onValueChange ?? (() => {})}
+            onValueChange={(v) => onValueChange?.(v)}
             min={minimumValue}
             max={maximumValue}
             step={step}

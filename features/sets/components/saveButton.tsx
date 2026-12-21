@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Save } from 'lucide-react-native';
+import { Pressable, Text } from 'react-native';
+import { Check } from 'lucide-react-native';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 interface SaveButtonProps {
   onSave: () => void;
@@ -9,59 +10,46 @@ interface SaveButtonProps {
 }
 
 export function SaveButton({ onSave, disabled, isDrawDay }: SaveButtonProps) {
-  const label = isDrawDay ? 'Lock In Before Draw' : 'Save';
+  const { colors } = useTheme();
+  const label = isDrawDay ? 'Lock In Before Draw' : 'Save Set';
 
-  const content = (
-    <>
-      <Save size={20} color="white" style={{ marginEnd: 8 }} />
-      <Text className="text-body font-semibold text-white">{label}</Text>
-    </>
-  );
+  const bg = disabled
+    ? colors.surfaceSecondary
+    : isDrawDay
+      ? colors.accent
+      : colors.primary;
 
-  if (isDrawDay && !disabled) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled: false }}
-        onPress={onSave}
-        style={{ minHeight: 48, marginHorizontal: 16 }}
-      >
-        <LinearGradient
-          testID="save-button-gradient"
-          colors={['#DC2626', '#F59E0B']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{
-            borderRadius: 9999,
-            paddingHorizontal: 24,
-            paddingVertical: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {content}
-        </LinearGradient>
-      </Pressable>
-    );
-  }
+  const fg = disabled
+    ? colors.textMuted
+    : isDrawDay
+      ? '#FFFFFF'
+      : colors.primaryText;
 
   return (
-    <Pressable
+    <ThemedPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       onPress={onSave}
       disabled={disabled}
-      className={`rounded-full px-6 py-3 flex-row items-center justify-center mx-screenPadding ${
-        disabled
-          ? 'bg-border dark:bg-border-dark'
-          : 'bg-primary dark:bg-primary-dark'
-      }`}
-      style={{ minHeight: 48, opacity: disabled ? 0.5 : 1 }}
+      style={{
+        backgroundColor: bg,
+        borderWidth: disabled ? 1 : 0,
+        borderColor: colors.border,
+        borderRadius: 12,
+        paddingHorizontal: 24,
+        paddingVertical: 13,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginHorizontal: 16,
+        minHeight: 48,
+      }}
     >
-      {content}
-    </Pressable>
+      <Check size={17} color={fg} strokeWidth={2.2} style={{ marginEnd: 8 }} />
+      <Text style={{ fontSize: 15, fontWeight: '600', color: fg }}>
+        {label}
+      </Text>
+    </ThemedPressable>
   );
 }

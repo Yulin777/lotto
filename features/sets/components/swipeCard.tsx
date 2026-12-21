@@ -11,8 +11,9 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Zap } from 'lucide-react-native';
+import { Sparkles } from 'lucide-react-native';
 import type { FilteredSet } from '../types';
+import { useTheme } from '@/lib/theme';
 
 interface SwipeCardProps {
   set: FilteredSet;
@@ -35,20 +36,20 @@ export const SwipeCard = React.memo(function SwipeCard({
   onSave,
   onDismiss,
 }: SwipeCardProps) {
+  const { colors } = useTheme();
   const translateX = useSharedValue(0);
   const reduceMotion = useReducedMotion();
   const THRESHOLD = 80;
   const SCREEN_WIDTH = Dimensions.get('window').width;
 
-  // Peek animation on first card to hint that swiping is possible
   useEffect(() => {
     if (index !== 0 || reduceMotion) return;
     translateX.value = withDelay(
       600,
       withSequence(
-        withTiming(30, { duration: 300 }),
-        withTiming(-20, { duration: 250 }),
-        withTiming(0, { duration: 200 }),
+        withTiming(26, { duration: 280 }),
+        withTiming(-16, { duration: 220 }),
+        withTiming(0, { duration: 180 }),
       ),
     );
   }, [index, reduceMotion, translateX]);
@@ -84,18 +85,20 @@ export const SwipeCard = React.memo(function SwipeCard({
     transform: [{ translateX: translateX.value }],
   }));
 
+  const successColor = colors.success;
+  const dangerColor = colors.danger;
+
   const bgStyle = useAnimatedStyle(() => ({
     backgroundColor:
       translateX.value > 0
-        ? '#22C55E'
+        ? successColor
         : translateX.value < 0
-          ? '#DC2626'
+          ? dangerColor
           : 'transparent',
   }));
 
   return (
-    <View style={{ marginBottom: 12, borderRadius: 12, overflow: 'hidden' }}>
-      {/* Background revealed during swipe */}
+    <View style={{ marginBottom: 10, borderRadius: 14, overflow: 'hidden' }}>
       <Animated.View
         style={[
           {
@@ -104,7 +107,7 @@ export const SwipeCard = React.memo(function SwipeCard({
             bottom: 0,
             left: 0,
             right: 0,
-            borderRadius: 12,
+            borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
             flexDirection: 'row',
@@ -112,67 +115,61 @@ export const SwipeCard = React.memo(function SwipeCard({
           bgStyle,
         ]}
       >
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'flex-start',
-            paddingStart: 24,
-          }}
-        >
-          <Text style={{ color: 'white', fontWeight: '600', fontSize: 14 }}>
-            Save
-          </Text>
+        <View style={{ flex: 1, alignItems: 'flex-start', paddingStart: 22 }}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13 }}>Save</Text>
         </View>
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'flex-end',
-            paddingEnd: 24,
-          }}
-        >
-          <Text style={{ color: 'white', fontWeight: '600', fontSize: 14 }}>
-            Dismiss
-          </Text>
+        <View style={{ flex: 1, alignItems: 'flex-end', paddingEnd: 22 }}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13 }}>Dismiss</Text>
         </View>
       </Animated.View>
 
-      {/* Card */}
       <GestureDetector gesture={gesture}>
         <Animated.View
           style={[
             {
-              backgroundColor: '#1C1C24',
-              borderRadius: 12,
+              backgroundColor: colors.surface,
+              borderRadius: 14,
               borderWidth: 1,
-              borderColor: '#2D2D3A',
+              borderColor: colors.border,
               padding: 16,
             },
             cardStyle,
           ]}
         >
-          {/* Index + star count */}
           <View
             style={{
               flexDirection: 'row',
               justifyContent: 'space-between',
-              marginBottom: 8,
+              alignItems: 'center',
+              marginBottom: 10,
             }}
           >
             <Text
-              style={{ color: '#9CA3AF', fontSize: 12, fontWeight: '500' }}
+              style={{
+                color: colors.textMuted,
+                fontSize: 12,
+                fontWeight: '500',
+                fontVariant: ['tabular-nums'],
+              }}
             >
               {index + 1} / {total}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-              <Zap size={12} color="#F59E0B" fill="#F59E0B" />
-              <Text style={{ color: '#F59E0B', fontSize: 12 }}>
-                {set.appliedFilters}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Sparkles size={12} color={colors.accent} />
+              <Text
+                style={{
+                  color: colors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: '500',
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {set.appliedFilters} filters
               </Text>
             </View>
           </View>
 
-          {/* Numbers */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
             {set.numbers.map((n) => (
               <View
                 key={n}
@@ -181,14 +178,15 @@ export const SwipeCard = React.memo(function SwipeCard({
                   height: 34,
                   borderRadius: 17,
                   borderWidth: 1,
-                  borderColor: '#2D2D3A',
+                  borderColor: colors.border,
+                  backgroundColor: colors.surfaceSecondary,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 <Text
                   style={{
-                    color: '#F0F0F5',
+                    color: colors.text,
                     fontVariant: ['tabular-nums'],
                     fontWeight: '600',
                     fontSize: 14,
@@ -205,15 +203,15 @@ export const SwipeCard = React.memo(function SwipeCard({
                 width: 34,
                 height: 34,
                 borderRadius: 17,
-                backgroundColor: '#F59E0B',
+                backgroundColor: colors.strong,
                 alignItems: 'center',
                 justifyContent: 'center',
-                marginStart: 8,
+                marginStart: 6,
               }}
             >
               <Text
                 style={{
-                  color: 'white',
+                  color: colors.strongText,
                   fontVariant: ['tabular-nums'],
                   fontWeight: '600',
                   fontSize: 14,

@@ -3,13 +3,12 @@ import { View, Text, Pressable } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withRepeat,
   withTiming,
-  Easing,
-  cancelAnimation,
+  interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { Zap, Info } from 'lucide-react-native';
+import { Info } from 'lucide-react-native';
+import { useTheme } from '@/lib/theme';
 
 interface FilterCardProps {
   name: string;
@@ -18,100 +17,58 @@ interface FilterCardProps {
   children: React.ReactNode;
 }
 
-const NEON_COLORS = [
-  '#7C3AED', // violet
-  '#3B82F6', // blue
-  '#06B6D4', // cyan
-  '#10B981', // emerald
-  '#F59E0B', // amber
-  '#EF4444', // red
-  '#EC4899', // pink
-  '#7C3AED', // back to violet
-];
-
-function interpolateColor(progress: number): string {
-  'worklet';
-  const segment = progress * (NEON_COLORS.length - 1);
-  const i = Math.floor(segment);
-  const t = segment - i;
-  const from = NEON_COLORS[Math.min(i, NEON_COLORS.length - 1)];
-  const to = NEON_COLORS[Math.min(i + 1, NEON_COLORS.length - 1)];
-
-  const r1 = parseInt(from.slice(1, 3), 16);
-  const g1 = parseInt(from.slice(3, 5), 16);
-  const b1 = parseInt(from.slice(5, 7), 16);
-  const r2 = parseInt(to.slice(1, 3), 16);
-  const g2 = parseInt(to.slice(3, 5), 16);
-  const b2 = parseInt(to.slice(5, 7), 16);
-
-  const r = Math.round(r1 + (r2 - r1) * t);
-  const g = Math.round(g1 + (g2 - g1) * t);
-  const b = Math.round(b1 + (b2 - b1) * t);
-
-  return `rgb(${r},${g},${b})`;
-}
-
-function NeonBorder({ isActive }: { isActive: boolean }) {
-  const progress = useSharedValue(0);
+export const FilterCard = React.memo(function FilterCard({ name, description, isActive, children }: FilterCardProps) {
+  const [showTooltip, setShowTooltip] = useState(false);
+  const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
+  const activeProgress = useSharedValue(isActive ? 1 : 0);
 
   useEffect(() => {
-    if (!isActive || reduceMotion) {
-      cancelAnimation(progress);
-      progress.value = 0;
-      return;
-    }
-    progress.value = 0;
-    progress.value = withRepeat(
-      withTiming(1, { duration: 4000, easing: Easing.linear }),
-      -1,
-      false,
-    );
-  }, [isActive, reduceMotion, progress]);
+    activeProgress.value = reduceMotion
+      ? isActive
+        ? 1
+        : 0
+      : withTiming(isActive ? 1 : 0, { duration: 200 });
+  }, [isActive, reduceMotion, activeProgress]);
 
-  const borderStyle = useAnimatedStyle(() => {
-    if (!isActive) return { borderColor: '#2D2D3A' };
-    const color = interpolateColor(progress.value);
-    return {
-      borderColor: color,
-      shadowColor: color,
-      shadowOpacity: 0.4,
-      shadowRadius: 6,
-      shadowOffset: { width: 0, height: 0 },
-    };
-  });
+  const inactiveBorder = colors.border;
+  const activeBorder = colors.primary;
 
-  return borderStyle;
-}
-
-export function FilterCard({ name, description, isActive, children }: FilterCardProps) {
-  const [showTooltip, setShowTooltip] = useState(false);
-  const neonStyle = NeonBorder({ isActive });
+  const animatedBorderStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(activeProgress.value, [0, 1], [inactiveBorder, activeBorder]),
+  }));
 
   return (
     <Animated.View
       style={[
         {
-          backgroundColor: '#1C1C24',
-          borderRadius: 8,
+          backgroundColor: colors.surface,
+          borderRadius: 12,
           borderWidth: 1,
-          borderColor: '#2D2D3A',
+          borderColor: colors.border,
           paddingHorizontal: 14,
-          paddingVertical: 10,
-          gap: 6,
+          paddingVertical: 12,
+          gap: 8,
         },
-        neonStyle,
+        animatedBorderStyle,
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1 }}>
-          {isActive && <Zap size={11} color="#7C3AED" fill="#7C3AED" />}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}>
+          <View
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: isActive ? colors.accent : colors.border,
+            }}
+          />
           <Text
             style={{
-              color: isActive ? '#E0E0E8' : '#8B8B9A',
-              fontSize: 13,
-              fontWeight: '500',
-              letterSpacing: 0.1,
+              color: isActive ? colors.text : colors.textSecondary,
+              fontSize: 13.5,
+              fontWeight: isActive ? '600' : '500',
+              letterSpacing: -0.1,
             }}
           >
             {name}
@@ -124,15 +81,15 @@ export function FilterCard({ name, description, isActive, children }: FilterCard
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={{ padding: 2 }}
         >
-          <Info size={13} color={showTooltip ? '#A78BFA' : '#555'} />
+          <Info size={14} color={showTooltip ? colors.text : colors.textMuted} />
         </Pressable>
       </View>
       {showTooltip && (
         <Text
           style={{
-            color: '#888',
-            fontSize: 11.5,
-            lineHeight: 16,
+            color: colors.textSecondary,
+            fontSize: 12,
+            lineHeight: 17,
           }}
         >
           {description}
@@ -141,4 +98,4 @@ export function FilterCard({ name, description, isActive, children }: FilterCard
       {children}
     </Animated.View>
   );
-}
+});

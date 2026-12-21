@@ -1,5 +1,5 @@
 import { useRef, useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -20,8 +20,10 @@ import { useEntitlements } from '@/lib/entitlements';
 import { router } from 'expo-router';
 import type { SetSource } from '../../lib/types';
 import { NotificationPrompt, useShowNotificationPrompt } from '@/features/notifications';
+import { useTheme } from '@/lib/theme';
 
 export function BuildScreen() {
+  const { colors } = useTheme();
   const {
     selectedNumbers,
     strongNumber,
@@ -36,7 +38,7 @@ export function BuildScreen() {
   } = useSetBuilder(6);
 
   const addSet = useSetStore((s) => s.addSet);
-  const { canSaveSet, gateReason, setCount, setLimit } = useEntitlements();
+  const { canSaveSet, setCount, setLimit } = useEntitlements();
 
   const reduceMotion = useReducedMotion();
   const isAnimating = useRef(false);
@@ -52,7 +54,6 @@ export function BuildScreen() {
   const showNotificationPrompt = useShowNotificationPrompt();
   const [promptDismissed, setPromptDismissed] = useState(false);
 
-  // Cleanup pending timeouts on unmount
   useEffect(() => {
     return () => {
       timeoutIds.current.forEach(clearTimeout);
@@ -161,111 +162,160 @@ export function BuildScreen() {
   const showPrompt = !hasSeenPrompt && selectedNumbers.length === 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark" edges={['top']}>
-      {/* Header + Clear + Counter */}
-      <View className="flex-row items-center justify-between px-screenPadding mt-2 mb-sectionGap">
-        <Text className="text-heading text-text dark:text-text-dark">
-          Build Your Set
-        </Text>
-        <View className="flex-row items-center gap-3">
-          <ClearButton
-            onClear={handleClear}
-            disabled={selectedNumbers.length === 0 && strongNumber === null}
-          />
-          <Text className="text-subheading text-textSecondary dark:text-textSecondary-dark">
-            {selectedNumbers.length}/{maxNumbers}
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 28 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header + Clear + Counter */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            marginBottom: 16,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 26,
+              fontWeight: '600',
+              letterSpacing: -0.5,
+              color: colors.text,
+            }}
+          >
+            Build
           </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <ClearButton
+              onClear={handleClear}
+              disabled={selectedNumbers.length === 0 && strongNumber === null}
+            />
+            <View
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 8,
+                backgroundColor: colors.surfaceSecondary,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: '600',
+                  fontVariant: ['tabular-nums'],
+                  color: selectedNumbers.length === maxNumbers ? colors.text : colors.textSecondary,
+                }}
+              >
+                {selectedNumbers.length}/{maxNumbers}
+              </Text>
+            </View>
+          </View>
         </View>
-      </View>
 
-      {/* Set Size Picker */}
-      <View className="mb-sectionGap">
-        <SetSizePicker value={setSize} onChange={changeSetSize} />
-        <CombinationBadge setSize={setSize} />
-      </View>
+        {/* Set Size Picker */}
+        <View style={{ marginBottom: 16 }}>
+          <SetSizePicker value={setSize} onChange={changeSetSize} />
+          <CombinationBadge setSize={setSize} />
+        </View>
 
-      {/* Number Grid (1-37) */}
-      <NumberGrid
-        selectedNumbers={selectedNumbers}
-        maxSelections={maxNumbers}
-        onToggleNumber={handleManualToggle}
-      />
-
-      {/* Strong Number Row (1-7) */}
-      <View className="mt-sectionGap">
-        <StrongNumberRow
-          selectedStrong={strongNumber}
-          onSelectStrong={handleManualStrong}
+        {/* Number Grid (1-37) */}
+        <NumberGrid
+          selectedNumbers={selectedNumbers}
+          maxSelections={maxNumbers}
+          onToggleNumber={handleManualToggle}
         />
-      </View>
 
-      {/* First-visit prompt */}
-      {showPrompt && (
-        <View className="items-center mt-4 px-screenPadding">
-          <Text className="text-caption text-textSecondary dark:text-textSecondary-dark text-center">
-            Tap Quick Pick to generate your first set
-          </Text>
-          <Text className="text-body text-textSecondary dark:text-textSecondary-dark mt-1">
-            ↓
-          </Text>
+        {/* Strong Number Row (1-7) */}
+        <View style={{ marginTop: 20 }}>
+          <StrongNumberRow
+            selectedStrong={strongNumber}
+            onSelectStrong={handleManualStrong}
+          />
         </View>
-      )}
 
-      {/* Quick Pick + Guru Pick — side by side */}
-      <View className="flex-row mt-sectionGap px-screenPadding gap-3">
-        <View className="flex-1">
-          <QuickPickButton onQuickPick={handleQuickPick} disabled={isAnimating.current} />
-        </View>
-        <View className="flex-1">
-          <GuruPickButton />
-        </View>
-      </View>
+        {/* First-visit prompt */}
+        {showPrompt && (
+          <View style={{ alignItems: 'center', marginTop: 14, paddingHorizontal: 16 }}>
+            <Text style={{ fontSize: 12.5, color: colors.textMuted, textAlign: 'center' }}>
+              Tap Quick Pick to generate your first set
+            </Text>
+          </View>
+        )}
 
-      {/* Save Button + Set Limit Gate */}
-      <View className="mt-3">
-        <SaveButton onSave={handleSave} disabled={!isComplete || !canSaveSet} isDrawDay={isDrawDay()} />
-        {!canSaveSet && (
-          <View className="mx-screenPadding mt-2 items-center">
-            <Text className="text-caption text-textSecondary dark:text-textSecondary-dark text-center">
-              {setCount}/{setLimit} sets saved
+        {/* Quick Pick + Guru Pick */}
+        <View style={{ flexDirection: 'row', marginTop: 22, paddingHorizontal: 16, gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <QuickPickButton onQuickPick={handleQuickPick} disabled={isAnimating.current} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <GuruPickButton />
+          </View>
+        </View>
+
+        {/* Save Button + Set Limit Gate */}
+        <View style={{ marginTop: 10 }}>
+          <SaveButton onSave={handleSave} disabled={!isComplete || !canSaveSet} isDrawDay={isDrawDay()} />
+          {!canSaveSet && (
+            <View style={{ marginHorizontal: 16, marginTop: 10, alignItems: 'center' }}>
+              <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>
+                {setCount}/{setLimit} sets saved
+              </Text>
+              <Pressable
+                onPress={() => router.push('/modal/upgrade')}
+                accessibilityRole="button"
+                accessibilityLabel="Upgrade to Pro"
+                style={{ minHeight: 40, justifyContent: 'center' }}
+              >
+                <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 13.5 }}>
+                  Upgrade for unlimited
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+
+        {/* Notification Prompt */}
+        {showNotificationPrompt && !promptDismissed && (
+          <NotificationPrompt onDismiss={() => setPromptDismissed(true)} />
+        )}
+
+        {/* Guru Pick Nudge */}
+        {showGuruNudge && (
+          <View
+            style={{
+              marginHorizontal: 16,
+              marginTop: 16,
+              padding: 14,
+              borderRadius: 14,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Text style={{ fontSize: 13.5, color: colors.text, flex: 1 }}>
+              Want a smarter set? Try Guru Pick.
             </Text>
             <Pressable
-              onPress={() => router.push('/modal/upgrade')}
               accessibilityRole="button"
-              accessibilityLabel="Upgrade to Pro"
-              style={{ minHeight: 44, justifyContent: 'center' }}
+              onPress={handleDismissNudge}
+              style={{ paddingHorizontal: 10, paddingVertical: 6 }}
             >
-              <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 14 }}>
-                Upgrade for unlimited
+              <Text style={{ fontSize: 12.5, color: colors.textSecondary, fontWeight: '600' }}>
+                Dismiss
               </Text>
             </Pressable>
           </View>
         )}
-      </View>
-
-      {/* Notification Prompt */}
-      {showNotificationPrompt && !promptDismissed && (
-        <NotificationPrompt onDismiss={() => setPromptDismissed(true)} />
-      )}
-
-      {/* Guru Pick Nudge */}
-      {showGuruNudge && (
-        <View className="mx-screenPadding mt-4 p-4 rounded-2xl bg-surface dark:bg-surface-dark border border-border dark:border-border-dark">
-          <Text className="text-body text-text dark:text-text-dark text-center">
-            Want a smarter set? Try Guru Pick
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={handleDismissNudge}
-            className="mt-2 items-center"
-            style={{ minHeight: 44 }}
-          >
-            <Text className="text-caption text-primary dark:text-primary-dark font-semibold">
-              Dismiss
-            </Text>
-          </Pressable>
-        </View>
-      )}
+      </ScrollView>
     </SafeAreaView>
   );
 }

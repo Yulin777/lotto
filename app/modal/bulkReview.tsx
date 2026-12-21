@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { View, Text, Pressable, ScrollView, Alert } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -8,8 +8,11 @@ import { useBulkStore } from '@/features/sets/bulkStore';
 import { useSetStore } from '@/features/sets/setStore';
 import { useEntitlements } from '@/lib/entitlements';
 import { SwipeCard } from '@/features/sets/components/swipeCard';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 export default function BulkReviewScreen() {
+  const { colors } = useTheme();
   const sets = useBulkStore((s) => s.sets);
   const filterConfig = useBulkStore((s) => s.filterConfig);
   const clearBulk = useBulkStore((s) => s.clear);
@@ -17,9 +20,7 @@ export default function BulkReviewScreen() {
 
   const { canSaveSet, setCount, setLimit } = useEntitlements();
   const [savedCount, setSavedCount] = useState(0);
-  const [reviewedIndices, setReviewedIndices] = useState<Set<number>>(
-    new Set(),
-  );
+  const [reviewedIndices, setReviewedIndices] = useState<Set<number>>(new Set());
 
   const remaining = sets.length - reviewedIndices.size;
 
@@ -62,27 +63,19 @@ export default function BulkReviewScreen() {
     return (
       <SafeAreaView
         style={{
-          backgroundColor: '#08080E',
+          backgroundColor: colors.bg,
           flex: 1,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Text style={{ color: '#9CA3AF', fontSize: 16 }}>
-          No sets to review
-        </Text>
+        <Text style={{ color: colors.textSecondary, fontSize: 15 }}>No sets to review</Text>
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          style={{
-            marginTop: 16,
-            minHeight: 44,
-            justifyContent: 'center',
-          }}
+          style={{ marginTop: 16, minHeight: 44, justifyContent: 'center' }}
         >
-          <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 16 }}>
-            Go Back
-          </Text>
+          <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 15 }}>Go Back</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -90,128 +83,117 @@ export default function BulkReviewScreen() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaView style={{ backgroundColor: '#08080E', flex: 1 }}>
+      <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
         {/* Header */}
-        <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View
+          style={{
+            paddingHorizontal: 16,
+            paddingVertical: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.border,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View>
+              <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600', letterSpacing: -0.2 }}>
+                Review Generated Sets
+              </Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 12.5, marginTop: 2 }}>
+                Swipe right to save, left to dismiss
+              </Text>
+            </View>
             <Pressable
               onPress={() => router.back()}
               accessibilityRole="button"
               accessibilityLabel="Close"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <X size={22} color="#9CA3AF" />
-            </Pressable>
-            <Text
-              style={{ color: '#F0F0F5', fontSize: 18, fontWeight: '700' }}
-            >
-              Review Generated Sets
-            </Text>
-          </View>
-          <Text style={{ color: '#9CA3AF', fontSize: 13, marginTop: 4, marginStart: 44 }}>
-            Swipe right to save, left to dismiss
-          </Text>
-        </View>
-
-        {/* Set limit warning */}
-        {!canSaveSet && (
-          <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
-            <Text style={{ color: '#F59E0B', fontSize: 13, textAlign: 'center' }}>
-              {setCount}/{setLimit} sets saved — swipe to save is disabled
-            </Text>
-            <Pressable
-              onPress={() => router.push('/modal/upgrade')}
-              accessibilityRole="button"
-              style={{ alignItems: 'center', minHeight: 36, justifyContent: 'center' }}
-            >
-              <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 13 }}>
-                Upgrade for unlimited
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
-        {/* Counter */}
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'center',
-            gap: 16,
-            paddingVertical: 8,
-          }}
-        >
-          <Text
-            style={{ color: '#22C55E', fontSize: 14, fontWeight: '600' }}
-          >
-            Saved: {savedCount}
-          </Text>
-          <Text style={{ color: '#9CA3AF', fontSize: 14 }}>
-            Remaining: {remaining}
-          </Text>
-        </View>
-
-        {/* Cards or completion */}
-        {allReviewed ? (
-          <View
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 12,
-            }}
-          >
-            <Text
-              style={{ color: '#F0F0F5', fontSize: 18, fontWeight: '600' }}
-            >
-              All done!
-            </Text>
-            <Text style={{ color: '#9CA3AF', fontSize: 14 }}>
-              Saved {savedCount} of {sets.length} sets
-            </Text>
-            <Pressable
-              onPress={handleDone}
-              accessibilityRole="button"
-              accessibilityLabel="Return to Build screen"
               style={{
-                marginTop: 16,
-                minHeight: 48,
-                paddingHorizontal: 32,
-                borderRadius: 9999,
-                backgroundColor: '#7C3AED',
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                backgroundColor: colors.surfaceSecondary,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Text
-                style={{ color: 'white', fontWeight: '600', fontSize: 16 }}
-              >
-                Done
-              </Text>
+              <X size={17} color={colors.textSecondary} />
             </Pressable>
           </View>
-        ) : (
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              paddingHorizontal: 16,
-              paddingBottom: 32,
+        </View>
+
+        {!canSaveSet && (
+          <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+            <Text style={{ color: colors.strong, fontSize: 13, textAlign: 'center' }}>
+              Set limit reached ({setCount}/{setLimit})
+            </Text>
+          </View>
+        )}
+
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 }}
+        >
+          {allReviewed ? (
+            <View style={{ alignItems: 'center', paddingVertical: 48 }}>
+              <Text style={{ color: colors.text, fontSize: 19, fontWeight: '600', marginBottom: 8 }}>
+                Review complete
+              </Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
+                {savedCount} {savedCount === 1 ? 'set' : 'sets'} saved to My Sets
+              </Text>
+            </View>
+          ) : (
+            sets.map((set, index) => {
+              if (reviewedIndices.has(index)) return null;
+              return (
+                <SwipeCard
+                  key={`bulk-${index}`}
+                  set={set}
+                  index={index}
+                  total={sets.length}
+                  onSave={() => handleSave(index)}
+                  onDismiss={() => handleDismiss(index)}
+                />
+              );
+            })
+          )}
+        </ScrollView>
+
+        {/* Bottom bar */}
+        <View
+          style={{
+            paddingHorizontal: 16,
+            paddingBottom: 16,
+            paddingTop: 12,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+            backgroundColor: colors.surface,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <Text style={{ color: colors.textSecondary, fontSize: 13.5, fontVariant: ['tabular-nums'] }}>
+            {savedCount} saved · {remaining} left
+          </Text>
+          <ThemedPressable
+            onPress={handleDone}
+            accessibilityRole="button"
+            accessibilityLabel="Done reviewing sets"
+            style={{
+              backgroundColor: colors.primary,
+              borderRadius: 10,
+              paddingHorizontal: 22,
+              minHeight: 42,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            {sets.map((set, i) =>
-              reviewedIndices.has(i) ? null : (
-                <SwipeCard
-                  key={i}
-                  set={set}
-                  index={i}
-                  total={sets.length}
-                  onSave={() => handleSave(i)}
-                  onDismiss={() => handleDismiss(i)}
-                />
-              ),
-            )}
-          </ScrollView>
-        )}
+            <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 14.5 }}>
+              Done
+            </Text>
+          </ThemedPressable>
+        </View>
       </SafeAreaView>
     </GestureHandlerRootView>
   );

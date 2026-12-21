@@ -1,10 +1,9 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { useIsDark } from '@/lib/useIsDark';
 import Svg, { Circle } from 'react-native-svg';
 import { WidgetHeader } from './cardInfoButton';
-import { C } from '@/constants/Colors';
 import type { DrawResult } from '@/lib/types';
+import { useTheme } from '@/lib/theme';
 
 interface OddEvenChartProps {
   draws: DrawResult[];
@@ -26,12 +25,12 @@ function computeOddEvenRatio(draws: DrawResult[]): { oddPct: number; evenPct: nu
 }
 
 export const OddEvenChart = React.memo(function OddEvenChart({ draws }: OddEvenChartProps) {
-  const isDark = useIsDark();
+  const { colors } = useTheme();
   if (draws.length === 0) return null;
 
   const { oddPct } = computeOddEvenRatio(draws);
-  const SIZE = 110;
-  const STROKE = 12;
+  const SIZE = 104;
+  const STROKE = 10;
   const RADIUS = (SIZE - STROKE) / 2;
   const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
   const oddArc = (oddPct / 100) * CIRCUMFERENCE;
@@ -41,41 +40,36 @@ export const OddEvenChart = React.memo(function OddEvenChart({ draws }: OddEvenC
     <View style={{ flex: 1 }}>
       <WidgetHeader
         title="Odd vs Even"
-        titleSize={13}
+        titleSize={13.5}
         description="The ratio of odd to even numbers across all draws. A balanced mix (close to 50/50) is most common in winning combinations."
       />
       <View
         style={{
           flex: 1,
-          backgroundColor: isDark ? C.surfaceDark : C.surface,
-          borderRadius: 12,
+          backgroundColor: colors.surface,
+          borderRadius: 16,
+          borderWidth: 1,
+          borderColor: colors.border,
           padding: 16,
           alignItems: 'center',
           justifyContent: 'center',
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: isDark ? 0 : 0.05,
-          shadowRadius: 4,
-          elevation: isDark ? 0 : 1,
         }}
       >
         <View style={{ width: SIZE, height: SIZE, position: 'relative' }}>
           <Svg width={SIZE} height={SIZE}>
-            {/* Blue background ring (even) */}
             <Circle
               cx={CENTER}
               cy={CENTER}
               r={RADIUS}
-              stroke={C.even}
+              stroke={colors.accent}
               strokeWidth={STROKE}
               fill="none"
             />
-            {/* Red foreground arc (odd) */}
             <Circle
               cx={CENTER}
               cy={CENTER}
               r={RADIUS}
-              stroke={C.primary}
+              stroke={colors.primary}
               strokeWidth={STROKE}
               fill="none"
               strokeDasharray={`${oddArc} ${CIRCUMFERENCE - oddArc}`}
@@ -83,7 +77,6 @@ export const OddEvenChart = React.memo(function OddEvenChart({ draws }: OddEvenC
               strokeLinecap="round"
             />
           </Svg>
-          {/* Center label */}
           <View
             style={{
               position: 'absolute',
@@ -95,21 +88,27 @@ export const OddEvenChart = React.memo(function OddEvenChart({ draws }: OddEvenC
               justifyContent: 'center',
             }}
           >
-            <Text style={{ fontSize: 20, fontWeight: '700', color: isDark ? '#F0F0F5' : C.text }}>
+            <Text
+              style={{
+                fontSize: 19,
+                fontWeight: '600',
+                fontVariant: ['tabular-nums'],
+                color: colors.text,
+              }}
+            >
               {oddPct}%
             </Text>
           </View>
         </View>
 
-        {/* Legend */}
-        <View style={{ flexDirection: 'row', gap: 16, marginTop: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary }} />
-            <Text style={{ fontSize: 11, color: C.primary, fontWeight: '500' }}>Odd</Text>
+        <View style={{ flexDirection: 'row', gap: 14, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.primary }} />
+            <Text style={{ fontSize: 11.5, color: colors.textSecondary, fontWeight: '500' }}>Odd</Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.even }} />
-            <Text style={{ fontSize: 11, color: C.even, fontWeight: '500' }}>Even</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.accent }} />
+            <Text style={{ fontSize: 11.5, color: colors.textSecondary, fontWeight: '500' }}>Even</Text>
           </View>
         </View>
       </View>

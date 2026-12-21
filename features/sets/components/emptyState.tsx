@@ -1,27 +1,68 @@
 import { View, Text, Pressable } from 'react-native';
 import { Bookmark } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 export function EmptyState() {
   const router = useRouter();
+  const { colors } = useTheme();
 
   return (
-    <View className="flex-1 items-center justify-center p-screenPadding">
-      <Bookmark size={48} color="#9CA3AF" />
-      <Text className="text-heading text-text dark:text-text-dark mt-4">
-        No Sets Yet
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <View
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: colors.surfaceSecondary,
+          borderWidth: 1,
+          borderColor: colors.border,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Bookmark size={24} color={colors.textMuted} strokeWidth={1.6} />
+      </View>
+      <Text
+        style={{
+          fontSize: 19,
+          fontWeight: '600',
+          color: colors.text,
+          marginTop: 16,
+          letterSpacing: -0.3,
+        }}
+      >
+        No sets yet
       </Text>
-      <Text className="text-body text-textSecondary dark:text-textSecondary-dark mt-2 text-center">
-        Tap Quick Pick to generate your first set
+      <Text
+        style={{
+          fontSize: 14,
+          color: colors.textSecondary,
+          marginTop: 6,
+          textAlign: 'center',
+          lineHeight: 20,
+        }}
+      >
+        Tap Quick Pick or choose your own numbers to build your first set.
       </Text>
-      <Pressable
+      <ThemedPressable
         accessibilityRole="button"
         onPress={() => router.navigate('/(tabs)')}
-        className="bg-primary dark:bg-primary-dark rounded-full px-6 py-3 mt-6"
-        style={{ minHeight: 48 }}
+        style={{
+          backgroundColor: colors.primary,
+          borderRadius: 12,
+          paddingHorizontal: 22,
+          paddingVertical: 12,
+          marginTop: 22,
+          minHeight: 44,
+          justifyContent: 'center',
+        }}
       >
-        <Text className="text-body font-semibold text-white">Go to Build</Text>
-      </Pressable>
+        <Text style={{ fontSize: 15, fontWeight: '600', color: colors.primaryText }}>
+          Go to Build
+        </Text>
+      </ThemedPressable>
     </View>
   );
 }

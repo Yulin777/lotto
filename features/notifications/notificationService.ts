@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 import { supabase } from '@/lib/supabase';
 
@@ -23,9 +23,21 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
     return { granted: false };
   }
 
+  // Remote push tokens are unavailable in Expo Go on Android (SDK 53+)
+  const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+  if (Platform.OS === 'android' && isExpoGo) {
+    return { granted: true };
+  }
+
   const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-  const tokenData = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-  const token = tokenData.data;
+  let token: string;
+  try {
+    const tokenData = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+    token = tokenData.data;
+  } catch (err) {
+    console.warn('[notifications] Unable to fetch Expo push token:', err);
+    return { granted: true };
+  }
   const platform = Platform.OS as 'ios' | 'android';
 
   // Save to Supabase

@@ -3,65 +3,89 @@ import { Text, View } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { Zap } from 'lucide-react-native';
+import { useTheme } from '@/lib/theme';
 
 interface StarCounterProps {
   activeCount: number;
 }
 
-const AnimatedZap = React.memo(function AnimatedZap({
+const IndicatorDot = React.memo(function IndicatorDot({
   active,
   reduceMotion,
+  activeColor,
+  inactiveColor,
 }: {
   active: boolean;
   reduceMotion: boolean;
+  activeColor: string;
+  inactiveColor: string;
 }) {
-  const scale = useSharedValue(active ? 1 : 0);
+  const scale = useSharedValue(active ? 1 : 0.75);
 
   React.useEffect(() => {
-    scale.value = active
-      ? reduceMotion
+    scale.value = reduceMotion
+      ? active
         ? 1
-        : withSpring(1, { damping: 12, stiffness: 200 })
-      : reduceMotion
-        ? 0
-        : withSpring(0, { damping: 12, stiffness: 200 });
-  }, [active, reduceMotion]);
+        : 0.75
+      : withTiming(active ? 1 : 0.75, { duration: 160 });
+  }, [active, reduceMotion, scale]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
   return (
-    <Animated.View style={animatedStyle}>
-      <Zap
-        size={13}
-        color={active ? '#F59E0B' : '#3A3A4A'}
-        fill={active ? '#F59E0B' : 'transparent'}
-      />
-    </Animated.View>
+    <Animated.View
+      style={[
+        {
+          width: 7,
+          height: 7,
+          borderRadius: 3.5,
+          backgroundColor: active ? activeColor : inactiveColor,
+        },
+        animatedStyle,
+      ]}
+    />
   );
 });
 
 export function StarCounter({ activeCount }: StarCounterProps) {
+  const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 }}>
-      <View style={{ flexDirection: 'row', gap: 3 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        paddingVertical: 6,
+      }}
+    >
+      <View style={{ flexDirection: 'row', gap: 4 }}>
         {Array.from({ length: 11 }, (_, i) => (
-          <AnimatedZap
+          <IndicatorDot
             key={i}
             active={i < activeCount}
             reduceMotion={reduceMotion}
+            activeColor={colors.accent}
+            inactiveColor={colors.border}
           />
         ))}
       </View>
-      <Text style={{ color: '#6B7280', fontSize: 11.5 }}>
-        {activeCount}/11
+      <Text
+        style={{
+          color: colors.textSecondary,
+          fontSize: 12,
+          fontWeight: '500',
+          fontVariant: ['tabular-nums'],
+        }}
+      >
+        {activeCount}/11 active
       </Text>
     </View>
   );

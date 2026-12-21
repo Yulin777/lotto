@@ -1,8 +1,10 @@
-import { View, Text, Pressable, StyleSheet, useColorScheme } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, router } from 'expo-router';
 import { Bookmark, Trophy, Plus, BarChart3, User } from 'lucide-react-native';
-import { C } from '@/constants/Colors';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/lib/theme';
 
 const tabs = [
   { name: 'my-sets', title: 'My Sets', icon: Bookmark, route: '/(tabs)/my-sets' },
@@ -20,14 +22,59 @@ function resolveActive(pathname: string): string {
   return 'index';
 }
 
+function CenterBuildButton({
+  isActive,
+  onPress,
+}: {
+  isActive: boolean;
+  onPress: () => void;
+}) {
+  const { colors, isDark } = useTheme();
+  const scale = useSharedValue(1);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => {
+        scale.value = withTiming(0.93, { duration: 100 });
+      }}
+      onPressOut={() => {
+        scale.value = withTiming(1, { duration: 150 });
+      }}
+      accessibilityRole="tab"
+      accessibilityLabel="Build"
+      accessibilityState={{ selected: isActive }}
+      style={styles.fabWrapper}
+    >
+      <Animated.View
+        style={[
+          styles.fab,
+          {
+            backgroundColor: colors.primary,
+            borderColor: isActive ? colors.primary : colors.border,
+            shadowColor: isDark ? '#000000' : '#111113',
+          },
+          animStyle,
+        ]}
+      >
+        <Plus size={20} color={colors.primaryText} strokeWidth={2.2} />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function PersistentTabBar() {
   const pathname = usePathname();
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const active = resolveActive(pathname);
   const { bottom } = useSafeAreaInsets();
 
   const handlePress = (route: string) => {
-    // Dismiss any open modals first
+    Haptics.selectionAsync().catch(() => {});
     if (router.canDismiss()) {
       router.dismissAll();
     }
@@ -35,25 +82,27 @@ export function PersistentTabBar() {
   };
 
   return (
-    <View style={[styles.bar, isDark && styles.barDark, { paddingBottom: Math.max(bottom, 4) }]}>
+    <View
+      style={[
+        styles.bar,
+        {
+          backgroundColor: colors.tabBar,
+          borderTopColor: colors.border,
+          paddingBottom: Math.max(bottom, 8),
+        },
+      ]}
+    >
       {tabs.map((tab) => {
         const isActive = active === tab.name;
-        const color = isActive ? C.tabActive : C.tabInactive;
+        const color = isActive ? colors.tabActive : colors.tabInactive;
 
         if (tab.name === 'index') {
           return (
-            <Pressable
+            <CenterBuildButton
               key={tab.name}
+              isActive={isActive}
               onPress={() => handlePress(tab.route)}
-              accessibilityRole="tab"
-              accessibilityLabel="Build"
-              accessibilityState={{ selected: isActive }}
-              style={styles.fabWrapper}
-            >
-              <View style={[styles.fab, isDark && styles.fabDark]}>
-                <Plus size={22} color="#fff" />
-              </View>
-            </Pressable>
+            />
           );
         }
 
@@ -67,8 +116,18 @@ export function PersistentTabBar() {
             accessibilityState={{ selected: isActive }}
             style={styles.tabItem}
           >
-            <Icon size={20} color={color} />
-            <Text style={[styles.label, { color }]}>{tab.title}</Text>
+            <Icon size={19} color={color} strokeWidth={isActive ? 2.1 : 1.7} />
+            <Text
+              style={[
+                styles.label,
+                {
+                  color,
+                  fontWeight: isActive ? '600' : '500',
+                },
+              ]}
+            >
+              {tab.title}
+            </Text>
           </Pressable>
         );
       })}
@@ -79,46 +138,35 @@ export function PersistentTabBar() {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: C.surface,
-    borderTopColor: C.border,
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 6,
+    paddingTop: 8,
     alignItems: 'center',
-  },
-  barDark: {
-    backgroundColor: C.surfaceDark,
-    borderTopColor: C.borderDark,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 4,
+    paddingVertical: 2,
   },
   fabWrapper: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -28,
   },
   label: {
     fontSize: 10,
-    fontWeight: '600',
+    letterSpacing: 0.1,
   },
   fab: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: C.primary,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: C.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
-  },
-  fabDark: {
-    backgroundColor: C.primaryDark,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
   },
 });

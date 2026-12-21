@@ -1,9 +1,10 @@
 import { ScrollView, Pressable, Text } from 'react-native';
 import { Lock } from 'lucide-react-native';
-import { C } from '@/constants/Colors';
-import { useIsDark } from '@/lib/useIsDark';
+import * as Haptics from 'expo-haptics';
 import { TIME_RANGES, TIME_RANGE_LABELS, PRO_TIME_RANGES } from '../types';
 import type { TimeRange } from '../types';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 interface TimeRangeSelectorProps {
   value: TimeRange;
@@ -11,7 +12,8 @@ interface TimeRangeSelectorProps {
 }
 
 export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
-  const isDark = useIsDark();
+  const { colors } = useTheme();
+
   return (
     <ScrollView
       horizontal
@@ -24,35 +26,38 @@ export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
         const isPro = PRO_TIME_RANGES.includes(range);
 
         return (
-          <Pressable
+          <ThemedPressable
             key={range}
             accessibilityRole="radio"
             accessibilityState={{ checked: isActive }}
             accessibilityLabel={`${TIME_RANGE_LABELS[range]}${isPro ? ', Pro feature' : ''}`}
-            onPress={() => onChange(range)}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              onChange(range);
+            }}
             style={{
               paddingHorizontal: 14,
               paddingVertical: 8,
-              borderRadius: 20,
+              borderRadius: 9999,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 4,
-              backgroundColor: isActive ? C.primary : (isDark ? C.surfaceDark : 'transparent'),
-              borderWidth: isActive ? 0 : 1,
-              borderColor: isDark ? C.borderDark : C.border,
+              gap: 5,
+              backgroundColor: isActive ? colors.primary : colors.surface,
+              borderWidth: 1,
+              borderColor: isActive ? colors.primary : colors.border,
             }}
           >
-            {isPro && <Lock size={11} color={isActive ? 'white' : '#7C3AED'} />}
+            {isPro && <Lock size={11} color={isActive ? colors.primaryText : colors.accent} />}
             <Text
               style={{
-                fontSize: 12,
-                fontWeight: '600',
-                color: isActive ? '#FFFFFF' : (isDark ? '#F0F0F5' : C.text),
+                fontSize: 12.5,
+                fontWeight: isActive ? '600' : '500',
+                color: isActive ? colors.primaryText : colors.textSecondary,
               }}
             >
               {TIME_RANGE_LABELS[range]}
             </Text>
-          </Pressable>
+          </ThemedPressable>
         );
       })}
     </ScrollView>

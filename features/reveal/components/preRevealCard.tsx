@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View, Text, Pressable, useColorScheme, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, useWindowDimensions } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -9,14 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import type { LottoSet, Match } from '@/lib/types';
-
-const C = {
-  strong: '#F59E0B',
-  strongDark: '#FBBF24',
-  primary: '#DC2626',
-  textMuted: '#9CA3AF',
-  textSecondary: '#6B7280',
-};
+import { useTheme } from '@/lib/theme';
 
 interface PreRevealCardProps {
   set: LottoSet;
@@ -25,34 +18,29 @@ interface PreRevealCardProps {
 }
 
 export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const { width: screenWidth } = useWindowDimensions();
-  const cardWidth = screenWidth - 32; // account for horizontal padding
+  const cardWidth = screenWidth - 32;
 
   const shimmerX = useSharedValue(-60);
 
   useEffect(() => {
     if (!reduceMotion) {
-      shimmerX.value = withRepeat(
-        withTiming(cardWidth, { duration: 1500 }),
-        -1,
-        false,
-      );
+      shimmerX.value = withRepeat(withTiming(cardWidth, { duration: 1500 }), -1, false);
     } else {
       shimmerX.value = -60;
     }
     return () => {
       shimmerX.value = -60;
     };
-  }, [reduceMotion, cardWidth]);
+  }, [reduceMotion, cardWidth, shimmerX]);
 
   const shimmerStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: shimmerX.value }],
   }));
 
   const isQuickPick = set.source === 'quick_pick';
-  const stripeColor = isQuickPick ? C.primary : C.textMuted;
 
   const handlePress = () => {
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
@@ -63,79 +51,70 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
     <Pressable testID="pre-reveal-card" onPress={handlePress} accessibilityHint="Tap to reveal match results">
       <View
         style={{
-          flexDirection: 'row',
           overflow: 'hidden',
           borderRadius: 16,
-          backgroundColor: isDark ? '#1C1C24' : '#FFFFFF',
-          ...(isDark
-            ? { borderWidth: 1, borderColor: '#2D2D3A' }
-            : { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 }),
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.borderStrong,
+          padding: 16,
         }}
       >
-        {/* Left accent stripe */}
-        <View style={{ width: 4, backgroundColor: stripeColor }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary }}>
+            {isQuickPick ? 'Quick Pick' : set.source === 'smart_pick' ? 'Guru Pick' : 'Manual'}
+          </Text>
+          <Text style={{ fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] }}>
+            Draw #{match.drawNumber}
+          </Text>
+        </View>
 
-        {/* Card content */}
-        <View style={{ flex: 1, padding: 16 }}>
-          {/* Header */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <Text style={{ fontSize: 12, fontWeight: '600', color: isDark ? '#9CA3AF' : C.textSecondary }}>
-              {isQuickPick ? 'Quick Pick' : set.source === 'smart_pick' ? 'Guru Pick' : 'Manual'}
-            </Text>
-            <Text style={{ fontSize: 12, color: isDark ? '#9CA3AF' : C.textSecondary }}>
-              Draw #{match.drawNumber}
-            </Text>
-          </View>
-
-          {/* Grey "?" circles */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            {Array.from({ length: 6 }, (_, i) => (
-              <View
-                key={i}
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: '#9CA3AF',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Text style={{ fontFamily: 'Courier', fontWeight: '600', fontSize: 12, color: '#FFFFFF' }}>
-                  ?
-                </Text>
-              </View>
-            ))}
-            <View style={{ width: 8 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
+          {Array.from({ length: 6 }, (_, i) => (
             <View
+              key={i}
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                backgroundColor: '#9CA3AF',
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                backgroundColor: colors.surfaceSecondary,
+                borderWidth: 1,
+                borderColor: colors.border,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ fontFamily: 'Courier', fontWeight: '600', fontSize: 12, color: '#FFFFFF' }}>
-                ?
-              </Text>
+              <Text style={{ fontWeight: '600', fontSize: 13, color: colors.textMuted }}>?</Text>
             </View>
+          ))}
+          <View style={{ width: 6 }} />
+          <View
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 16,
+              backgroundColor: colors.strongSubtle,
+              borderWidth: 1,
+              borderColor: colors.strong,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ fontWeight: '600', fontSize: 13, color: colors.strong }}>?</Text>
           </View>
-
-          {/* "Tap to reveal" */}
-          <Text style={{
-            fontSize: 13,
-            fontWeight: '600',
-            color: isDark ? '#9CA3AF' : C.textSecondary,
-            marginTop: 10,
-            textAlign: 'center',
-          }}>
-            Tap to reveal
-          </Text>
         </View>
 
-        {/* Shimmer overlay */}
+        <Text
+          style={{
+            fontSize: 13,
+            fontWeight: '600',
+            color: colors.text,
+            marginTop: 12,
+            textAlign: 'center',
+          }}
+        >
+          Tap to reveal
+        </Text>
+
         {!reduceMotion && (
           <Animated.View
             pointerEvents="none"
@@ -146,7 +125,7 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
                 top: 0,
                 bottom: 0,
                 width: 60,
-                backgroundColor: 'rgba(255,255,255,0.1)',
+                backgroundColor: 'rgba(128,128,140,0.08)',
               },
             ]}
           />

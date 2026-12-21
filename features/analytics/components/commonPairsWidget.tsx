@@ -1,9 +1,8 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { C } from '@/constants/Colors';
-import { useIsDark } from '@/lib/useIsDark';
 import { WidgetHeader } from './cardInfoButton';
 import type { DrawResult } from '@/lib/types';
+import { useTheme } from '@/lib/theme';
 
 interface CommonPairsWidgetProps {
   draws: DrawResult[];
@@ -40,76 +39,89 @@ function computeTopPairs(draws: DrawResult[], topN: number = 4): PairEntry[] {
     .slice(0, topN);
 }
 
-function PairBadge({ pair, isDark }: { pair: PairEntry; isDark: boolean }) {
-  const cardBg = isDark ? C.surfaceDark : C.surface;
-  const borderColor = isDark ? C.surfaceDark : C.surface;
+function PairBadge({ pair }: { pair: PairEntry }) {
+  const { colors } = useTheme();
 
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: cardBg,
-        borderRadius: 12,
+        backgroundColor: colors.surface,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: colors.border,
         paddingVertical: 12,
         paddingHorizontal: 14,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: isDark ? 0 : 0.05,
-        shadowRadius: 3,
-        elevation: isDark ? 0 : 1,
       }}
     >
-      {/* Overlapping circles — red + blue with card-colored border gap */}
-      <View style={{ flexDirection: 'row', width: 62 }}>
+      <View style={{ flexDirection: 'row', width: 58 }}>
         <View
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: C.primary,
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            backgroundColor: colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 1,
           }}
         >
-          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+          <Text
+            style={{
+              color: colors.primaryText,
+              fontSize: 13,
+              fontWeight: '600',
+              fontVariant: ['tabular-nums'],
+            }}
+          >
             {String(pair.a).padStart(2, '0')}
           </Text>
         </View>
         <View
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: C.even,
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            backgroundColor: colors.accent,
             alignItems: 'center',
             justifyContent: 'center',
-            marginLeft: -12,
-            borderWidth: 3,
-            borderColor,
+            marginLeft: -10,
+            borderWidth: 2.5,
+            borderColor: colors.surface,
           }}
         >
-          <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+          <Text
+            style={{
+              color: '#FFFFFF',
+              fontSize: 13,
+              fontWeight: '600',
+              fontVariant: ['tabular-nums'],
+            }}
+          >
             {String(pair.b).padStart(2, '0')}
           </Text>
         </View>
       </View>
 
-      {/* Frequency */}
       <View style={{ marginLeft: 10 }}>
-        <Text style={{ fontSize: 18, fontWeight: '700', color: isDark ? '#F0F0F5' : C.text }}>
+        <Text
+          style={{
+            fontSize: 17,
+            fontWeight: '600',
+            fontVariant: ['tabular-nums'],
+            color: colors.text,
+          }}
+        >
           {pair.count}x
         </Text>
-        <Text style={{ fontSize: 10, color: C.textMuted }}>Freq</Text>
+        <Text style={{ fontSize: 11, color: colors.textMuted }}>Together</Text>
       </View>
     </View>
   );
 }
 
 export const CommonPairsWidget = React.memo(function CommonPairsWidget({ draws }: CommonPairsWidgetProps) {
-  const isDark = useIsDark();
-
   if (draws.length === 0) return null;
 
   const pairs = computeTopPairs(draws, 4);
@@ -123,8 +135,8 @@ export const CommonPairsWidget = React.memo(function CommonPairsWidget({ draws }
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {pairs.map((pair) => (
-          <View key={`${pair.a}-${pair.b}`} style={{ flex: 1, minWidth: '40%' }}>
-            <PairBadge pair={pair} isDark={isDark} />
+          <View key={`${pair.a}-${pair.b}`} style={{ flex: 1, minWidth: '44%' }}>
+            <PairBadge pair={pair} />
           </View>
         ))}
       </View>

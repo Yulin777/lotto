@@ -1,7 +1,5 @@
 import { useState, useCallback } from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { C } from '@/constants/Colors';
-import { useIsDark } from '@/lib/useIsDark';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDraws } from '@/features/results/useDraws';
 import { useFrequencyData } from './useAnalytics';
@@ -20,9 +18,10 @@ import { ProGate } from '@/components/proGate';
 import { useEntitlements } from '@/lib/entitlements';
 import { PRO_TIME_RANGES } from './types';
 import type { TimeRange } from './types';
+import { useTheme } from '@/lib/theme';
 
 export function AnalyticsScreen() {
-  const isDark = useIsDark();
+  const { colors } = useTheme();
   const [timeRange, setTimeRange] = useState<TimeRange>('last_30_days');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
@@ -47,59 +46,68 @@ export function AnalyticsScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? C.bgDark : C.bg }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {/* Header */}
-      <View style={{ paddingHorizontal: 16, marginTop: 8, marginBottom: 16 }}>
-        <Text style={{ fontSize: 24, fontWeight: '700', color: isDark ? '#F0F0F5' : C.text }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, marginBottom: 14 }}>
+        <Text
+          style={{
+            fontSize: 28,
+            fontWeight: '600',
+            letterSpacing: -0.6,
+            color: colors.text,
+          }}
+        >
           Analytics
         </Text>
       </View>
 
       {/* Time Range Selector */}
-      <View style={{ marginBottom: 20 }}>
+      <View style={{ marginBottom: 16 }}>
         <TimeRangeSelector value={timeRange} onChange={setTimeRange} />
       </View>
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 20 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 18 }}
+        showsVerticalScrollIndicator={false}
       >
         <ProGate locked={isProTimeRange && !isPro} feature="Full analytics history">
-          {/* Frequency Heatmap */}
-          {isLoading ? (
-            <HeatmapSkeleton />
-          ) : (
-            <FrequencyHeatmap data={frequencyData} onNumberPress={handleNumberPress} />
-          )}
+          <View style={{ gap: 18 }}>
+            {isLoading ? (
+              <HeatmapSkeleton />
+            ) : (
+              <FrequencyHeatmap data={frequencyData} onNumberPress={handleNumberPress} />
+            )}
 
-          {/* Overdue Numbers */}
-          {!overdueLoading && overdueEntries.length > 0 && (
-            <OverdueWidget entries={overdueEntries} />
-          )}
+            {!overdueLoading && overdueEntries.length > 0 && (
+              <OverdueWidget entries={overdueEntries} />
+            )}
 
-          {/* Odd/Even + Sum Distribution side by side */}
-          {!isLoading && allDraws.length > 0 && (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <OddEvenChart draws={allDraws} />
-              <SumDistributionChart draws={allDraws} />
-            </View>
-          )}
+            {!isLoading && allDraws.length > 0 && (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <OddEvenChart draws={allDraws} />
+                <SumDistributionChart draws={allDraws} />
+              </View>
+            )}
 
-          {/* Common Pairs */}
-          {!isLoading && allDraws.length > 0 && (
-            <CommonPairsWidget draws={allDraws} />
-          )}
+            {!isLoading && allDraws.length > 0 && (
+              <CommonPairsWidget draws={allDraws} />
+            )}
+          </View>
         </ProGate>
 
-        {/* Match History */}
-        {hasMatches && (
-          <MatchHistoryChart points={points} />
-        )}
+        {hasMatches && <MatchHistoryChart points={points} />}
 
-        {/* Draw count */}
         {!isLoading && (
-          <Text style={{ fontSize: 12, color: C.textMuted, textAlign: 'center' }}>
-            Based on {frequencyData?.totalDraws ?? 0} draws
+          <Text
+            style={{
+              fontSize: 12,
+              color: colors.textMuted,
+              textAlign: 'center',
+              fontVariant: ['tabular-nums'],
+            }}
+          >
+            Based on {frequencyData.totalDraws} draws
           </Text>
         )}
       </ScrollView>

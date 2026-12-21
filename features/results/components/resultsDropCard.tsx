@@ -1,21 +1,21 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { View, Text, useColorScheme } from 'react-native';
+import { View, Text } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withDelay,
   withTiming,
   Easing,
+  useReducedMotion,
 } from 'react-native-reanimated';
-import { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { C } from '@/constants/Colors';
 import { ConfettiBurst } from './confettiBurst';
 import type { DrawResult } from '@/lib/types';
+import { useTheme } from '@/lib/theme';
 
-const BALL_INTERVAL = 400;
-const DROP_DURATION = 300;
-const TOTAL_BALLS = 7; // 6 regular + 1 strong
+const BALL_INTERVAL = 350;
+const DROP_DURATION = 280;
+const TOTAL_BALLS = 7;
 
 interface ResultsDropCardProps {
   draw: DrawResult;
@@ -33,18 +33,11 @@ const DropBall = memo(function DropBall({
   delayMs: number;
   skipAnimation: boolean;
 }) {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const opacity = useSharedValue(skipAnimation ? 1 : 0);
-  const translateY = useSharedValue(skipAnimation ? 0 : -30);
+  const translateY = useSharedValue(skipAnimation ? 0 : -24);
 
-  const bg =
-    variant === 'strong'
-      ? isDark
-        ? C.strongDark
-        : C.strong
-      : isDark
-        ? C.primaryDark
-        : C.primary;
+  const isStrong = variant === 'strong';
 
   useEffect(() => {
     if (skipAnimation) return;
@@ -55,7 +48,7 @@ const DropBall = memo(function DropBall({
     );
     translateY.value = withDelay(
       delayMs,
-      withTiming(0, { duration: DROP_DURATION, easing: Easing.out(Easing.back(1.2)) }),
+      withTiming(0, { duration: DROP_DURATION, easing: Easing.out(Easing.back(1.1)) }),
     );
 
     const timer = setTimeout(() => {
@@ -79,17 +72,17 @@ const DropBall = memo(function DropBall({
           width: 34,
           height: 34,
           borderRadius: 17,
-          backgroundColor: bg,
+          backgroundColor: isStrong ? colors.strong : colors.primary,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
         <Text
           style={{
-            fontFamily: 'Courier',
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: '600',
-            color: '#FFFFFF',
+            fontVariant: ['tabular-nums'],
+            color: isStrong ? colors.strongText : colors.primaryText,
           }}
         >
           {value}
@@ -113,13 +106,13 @@ function formatPrizes(amount: number): string {
 }
 
 export function ResultsDropCard({ draw, onAnimationComplete }: ResultsDropCardProps) {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const skipAnimation = !!reduceMotion;
   const completeFired = useRef(false);
   const [confettiTriggered, setConfettiTriggered] = useState(false);
 
-  const confettiDelay = TOTAL_BALLS * BALL_INTERVAL + DROP_DURATION;
+  const confettiDelay = (TOTAL_BALLS - 1) * BALL_INTERVAL + DROP_DURATION;
 
   useEffect(() => {
     if (skipAnimation) {
@@ -130,20 +123,16 @@ export function ResultsDropCard({ draw, onAnimationComplete }: ResultsDropCardPr
       return;
     }
 
-    const confettiTimer = setTimeout(() => {
+    const timer = setTimeout(() => {
       setConfettiTriggered(true);
-    }, confettiDelay);
-
-    const completeTimer = setTimeout(() => {
       if (!completeFired.current) {
         completeFired.current = true;
         onAnimationComplete?.();
       }
-    }, confettiDelay + 1500);
+    }, confettiDelay);
 
     return () => {
-      clearTimeout(confettiTimer);
-      clearTimeout(completeTimer);
+      clearTimeout(timer);
       if (!completeFired.current) {
         completeFired.current = true;
         onAnimationComplete?.();
@@ -154,48 +143,44 @@ export function ResultsDropCard({ draw, onAnimationComplete }: ResultsDropCardPr
   return (
     <View
       style={{
-        backgroundColor: isDark ? C.surfaceDark : C.surface,
+        backgroundColor: colors.surface,
         borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
         padding: 16,
-        marginBottom: 12,
+        marginBottom: 10,
         overflow: 'visible',
-        ...(isDark
-          ? { borderWidth: 1, borderColor: C.borderDark }
-          : {
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: 0.08,
-              shadowRadius: 4,
-              elevation: 2,
-            }),
       }}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <Text
           style={{
-            fontFamily: 'Courier',
-            fontWeight: '700',
-            fontSize: 16,
-            color: isDark ? '#F0F0F5' : C.text,
+            fontWeight: '600',
+            fontSize: 14.5,
+            fontVariant: ['tabular-nums'],
+            color: colors.text,
           }}
         >
-          #{draw.drawNumber}
+          Draw #{draw.drawNumber}
         </Text>
-        <Text style={{ fontSize: 14, color: isDark ? '#9CA3AF' : C.textSecondary }}>
+        <Text style={{ fontSize: 13, color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
           {formatDate(draw.date)}
         </Text>
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', position: 'relative' }}>
         {draw.numbers.map((n, i) => (
-          <DropBall
-            key={n}
-            value={n}
-            delayMs={i * BALL_INTERVAL}
-            skipAnimation={skipAnimation}
-          />
+          <DropBall key={n} value={n} delayMs={i * BALL_INTERVAL} skipAnimation={skipAnimation} />
         ))}
-        <View style={{ width: 8 }} />
+        <View
+          style={{
+            width: 3,
+            height: 3,
+            borderRadius: 1.5,
+            backgroundColor: colors.textMuted,
+            marginHorizontal: 2,
+          }}
+        />
         <DropBall
           value={draw.strongNumber}
           variant="strong"
@@ -206,8 +191,15 @@ export function ResultsDropCard({ draw, onAnimationComplete }: ResultsDropCardPr
       </View>
 
       {draw.totalPrizes > 0 && (
-        <Text style={{ fontSize: 13, color: isDark ? '#9CA3AF' : C.textSecondary, marginTop: 10 }}>
-          {formatPrizes(draw.totalPrizes)}
+        <Text
+          style={{
+            fontSize: 12.5,
+            color: colors.textSecondary,
+            fontVariant: ['tabular-nums'],
+            marginTop: 12,
+          }}
+        >
+          Total prizes · {formatPrizes(draw.totalPrizes)}
         </Text>
       )}
     </View>

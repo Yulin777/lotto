@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View, Text, useColorScheme } from 'react-native';
+import { View, Text } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -7,13 +7,11 @@ import Animated, {
   withTiming,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { C } from '@/constants/Colors';
+import { useTheme } from '@/lib/theme';
 
 function PlaceholderBall({ variant = 'regular' }: { variant?: 'regular' | 'strong' }) {
-  const isDark = useColorScheme() === 'dark';
-  const bg = variant === 'strong'
-    ? (isDark ? C.strongDark : C.strong)
-    : C.miss;
+  const { colors } = useTheme();
+  const isStrong = variant === 'strong';
 
   return (
     <View
@@ -21,12 +19,20 @@ function PlaceholderBall({ variant = 'regular' }: { variant?: 'regular' | 'stron
         width: 34,
         height: 34,
         borderRadius: 17,
-        backgroundColor: bg,
+        backgroundColor: isStrong ? colors.strongSubtle : colors.surfaceSecondary,
+        borderWidth: 1,
+        borderColor: isStrong ? colors.strong : colors.border,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ fontFamily: 'Courier', fontSize: 14, fontWeight: '600', color: '#FFFFFF' }}>
+      <Text
+        style={{
+          fontSize: 14,
+          fontWeight: '600',
+          color: isStrong ? colors.strong : colors.textMuted,
+        }}
+      >
         ?
       </Text>
     </View>
@@ -34,24 +40,20 @@ function PlaceholderBall({ variant = 'regular' }: { variant?: 'regular' | 'stron
 }
 
 export function PulsingPlaceholder({ testID = 'pulsing-placeholder' }: { testID?: string }) {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const opacity = useSharedValue(0.3);
+  const opacity = useSharedValue(0.35);
 
   useEffect(() => {
     if (!reduceMotion) {
-      opacity.value = withRepeat(
-        withTiming(1, { duration: 750 }),
-        -1,
-        true,
-      );
+      opacity.value = withRepeat(withTiming(1, { duration: 750 }), -1, true);
     } else {
       opacity.value = 1;
     }
     return () => {
       opacity.value = 1;
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, opacity]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -62,7 +64,7 @@ export function PulsingPlaceholder({ testID = 'pulsing-placeholder' }: { testID?
       {[1, 2, 3, 4, 5, 6].map((i) => (
         <PlaceholderBall key={i} />
       ))}
-      <View style={{ width: 8 }} />
+      <View style={{ width: 6 }} />
       <PlaceholderBall variant="strong" />
     </View>
   );
@@ -71,35 +73,17 @@ export function PulsingPlaceholder({ testID = 'pulsing-placeholder' }: { testID?
     <View
       testID={testID}
       style={{
-        backgroundColor: isDark ? C.surfaceDark : C.surface,
+        backgroundColor: colors.surface,
         borderRadius: 16,
-        padding: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
+        padding: 18,
         marginBottom: 12,
         alignItems: 'center',
-        ...(isDark
-          ? { borderWidth: 1, borderColor: C.borderDark }
-          : {
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: 0.08,
-              shadowRadius: 4,
-              elevation: 2,
-            }),
       }}
     >
-      {reduceMotion ? (
-        circles
-      ) : (
-        <Animated.View style={animatedStyle}>
-          {circles}
-        </Animated.View>
-      )}
-      <Text style={{
-        fontSize: 14,
-        fontWeight: '600',
-        color: isDark ? '#9CA3AF' : C.textSecondary,
-        marginTop: 12,
-      }}>
+      {reduceMotion ? circles : <Animated.View style={animatedStyle}>{circles}</Animated.View>}
+      <Text style={{ fontSize: 13.5, fontWeight: '500', color: colors.textSecondary, marginTop: 12 }}>
         Results coming soon
       </Text>
     </View>

@@ -2,12 +2,15 @@ import { View, Text, Pressable } from 'react-native';
 import { Bell } from 'lucide-react-native';
 import { registerForPushNotifications } from './notificationService';
 import { useUIStore } from '@/features/ui/uiStore';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 interface NotificationPromptProps {
   onDismiss: () => void;
 }
 
 export function NotificationPrompt({ onDismiss }: NotificationPromptProps) {
+  const { colors } = useTheme();
   const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
   const incrementPromptCount = useUIStore((s) => s.incrementNotificationPromptCount);
 
@@ -24,57 +27,60 @@ export function NotificationPrompt({ onDismiss }: NotificationPromptProps) {
   };
 
   return (
-    <View style={{
-      marginHorizontal: 16,
-      marginTop: 12,
-      padding: 16,
-      borderRadius: 12,
-      backgroundColor: '#1C1C24',
-      borderWidth: 1,
-      borderColor: '#2D2D3A',
-    }}>
+    <View
+      style={{
+        marginHorizontal: 16,
+        marginTop: 14,
+        padding: 16,
+        borderRadius: 14,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+      }}
+    >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <Bell size={20} color="#7C3AED" />
-        <Text style={{ color: '#F0F0F5', fontSize: 15, fontWeight: '600', flex: 1 }}>
+        <Bell size={18} color={colors.accent} />
+        <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '600', flex: 1 }}>
           Get notified when results are in?
         </Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Pressable
+        <ThemedPressable
           onPress={handleLater}
           accessibilityRole="button"
           accessibilityLabel="Maybe later"
           style={{
             flex: 1,
             minHeight: 40,
-            borderRadius: 9999,
-            borderWidth: 1.5,
-            borderColor: '#2D2D3A',
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surfaceSecondary,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: '#9CA3AF', fontWeight: '600', fontSize: 14 }}>
+          <Text style={{ color: colors.textSecondary, fontWeight: '600', fontSize: 13.5 }}>
             Later
           </Text>
-        </Pressable>
-        <Pressable
+        </ThemedPressable>
+        <ThemedPressable
           onPress={handleEnable}
           accessibilityRole="button"
           accessibilityLabel="Enable notifications"
           style={{
             flex: 1,
             minHeight: 40,
-            borderRadius: 9999,
-            backgroundColor: '#7C3AED',
+            borderRadius: 10,
+            backgroundColor: colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: 'white', fontWeight: '600', fontSize: 14 }}>
+          <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 13.5 }}>
             Enable
           </Text>
-        </Pressable>
+        </ThemedPressable>
       </View>
     </View>
   );

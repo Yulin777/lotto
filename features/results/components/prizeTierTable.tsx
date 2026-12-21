@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { View, Text, Pressable, useColorScheme } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
-import { C } from '@/constants/Colors';
+import { useTheme } from '@/lib/theme';
 
 const PRIZE_TIERS = [
   { tier: '6 + Strong', prize: 'Jackpot (varies)' },
@@ -15,28 +15,20 @@ const PRIZE_TIERS = [
 ] as const;
 
 export function PrizeTierTable() {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
 
-  const iconColor = isDark ? '#9CA3AF' : C.textSecondary;
   const ChevronIcon = expanded ? ChevronUp : ChevronDown;
 
   return (
     <View
       style={{
-        backgroundColor: isDark ? C.surfaceDark : C.surface,
+        backgroundColor: colors.surface,
         borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
         marginTop: 8,
         marginBottom: 12,
-        ...(isDark
-          ? { borderWidth: 1, borderColor: C.borderDark }
-          : {
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: 0.08,
-              shadowRadius: 4,
-              elevation: 2,
-            }),
       }}
     >
       <Pressable
@@ -53,43 +45,41 @@ export function PrizeTierTable() {
           padding: 16,
         }}
       >
-        <Text style={{
-          fontSize: 14,
-          fontWeight: '600',
-          color: isDark ? '#F0F0F5' : C.text,
-        }}>
+        <Text style={{ fontSize: 14.5, fontWeight: '600', color: colors.text }}>
           Prize Tiers
         </Text>
-        <ChevronIcon size={18} color={iconColor} />
+        <ChevronIcon size={17} color={colors.textSecondary} />
       </Pressable>
 
       {expanded && (
         <View testID="prize-tier-content" style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
-          {PRIZE_TIERS.map((row) => (
+          {PRIZE_TIERS.map((row, idx) => (
             <View
               key={row.tier}
               style={{
                 flexDirection: 'row',
                 justifyContent: 'space-between',
-                paddingVertical: 8,
-                borderBottomWidth: 1,
-                borderBottomColor: isDark ? C.borderDark : C.border,
+                paddingVertical: 9,
+                borderBottomWidth: idx < PRIZE_TIERS.length - 1 ? 1 : 0,
+                borderBottomColor: colors.border,
               }}
             >
-              <Text style={{ fontSize: 13, fontWeight: '500', color: isDark ? '#F0F0F5' : C.text }}>
+              <Text style={{ fontSize: 13.5, fontWeight: '500', color: colors.text }}>
                 {row.tier}
               </Text>
-              <Text style={{ fontSize: 13, color: isDark ? '#9CA3AF' : C.textSecondary }}>
+              <Text style={{ fontSize: 13.5, color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
                 {row.prize}
               </Text>
             </View>
           ))}
-          <Text style={{
-            fontSize: 11,
-            color: isDark ? '#6B7280' : C.textMuted,
-            marginTop: 8,
-            textAlign: 'center',
-          }}>
+          <Text
+            style={{
+              fontSize: 11.5,
+              color: colors.textMuted,
+              marginTop: 10,
+              textAlign: 'center',
+            }}
+          >
             Reference only. Actual prizes vary by draw. Source: Pais.co.il
           </Text>
         </View>

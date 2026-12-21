@@ -1,5 +1,8 @@
 import React from 'react';
 import { View, Pressable, Text } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 interface FilterPresetProps {
   value: string | null;
@@ -9,6 +12,8 @@ interface FilterPresetProps {
 }
 
 export function FilterPreset({ value, onSelect, options, label }: FilterPresetProps) {
+  const { colors } = useTheme();
+
   return (
     <View
       accessibilityRole="radiogroup"
@@ -18,34 +23,37 @@ export function FilterPreset({ value, onSelect, options, label }: FilterPresetPr
       {options.map((option) => {
         const isActive = value === option.value;
         return (
-          <Pressable
+          <ThemedPressable
             key={option.value}
             accessibilityRole="button"
             accessibilityLabel={`${option.label}, ${isActive ? 'selected' : 'not selected'}`}
             accessibilityState={{ selected: isActive }}
-            onPress={() => onSelect(isActive ? null : option.value)}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              onSelect(isActive ? null : option.value);
+            }}
             style={{
               minHeight: 32,
-              paddingHorizontal: 14,
+              paddingHorizontal: 13,
               paddingVertical: 5,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: 6,
-              backgroundColor: isActive ? '#7C3AED' : 'transparent',
+              borderRadius: 8,
+              backgroundColor: isActive ? colors.primary : colors.surfaceSecondary,
               borderWidth: 1,
-              borderColor: isActive ? '#7C3AED' : '#3A3A4A',
+              borderColor: isActive ? colors.primary : colors.border,
             }}
           >
             <Text
               style={{
-                color: isActive ? 'white' : '#8B8B9A',
+                color: isActive ? colors.primaryText : colors.textSecondary,
                 fontSize: 12,
-                fontWeight: '500',
+                fontWeight: isActive ? '600' : '500',
               }}
             >
               {option.label}
             </Text>
-          </Pressable>
+          </ThemedPressable>
         );
       })}
     </View>

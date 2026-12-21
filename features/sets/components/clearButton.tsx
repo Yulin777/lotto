@@ -1,4 +1,6 @@
 import { Pressable, Text } from 'react-native';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 interface ClearButtonProps {
   onClear: () => void;
@@ -6,28 +8,35 @@ interface ClearButtonProps {
 }
 
 export function ClearButton({ onClear, disabled }: ClearButtonProps) {
+  const { colors } = useTheme();
+
   return (
-    <Pressable
+    <ThemedPressable
       accessibilityRole="button"
       accessibilityLabel="Clear selections"
       onPress={onClear}
       disabled={disabled}
-      className={`px-3 py-1.5 rounded-md border ${
-        disabled
-          ? 'border-border dark:border-border-dark opacity-40'
-          : 'border-border dark:border-border-dark bg-surface dark:bg-surface-dark'
-      }`}
-      style={{ minHeight: 44 }}
+      style={{
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: disabled ? 'transparent' : colors.surface,
+        opacity: disabled ? 0.4 : 1,
+        minHeight: 34,
+        justifyContent: 'center',
+      }}
     >
       <Text
-        className={`text-caption font-medium ${
-          disabled
-            ? 'text-textMuted dark:text-textMuted-dark'
-            : 'text-textSecondary dark:text-textSecondary-dark'
-        }`}
+        style={{
+          fontSize: 12,
+          fontWeight: '500',
+          color: disabled ? colors.textMuted : colors.textSecondary,
+        }}
       >
         Clear
       </Text>
-    </Pressable>
+    </ThemedPressable>
   );
 }

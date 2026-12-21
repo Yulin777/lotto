@@ -1,27 +1,35 @@
 import { Pressable, Text } from 'react-native';
+import { Sparkles } from 'lucide-react-native';
 import { router } from 'expo-router';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 export function GuruPickButton() {
+  const { colors } = useTheme();
+
   return (
-    <Pressable
+    <ThemedPressable
       onPress={() => router.push('/modal/guruPick')}
       accessibilityRole="button"
       accessibilityLabel="Open Guru Pick smart filters"
       style={{
-        borderWidth: 1.5,
-        borderColor: '#7C3AED',
-        borderRadius: 9999,
-        paddingHorizontal: 24,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.borderStrong,
+        borderRadius: 12,
+        paddingHorizontal: 18,
         paddingVertical: 12,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: 48,
+        gap: 7,
+        minHeight: 46,
       }}
     >
-      <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 16 }}>
+      <Sparkles size={16} color={colors.accent} strokeWidth={2} />
+      <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>
         Guru Pick
       </Text>
-    </Pressable>
+    </ThemedPressable>
   );
 }

@@ -1,4 +1,6 @@
 import { Modal, Pressable, Text, View } from 'react-native';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 interface DeleteConfirmSheetProps {
   visible: boolean;
@@ -7,46 +9,86 @@ interface DeleteConfirmSheetProps {
 }
 
 export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfirmSheetProps) {
+  const { colors } = useTheme();
+
   return (
-    <Modal transparent visible={visible} animationType="slide" onRequestClose={onCancel}>
-      {/* Backdrop */}
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
       <Pressable
         testID="delete-sheet-backdrop"
-        className="flex-1"
-        style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+        style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}
         onPress={onCancel}
-      />
-      {/* Sheet */}
-      <View className="bg-surface dark:bg-surface-dark rounded-t-3xl px-screenPadding pt-6 pb-10">
-        <Text className="text-heading text-text dark:text-text-dark text-center mb-2">
-          Delete this set?
-        </Text>
-        <Text className="text-body text-textSecondary dark:text-textSecondary-dark text-center mb-6">
-          This can't be undone.
-        </Text>
-        {/* Delete button — destructive style */}
+      >
         <Pressable
-          accessibilityRole="button"
-          onPress={onConfirm}
-          className="items-center justify-center py-3 mb-3"
-          style={{ minHeight: 48 }}
+          onPress={() => {}}
+          style={{
+            backgroundColor: colors.surface,
+            borderTopLeftRadius: 20,
+            borderTopRightRadius: 20,
+            borderTopWidth: 1,
+            borderColor: colors.border,
+            paddingHorizontal: 20,
+            paddingTop: 22,
+            paddingBottom: 34,
+          }}
         >
-          <Text className="text-body font-semibold text-primary dark:text-primary-dark">
-            Delete
+          <Text
+            style={{
+              fontSize: 18,
+              fontWeight: '600',
+              color: colors.text,
+              textAlign: 'center',
+              marginBottom: 6,
+            }}
+          >
+            Delete this set?
           </Text>
-        </Pressable>
-        {/* Cancel button — secondary style */}
-        <Pressable
-          accessibilityRole="button"
-          onPress={onCancel}
-          className="items-center justify-center py-3 rounded-xl border border-border dark:border-border-dark"
-          style={{ minHeight: 48 }}
-        >
-          <Text className="text-body font-semibold text-text dark:text-text-dark">
-            Cancel
+          <Text
+            style={{
+              fontSize: 14,
+              color: colors.textSecondary,
+              textAlign: 'center',
+              marginBottom: 22,
+            }}
+          >
+            This action cannot be undone.
           </Text>
+          <ThemedPressable
+            accessibilityRole="button"
+            onPress={onConfirm}
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: 13,
+              marginBottom: 10,
+              borderRadius: 12,
+              backgroundColor: colors.danger,
+              minHeight: 46,
+            }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '600', color: '#FFFFFF' }}>
+              Delete
+            </Text>
+          </ThemedPressable>
+          <ThemedPressable
+            accessibilityRole="button"
+            onPress={onCancel}
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: 13,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: colors.border,
+              backgroundColor: colors.surfaceSecondary,
+              minHeight: 46,
+            }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
+              Cancel
+            </Text>
+          </ThemedPressable>
         </Pressable>
-      </View>
+      </Pressable>
     </Modal>
   );
 }

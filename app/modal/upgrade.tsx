@@ -1,20 +1,19 @@
 import { View, Text, Pressable, Alert, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Crown, Zap, BarChart3, Star, X } from 'lucide-react-native';
+import { Crown, Sparkles, BarChart3, Star, X } from 'lucide-react-native';
+import { useTheme } from '@/lib/theme';
+import { ThemedPressable } from '@/components/themedPressable';
 
 const BENEFITS = [
-  { icon: Zap, label: 'Unlimited sets', detail: 'Free: 10' },
+  { icon: Sparkles, label: 'Unlimited sets', detail: 'Free: 10' },
   { icon: Crown, label: 'Unlimited Guru Picks', detail: 'Free: 3/week' },
   { icon: BarChart3, label: 'Full analytics history' },
   { icon: Star, label: 'Priority support' },
 ];
 
 function handlePurchase() {
-  Alert.alert(
-    'Coming Soon',
-    'Coming soon \u2014 IAP integration requires store setup',
-  );
+  Alert.alert('Coming Soon', 'Coming soon — IAP integration requires store setup');
 }
 
 function handleRestore() {
@@ -22,8 +21,10 @@ function handleRestore() {
 }
 
 export default function UpgradeModal() {
+  const { colors } = useTheme();
+
   return (
-    <SafeAreaView style={{ backgroundColor: '#08080E', flex: 1 }}>
+    <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
       {/* Header */}
       <View
         style={{
@@ -31,7 +32,7 @@ export default function UpgradeModal() {
           alignItems: 'center',
           justifyContent: 'flex-end',
           paddingHorizontal: 16,
-          paddingVertical: 12,
+          paddingVertical: 10,
         }}
       >
         <Pressable
@@ -39,13 +40,15 @@ export default function UpgradeModal() {
           accessibilityRole="button"
           accessibilityLabel="Close"
           style={{
-            width: 44,
-            height: 44,
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            backgroundColor: colors.surfaceSecondary,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <X size={24} color="#9CA3AF" />
+          <X size={18} color={colors.textSecondary} />
         </Pressable>
       </View>
 
@@ -57,29 +60,30 @@ export default function UpgradeModal() {
           alignItems: 'center',
         }}
       >
-        {/* Crown icon */}
         <View
           style={{
-            width: 72,
-            height: 72,
-            borderRadius: 36,
-            backgroundColor: '#7C3AED20',
+            width: 60,
+            height: 60,
+            borderRadius: 30,
+            backgroundColor: colors.accentSubtle,
+            borderWidth: 1,
+            borderColor: colors.border,
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: 16,
           }}
         >
-          <Crown size={36} color="#7C3AED" />
+          <Crown size={28} color={colors.accent} />
         </View>
 
-        {/* Title */}
         <Text
           style={{
-            color: '#F0F0F5',
+            color: colors.text,
             fontSize: 26,
-            fontWeight: '800',
+            fontWeight: '600',
+            letterSpacing: -0.5,
             textAlign: 'center',
-            marginBottom: 8,
+            marginBottom: 6,
           }}
         >
           Upgrade to Pro
@@ -87,40 +91,48 @@ export default function UpgradeModal() {
 
         <Text
           style={{
-            color: '#9CA3AF',
+            color: colors.textSecondary,
             fontSize: 15,
             textAlign: 'center',
-            marginBottom: 32,
+            marginBottom: 28,
           }}
         >
           Unlock the full power of Lotto Guru
         </Text>
 
-        {/* Benefits list */}
-        <View style={{ width: '100%', gap: 16, marginBottom: 40 }}>
+        {/* Benefits card */}
+        <View
+          style={{
+            width: '100%',
+            borderRadius: 16,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+            padding: 16,
+            gap: 16,
+            marginBottom: 28,
+          }}
+        >
           {BENEFITS.map(({ icon: Icon, label, detail }) => (
-            <View
-              key={label}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}
-            >
+            <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <View
                 style={{
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   borderRadius: 10,
-                  backgroundColor: '#1C1C24',
+                  backgroundColor: colors.surfaceSecondary,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Icon size={20} color="#7C3AED" />
+                <Icon size={18} color={colors.accent} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: '#F0F0F5', fontSize: 15, fontWeight: '600' }}>
+                <Text style={{ color: colors.text, fontSize: 15, fontWeight: '500' }}>
                   {label}
                 </Text>
                 {detail && (
-                  <Text style={{ color: '#6B7280', fontSize: 13, marginTop: 2 }}>
+                  <Text style={{ color: colors.textMuted, fontSize: 12.5, marginTop: 1 }}>
                     {detail}
                   </Text>
                 )}
@@ -129,88 +141,76 @@ export default function UpgradeModal() {
           ))}
         </View>
 
-        {/* Primary CTA: Free Trial */}
-        <Pressable
+        {/* Primary CTA */}
+        <ThemedPressable
           onPress={handlePurchase}
           accessibilityRole="button"
           accessibilityLabel="Start 7-Day Free Trial"
           style={{
             width: '100%',
-            minHeight: 52,
-            borderRadius: 9999,
-            backgroundColor: '#7C3AED',
+            minHeight: 50,
+            borderRadius: 12,
+            backgroundColor: colors.primary,
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: 12,
           }}
         >
-          <Text style={{ color: 'white', fontWeight: '700', fontSize: 17 }}>
+          <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 15.5 }}>
             Start 7-Day Free Trial
           </Text>
-        </Pressable>
+        </ThemedPressable>
 
         {/* Secondary plan buttons */}
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: 10,
-            width: '100%',
-            marginBottom: 24,
-          }}
-        >
-          <Pressable
+        <View style={{ flexDirection: 'row', gap: 10, width: '100%', marginBottom: 20 }}>
+          <ThemedPressable
             onPress={handlePurchase}
             accessibilityRole="button"
             accessibilityLabel="Monthly plan at 9.90 shekels"
             style={{
               flex: 1,
-              minHeight: 48,
-              borderRadius: 9999,
-              borderWidth: 1.5,
-              borderColor: '#7C3AED',
+              minHeight: 46,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: colors.borderStrong,
+              backgroundColor: colors.surface,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 15 }}>
-              Monthly {'\u20AA'}9.90
+            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'] }}>
+              Monthly {'₪'}9.90
             </Text>
-          </Pressable>
+          </ThemedPressable>
 
-          <Pressable
+          <ThemedPressable
             onPress={handlePurchase}
             accessibilityRole="button"
             accessibilityLabel="Yearly plan at 89.90 shekels"
             style={{
               flex: 1,
-              minHeight: 48,
-              borderRadius: 9999,
-              borderWidth: 1.5,
-              borderColor: '#7C3AED',
+              minHeight: 46,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: colors.borderStrong,
+              backgroundColor: colors.surface,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ color: '#7C3AED', fontWeight: '600', fontSize: 15 }}>
-              Yearly {'\u20AA'}89.90
+            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'] }}>
+              Yearly {'₪'}89.90
             </Text>
-          </Pressable>
+          </ThemedPressable>
         </View>
 
-        {/* Restore Purchase */}
         <Pressable
           onPress={handleRestore}
           accessibilityRole="button"
           accessibilityLabel="Restore Purchase"
-          style={{
-            minHeight: 44,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ color: '#6B7280', fontSize: 14 }}>
-            Restore Purchase
-          </Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 13.5 }}>Restore Purchase</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

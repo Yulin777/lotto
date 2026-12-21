@@ -1,5 +1,5 @@
-import { View, Text, useColorScheme } from 'react-native';
-import { C } from '@/constants/Colors';
+import { View, Text } from 'react-native';
+import { useTheme } from '@/lib/theme';
 
 interface JackpotCardProps {
   jackpot: number | null;
@@ -17,7 +17,7 @@ function formatJackpot(amount: number): string {
 }
 
 export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: JackpotCardProps) {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
 
   if (isLoading) {
     return <JackpotCardSkeleton />;
@@ -28,31 +28,34 @@ export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: Jac
   return (
     <View
       style={{
-        backgroundColor: isDark ? C.surfaceDark : C.surface,
+        backgroundColor: colors.surface,
         borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
         padding: 20,
-        marginBottom: 16,
-        ...(isDark
-          ? { borderWidth: 1, borderColor: C.borderDark }
-          : {
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.1,
-              shadowRadius: 8,
-              elevation: 3,
-            }),
+        marginBottom: 20,
       }}
     >
-      <Text style={{ fontSize: 14, fontWeight: '600', color: isDark ? '#9CA3AF' : C.textSecondary, marginBottom: 4 }}>
+      <Text
+        style={{
+          fontSize: 12,
+          fontWeight: '600',
+          letterSpacing: 0.6,
+          textTransform: 'uppercase',
+          color: colors.textMuted,
+          marginBottom: 6,
+        }}
+      >
         Next Jackpot
       </Text>
       <Text
         style={{
-          fontFamily: 'Courier',
-          fontSize: 42,
+          fontSize: 38,
           fontWeight: '700',
-          color: isDark ? C.primaryDark : C.primary,
-          lineHeight: 48,
+          letterSpacing: -1,
+          fontVariant: ['tabular-nums'],
+          color: colors.text,
+          lineHeight: 44,
         }}
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -60,7 +63,14 @@ export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: Jac
         {formatJackpot(jackpot)}
       </Text>
       {(drawNumber || displayDate) && (
-        <Text style={{ fontSize: 13, color: isDark ? '#6B7280' : C.textMuted, marginTop: 6 }}>
+        <Text
+          style={{
+            fontSize: 13,
+            color: colors.textSecondary,
+            fontVariant: ['tabular-nums'],
+            marginTop: 8,
+          }}
+        >
           {drawNumber ? `Draw #${drawNumber}` : ''}{drawNumber && displayDate ? ' · ' : ''}{displayDate ?? ''}
         </Text>
       )}
@@ -69,22 +79,23 @@ export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: Jac
 }
 
 function JackpotCardSkeleton() {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
 
   return (
     <View
       testID="jackpot-skeleton"
       style={{
-        backgroundColor: isDark ? C.surfaceDark : C.surface,
+        backgroundColor: colors.surface,
         borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
         padding: 20,
-        marginBottom: 16,
-        ...(isDark ? { borderWidth: 1, borderColor: C.borderDark } : {}),
+        marginBottom: 20,
       }}
     >
-      <View style={{ width: 100, height: 14, borderRadius: 4, backgroundColor: isDark ? '#2D2D3A' : '#E5E7EB', marginBottom: 8 }} />
-      <View style={{ width: 200, height: 42, borderRadius: 6, backgroundColor: isDark ? '#2D2D3A' : '#E5E7EB', marginBottom: 8 }} />
-      <View style={{ width: 140, height: 13, borderRadius: 4, backgroundColor: isDark ? '#2D2D3A' : '#E5E7EB' }} />
+      <View style={{ width: 90, height: 12, borderRadius: 4, backgroundColor: colors.skeleton, marginBottom: 10 }} />
+      <View style={{ width: 200, height: 38, borderRadius: 6, backgroundColor: colors.skeleton, marginBottom: 10 }} />
+      <View style={{ width: 140, height: 13, borderRadius: 4, backgroundColor: colors.skeleton }} />
     </View>
   );
 }

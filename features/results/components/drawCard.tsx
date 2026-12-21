@@ -1,16 +1,14 @@
-import { View, Text, useColorScheme } from 'react-native';
-import { C } from '@/constants/Colors';
+import { View, Text } from 'react-native';
 import type { DrawResult } from '@/lib/types';
+import { useTheme } from '@/lib/theme';
 
 interface DrawCardProps {
   draw: DrawResult;
 }
 
 function ResultBall({ value, variant = 'regular' }: { value: number; variant?: 'regular' | 'strong' }) {
-  const isDark = useColorScheme() === 'dark';
-  const bg = variant === 'strong'
-    ? (isDark ? C.strongDark : C.strong)
-    : (isDark ? C.primaryDark : C.primary);
+  const { colors } = useTheme();
+  const isStrong = variant === 'strong';
 
   return (
     <View
@@ -18,12 +16,19 @@ function ResultBall({ value, variant = 'regular' }: { value: number; variant?: '
         width: 34,
         height: 34,
         borderRadius: 17,
-        backgroundColor: bg,
+        backgroundColor: isStrong ? colors.strong : colors.primary,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ fontFamily: 'Courier', fontSize: 14, fontWeight: '600', color: '#FFFFFF' }}>
+      <Text
+        style={{
+          fontSize: 13.5,
+          fontWeight: '600',
+          fontVariant: ['tabular-nums'],
+          color: isStrong ? colors.strongText : colors.primaryText,
+        }}
+      >
         {value}
       </Text>
     </View>
@@ -44,31 +49,31 @@ function formatPrizes(amount: number): string {
 }
 
 export function DrawCard({ draw }: DrawCardProps) {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
 
   return (
     <View
       style={{
-        backgroundColor: isDark ? C.surfaceDark : C.surface,
+        backgroundColor: colors.surface,
         borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
         padding: 16,
-        marginBottom: 12,
-        ...(isDark
-          ? { borderWidth: 1, borderColor: C.borderDark }
-          : {
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: 0.08,
-              shadowRadius: 4,
-              elevation: 2,
-            }),
+        marginBottom: 10,
       }}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-        <Text style={{ fontFamily: 'Courier', fontWeight: '700', fontSize: 16, color: isDark ? '#F0F0F5' : C.text }}>
-          #{draw.drawNumber}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <Text
+          style={{
+            fontWeight: '600',
+            fontSize: 14.5,
+            fontVariant: ['tabular-nums'],
+            color: colors.text,
+          }}
+        >
+          Draw #{draw.drawNumber}
         </Text>
-        <Text style={{ fontSize: 14, color: isDark ? '#9CA3AF' : C.textSecondary }}>
+        <Text style={{ fontSize: 13, color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
           {formatDate(draw.date)}
         </Text>
       </View>
@@ -77,13 +82,28 @@ export function DrawCard({ draw }: DrawCardProps) {
         {draw.numbers.map((n) => (
           <ResultBall key={n} value={n} />
         ))}
-        <View style={{ width: 8 }} />
+        <View
+          style={{
+            width: 3,
+            height: 3,
+            borderRadius: 1.5,
+            backgroundColor: colors.textMuted,
+            marginHorizontal: 2,
+          }}
+        />
         <ResultBall value={draw.strongNumber} variant="strong" />
       </View>
 
       {draw.totalPrizes > 0 && (
-        <Text style={{ fontSize: 13, color: isDark ? '#9CA3AF' : C.textSecondary, marginTop: 10 }}>
-          {formatPrizes(draw.totalPrizes)}
+        <Text
+          style={{
+            fontSize: 12.5,
+            color: colors.textSecondary,
+            fontVariant: ['tabular-nums'],
+            marginTop: 12,
+          }}
+        >
+          Total prizes · {formatPrizes(draw.totalPrizes)}
         </Text>
       )}
     </View>

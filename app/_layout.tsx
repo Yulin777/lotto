@@ -2,12 +2,14 @@ import '../global.css';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ThemeProvider } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { Providers } from '@/components/providers';
 import { PersistentTabBar } from '@/components/persistentTabBar';
+import { useTheme, getNavigationTheme } from '@/lib/theme';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -16,6 +18,39 @@ export const unstable_settings = {
 };
 
 SplashScreen.preventAutoHideAsync();
+
+function ThemedShell() {
+  const { isDark, colors } = useTheme();
+  const navTheme = useMemo(() => getNavigationTheme(isDark), [isDark]);
+
+  return (
+    <ThemeProvider value={navTheme}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bg },
+            animation: 'fade',
+            animationDuration: 180,
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="modal"
+            options={{
+              presentation: 'containedTransparentModal',
+              animation: 'slide_from_bottom',
+              animationDuration: 260,
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          />
+        </Stack>
+        <PersistentTabBar />
+      </View>
+    </ThemeProvider>
+  );
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -34,23 +69,9 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-    <Providers>
-      <StatusBar style="auto" />
-      <View style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="modal"
-            options={{
-              presentation: 'containedTransparentModal',
-              animation: 'slide_from_bottom',
-              animationDuration: 300,
-            }}
-          />
-        </Stack>
-        <PersistentTabBar />
-      </View>
-    </Providers>
+      <Providers>
+        <ThemedShell />
+      </Providers>
     </GestureHandlerRootView>
   );
 }

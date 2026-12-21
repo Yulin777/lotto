@@ -1,8 +1,7 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { View, Text, RefreshControl, useColorScheme } from 'react-native';
+import { View, Text, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
-import { C } from '@/constants/Colors';
 import { isDrawDay, isResultStale } from '@/lib/drawSchedule';
 import type { DrawResult } from '@/lib/types';
 import { useDraws } from './useDraws';
@@ -14,9 +13,10 @@ import { ResultsDropCard } from './components/resultsDropCard';
 import { DrawCardSkeleton } from './components/drawCardSkeleton';
 import { PulsingPlaceholder } from './components/pulsingPlaceholder';
 import { PrizeTierTable } from './components/prizeTierTable';
+import { useTheme } from '@/lib/theme';
 
 export function ResultsScreen() {
-  const isDark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const { jackpot, drawNumber: jackpotDrawNumber, displayDate, isLoading: jackpotLoading, refetch: refetchJackpot } = useJackpot();
   const { latestDraw, pastDraws, isLoading: drawsLoading, refetch: refetchDraws } = useDraws();
   const [refreshing, setRefreshing] = useState(false);
@@ -43,21 +43,15 @@ export function ResultsScreen() {
   const stale = latestDraw ? isResultStale(latestDraw.date, now) : false;
   const showPlaceholder = drawDay && (!latestDraw || stale);
 
-  // Track which draw number is currently animating. Once set, it stays
-  // until a newer draw arrives, preventing the store update from cancelling
-  // the animation mid-flight.
   const droppingRef = useRef<number | null>(null);
 
-  const shouldAnimateDrop =
-    !!latestDraw && latestDraw.drawNumber !== lastDropDrawNumber;
+  const shouldAnimateDrop = !!latestDraw && latestDraw.drawNumber !== lastDropDrawNumber;
 
   if (shouldAnimateDrop && latestDraw && droppingRef.current !== latestDraw.drawNumber) {
     droppingRef.current = latestDraw.drawNumber;
-    // Eagerly persist so navigating away won't replay
     setLastDropDrawNumber(latestDraw.drawNumber);
   }
 
-  // Show the animated card while this draw is being dropped
   const showDrop = droppingRef.current === latestDraw?.drawNumber;
 
   const headerData = useMemo(() => ({
@@ -68,13 +62,35 @@ export function ResultsScreen() {
     latestDraw,
     pastDrawsCount: pastDraws.length,
     isLoading,
-    isDark,
+    colors,
     showPlaceholder,
     showDrop,
-  }), [jackpot, jackpotDrawNumber, displayDate, jackpotLoading, latestDraw, pastDraws.length, isLoading, isDark, showPlaceholder, showDrop]);
+  }), [jackpot, jackpotDrawNumber, displayDate, jackpotLoading, latestDraw, pastDraws.length, isLoading, colors, showPlaceholder, showDrop]);
+
+  const sectionLabelStyle = {
+    fontSize: 12,
+    fontWeight: '600' as const,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase' as const,
+    color: headerData.colors.textMuted,
+    marginBottom: 8,
+    marginLeft: 2,
+  };
 
   const ListHeader = useCallback(() => (
     <View>
+      <Text
+        style={{
+          fontSize: 28,
+          fontWeight: '600',
+          letterSpacing: -0.6,
+          color: headerData.colors.text,
+          marginBottom: 16,
+        }}
+      >
+        Results
+      </Text>
+
       <JackpotCard
         jackpot={headerData.jackpot}
         drawNumber={headerData.jackpotDrawNumber}
@@ -93,59 +109,29 @@ export function ResultsScreen() {
           <PulsingPlaceholder />
           {headerData.latestDraw && (
             <>
-              <Text style={{
-                fontSize: 14,
-                fontWeight: '600',
-                color: headerData.isDark ? '#9CA3AF' : C.textSecondary,
-                marginBottom: 8,
-              }}>
-                Previous Draw
-              </Text>
+              <Text style={sectionLabelStyle}>Previous Draw</Text>
               <DrawCard draw={headerData.latestDraw} />
             </>
           )}
           {headerData.pastDrawsCount > 0 && (
-            <Text style={{
-              fontSize: 14,
-              fontWeight: '600',
-              color: headerData.isDark ? '#9CA3AF' : C.textSecondary,
-              marginTop: 4,
-              marginBottom: 8,
-            }}>
-              Past Draws
-            </Text>
+            <Text style={[sectionLabelStyle, { marginTop: 8 }]}>Past Draws</Text>
           )}
         </View>
       ) : headerData.latestDraw ? (
         <View>
-          <Text style={{
-            fontSize: 14,
-            fontWeight: '600',
-            color: headerData.isDark ? '#9CA3AF' : C.textSecondary,
-            marginBottom: 8,
-          }}>
-            Latest Draw
-          </Text>
+          <Text style={sectionLabelStyle}>Latest Draw</Text>
           {headerData.showDrop ? (
             <ResultsDropCard draw={headerData.latestDraw} />
           ) : (
             <DrawCard draw={headerData.latestDraw} />
           )}
           {headerData.pastDrawsCount > 0 && (
-            <Text style={{
-              fontSize: 14,
-              fontWeight: '600',
-              color: headerData.isDark ? '#9CA3AF' : C.textSecondary,
-              marginTop: 4,
-              marginBottom: 8,
-            }}>
-              Past Draws
-            </Text>
+            <Text style={[sectionLabelStyle, { marginTop: 8 }]}>Past Draws</Text>
           )}
         </View>
       ) : (
-        <View style={{ alignItems: 'center', paddingVertical: 24 }}>
-          <Text style={{ fontSize: 16, color: headerData.isDark ? '#9CA3AF' : C.textSecondary }}>
+        <View style={{ alignItems: 'center', paddingVertical: 32 }}>
+          <Text style={{ fontSize: 15, color: headerData.colors.textSecondary }}>
             No draw results yet
           </Text>
         </View>
@@ -154,7 +140,7 @@ export function ResultsScreen() {
   ), [headerData]);
 
   return (
-    <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark" edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <View style={{ flex: 1, paddingHorizontal: 16 }}>
         <FlashList
           data={isLoading ? [] : pastDraws}
@@ -162,13 +148,14 @@ export function ResultsScreen() {
           keyExtractor={keyExtractor}
           ListHeaderComponent={ListHeader}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.textSecondary}
+            />
           }
           ListFooterComponent={!isLoading ? PrizeTierTable : undefined}
-          ListEmptyComponent={
-            !isLoading && pastDraws.length === 0 ? null : undefined
-          }
-          contentContainerStyle={{ paddingTop: 16, paddingBottom: 24 }}
+          contentContainerStyle={{ paddingTop: 12, paddingBottom: 28 }}
         />
       </View>
     </SafeAreaView>
