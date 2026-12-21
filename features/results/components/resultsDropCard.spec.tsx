@@ -41,7 +41,7 @@ describe('ResultsDropCard', () => {
 
   it('renders draw number and date', () => {
     const { getByText } = render(<ResultsDropCard draw={mockDraw} />);
-    expect(getByText('#3900')).toBeTruthy();
+    expect(getByText('Draw #3900')).toBeTruthy();
     expect(getByText('1 Apr 2026')).toBeTruthy();
   });
 

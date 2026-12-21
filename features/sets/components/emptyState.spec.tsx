@@ -19,8 +19,8 @@ describe('EmptyState', () => {
 
   it('renders empty state message', () => {
     const { getByText } = render(<EmptyState />);
-    expect(getByText('No Sets Yet')).toBeTruthy();
-    expect(getByText('Tap Quick Pick to generate your first set')).toBeTruthy();
+    expect(getByText('No sets yet')).toBeTruthy();
+    expect(getByText('Tap Quick Pick or choose your own numbers to build your first set.')).toBeTruthy();
   });
 
   it('renders CTA button', () => {

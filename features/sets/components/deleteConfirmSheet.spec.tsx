@@ -8,7 +8,7 @@ describe('DeleteConfirmSheet', () => {
       <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />,
     );
     expect(getByText('Delete this set?')).toBeTruthy();
-    expect(getByText("This can't be undone.")).toBeTruthy();
+    expect(getByText("This action cannot be undone.")).toBeTruthy();
   });
 
   it('calls onConfirm when Delete is pressed', () => {

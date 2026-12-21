@@ -1,25 +1,18 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { SaveButton } from './saveButton';
+import { lightColors } from '@/lib/theme';
 
 jest.mock('lucide-react-native', () => {
   const { View } = require('react-native');
-  return { Save: (props: any) => <View testID="save-icon" {...props} /> };
-});
-
-jest.mock('expo-linear-gradient', () => {
-  const { View } = require('react-native');
-  return {
-    LinearGradient: ({ children, testID, ...props }: any) => (
-      <View testID={testID} {...props}>{children}</View>
-    ),
-  };
+  return { Check: (props: any) => <View testID="check-icon" {...props} /> };
 });
 
 describe('SaveButton', () => {
-  it('renders with Save label by default', () => {
+  it('renders with Save Set label by default', () => {
     const { getByText } = render(<SaveButton onSave={jest.fn()} />);
-    expect(getByText('Save')).toBeTruthy();
+    expect(getByText('Save Set')).toBeTruthy();
   });
 
   it('calls onSave when pressed', () => {
@@ -33,8 +26,8 @@ describe('SaveButton', () => {
     const { getByLabelText } = render(
       <SaveButton onSave={jest.fn()} disabled />,
     );
-    const btn = getByLabelText('Save');
-    expect(btn.props.accessibilityState).toEqual({ disabled: true });
+    const btn = getByLabelText('Save Set');
+    expect(btn.props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it('shows "Lock In Before Draw" on draw day', () => {
@@ -44,25 +37,32 @@ describe('SaveButton', () => {
     expect(getByText('Lock In Before Draw')).toBeTruthy();
   });
 
-  it('renders gradient when isDrawDay and not disabled', () => {
-    const { getByTestId } = render(
+  it('uses accent background when isDrawDay and not disabled', () => {
+    const { getByRole } = render(
       <SaveButton onSave={jest.fn()} isDrawDay />,
     );
-    expect(getByTestId('save-button-gradient')).toBeTruthy();
+    const btn = getByRole('button');
+    const inner = btn.children[0] as unknown as { props: { style: any } };
+    expect(StyleSheet.flatten(inner.props.style)).toEqual(
+      expect.objectContaining({ backgroundColor: lightColors.accent }),
+    );
   });
 
-  it('does not render gradient when isDrawDay but disabled', () => {
-    const { queryByTestId } = render(
+  it('uses muted surface background when isDrawDay and disabled', () => {
+    const { getByRole } = render(
       <SaveButton onSave={jest.fn()} isDrawDay disabled />,
     );
-    expect(queryByTestId('save-button-gradient')).toBeNull();
+    const btn = getByRole('button');
+    const inner = btn.children[0] as unknown as { props: { style: any } };
+    expect(StyleSheet.flatten(inner.props.style)).toEqual(
+      expect.objectContaining({ backgroundColor: lightColors.surfaceSecondary }),
+    );
   });
 
-  it('reverts to "Save" when not draw day', () => {
-    const { getByText, queryByTestId } = render(
+  it('reverts to "Save Set" when not draw day', () => {
+    const { getByText } = render(
       <SaveButton onSave={jest.fn()} isDrawDay={false} />,
     );
-    expect(getByText('Save')).toBeTruthy();
-    expect(queryByTestId('save-button-gradient')).toBeNull();
+    expect(getByText('Save Set')).toBeTruthy();
   });
 });

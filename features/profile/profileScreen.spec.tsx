@@ -15,11 +15,21 @@ jest.mock('@/lib/supabase', () => ({
   supabase: { auth: { signOut: jest.fn() } },
 }));
 
-jest.mock('@/features/ui/uiStore', () => ({
-  useUIStore: () => ({
+jest.mock('@/features/ui/uiStore', () => {
+  const state = {
     colorScheme: 'system' as const,
     setColorScheme: jest.fn(),
-  }),
+    notificationsEnabled: false,
+    setNotificationsEnabled: jest.fn(),
+  };
+  return {
+    useUIStore: (selector?: (s: typeof state) => unknown) => (selector ? selector(state) : state),
+  };
+});
+
+jest.mock('@/features/notifications', () => ({
+  registerForPushNotifications: jest.fn(),
+  unregisterPushNotifications: jest.fn(),
 }));
 
 jest.mock('expo-constants', () => ({

@@ -28,6 +28,8 @@ jest.mock('lucide-react-native', () => {
   const { View } = require('react-native');
   return {
     Star: (props: any) => <View testID="star-icon" {...props} />,
+    Pin: (props: any) => <View testID="pin-icon" {...props} />,
+    Sparkles: (props: any) => <View testID="sparkles-icon" {...props} />,
     Trash2: (props: any) => <View testID="trash-icon" {...props} />,
     Bookmark: (props: any) => <View testID="bookmark-icon" {...props} />,
     Check: (props: any) => <View testID="check-icon" {...props} />,
@@ -83,7 +85,7 @@ beforeEach(() => {
 describe('MySetsScreen', () => {
   it('shows empty state when no sets exist', () => {
     const { getByText } = render(<MySetsScreen />);
-    expect(getByText('No Sets Yet')).toBeTruthy();
+    expect(getByText('No sets yet')).toBeTruthy();
   });
 
   it('renders set cards when sets exist', () => {
@@ -96,14 +98,14 @@ describe('MySetsScreen', () => {
   it('shows count badge when sets exist', () => {
     useSetStore.setState({ sets: [mockSet, mockSet2] });
     const { getByText } = render(<MySetsScreen />);
-    expect(getByText('2')).toBeTruthy();
+    expect(getByText('2 saved')).toBeTruthy();
   });
 
   it('toggles pin on context menu pin action', () => {
     useSetStore.setState({ sets: [mockSet] });
     const { getByA11yHint, getByText } = render(<MySetsScreen />);
     fireEvent(getByA11yHint('Long press for options'), 'longPress');
-    fireEvent.press(getByText('Pin'));
+    fireEvent.press(getByText('Pin to top'));
     expect(useSetStore.getState().sets[0].isPinned).toBe(true);
   });
 

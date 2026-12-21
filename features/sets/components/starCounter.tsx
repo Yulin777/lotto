@@ -39,6 +39,7 @@ const IndicatorDot = React.memo(function IndicatorDot({
 
   return (
     <Animated.View
+      testID="indicator-dot"
       style={[
         {
           width: 7,

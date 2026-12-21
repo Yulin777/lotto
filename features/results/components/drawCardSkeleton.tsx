@@ -6,6 +6,7 @@ export function DrawCardSkeleton() {
 
   return (
     <View
+      testID="draw-card-skeleton"
       style={{
         backgroundColor: colors.surface,
         borderRadius: 16,

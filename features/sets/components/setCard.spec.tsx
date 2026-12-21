@@ -6,7 +6,8 @@ import type { LottoSet } from '../../../lib/types';
 jest.mock('lucide-react-native', () => {
   const { View } = require('react-native');
   return {
-    Star: (props: any) => <View testID="star-icon" {...props} />,
+    Pin: (props: any) => <View testID="pin-icon" {...props} />,
+    Sparkles: (props: any) => <View testID="sparkles-icon" {...props} />,
     Trash2: (props: any) => <View testID="trash-icon" {...props} />,
   };
 });
@@ -59,12 +60,12 @@ describe('SetCard', () => {
     const { getByTestId } = render(
       <SetCard set={{ ...mockSet, isPinned: true }} />,
     );
-    expect(getByTestId('star-icon')).toBeTruthy();
+    expect(getByTestId('pin-icon')).toBeTruthy();
   });
 
   it('does not show pin indicator when not pinned', () => {
     const { queryByTestId } = render(<SetCard set={mockSet} />);
-    expect(queryByTestId('star-icon')).toBeNull();
+    expect(queryByTestId('pin-icon')).toBeNull();
   });
 
   it('calls onTogglePin when Pin is selected from context menu', () => {
@@ -73,7 +74,7 @@ describe('SetCard', () => {
       <SetCard set={mockSet} onTogglePin={onTogglePin} onDelete={jest.fn()} />,
     );
     fireEvent(getByA11yHint('Long press for options'), 'longPress');
-    fireEvent.press(getByText('Pin'));
+    fireEvent.press(getByText('Pin to top'));
     expect(onTogglePin).toHaveBeenCalledWith('test-id');
   });
 

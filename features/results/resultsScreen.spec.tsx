@@ -84,7 +84,7 @@ describe('ResultsScreen', () => {
 
     const { getByText } = render(<ResultsScreen />, { wrapper: createWrapper() });
 
-    expect(getByText('#3907')).toBeTruthy();
+    expect(getByText('Draw #3907')).toBeTruthy();
     expect(getByText('Latest Draw')).toBeTruthy();
     expect(getByText('Next Jackpot')).toBeTruthy();
   });

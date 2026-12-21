@@ -3,18 +3,26 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { ThemeToggle } from './themeToggle';
 
 const mockSetColorScheme = jest.fn();
-const mockUseUIStore = jest.fn();
+let mockState = {
+  colorScheme: 'system' as 'system' | 'light' | 'dark',
+  setColorScheme: mockSetColorScheme,
+};
 
 jest.mock('@/features/ui/uiStore', () => ({
-  useUIStore: () => mockUseUIStore(),
+  useUIStore: (selector?: (s: typeof mockState) => unknown) =>
+    selector ? selector(mockState) : mockState,
+}));
+
+jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(() => Promise.resolve()),
 }));
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockUseUIStore.mockReturnValue({
+  mockState = {
     colorScheme: 'system',
     setColorScheme: mockSetColorScheme,
-  });
+  };
 });
 
 describe('ThemeToggle', () => {
@@ -30,17 +38,21 @@ describe('ThemeToggle', () => {
     expect(mockSetColorScheme).toHaveBeenCalledWith('light');
   });
 
+  it('calls setColorScheme("system") when System is pressed', () => {
+    mockState.colorScheme = 'dark';
+    const { getByText } = render(<ThemeToggle />);
+    fireEvent.press(getByText('System'));
+    expect(mockSetColorScheme).toHaveBeenCalledWith('system');
+  });
+
   it('reflects active state for current colorScheme', () => {
-    mockUseUIStore.mockReturnValue({
-      colorScheme: 'dark',
-      setColorScheme: mockSetColorScheme,
-    });
+    mockState.colorScheme = 'dark';
 
     const { getByLabelText } = render(<ThemeToggle />);
     const darkButton = getByLabelText('Dark');
-    expect(darkButton.props.accessibilityState).toEqual({ checked: true });
+    expect(darkButton.props.accessibilityState).toMatchObject({ checked: true });
 
     const lightButton = getByLabelText('Light');
-    expect(lightButton.props.accessibilityState).toEqual({ checked: false });
+    expect(lightButton.props.accessibilityState).toMatchObject({ checked: false });
   });
 });

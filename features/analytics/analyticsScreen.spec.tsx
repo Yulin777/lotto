@@ -156,8 +156,8 @@ test('renders odd/even and sum charts', () => {
     refetch: jest.fn(),
   });
   render(<AnalyticsScreen />);
-  expect(screen.getByText('Odd / Even Distribution')).toBeTruthy();
-  expect(screen.getByText('Sum Distribution')).toBeTruthy();
+  expect(screen.getByText('Odd vs Even')).toBeTruthy();
+  expect(screen.getByText('Sum Dist.')).toBeTruthy();
 });
 
 test('match history hidden when no matches', () => {
