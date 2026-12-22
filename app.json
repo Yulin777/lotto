@@ -9,7 +9,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.lotto.app"
+      "bundleIdentifier": "com.yulin777.lotto",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png",
         "backgroundColor": "#F5F5F7"
       },
-      "package": "com.lotto.app"
+      "package": "com.yulin777.lotto"
     },
     "web": {
       "bundler": "metro",

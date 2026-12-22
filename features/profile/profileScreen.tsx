@@ -1,7 +1,7 @@
-import { View, Text, ScrollView, Pressable, Alert, Switch } from 'react-native';
+import { View, Text, ScrollView, Pressable, Alert, Switch, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { User, Bell, LogOut, ChevronRight } from 'lucide-react-native';
+import { User, Bell, LogOut, Trash2, ChevronRight } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { useAuth } from '@/features/auth';
 import { supabase } from '@/lib/supabase';
@@ -10,8 +10,28 @@ import { ThemeToggle } from './themeToggle';
 import { LanguageToggle } from './languageToggle';
 import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
+import { useSetStore } from '@/features/sets/setStore';
+import { useFilterStore } from '@/features/sets/filterStore';
+import { useBulkStore } from '@/features/sets/bulkStore';
+import { useSubscriptionStore } from '@/features/subscription/subscriptionStore';
+import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import { ThemedPressable } from '@/components/themedPressable';
+import { useState } from 'react';
+
+/** Wipe all locally stored user data (saved sets, filters, Pro flag, query cache). */
+async function clearLocalUserData() {
+  useSetStore.setState({ sets: [], pendingDeletes: [] });
+  useFilterStore.getState().resetFilters();
+  useBulkStore.getState().clear();
+  useSubscriptionStore.getState().setPro(false);
+  queryClient.clear();
+  try {
+    await asyncStoragePersister.removeClient();
+  } catch {
+    // Persisted cache removal is best-effort.
+  }
+}
 
 const version = Constants.expoConfig?.version ?? '0.0.0';
 
@@ -23,6 +43,53 @@ export function ProfileScreen() {
   const router = useRouter();
   const notificationsEnabled = useUIStore((s) => s.notificationsEnabled);
   const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
+  const performDeleteAccount = async () => {
+    setIsDeletingAccount(true);
+    try {
+      const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('deleteAccount', {
+        method: 'POST',
+      });
+      if (error || !data?.deleted) {
+        throw error ?? new Error('Account deletion failed');
+      }
+      await clearLocalUserData();
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // The server account is already gone; a stale local session will fail on next use.
+      }
+      Alert.alert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
+    } catch {
+      Alert.alert(t('common.error'), t('profile.deleteAccountFailed'));
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
+
+  const confirmDeleteAccount = () => {
+    // Step 1: explain what will be deleted.
+    Alert.alert(t('profile.deleteAccount'), t('profile.deleteAccountBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('profile.deleteAccountContinue'),
+        style: 'destructive',
+        // Step 2: final confirmation.
+        onPress: () =>
+          Alert.alert(t('profile.deleteAccountConfirmTitle'), t('profile.deleteAccountConfirmBody'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+              text: t('profile.deleteAccountConfirm'),
+              style: 'destructive',
+              onPress: () => {
+                void performDeleteAccount();
+              },
+            },
+          ]),
+      },
+    ]);
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -166,6 +233,34 @@ export function ProfileScreen() {
               <LogOut size={15} color={colors.danger} />
               <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '500' }}>
                 {t('profile.signOut')}
+              </Text>
+            </ThemedPressable>
+          )}
+          {user && !isLoading && (
+            <ThemedPressable
+              onPress={confirmDeleteAccount}
+              disabled={isDeletingAccount}
+              accessibilityLabel={t('profile.deleteAccountA11y')}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isDeletingAccount, busy: isDeletingAccount }}
+              style={{
+                marginTop: 10,
+                paddingVertical: 10,
+                borderRadius: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                opacity: isDeletingAccount ? 0.6 : 1,
+              }}
+            >
+              {isDeletingAccount ? (
+                <ActivityIndicator size="small" color={colors.danger} />
+              ) : (
+                <Trash2 size={15} color={colors.danger} />
+              )}
+              <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '500' }}>
+                {isDeletingAccount ? t('profile.deletingAccount') : t('profile.deleteAccount')}
               </Text>
             </ThemedPressable>
           )}

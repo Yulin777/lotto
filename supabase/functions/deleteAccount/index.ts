@@ -1,0 +1,78 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+// Tables that hold rows owned by a user. All reference auth.users(id) ON DELETE CASCADE,
+// and matches cascade from sets, so deleting the auth user removes them too.
+// We delete them explicitly first so no user data survives even if the cascade changes.
+const USER_TABLES = ['push_tokens', 'sets', 'usage_limits', 'subscriptions', 'events'];
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  if (req.method !== 'POST') {
+    return jsonResponse({ error: true, reason: 'Method not allowed' }, 405);
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      console.error('[deleteAccount] Missing Supabase env vars');
+      return jsonResponse({ error: true, reason: 'Server configuration error' }, 500);
+    }
+
+    // Authenticate the caller from their own JWT.
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
+    }
+    const token = authHeader.slice('Bearer '.length).trim();
+
+    const authClient = createClient(supabaseUrl, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: { user }, error: authError } = await authClient.auth.getUser(token);
+    if (authError || !user) {
+      return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
+    }
+
+    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    // Only ever delete the authenticated caller's own rows.
+    for (const table of USER_TABLES) {
+      const { error } = await adminClient.from(table).delete().eq('user_id', user.id);
+      if (error) {
+        console.error(`[deleteAccount] Failed to delete from ${table}:`, error.message);
+        return jsonResponse({ error: true, reason: 'Failed to delete account data' }, 500);
+      }
+    }
+
+    const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(user.id);
+    if (deleteUserError) {
+      console.error('[deleteAccount] Failed to delete auth user:', deleteUserError.message);
+      return jsonResponse({ error: true, reason: 'Failed to delete account' }, 500);
+    }
+
+    return jsonResponse({ deleted: true });
+  } catch (error) {
+    console.error('[deleteAccount] Unexpected error:', error);
+    return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
+  }
+});
+
+function jsonResponse(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
