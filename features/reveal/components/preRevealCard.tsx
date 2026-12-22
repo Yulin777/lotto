@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import type { LottoSet, Match } from '@/lib/types';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 interface PreRevealCardProps {
@@ -20,6 +21,7 @@ interface PreRevealCardProps {
 
 export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const { width: screenWidth } = useWindowDimensions();
   const cardWidth = screenWidth - 32;
@@ -50,7 +52,7 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
   };
 
   return (
-    <Pressable testID="pre-reveal-card" onPress={handlePress} accessibilityHint="Tap to reveal match results">
+    <Pressable testID="pre-reveal-card" onPress={handlePress} accessibilityHint={t('reveal.tapHint')}>
       <View
         style={{
           overflow: 'hidden',
@@ -63,14 +65,14 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary }}>
-            {isQuickPick ? 'Quick Pick' : set.source === 'smart_pick' ? 'Guru Pick' : 'Manual'}
+            {isQuickPick ? t('common.quickPick') : set.source === 'smart_pick' ? t('common.guruPick') : t('common.manual')}
           </Text>
           <Text style={{ fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] }}>
-            Draw #{match.drawNumber}
+            {t('common.drawNumber', { number: match.drawNumber })}
           </Text>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
+        <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
           {Array.from({ length: 6 }, (_, i) => (
             <View
               key={i}
@@ -114,7 +116,7 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
             textAlign: 'center',
           }}
         >
-          Tap to reveal
+          {t('reveal.tapToReveal')}
         </Text>
 
         {!reduceMotion && (

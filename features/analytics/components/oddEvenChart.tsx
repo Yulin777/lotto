@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import React from 'react';
 import { View, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -26,6 +27,7 @@ function computeOddEvenRatio(draws: DrawResult[]): { oddPct: number; evenPct: nu
 
 export const OddEvenChart = React.memo(function OddEvenChart({ draws }: OddEvenChartProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   if (draws.length === 0) return null;
 
   const { oddPct } = computeOddEvenRatio(draws);
@@ -39,9 +41,9 @@ export const OddEvenChart = React.memo(function OddEvenChart({ draws }: OddEvenC
   return (
     <View style={{ flex: 1 }}>
       <WidgetHeader
-        title="Odd vs Even"
+        title={t('analytics.oddEven')}
         titleSize={13.5}
-        description="The ratio of odd to even numbers across all draws. A balanced mix (close to 50/50) is most common in winning combinations."
+        description={t('analytics.oddEvenDesc')}
       />
       <View
         style={{
@@ -104,11 +106,11 @@ export const OddEvenChart = React.memo(function OddEvenChart({ draws }: OddEvenC
         <View style={{ flexDirection: 'row', gap: 14, marginTop: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.primary }} />
-            <Text style={{ fontSize: 11.5, color: colors.textSecondary, fontWeight: '500' }}>Odd</Text>
+            <Text style={{ fontSize: 11.5, color: colors.textSecondary, fontWeight: '500' }}>{t('analytics.odd')}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.accent }} />
-            <Text style={{ fontSize: 11.5, color: colors.textSecondary, fontWeight: '500' }}>Even</Text>
+            <Text style={{ fontSize: 11.5, color: colors.textSecondary, fontWeight: '500' }}>{t('analytics.even')}</Text>
           </View>
         </View>
       </View>

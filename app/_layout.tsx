@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Providers } from '@/components/providers';
 import { PersistentTabBar } from '@/components/persistentTabBar';
 import { useTheme, getNavigationTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -21,12 +22,13 @@ SplashScreen.preventAutoHideAsync();
 
 function ThemedShell() {
   const { isDark, colors } = useTheme();
+  const { isRTL } = useTranslation();
   const navTheme = useMemo(() => getNavigationTheme(isDark), [isDark]);
 
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, direction: isRTL ? 'rtl' : 'ltr' }}>
         <Stack
           screenOptions={{
             headerShown: false,

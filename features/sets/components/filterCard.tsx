@@ -8,6 +8,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { Info } from 'lucide-react-native';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 interface FilterCardProps {
@@ -20,6 +21,7 @@ interface FilterCardProps {
 export const FilterCard = React.memo(function FilterCard({ name, description, isActive, children }: FilterCardProps) {
   const [showTooltip, setShowTooltip] = useState(false);
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const activeProgress = useSharedValue(isActive ? 1 : 0);
 
@@ -77,7 +79,7 @@ export const FilterCard = React.memo(function FilterCard({ name, description, is
         <Pressable
           onPress={() => setShowTooltip((v) => !v)}
           accessibilityRole="button"
-          accessibilityLabel={`Info about ${name}`}
+          accessibilityLabel={t('guru.infoAbout', { name })}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={{ padding: 2 }}
         >

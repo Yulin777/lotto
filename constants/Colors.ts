@@ -1,77 +1,80 @@
 /**
  * JS-accessible color tokens kept in sync with lib/theme.ts and tailwind.config.js.
  * Prefer useTheme() from '@/lib/theme' in components so Light / Dark / System react dynamically.
+ *
+ * Palette: "Editorial Ticket" — warm cream Israeli Lotto (מפעל הפיס) slip paper,
+ * muted slip red primary, restrained cobalt accent, warm ochre Strong Number.
  */
 export const C = {
-  // Semantic tokens — minimalist monochrome primary + refined accents
-  primary: '#111113',
-  primaryDark: '#D4D4DA',
-  primaryLight: '#EFEFF2',
+  // Semantic tokens — Editorial Ticket
+  primary: '#C83232',
+  primaryDark: '#C9413D',
+  primaryLight: '#FCEAEA',
 
-  accent: '#4F46E5',
-  accentDark: '#818CF8',
+  accent: '#1E5AA8',
+  accentDark: '#6B9FE0',
 
-  strong: '#D97706',
-  strongDark: '#E0A040',
+  strong: '#D48806',
+  strongDark: '#E0A038',
 
-  success: '#16A34A',
-  danger: '#DC2626',
-  miss: '#9898A2',
-  pro: '#4F46E5',
+  success: '#1D8A4E',
+  danger: '#B91C1C',
+  miss: '#9B9088',
+  pro: '#1E5AA8',
 
   // Analytics accents
-  even: '#4F46E5',
-  evenLight: '#818CF8',
+  even: '#1E5AA8',
+  evenLight: '#6B9FE0',
   cold: '#93C5FD',
-  hot: '#DC2626',
+  hot: '#C83232',
 
-  bg: '#FAF9F7',
-  bgDark: '#161618',
+  bg: '#FBF7F0',
+  bgDark: '#171514',
   surface: '#FFFFFF',
-  surfaceDark: '#1E1E22',
-  surfaceElevated: '#F3F3F5',
-  surfaceElevatedDark: '#25252A',
-  text: '#111113',
-  textDark: '#E2E2E6',
-  textSecondary: '#666670',
-  textMuted: '#9898A2',
-  border: '#E6E6EA',
-  borderDark: '#2C2C33',
-  borderLight: '#F3F3F5',
+  surfaceDark: '#201D1B',
+  surfaceElevated: '#F5EEE6',
+  surfaceElevatedDark: '#282422',
+  text: '#1C1917',
+  textDark: '#E8E2DC',
+  textSecondary: '#6B625C',
+  textMuted: '#9B9088',
+  border: '#EADCD6',
+  borderDark: '#362F2C',
+  borderLight: '#F5EEE6',
 
-  cell: '#F3F3F5',
-  cellDark: '#25252A',
+  cell: '#FBF4EF',
+  cellDark: '#26211F',
 
-  tabActive: '#111113',
-  tabActiveDark: '#E2E2E6',
-  tabInactive: '#9898A2',
+  tabActive: '#C83232',
+  tabActiveDark: '#E0635E',
+  tabInactive: '#9B9088',
 
   // Contextual aliases used by existing screens
-  active: '#16A34A',
-  pending: '#D97706',
-  past: '#9898A2',
-  regular: '#4F46E5',
-  strongBg: '#FEF3C7',
-  strongText: '#92400E',
-  strongBorder: '#FDE68A',
+  active: '#1D8A4E',
+  pending: '#D48806',
+  past: '#9B9088',
+  regular: '#1E5AA8',
+  strongBg: '#FEF4DC',
+  strongText: '#8A5804',
+  strongBorder: '#F6DFA6',
 };
 
-const tintColorLight = '#111113';
-const tintColorDark = '#E2E2E6';
+const tintColorLight = '#C83232';
+const tintColorDark = '#E0635E';
 
 export default {
   light: {
-    text: '#111113',
-    background: '#FAF9F7',
+    text: '#1C1917',
+    background: '#FBF7F0',
     tint: tintColorLight,
-    tabIconDefault: '#9898A2',
+    tabIconDefault: '#9B9088',
     tabIconSelected: tintColorLight,
   },
   dark: {
-    text: '#E2E2E6',
-    background: '#161618',
+    text: '#E8E2DC',
+    background: '#171514',
     tint: tintColorDark,
-    tabIconDefault: '#6E6E78',
+    tabIconDefault: '#756B63',
     tabIconSelected: tintColorDark,
   },
 };

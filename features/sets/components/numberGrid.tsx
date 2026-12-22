@@ -28,6 +28,7 @@ export function NumberGrid({
       <View
         style={{
           flexDirection: 'row',
+          direction: 'ltr',
           flexWrap: 'wrap',
           gap: GAP,
           paddingHorizontal: SCREEN_PADDING,

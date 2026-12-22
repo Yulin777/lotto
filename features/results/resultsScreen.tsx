@@ -13,10 +13,12 @@ import { ResultsDropCard } from './components/resultsDropCard';
 import { DrawCardSkeleton } from './components/drawCardSkeleton';
 import { PulsingPlaceholder } from './components/pulsingPlaceholder';
 import { PrizeTierTable } from './components/prizeTierTable';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 export function ResultsScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { jackpot, drawNumber: jackpotDrawNumber, displayDate, isLoading: jackpotLoading, refetch: refetchJackpot } = useJackpot();
   const { latestDraw, pastDraws, isLoading: drawsLoading, refetch: refetchDraws } = useDraws();
   const [refreshing, setRefreshing] = useState(false);
@@ -74,7 +76,7 @@ export function ResultsScreen() {
     textTransform: 'uppercase' as const,
     color: headerData.colors.textMuted,
     marginBottom: 8,
-    marginLeft: 2,
+    marginStart: 2,
   };
 
   const ListHeader = useCallback(() => (
@@ -88,7 +90,7 @@ export function ResultsScreen() {
           marginBottom: 16,
         }}
       >
-        Results
+        {t('results.title')}
       </Text>
 
       <JackpotCard
@@ -109,35 +111,35 @@ export function ResultsScreen() {
           <PulsingPlaceholder />
           {headerData.latestDraw && (
             <>
-              <Text style={sectionLabelStyle}>Previous Draw</Text>
+              <Text style={sectionLabelStyle}>{t('results.previousDraw')}</Text>
               <DrawCard draw={headerData.latestDraw} />
             </>
           )}
           {headerData.pastDrawsCount > 0 && (
-            <Text style={[sectionLabelStyle, { marginTop: 8 }]}>Past Draws</Text>
+            <Text style={[sectionLabelStyle, { marginTop: 8 }]}>{t('results.pastDraws')}</Text>
           )}
         </View>
       ) : headerData.latestDraw ? (
         <View>
-          <Text style={sectionLabelStyle}>Latest Draw</Text>
+          <Text style={sectionLabelStyle}>{t('results.latestDraw')}</Text>
           {headerData.showDrop ? (
             <ResultsDropCard draw={headerData.latestDraw} />
           ) : (
             <DrawCard draw={headerData.latestDraw} />
           )}
           {headerData.pastDrawsCount > 0 && (
-            <Text style={[sectionLabelStyle, { marginTop: 8 }]}>Past Draws</Text>
+            <Text style={[sectionLabelStyle, { marginTop: 8 }]}>{t('results.pastDraws')}</Text>
           )}
         </View>
       ) : (
         <View style={{ alignItems: 'center', paddingVertical: 32 }}>
           <Text style={{ fontSize: 15, color: headerData.colors.textSecondary }}>
-            No draw results yet
+            {t('results.noResults')}
           </Text>
         </View>
       )}
     </View>
-  ), [headerData]);
+  ), [headerData, t]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>

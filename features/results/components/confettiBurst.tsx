@@ -6,10 +6,11 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
-import { useTheme } from '@/lib/theme';
+import { useTheme, lightColors, darkColors } from '@/lib/theme';
 
-const DARK_COLORS = ['#DC2626', '#F59E0B', '#FFFFFF'];
-const LIGHT_COLORS = ['#DC2626', '#D97706', '#2563EB'];
+// Editorial Ticket palette: slip red, warm ochre, cobalt accent (from theme tokens).
+const DARK_COLORS = [darkColors.primary, darkColors.strong, darkColors.accent];
+const LIGHT_COLORS = [lightColors.primary, lightColors.strong, lightColors.accent];
 const PARTICLE_COUNT = 24;
 const DURATION = 1500;
 

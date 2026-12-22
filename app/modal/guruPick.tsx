@@ -19,11 +19,27 @@ import { useBulkStore } from '@/features/sets/bulkStore';
 import { useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
 import { useDraws } from '@/features/results/useDraws';
 import type { FilteredSet } from '@/features/sets/types';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
+import type { FilterError } from '@/features/sets/types';
+import type { TranslateFn } from '@/lib/i18n';
+
+const FREE_SET_LIMIT = 10;
+const FREE_SMART_PICKS_PER_WEEK = 3;
+
+/** Translate filter engine errors (engine messages stay English for logic/tests). */
+function localizeFilterError(error: FilterError, t: TranslateFn): string {
+  if (error.code === 'NO_DRAWS') return t('guru.errorNoDraws');
+  const wl = error.message.match(/Whitelist has (\d+) numbers but set size is (\d+)/);
+  if (wl) return t('guru.errorWhitelist', { count: Number(wl[1]), size: Number(wl[2]) });
+  if (error.message.startsWith('Too many numbers blacklisted')) return t('guru.errorBlacklist');
+  return t('guru.errorGeneration');
+}
 
 export default function GuruPickModal() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const config = useFilterStore((s) => s.config);
   const setFrequencyBias = useFilterStore((s) => s.setFrequencyBias);
   const setOverduePriority = useFilterStore((s) => s.setOverduePriority);
@@ -37,7 +53,12 @@ export default function GuruPickModal() {
   const setMaxConsecutive = useFilterStore((s) => s.setMaxConsecutive);
   const setAvoidPastWinners = useFilterStore((s) => s.setAvoidPastWinners);
 
-  const { canSmartPick, gateReason, canSaveSet, setCount, setLimit } = useEntitlements();
+  const { canSmartPick, gateReason, canSaveSet, setCount, setLimit, smartPicksUsed } = useEntitlements();
+  const localizedGate = !gateReason
+    ? null
+    : !canSaveSet
+      ? t('guru.gateSetsSaved', { count: setCount, limit: FREE_SET_LIMIT })
+      : t('guru.gatePicksUsed', { used: smartPicksUsed ?? FREE_SMART_PICKS_PER_WEEK, limit: FREE_SMART_PICKS_PER_WEEK });
   const recordUsage = useRecordSmartPick();
   const activeCount = getActiveFilterCount(config);
 
@@ -73,7 +94,7 @@ export default function GuruPickModal() {
     setGenerateError(null);
     const result = generateFilteredSet(config, 6, draws);
     if (!result.ok) {
-      setGenerateError(result.error.message);
+      setGenerateError(localizeFilterError(result.error, t));
       setIsGenerating(false);
       return;
     }
@@ -128,7 +149,7 @@ export default function GuruPickModal() {
     const result = generateBulk(config, 20, draws, 6);
     setIsGenerating(false);
     if (!result.ok) {
-      setGenerateError(result.error.message);
+      setGenerateError(localizeFilterError(result.error, t));
       return;
     }
     recordUsage();
@@ -153,13 +174,13 @@ export default function GuruPickModal() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Sparkles size={16} color={colors.accent} />
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', letterSpacing: -0.2 }}>
-            Guru Pick
+            {t('guru.title')}
           </Text>
         </View>
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('common.close')}
           style={{
             width: 34,
             height: 34,
@@ -190,16 +211,16 @@ export default function GuruPickModal() {
           }}
         >
           <Text style={{ color: colors.text, fontSize: 13.5, textAlign: 'center' }}>
-            {gateReason ?? 'Upgrade to unlock unlimited Guru Picks'}
+            {localizedGate ?? t('guru.unlockUnlimited')}
           </Text>
           <Pressable
             onPress={() => router.push('/modal/upgrade')}
             accessibilityRole="button"
-            accessibilityLabel="Upgrade to Pro"
+            accessibilityLabel={t('common.upgradeToPro')}
             style={{ marginTop: 10, alignItems: 'center', minHeight: 36, justifyContent: 'center' }}
           >
             <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 14 }}>
-              Upgrade to Pro
+              {t('common.upgradeToPro')}
             </Text>
           </Pressable>
         </View>
@@ -212,8 +233,8 @@ export default function GuruPickModal() {
         showsVerticalScrollIndicator={false}
       >
         <FilterCard
-          name="Hot / Cold Bias"
-          description="Slides the generator toward frequently drawn (hot) numbers or rarely drawn (cold) numbers from the last 30-90 days. At full hot, the most-drawn numbers get 2-3x weight; at full cold, the rarest numbers get boosted instead."
+          name={t('guru.hotCold')}
+          description={t('guru.hotColdDesc')}
           isActive={!!config.frequencyBias?.enabled}
         >
           <FilterSlider
@@ -221,20 +242,20 @@ export default function GuruPickModal() {
             onToggle={(on) =>
               setFrequencyBias(on ? { enabled: true, value: config.frequencyBias?.value ?? 0 } : null)
             }
-            label="Hot / Cold Bias"
+            label={t('guru.hotCold')}
             value={config.frequencyBias?.value ?? 0}
             onValueChange={(v) => setFrequencyBias({ enabled: true, value: v })}
             minimumValue={-1}
             maximumValue={1}
             step={0.1}
-            minLabel="Cold"
-            maxLabel="Hot"
+            minLabel={t('guru.cold')}
+            maxLabel={t('guru.hot')}
           />
         </FilterCard>
 
         <FilterCard
-          name="Overdue Priority"
-          description="Forces the algorithm to include 1-2 'sleeping' numbers — ones that haven't appeared in the longest time. Higher intensity means overdue numbers get a stronger boost in the selection pool."
+          name={t('guru.overdue')}
+          description={t('guru.overdueDesc')}
           isActive={!!config.overduePriority?.enabled}
         >
           <FilterSlider
@@ -242,62 +263,62 @@ export default function GuruPickModal() {
             onToggle={(on) =>
               setOverduePriority(on ? { enabled: true, intensity: config.overduePriority?.intensity ?? 0.5 } : null)
             }
-            label="Overdue Priority"
+            label={t('guru.overdue')}
             value={config.overduePriority?.intensity ?? 0.5}
             onValueChange={(v) => setOverduePriority({ enabled: true, intensity: v })}
             minimumValue={0}
             maximumValue={1}
             step={0.1}
-            minLabel="Low"
-            maxLabel="High"
+            minLabel={t('guru.low')}
+            maxLabel={t('guru.high')}
           />
         </FilterCard>
 
         <FilterCard
-          name="Common Pairs"
-          description="When the generator picks a number, it checks historical data for its most frequent partners and heavily weights them for the next pick."
+          name={t('guru.commonPairs')}
+          description={t('guru.commonPairsDesc')}
           isActive={config.pairSynergy}
         >
-          <FilterToggle value={config.pairSynergy} onToggle={setPairSynergy} label="Common Pairs" />
+          <FilterToggle value={config.pairSynergy} onToggle={setPairSynergy} label={t('guru.commonPairs')} />
         </FilterCard>
 
         <FilterCard
-          name="Odd / Even Ratio"
-          description="Prevents lopsided tickets like 6-odd / 0-even. Lock to 3:3 for an even split, or 4:2 for a slight lean. 'Auto' applies a soft statistical preference."
+          name={t('guru.oddEven')}
+          description={t('guru.oddEvenDesc')}
           isActive={config.oddEvenRatio !== null}
         >
           <FilterPreset
             value={config.oddEvenRatio}
             onSelect={(v) => setOddEvenRatio(v as 'auto' | '3:3' | '4:2' | null)}
             options={[
-              { value: 'auto', label: 'Auto' },
+              { value: 'auto', label: t('guru.auto') },
               { value: '3:3', label: '3:3' },
               { value: '4:2', label: '4:2' },
             ]}
-            label="Odd/Even ratio"
+            label={t('guru.oddEvenRatio')}
           />
         </FilterCard>
 
         <FilterCard
-          name="High / Low Balance"
-          description="Divides the board into low (1-18) and high (19-37) halves to keep picks balanced across the range."
+          name={t('guru.highLow')}
+          description={t('guru.highLowDesc')}
           isActive={config.highLowBalance !== null}
         >
           <FilterPreset
             value={config.highLowBalance}
             onSelect={(v) => setHighLowBalance(v as 'auto' | '3:3' | '4:2' | null)}
             options={[
-              { value: 'auto', label: 'Auto' },
+              { value: 'auto', label: t('guru.auto') },
               { value: '3:3', label: '3:3' },
               { value: '4:2', label: '4:2' },
             ]}
-            label="High/Low balance"
+            label={t('guru.highLowBalance')}
           />
         </FilterCard>
 
         <FilterCard
-          name="Sum Range"
-          description="Checks that the sum of your 6 numbers falls within the target range (typically 100-130)."
+          name={t('guru.sumRange')}
+          description={t('guru.sumRangeDesc')}
           isActive={!!config.sumRange?.enabled}
         >
           <FilterSlider
@@ -305,7 +326,7 @@ export default function GuruPickModal() {
             onToggle={(on) =>
               setSumRange(on ? { enabled: true, min: config.sumRange?.min ?? 100, max: config.sumRange?.max ?? 130 } : null)
             }
-            label="Sum Range"
+            label={t('guru.sumRange')}
             isDual
             minValue={config.sumRange?.min ?? 100}
             maxValue={config.sumRange?.max ?? 130}
@@ -321,16 +342,16 @@ export default function GuruPickModal() {
         </FilterCard>
 
         <FilterCard
-          name="Prime Bias"
-          description="Doubles the selection weight of prime numbers (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)."
+          name={t('guru.primeBias')}
+          description={t('guru.primeBiasDesc')}
           isActive={config.primeBias}
         >
-          <FilterToggle value={config.primeBias} onToggle={setPrimeBias} label="Prime Bias" />
+          <FilterToggle value={config.primeBias} onToggle={setPrimeBias} label={t('guru.primeBias')} />
         </FilterCard>
 
         <FilterCard
-          name="Must Have"
-          description="Lock in up to 5 numbers that always appear in every generated set."
+          name={t('guru.mustHave')}
+          description={t('guru.mustHaveDesc')}
           isActive={(config.whitelist?.length ?? 0) > 0}
         >
           <NumberPicker
@@ -342,8 +363,8 @@ export default function GuruPickModal() {
         </FilterCard>
 
         <FilterCard
-          name="Must Not Have"
-          description="Exclude specific numbers from the 1-37 pool before generation."
+          name={t('guru.mustNotHave')}
+          description={t('guru.mustNotHaveDesc')}
           isActive={(config.blacklist?.length ?? 0) > 0}
         >
           <NumberPicker
@@ -354,27 +375,27 @@ export default function GuruPickModal() {
         </FilterCard>
 
         <FilterCard
-          name="Sequential Limiter"
-          description="Limits consecutive number runs per ticket (e.g. Max 2 allows 14-15 but rejects 3+ in a row)."
+          name={t('guru.sequential')}
+          description={t('guru.sequentialDesc')}
           isActive={config.maxConsecutive !== null && config.maxConsecutive !== undefined}
         >
           <FilterPreset
             value={config.maxConsecutive !== null && config.maxConsecutive !== undefined ? String(config.maxConsecutive) : null}
             onSelect={(v) => setMaxConsecutive(v ? Number(v) : null)}
             options={[
-              { value: '2', label: 'Max 2' },
-              { value: '3', label: 'Max 3' },
+              { value: '2', label: t('guru.max2') },
+              { value: '3', label: t('guru.max3') },
             ]}
-            label="Max consecutive"
+            label={t('guru.maxConsecutive')}
           />
         </FilterCard>
 
         <FilterCard
-          name="Avoid Past Winners"
-          description="Discards any generated 6-number combination that has already won a historical jackpot."
+          name={t('guru.avoidPastWinners')}
+          description={t('guru.avoidPastWinnersDesc')}
           isActive={config.avoidPastWinners}
         >
-          <FilterToggle value={config.avoidPastWinners} onToggle={setAvoidPastWinners} label="Avoid Past Winners" />
+          <FilterToggle value={config.avoidPastWinners} onToggle={setAvoidPastWinners} label={t('guru.avoidPastWinners')} />
         </FilterCard>
       </ScrollView>
 
@@ -402,6 +423,7 @@ export default function GuruPickModal() {
           <View
             style={{
               flexDirection: 'row',
+              direction: 'ltr',
               justifyContent: 'center',
               alignItems: 'center',
               gap: 6,
@@ -469,11 +491,11 @@ export default function GuruPickModal() {
           <Pressable
             onPress={() => router.push('/modal/upgrade')}
             accessibilityRole="button"
-            accessibilityLabel="Set limit reached, upgrade to Pro"
+            accessibilityLabel={t('guru.setLimitReachedA11y')}
             style={{ marginBottom: 8, alignItems: 'center' }}
           >
             <Text style={{ color: colors.strong, fontSize: 12.5, textAlign: 'center' }}>
-              Set limit reached ({setCount}/{setLimit}) — Upgrade to Pro
+              {t('guru.setLimitReachedUpgrade', { count: setCount, limit: setLimit })}
             </Text>
           </Pressable>
         )}
@@ -484,7 +506,7 @@ export default function GuruPickModal() {
               onPress={handleGenerate}
               disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
-              accessibilityLabel="Re-generate set"
+              accessibilityLabel={t('guru.regenerateA11y')}
               style={{
                 flex: 1,
                 minHeight: 46,
@@ -498,14 +520,14 @@ export default function GuruPickModal() {
               }}
             >
               <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>
-                Re-generate
+                {t('guru.regenerate')}
               </Text>
             </ThemedPressable>
             <ThemedPressable
               onPress={handleSave}
               disabled={!canSaveSet}
               accessibilityRole="button"
-              accessibilityLabel="Save generated set"
+              accessibilityLabel={t('guru.saveGeneratedA11y')}
               style={{
                 flex: 1,
                 minHeight: 46,
@@ -517,7 +539,7 @@ export default function GuruPickModal() {
               }}
             >
               <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 15 }}>
-                Save Set
+                {t('common.saveSet')}
               </Text>
             </ThemedPressable>
           </View>
@@ -527,7 +549,7 @@ export default function GuruPickModal() {
               onPress={handleGenerate}
               disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
-              accessibilityLabel="Generate set with filters"
+              accessibilityLabel={t('guru.generateA11y')}
               style={{
                 flex: 1,
                 minHeight: 46,
@@ -539,14 +561,14 @@ export default function GuruPickModal() {
               }}
             >
               <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 15 }}>
-                Generate
+                {t('guru.generate')}
               </Text>
             </ThemedPressable>
             <ThemedPressable
               onPress={handleGenerate20}
               disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
-              accessibilityLabel="Generate 20 sets"
+              accessibilityLabel={t('guru.generate20A11y')}
               style={{
                 flex: 1,
                 minHeight: 46,
@@ -560,7 +582,7 @@ export default function GuruPickModal() {
               }}
             >
               <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>
-                Generate 20
+                {t('guru.generate20')}
               </Text>
             </ThemedPressable>
           </View>

@@ -1,12 +1,14 @@
 import { View, Text, Pressable } from 'react-native';
 import { Bookmark } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
 export function EmptyState() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
@@ -33,7 +35,7 @@ export function EmptyState() {
           letterSpacing: -0.3,
         }}
       >
-        No sets yet
+        {t('mySets.emptyTitle')}
       </Text>
       <Text
         style={{
@@ -44,7 +46,7 @@ export function EmptyState() {
           lineHeight: 20,
         }}
       >
-        Tap Quick Pick or choose your own numbers to build your first set.
+        {t('mySets.emptyBody')}
       </Text>
       <ThemedPressable
         accessibilityRole="button"
@@ -60,7 +62,7 @@ export function EmptyState() {
         }}
       >
         <Text style={{ fontSize: 15, fontWeight: '600', color: colors.primaryText }}>
-          Go to Build
+          {t('mySets.goToBuild')}
         </Text>
       </ThemedPressable>
     </View>

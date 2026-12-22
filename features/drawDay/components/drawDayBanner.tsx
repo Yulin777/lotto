@@ -1,3 +1,5 @@
+import { useTranslation } from '@/lib/i18n';
+import type { TranslateFn } from '@/lib/i18n';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import Animated, {
@@ -9,6 +11,22 @@ import Animated, {
 import type { DrawDayPhase } from '../useDrawDayState';
 import { useTheme } from '@/lib/theme';
 
+/**
+ * The draw-day hook produces English banner text (kept stable for logic/tests);
+ * translate it here at render time so it follows the selected language.
+ */
+function localizeBannerText(text: string, t: TranslateFn): string {
+  if (!text) return text;
+  if (text === 'Results are in — reveal your sets') return t('drawDay.resultsReveal');
+  if (text === 'Results are in — check the winning numbers') return t('drawDay.resultsCheck');
+  if (text === 'Draw happening now...') return t('drawDay.happeningNow');
+  const hm = text.match(/^Draw in (\d+)h (\d+)m$/);
+  if (hm) return t('drawDay.inHoursMinutes', { hours: hm[1], minutes: hm[2] });
+  const m = text.match(/^Draw in (\d+)m$/);
+  if (m) return t('drawDay.inMinutes', { minutes: m[1] });
+  return text;
+}
+
 interface DrawDayBannerProps {
   phase: DrawDayPhase;
   bannerText: string;
@@ -16,6 +34,7 @@ interface DrawDayBannerProps {
 
 export function DrawDayBanner({ phase, bannerText }: DrawDayBannerProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(phase === 'inactive' ? 0 : 1);
   const height = useSharedValue(phase === 'inactive' ? 0 : 40);
@@ -74,7 +93,7 @@ export function DrawDayBanner({ phase, bannerText }: DrawDayBannerProps) {
           }}
           numberOfLines={1}
         >
-          {bannerText}
+          {localizeBannerText(bannerText, t)}
         </Text>
       </View>
     </Animated.View>

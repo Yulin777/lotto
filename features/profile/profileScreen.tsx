@@ -7,18 +7,19 @@ import { useAuth } from '@/features/auth';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { ThemeToggle } from './themeToggle';
+import { LanguageToggle } from './languageToggle';
+import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import { ThemedPressable } from '@/components/themedPressable';
 
 const version = Constants.expoConfig?.version ?? '0.0.0';
 
-const DISCLAIMER =
-  'This app does not sell lottery tickets or facilitate gambling. It is a personal analytics and set management tool.';
 
 export function ProfileScreen() {
   const { user, isLoading, isAnonymous } = useAuth();
   const { colors, resolvedScheme } = useTheme();
+  const { t, language, isRTL } = useTranslation();
   const router = useRouter();
   const notificationsEnabled = useUIStore((s) => s.notificationsEnabled);
   const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
@@ -40,7 +41,7 @@ export function ProfileScreen() {
             marginBottom: 24,
           }}
         >
-          Profile
+          {t('profile.title')}
         </Text>
 
         {/* Account Card */}
@@ -70,17 +71,17 @@ export function ProfileScreen() {
             </View>
             <View style={{ flex: 1 }}>
               {isLoading ? (
-                <Text style={{ fontSize: 15, color: colors.textMuted }}>Loading...</Text>
+                <Text style={{ fontSize: 15, color: colors.textMuted }}>{t('profile.loading')}</Text>
               ) : isAnonymous ? (
                 <>
                   <Text
                     style={{ fontSize: 15, fontWeight: '600', color: colors.text }}
-                    accessibilityLabel="You are using the app as a guest"
+                    accessibilityLabel={t('profile.guestA11y')}
                   >
-                    Guest account
+                    {t('profile.guest')}
                   </Text>
                   <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 1 }}>
-                    Local sets only
+                    {t('profile.localOnly')}
                   </Text>
                 </>
               ) : user?.email ? (
@@ -89,18 +90,18 @@ export function ProfileScreen() {
                     {user.email}
                   </Text>
                   <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 1 }}>
-                    Cloud sync enabled
+                    {t('profile.cloudSync')}
                   </Text>
                 </>
               ) : (
-                <Text style={{ fontSize: 15, color: colors.textMuted }}>Offline mode</Text>
+                <Text style={{ fontSize: 15, color: colors.textMuted }}>{t('profile.offline')}</Text>
               )}
             </View>
           </View>
 
           {isAnonymous && !isLoading && (
             <ThemedPressable
-              accessibilityLabel="Sign in to sync across devices"
+              accessibilityLabel={t('profile.signInSync')}
               accessibilityRole="button"
               onPress={() => router.push('/modal/signIn')}
               style={{
@@ -116,9 +117,13 @@ export function ProfileScreen() {
               }}
             >
               <Text style={{ fontSize: 14, fontWeight: '600', color: colors.primaryText }}>
-                Sign in to sync across devices
+                {t('profile.signInSync')}
               </Text>
-              <ChevronRight size={15} color={colors.primaryText} />
+              <ChevronRight
+                size={15}
+                color={colors.primaryText}
+                style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
+              />
             </ThemedPressable>
           )}
 
@@ -126,25 +131,25 @@ export function ProfileScreen() {
             <ThemedPressable
               onPress={() => {
                 Alert.alert(
-                  'Sign Out',
-                  "Signing out will disconnect your cloud data. Your local sets will be kept but won't sync until you sign in again.",
+                  t('profile.signOut'),
+                  t('profile.signOutBody'),
                   [
-                    { text: 'Cancel', style: 'cancel' },
+                    { text: t('common.cancel'), style: 'cancel' },
                     {
-                      text: 'Sign Out',
+                      text: t('profile.signOut'),
                       style: 'destructive',
                       onPress: async () => {
                         try {
                           await supabase.auth.signOut();
                         } catch {
-                          Alert.alert('Error', 'Failed to sign out. Please try again.');
+                          Alert.alert(t('common.error'), t('profile.signOutFailed'));
                         }
                       },
                     },
                   ],
                 );
               }}
-              accessibilityLabel="Sign out"
+              accessibilityLabel={t('profile.signOutA11y')}
               accessibilityRole="button"
               style={{
                 marginTop: 14,
@@ -160,7 +165,7 @@ export function ProfileScreen() {
             >
               <LogOut size={15} color={colors.danger} />
               <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '500' }}>
-                Sign Out
+                {t('profile.signOut')}
               </Text>
             </ThemedPressable>
           )}
@@ -179,7 +184,7 @@ export function ProfileScreen() {
             marginLeft: 4,
           }}
         >
-          Appearance
+          {t('profile.appearance')}
         </Text>
         <View
           style={{
@@ -199,13 +204,30 @@ export function ProfileScreen() {
             }}
           >
             <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
-              Theme
+              {t('profile.theme')}
             </Text>
-            <Text style={{ fontSize: 13, color: colors.textSecondary, textTransform: 'capitalize' }}>
-              {resolvedScheme}
+            <Text style={{ fontSize: 13, color: colors.textSecondary }}>
+              {t(('theme.' + resolvedScheme) as 'theme.light' | 'theme.dark')}
             </Text>
           </View>
           <ThemeToggle />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: 18,
+              marginBottom: 12,
+            }}
+          >
+            <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
+              {t('profile.language')}
+            </Text>
+            <Text style={{ fontSize: 13, color: colors.textSecondary }}>
+              {language === 'he' ? 'עברית' : 'English'}
+            </Text>
+          </View>
+          <LanguageToggle />
         </View>
 
         {/* Preferences Section */}
@@ -221,7 +243,7 @@ export function ProfileScreen() {
             marginLeft: 4,
           }}
         >
-          Preferences
+          {t('profile.preferences')}
         </Text>
         <View
           style={{
@@ -244,7 +266,7 @@ export function ProfileScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Bell size={17} color={colors.textSecondary} strokeWidth={1.8} />
               <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
-                Draw notifications
+                {t('profile.notifications')}
               </Text>
             </View>
             <Switch
@@ -261,10 +283,10 @@ export function ProfileScreen() {
                     setNotificationsEnabled(false);
                   }
                 } catch {
-                  Alert.alert('Error', 'Unable to update notification settings. Please try again.');
+                  Alert.alert(t('common.error'), t('profile.notificationsError'));
                 }
               }}
-              accessibilityLabel="Toggle notifications"
+              accessibilityLabel={t('profile.toggleNotifications')}
             />
           </View>
         </View>
@@ -287,9 +309,9 @@ export function ProfileScreen() {
               color: colors.textMuted,
               textAlign: 'center',
             }}
-            accessibilityLabel="Important disclaimer about this app"
+            accessibilityLabel={t('profile.disclaimerA11y')}
           >
-            {DISCLAIMER}
+            {t('profile.disclaimer')}
           </Text>
         </View>
 
@@ -302,7 +324,7 @@ export function ProfileScreen() {
               fontVariant: ['tabular-nums'],
             }}
           >
-            Version {version}
+            {t('profile.version', { version })}
           </Text>
         </View>
       </ScrollView>

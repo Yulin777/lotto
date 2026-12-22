@@ -8,11 +8,13 @@ import { useBulkStore } from '@/features/sets/bulkStore';
 import { useSetStore } from '@/features/sets/setStore';
 import { useEntitlements } from '@/lib/entitlements';
 import { SwipeCard } from '@/features/sets/components/swipeCard';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
 export default function BulkReviewScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const sets = useBulkStore((s) => s.sets);
   const filterConfig = useBulkStore((s) => s.filterConfig);
   const clearBulk = useBulkStore((s) => s.clear);
@@ -69,13 +71,13 @@ export default function BulkReviewScreen() {
           justifyContent: 'center',
         }}
       >
-        <Text style={{ color: colors.textSecondary, fontSize: 15 }}>No sets to review</Text>
+        <Text style={{ color: colors.textSecondary, fontSize: 15 }}>{t('bulk.noSets')}</Text>
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
           style={{ marginTop: 16, minHeight: 44, justifyContent: 'center' }}
         >
-          <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 15 }}>Go Back</Text>
+          <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 15 }}>{t('bulk.goBack')}</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -96,16 +98,16 @@ export default function BulkReviewScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View>
               <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600', letterSpacing: -0.2 }}>
-                Review Generated Sets
+                {t('bulk.title')}
               </Text>
               <Text style={{ color: colors.textSecondary, fontSize: 12.5, marginTop: 2 }}>
-                Swipe right to save, left to dismiss
+                {t('bulk.hint')}
               </Text>
             </View>
             <Pressable
               onPress={() => router.back()}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t('common.close')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={{
                 width: 34,
@@ -124,7 +126,7 @@ export default function BulkReviewScreen() {
         {!canSaveSet && (
           <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
             <Text style={{ color: colors.strong, fontSize: 13, textAlign: 'center' }}>
-              Set limit reached ({setCount}/{setLimit})
+              {t('bulk.limitReached', { count: setCount, limit: setLimit })}
             </Text>
           </View>
         )}
@@ -136,10 +138,10 @@ export default function BulkReviewScreen() {
           {allReviewed ? (
             <View style={{ alignItems: 'center', paddingVertical: 48 }}>
               <Text style={{ color: colors.text, fontSize: 19, fontWeight: '600', marginBottom: 8 }}>
-                Review complete
+                {t('bulk.complete')}
               </Text>
               <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
-                {savedCount} {savedCount === 1 ? 'set' : 'sets'} saved to My Sets
+                {savedCount === 1 ? t('bulk.savedOne', { count: savedCount }) : t('bulk.savedMany', { count: savedCount })}
               </Text>
             </View>
           ) : (
@@ -147,7 +149,7 @@ export default function BulkReviewScreen() {
               if (reviewedIndices.has(index)) return null;
               return (
                 <SwipeCard
-                  key={`bulk-${index}`}
+                  key={`bulk-${index}-${set.numbers.join('-')}-${set.strongNumber}`}
                   set={set}
                   index={index}
                   total={sets.length}
@@ -175,12 +177,12 @@ export default function BulkReviewScreen() {
           }}
         >
           <Text style={{ color: colors.textSecondary, fontSize: 13.5, fontVariant: ['tabular-nums'] }}>
-            {savedCount} saved · {remaining} left
+            {t('bulk.savedLeft', { saved: savedCount, left: remaining })}
           </Text>
           <ThemedPressable
             onPress={handleDone}
             accessibilityRole="button"
-            accessibilityLabel="Done reviewing sets"
+            accessibilityLabel={t('bulk.doneA11y')}
             style={{
               backgroundColor: colors.primary,
               borderRadius: 10,
@@ -191,7 +193,7 @@ export default function BulkReviewScreen() {
             }}
           >
             <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 14.5 }}>
-              Done
+              {t('bulk.done')}
             </Text>
           </ThemedPressable>
         </View>

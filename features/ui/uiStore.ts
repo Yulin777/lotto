@@ -5,6 +5,7 @@ import { Appearance, Platform } from 'react-native';
 import { colorScheme as nwColorScheme } from 'nativewind';
 
 export type ColorScheme = 'light' | 'dark' | 'system';
+export type AppLanguage = 'en' | 'he';
 
 function applyColorScheme(scheme: ColorScheme) {
   try {
@@ -23,6 +24,8 @@ function applyColorScheme(scheme: ColorScheme) {
 
 interface UIState {
   colorScheme: ColorScheme;
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => void;
   setColorScheme: (scheme: ColorScheme) => void;
   hasSeenQuickPickPrompt: boolean;
   dismissQuickPickPrompt: () => void;
@@ -40,6 +43,8 @@ export const useUIStore = create<UIState>()(
   persist(
     (set) => ({
       colorScheme: 'system',
+      language: 'en',
+      setLanguage: (lang) => set({ language: lang === 'he' ? 'he' : 'en' }),
       hasSeenQuickPickPrompt: false,
       dismissQuickPickPrompt: () => set({ hasSeenQuickPickPrompt: true }),
       hasSeenGuruNudge: false,

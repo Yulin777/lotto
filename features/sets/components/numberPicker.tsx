@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useTheme } from '@/lib/theme';
@@ -18,6 +19,7 @@ export function NumberPicker({
   maxSelectable,
 }: NumberPickerProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const disabledSet = new Set(disabled);
 
   const toggle = (n: number) => {
@@ -31,7 +33,7 @@ export function NumberPicker({
   };
 
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+    <View style={{ flexDirection: 'row', direction: 'ltr', flexWrap: 'wrap', gap: 5 }}>
       {Array.from({ length: max }, (_, i) => i + 1).map((n) => {
         const isSelected = selected.includes(n);
         const isDisabled = disabledSet.has(n);
@@ -40,7 +42,7 @@ export function NumberPicker({
             key={n}
             onPress={() => toggle(n)}
             accessibilityRole="button"
-            accessibilityLabel={`Number ${n}, ${isSelected ? 'selected' : 'not selected'}`}
+            accessibilityLabel={isSelected ? t('build.numberSelectedA11y', { number: n }) : t('build.numberNotSelectedA11y', { number: n })}
             accessibilityState={{ selected: isSelected, disabled: isDisabled }}
             disabled={isDisabled}
             style={{

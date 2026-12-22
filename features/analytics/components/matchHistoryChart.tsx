@@ -1,3 +1,4 @@
+import { useTranslation, type TranslateFn } from '@/lib/i18n';
 import React from 'react';
 import { View, Text } from 'react-native';
 import type { MatchHistoryPoint } from '../useMatchHistory';
@@ -17,7 +18,7 @@ function getBarColor(matchCount: number, colors: ThemeColors): string {
   return colors.textMuted;
 }
 
-function computeTrendText(points: MatchHistoryPoint[]): string | null {
+function computeTrendText(points: MatchHistoryPoint[], t: TranslateFn): string | null {
   if (points.length < 2) return null;
 
   const last5 = points.slice(-5);
@@ -29,40 +30,41 @@ function computeTrendText(points: MatchHistoryPoint[]): string | null {
   const avgPrevious = previous.reduce((sum, p) => sum + p.matchCount, 0) / previous.length;
 
   if (avgPrevious === 0) {
-    if (avgRecent > 0) return 'Your match rate is improving';
-    return 'Your match rate is steady';
+    if (avgRecent > 0) return t('analytics.trendImproving');
+    return t('analytics.trendSteady');
   }
 
   const change = ((avgRecent - avgPrevious) / avgPrevious) * 100;
 
-  if (Math.abs(change) < 5) return 'Your match rate is steady';
-  if (change > 0) return `Your match rate improved ${Math.round(change)}% recently`;
-  return `Your match rate is down ${Math.round(Math.abs(change))}% recently`;
+  if (Math.abs(change) < 5) return t('analytics.trendSteady');
+  if (change > 0) return t('analytics.trendImprovedPct', { pct: Math.round(change) });
+  return t('analytics.trendDownPct', { pct: Math.round(Math.abs(change)) });
 }
 
 export const MatchHistoryChart = React.memo(function MatchHistoryChart({
   points,
 }: MatchHistoryChartProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   if (points.length === 0) {
     return (
       <View style={{ marginTop: 16 }}>
         <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text, marginBottom: 12 }}>
-          Your Match History
+          {t('analytics.matchHistory')}
         </Text>
-        <Text style={{ fontSize: 13.5, color: colors.textSecondary }}>No data</Text>
+        <Text style={{ fontSize: 13.5, color: colors.textSecondary }}>{t('analytics.noData')}</Text>
       </View>
     );
   }
 
   const visiblePoints = points.slice(-MAX_VISIBLE_POINTS);
-  const trendText = computeTrendText(points);
+  const trendText = computeTrendText(points, t);
 
   return (
     <View style={{ marginTop: 16 }}>
       <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text, marginBottom: 12 }}>
-        Your Match History
+        {t('analytics.matchHistory')}
       </Text>
 
       <View

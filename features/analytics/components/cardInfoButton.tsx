@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { useState, useCallback } from 'react';
 import { Pressable, Text, View, Modal } from 'react-native';
 import { Info } from 'lucide-react-native';
@@ -12,6 +13,7 @@ interface WidgetHeaderProps {
 
 export function WidgetHeader({ title, description, titleSize = 15, right }: WidgetHeaderProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const toggle = useCallback(() => setOpen((v) => !v), []);
 
@@ -32,12 +34,12 @@ export function WidgetHeader({ title, description, titleSize = 15, right }: Widg
           onPress={toggle}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Show info"
-          style={{ marginLeft: 6 }}
+          accessibilityLabel={t('analytics.showInfo')}
+          style={{ marginStart: 6 }}
         >
           <Info size={14} color={open ? colors.text : colors.textMuted} />
         </Pressable>
-        {right && <View style={{ marginLeft: 'auto' }}>{right}</View>}
+        {right && <View style={{ marginStart: 'auto' }}>{right}</View>}
       </View>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={toggle}>

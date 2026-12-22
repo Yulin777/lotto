@@ -6,11 +6,12 @@ import type { LottoSet, Match } from '../../../lib/types';
 import { getActiveFilterCount } from '../types';
 import { PreRevealCard } from '../../reveal/components/preRevealCard';
 import { PostRevealCard } from '../../reveal/components/postRevealCard';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
-function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat('en-US', {
+function formatDate(iso: string, locale: string = 'en-US'): string {
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -27,6 +28,7 @@ interface SetCardProps {
 
 export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: SetCardProps) {
   const { colors } = useTheme();
+  const { t, language } = useTranslation();
   const isQuickPick = set.source === 'quick_pick';
   const isGuruPick = set.source === 'smart_pick';
   const guruFilterCount = isGuruPick && set.filterConfig ? getActiveFilterCount(set.filterConfig) : 0;
@@ -55,14 +57,14 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
     onDelete?.(set.id);
   };
 
-  const sourceLabel = isQuickPick ? 'Quick Pick' : isGuruPick ? 'Guru Pick' : 'Manual';
+  const sourceLabel = isQuickPick ? t('common.quickPick') : isGuruPick ? t('common.guruPick') : t('common.manual');
 
   return (
     <>
       <ThemedPressable
         onLongPress={handleLongPress}
         delayLongPress={400}
-        accessibilityHint="Long press for options"
+        accessibilityHint={t('mySets.longPressHint')}
         
       >
         <View
@@ -115,12 +117,12 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 fontVariant: ['tabular-nums'],
               }}
             >
-              {formatDate(set.createdAt)}
+              {formatDate(set.createdAt, language === 'he' ? 'he-IL' : 'en-US')}
             </Text>
           </View>
 
           {/* Numbers row */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
+          <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
             {set.numbers.map((n) => (
               <View
                 key={n}
@@ -162,7 +164,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
             {/* Strong number */}
             <View
               accessible
-              accessibilityLabel={`Strong number ${set.strongNumber}`}
+              accessibilityLabel={t('common.strongNumberA11y', { number: set.strongNumber })}
               style={{
                 width: 32,
                 height: 32,
@@ -219,7 +221,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
             >
               <Pin size={17} color={colors.text} style={{ marginEnd: 12 }} />
               <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
-                {set.isPinned ? 'Unpin' : 'Pin to top'}
+                {set.isPinned ? t('mySets.unpin') : t('mySets.pinToTop')}
               </Text>
             </ThemedPressable>
             <View style={{ height: 1, backgroundColor: colors.border, marginHorizontal: 10 }} />
@@ -238,7 +240,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
             >
               <Trash2 size={17} color={colors.danger} style={{ marginEnd: 12 }} />
               <Text style={{ fontSize: 15, fontWeight: '500', color: colors.danger }}>
-                Delete
+                {t('common.delete')}
               </Text>
             </ThemedPressable>
           </Pressable>

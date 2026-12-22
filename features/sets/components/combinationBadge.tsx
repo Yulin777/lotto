@@ -1,4 +1,5 @@
 import { Text } from 'react-native';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 const COMBINATIONS: Record<number, number> = {
@@ -13,6 +14,7 @@ interface CombinationBadgeProps {
 
 export function CombinationBadge({ setSize }: CombinationBadgeProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const count = COMBINATIONS[setSize];
   if (!count) return null;
 
@@ -26,7 +28,7 @@ export function CombinationBadge({ setSize }: CombinationBadgeProps) {
         fontVariant: ['tabular-nums'],
       }}
     >
-      Covers {count} combinations
+      {t('build.coversCombinations', { count })}
     </Text>
   );
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { View, Pressable, Text } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
@@ -13,11 +14,12 @@ interface SetSizePickerProps {
 
 export function SetSizePicker({ value, onChange }: SetSizePickerProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View
       accessibilityRole="radiogroup"
-      style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16 }}
+      style={{ flexDirection: 'row', direction: 'ltr', gap: 8, paddingHorizontal: 16 }}
     >
       {SET_SIZES.map((size) => {
         const isActive = value === size;
@@ -26,7 +28,7 @@ export function SetSizePicker({ value, onChange }: SetSizePickerProps) {
             key={size}
             accessibilityRole="radio"
             accessibilityState={{ checked: isActive }}
-            accessibilityLabel={`Set size ${size}`}
+            accessibilityLabel={t('build.setSizeA11y', { size })}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
               onChange(size);

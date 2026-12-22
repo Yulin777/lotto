@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { View, Text, Pressable } from 'react-native';
 import { HeatmapCell } from './heatmapCell';
 import { WidgetHeader } from './cardInfoButton';
@@ -12,6 +13,7 @@ interface FrequencyHeatmapProps {
 
 const NUMBERS = Array.from({ length: 37 }, (_, i) => i + 1);
 const COLS = 7;
+const COLS_PAD_PREFIX = 'pad-';
 
 function computePercentiles(frequencies: Record<number, number>): Map<number, number> {
   const entries = NUMBERS.map((n) => ({ n, freq: frequencies[n] ?? 0 }));
@@ -25,6 +27,7 @@ function computePercentiles(frequencies: Record<number, number>): Map<number, nu
 
 export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const percentiles = computePercentiles(data.frequencies);
 
   const rows: number[][] = [];
@@ -35,8 +38,8 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
   return (
     <View>
       <WidgetHeader
-        title="Frequency Heatmap"
-        description="Shows how often each number (1-37) was drawn. Red = hot (drawn often), blue = cold (drawn rarely). Tap a number for details."
+        title={t('analytics.heatmap')}
+        description={t('analytics.heatmapDesc')}
         right={<Text style={{ fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] }}>1–37</Text>}
       />
       <View
@@ -49,22 +52,39 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
         }}
       >
         {rows.map((row, rowIdx) => (
-          <View key={rowIdx} style={{ flexDirection: 'row' }}>
-            {row.map((n) => (
-              <Pressable
-                key={n}
-                onPress={() => onNumberPress?.(n)}
-                accessibilityRole="button"
-                style={{ flex: 1, alignItems: 'center', maxWidth: `${100 / COLS}%` }}
-              >
-                <HeatmapCell
-                  number={n}
-                  frequency={data.frequencies[n] ?? 0}
-                  percentile={percentiles.get(n) ?? 0}
-                  totalDraws={data.totalDraws}
-                />
-              </Pressable>
-            ))}
+          <View
+            key={rowIdx}
+            style={{
+              flexDirection: 'row',
+              direction: 'ltr',
+              justifyContent: 'space-between',
+            }}
+          >
+            {Array.from({ length: COLS }, (_, colIdx) => {
+              const n = row[colIdx];
+              if (n === undefined) {
+                return <View key={COLS_PAD_PREFIX + colIdx} style={{ flex: 1 }} />;
+              }
+              return (
+                <View
+                  key={n}
+                  style={{ flex: 1, alignItems: 'center', paddingVertical: 3 }}
+                >
+                  <Pressable
+                    onPress={() => onNumberPress?.(n)}
+                    accessibilityRole="button"
+                    style={{ alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <HeatmapCell
+                      number={n}
+                      frequency={data.frequencies[n] ?? 0}
+                      percentile={percentiles.get(n) ?? 0}
+                      totalDraws={data.totalDraws}
+                    />
+                  </Pressable>
+                </View>
+              );
+            })}
           </View>
         ))}
 
@@ -72,11 +92,11 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.cold }} />
-            <Text style={{ fontSize: 11.5, color: colors.textMuted }}>Cold</Text>
+            <Text style={{ fontSize: 11.5, color: colors.textMuted }}>{t('analytics.cold')}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.hot }} />
-            <Text style={{ fontSize: 11.5, color: colors.textMuted }}>Hot</Text>
+            <Text style={{ fontSize: 11.5, color: colors.textMuted }}>{t('analytics.hot')}</Text>
           </View>
         </View>
       </View>

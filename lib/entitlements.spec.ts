@@ -45,7 +45,7 @@ describe('computeEntitlements', () => {
 
     it('returns smart pick gate reason when picks are exhausted', () => {
       const e = computeEntitlements(false, 3, 5);
-      expect(e.gateReason).toBe('3/3 Guru Picks used this week');
+      expect(e.gateReason).toBe('3/3 Expert Picks used this week');
     });
 
     it('prioritises set limit gate reason over smart pick gate reason', () => {

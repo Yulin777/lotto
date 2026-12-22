@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import React, { useMemo } from 'react';
 import { Modal, View, Text, Pressable } from 'react-native';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react-native';
@@ -65,6 +66,7 @@ interface AppearanceRow {
 
 export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const visible = number !== null;
 
   const { frequency, appearances, trend } = useMemo(() => {
@@ -87,7 +89,7 @@ export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupP
   const trendColor =
     trend === 'up' ? colors.success : trend === 'down' ? colors.danger : colors.textMuted;
   const trendLabel =
-    trend === 'up' ? 'Trending up' : trend === 'down' ? 'Trending down' : 'Steady';
+    trend === 'up' ? t('analytics.trendingUp') : trend === 'down' ? t('analytics.trendingDown') : t('analytics.steady');
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -99,7 +101,7 @@ export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupP
           justifyContent: 'center',
         }}
         onPress={onClose}
-        accessibilityLabel="Close number detail"
+        accessibilityLabel={t('analytics.closeDetail')}
         accessibilityRole="button"
       >
         <Pressable
@@ -146,12 +148,12 @@ export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupP
           </View>
 
           <Text style={{ color: colors.text, fontSize: 13.5, fontWeight: '600', marginBottom: 8 }}>
-            Last 10 Appearances
+            {t('analytics.last10')}
           </Text>
 
           {appearances.length === 0 ? (
             <Text style={{ color: colors.textMuted, fontSize: 13, marginBottom: 12 }}>
-              No appearances found
+              {t('analytics.noAppearances')}
             </Text>
           ) : (
             <View style={{ marginBottom: 12, gap: 4 }}>
@@ -168,7 +170,7 @@ export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupP
                       fontWeight: '500',
                     }}
                   >
-                    Draw #{item.drawNumber}
+                    {t('common.drawNumber', { number: item.drawNumber })}
                   </Text>
                   <Text
                     style={{
@@ -193,7 +195,7 @@ export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupP
                 fontVariant: ['tabular-nums'],
               }}
             >
-              Appeared {frequency} times total
+              {t('analytics.appearedTotal', { count: frequency })}
             </Text>
           </View>
         </Pressable>

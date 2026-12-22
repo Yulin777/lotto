@@ -58,7 +58,7 @@ export function computeEntitlements(
   if (!canSaveSet) {
     gateReason = `${setCount}/${FREE_SET_LIMIT} sets saved — Upgrade for unlimited`;
   } else if (!canSmartPick) {
-    gateReason = `${smartPicksUsed}/${FREE_SMART_PICKS_PER_WEEK} Guru Picks used this week`;
+    gateReason = `${smartPicksUsed}/${FREE_SMART_PICKS_PER_WEEK} Expert Picks used this week`;
   }
 
   return {

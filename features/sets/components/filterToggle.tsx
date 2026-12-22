@@ -64,6 +64,7 @@ export function FilterToggle({ value, onToggle, label }: FilterToggleProps) {
           borderColor: value ? colors.primary : colors.border,
           justifyContent: 'center',
           paddingHorizontal: THUMB_MARGIN,
+          direction: 'ltr',
         }}
       >
         <Animated.View

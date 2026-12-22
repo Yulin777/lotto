@@ -1,3 +1,5 @@
+import { translate } from '@/lib/i18n';
+
 /**
  * Static hypergeometric distribution percentiles for Lotto matches.
  * Based on Israel Lotto: 6 from 37 + 1 strong from 7.
@@ -26,26 +28,28 @@ export function getPercentileText(
   strongMatched: boolean,
   totalCombinations?: number,
 ): string {
-  const key = `${matchCount}${strongMatched ? 's' : ''}`;
+  const key = String(matchCount) + (strongMatched ? 's' : '');
   const value = PERCENTILES[key];
 
   if (value === undefined) {
-    return `${matchCount}/6`;
+    return String(matchCount) + '/6';
   }
 
   if (value === 'Jackpot!') {
     return totalCombinations
-      ? `6/6 + Strong - Best of ${totalCombinations} combinations - Jackpot!`
-      : '6/6 + Strong - Jackpot!';
+      ? translate('reveal.jackpotCombos', { total: totalCombinations })
+      : translate('reveal.jackpot');
   }
 
-  const pctStr = `${value}%`;
+  const pctStr = String(value) + '%';
 
-  const matchLabel = `${matchCount}/6${strongMatched ? ' + Strong' : ''}`;
+  const matchLabel = strongMatched
+    ? translate('reveal.plusStrong', { count: matchCount })
+    : translate('reveal.matchCount', { count: matchCount });
 
   if (totalCombinations) {
-    return `${matchLabel} - Best of ${totalCombinations} combinations - Better than ${pctStr}`;
+    return translate('reveal.betterThanCombos', { match: matchLabel, total: totalCombinations, pct: pctStr });
   }
 
-  return `${matchLabel} - Better than ${pctStr}`;
+  return translate('reveal.betterThan', { match: matchLabel, pct: pctStr });
 }

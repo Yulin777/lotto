@@ -2,6 +2,7 @@ import { View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { LottoSet, Match } from '@/lib/types';
 import { getPercentileText } from '../percentileLookup';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
@@ -12,6 +13,7 @@ interface PostRevealCardProps {
 
 export function PostRevealCard({ set, match }: PostRevealCardProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
 
   const numbers = match.bestCombination ?? set.numbers.slice(0, 6);
@@ -26,7 +28,7 @@ export function PostRevealCard({ set, match }: PostRevealCardProps) {
 
   const isQuickPick = set.source === 'quick_pick';
   const isSmartPick = set.source === 'smart_pick';
-  const ctaLabel = isSmartPick ? 'Refine Your Filters' : 'Build a New Set';
+  const ctaLabel = isSmartPick ? t('reveal.refineFilters') : t('reveal.buildNewSet');
 
   return (
     <View testID="post-reveal-card">
@@ -41,14 +43,14 @@ export function PostRevealCard({ set, match }: PostRevealCardProps) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary }}>
-            {isQuickPick ? 'Quick Pick' : isSmartPick ? 'Guru Pick' : 'Manual'}
+            {isQuickPick ? t('common.quickPick') : isSmartPick ? t('common.guruPick') : t('common.manual')}
           </Text>
           <Text style={{ fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] }}>
-            Draw #{match.drawNumber}
+            {t('common.drawNumber', { number: match.drawNumber })}
           </Text>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
+        <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
           {numbers.map((num, i) => {
             const isMatch = matchedSet.has(num);
             return (

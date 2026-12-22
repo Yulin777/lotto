@@ -1,3 +1,4 @@
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import React from 'react';
 import { View, Text } from 'react-native';
 import { WidgetHeader } from './cardInfoButton';
@@ -9,7 +10,7 @@ interface SumDistributionChartProps {
 }
 
 interface Bucket {
-  label: string;
+  labelKey: TranslationKey;
   min: number;
   max: number;
   count: number;
@@ -17,15 +18,15 @@ interface Bucket {
 }
 
 const BUCKET_DEFS = [
-  { label: 'Low', min: 21, max: 99, isGolden: false },
-  { label: 'Avg', min: 100, max: 130, isGolden: true },
-  { label: 'High', min: 131, max: 300, isGolden: false },
-];
+  { labelKey: 'analytics.sumLow', min: 21, max: 99, isGolden: false },
+  { labelKey: 'analytics.sumAvg', min: 100, max: 130, isGolden: true },
+  { labelKey: 'analytics.sumHigh', min: 131, max: 300, isGolden: false },
+] as const;
 
 const MAX_BAR_HEIGHT = 80;
 
 function computeBuckets(draws: DrawResult[]): Bucket[] {
-  const buckets: Bucket[] = BUCKET_DEFS.map((def) => ({ ...def, count: 0 }));
+  const buckets: Bucket[] = BUCKET_DEFS.map((def): Bucket => ({ ...def, count: 0 }));
   for (const draw of draws) {
     const sum = draw.numbers.reduce((a, b) => a + b, 0);
     for (const bucket of buckets) {
@@ -42,6 +43,7 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
   draws,
 }: SumDistributionChartProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   if (draws.length === 0) return null;
 
   const buckets = computeBuckets(draws);
@@ -50,9 +52,9 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
   return (
     <View style={{ flex: 1 }}>
       <WidgetHeader
-        title="Sum Dist."
+        title={t('analytics.sumDist')}
         titleSize={13.5}
-        description="The sum of all 6 numbers in each draw, grouped into Low (21-99), Average (100-130), and High (131+). Most winning draws fall in the Average range."
+        description={t('analytics.sumDistDesc')}
       />
       <View
         style={{
@@ -73,7 +75,7 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
                 ? Math.max((bucket.count / maxCount) * MAX_BAR_HEIGHT, 6)
                 : 0;
             return (
-              <View key={bucket.label} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+              <View key={bucket.labelKey} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
                 <View
                   style={{
                     width: '68%',
@@ -89,7 +91,7 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
 
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, width: '100%' }}>
           {buckets.map((bucket) => (
-            <View key={bucket.label} style={{ flex: 1, alignItems: 'center' }}>
+            <View key={bucket.labelKey} style={{ flex: 1, alignItems: 'center' }}>
               <Text
                 style={{
                   fontSize: 11.5,
@@ -97,7 +99,7 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
                   fontWeight: bucket.isGolden ? '600' : '400',
                 }}
               >
-                {bucket.label}
+                {t(bucket.labelKey)}
               </Text>
             </View>
           ))}

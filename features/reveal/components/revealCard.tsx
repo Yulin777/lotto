@@ -1,3 +1,4 @@
+import { translate } from '@/lib/i18n';
 import { useEffect, useRef, useCallback, memo } from 'react';
 import { View, Text, AccessibilityInfo } from 'react-native';
 import Animated, {
@@ -10,6 +11,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import type { LottoSet, Match } from '@/lib/types';
 import { getPercentileText } from '../percentileLookup';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 const T = {
@@ -28,6 +30,7 @@ interface RevealCardProps {
 
 export function RevealCard({ set, match, onComplete }: RevealCardProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const completeCalled = useRef(false);
 
@@ -66,10 +69,10 @@ export function RevealCard({ set, match, onComplete }: RevealCardProps) {
     timers.push(setTimeout(() => {
       if (match.strongMatched) {
         try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)?.catch?.(() => {}); } catch {}
-        AccessibilityInfo.announceForAccessibility?.('Strong number, match!');
+        AccessibilityInfo.announceForAccessibility?.(translate('reveal.strongMatchA11y'));
       } else {
         try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
-        AccessibilityInfo.announceForAccessibility?.('Strong number, miss');
+        AccessibilityInfo.announceForAccessibility?.(translate('reveal.strongMissA11y'));
       }
     }, strongDelay));
 
@@ -122,14 +125,14 @@ export function RevealCard({ set, match, onComplete }: RevealCardProps) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary }}>
-            {isQuickPick ? 'Quick Pick' : set.source === 'smart_pick' ? 'Guru Pick' : 'Manual'}
+            {isQuickPick ? t('common.quickPick') : set.source === 'smart_pick' ? t('common.guruPick') : t('common.manual')}
           </Text>
           <Text style={{ fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] }}>
-            Draw #{match.drawNumber}
+            {t('common.drawNumber', { number: match.drawNumber })}
           </Text>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
+        <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
           {numbers.map((num, i) => (
             <NumberBall
               key={`${num}-${i}`}
@@ -200,6 +203,7 @@ const NumberBall = memo(function NumberBall({
   skipAnimation: boolean;
 }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const opacity = useSharedValue(skipAnimation ? 1 : 0);
   const scale = useSharedValue(skipAnimation ? 1 : 0.5);
 
@@ -209,10 +213,10 @@ const NumberBall = memo(function NumberBall({
     const timer = setTimeout(() => {
       if (isMatch) {
         try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)?.catch?.(() => {}); } catch {}
-        AccessibilityInfo.announceForAccessibility?.(`Number ${number}, match!`);
+        AccessibilityInfo.announceForAccessibility?.(translate('reveal.numberMatchA11y', { number }));
       } else {
         try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
-        AccessibilityInfo.announceForAccessibility?.(`Number ${number}, miss`);
+        AccessibilityInfo.announceForAccessibility?.(translate('reveal.numberMissA11y', { number }));
       }
     }, delayMs);
 

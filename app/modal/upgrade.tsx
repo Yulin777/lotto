@@ -3,25 +3,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Crown, Sparkles, BarChart3, Star, X } from 'lucide-react-native';
 import { useTheme } from '@/lib/theme';
+import { useTranslation, translate, type TranslationKey } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
 
-const BENEFITS = [
-  { icon: Sparkles, label: 'Unlimited sets', detail: 'Free: 10' },
-  { icon: Crown, label: 'Unlimited Guru Picks', detail: 'Free: 3/week' },
-  { icon: BarChart3, label: 'Full analytics history' },
-  { icon: Star, label: 'Priority support' },
+const BENEFITS: { icon: typeof Sparkles; labelKey: TranslationKey; detailKey?: TranslationKey }[] = [
+  { icon: Sparkles, labelKey: 'upgrade.unlimitedSets', detailKey: 'upgrade.free10' },
+  { icon: Crown, labelKey: 'upgrade.unlimitedGuru', detailKey: 'upgrade.free3week' },
+  { icon: BarChart3, labelKey: 'upgrade.fullHistory' },
+  { icon: Star, labelKey: 'upgrade.prioritySupport' },
 ];
 
 function handlePurchase() {
-  Alert.alert('Coming Soon', 'Coming soon — IAP integration requires store setup');
+  Alert.alert(translate('upgrade.comingSoon'), translate('upgrade.comingSoonBody'));
 }
 
 function handleRestore() {
-  Alert.alert('Restore Purchase', 'No previous purchases found');
+  Alert.alert(translate('upgrade.restore'), translate('upgrade.noPurchases'));
 }
 
 export default function UpgradeModal() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
@@ -38,7 +40,7 @@ export default function UpgradeModal() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('common.close')}
           style={{
             width: 36,
             height: 36,
@@ -86,7 +88,7 @@ export default function UpgradeModal() {
             marginBottom: 6,
           }}
         >
-          Upgrade to Pro
+          {t('upgrade.title')}
         </Text>
 
         <Text
@@ -97,7 +99,7 @@ export default function UpgradeModal() {
             marginBottom: 28,
           }}
         >
-          Unlock the full power of Lotto Guru
+          {t('upgrade.subtitle')}
         </Text>
 
         {/* Benefits card */}
@@ -113,8 +115,8 @@ export default function UpgradeModal() {
             marginBottom: 28,
           }}
         >
-          {BENEFITS.map(({ icon: Icon, label, detail }) => (
-            <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          {BENEFITS.map(({ icon: Icon, labelKey, detailKey }) => (
+            <View key={labelKey} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <View
                 style={{
                   width: 36,
@@ -129,11 +131,11 @@ export default function UpgradeModal() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontSize: 15, fontWeight: '500' }}>
-                  {label}
+                  {t(labelKey)}
                 </Text>
-                {detail && (
+                {detailKey && (
                   <Text style={{ color: colors.textMuted, fontSize: 12.5, marginTop: 1 }}>
-                    {detail}
+                    {t(detailKey)}
                   </Text>
                 )}
               </View>
@@ -145,7 +147,7 @@ export default function UpgradeModal() {
         <ThemedPressable
           onPress={handlePurchase}
           accessibilityRole="button"
-          accessibilityLabel="Start 7-Day Free Trial"
+          accessibilityLabel={t('upgrade.trial')}
           style={{
             width: '100%',
             minHeight: 50,
@@ -157,7 +159,7 @@ export default function UpgradeModal() {
           }}
         >
           <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 15.5 }}>
-            Start 7-Day Free Trial
+            {t('upgrade.trial')}
           </Text>
         </ThemedPressable>
 
@@ -166,7 +168,7 @@ export default function UpgradeModal() {
           <ThemedPressable
             onPress={handlePurchase}
             accessibilityRole="button"
-            accessibilityLabel="Monthly plan at 9.90 shekels"
+            accessibilityLabel={t('upgrade.monthlyA11y', { price: '9.90' })}
             style={{
               flex: 1,
               minHeight: 46,
@@ -179,14 +181,14 @@ export default function UpgradeModal() {
             }}
           >
             <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'] }}>
-              Monthly {'₪'}9.90
+              {t('upgrade.monthly', { price: '9.90' })}
             </Text>
           </ThemedPressable>
 
           <ThemedPressable
             onPress={handlePurchase}
             accessibilityRole="button"
-            accessibilityLabel="Yearly plan at 89.90 shekels"
+            accessibilityLabel={t('upgrade.yearlyA11y', { price: '89.90' })}
             style={{
               flex: 1,
               minHeight: 46,
@@ -199,7 +201,7 @@ export default function UpgradeModal() {
             }}
           >
             <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'] }}>
-              Yearly {'₪'}89.90
+              {t('upgrade.yearly', { price: '89.90' })}
             </Text>
           </ThemedPressable>
         </View>
@@ -207,10 +209,10 @@ export default function UpgradeModal() {
         <Pressable
           onPress={handleRestore}
           accessibilityRole="button"
-          accessibilityLabel="Restore Purchase"
+          accessibilityLabel={t('upgrade.restore')}
           style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ color: colors.textSecondary, fontSize: 13.5 }}>Restore Purchase</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 13.5 }}>{t('upgrade.restore')}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

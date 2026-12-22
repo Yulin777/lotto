@@ -1,4 +1,5 @@
 import { View, Text } from 'react-native';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 interface JackpotCardProps {
@@ -18,6 +19,7 @@ function formatJackpot(amount: number): string {
 
 export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: JackpotCardProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   if (isLoading) {
     return <JackpotCardSkeleton />;
@@ -46,7 +48,7 @@ export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: Jac
           marginBottom: 6,
         }}
       >
-        Next Jackpot
+        {t('results.nextJackpot')}
       </Text>
       <Text
         style={{
@@ -71,7 +73,7 @@ export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: Jac
             marginTop: 8,
           }}
         >
-          {drawNumber ? `Draw #${drawNumber}` : ''}{drawNumber && displayDate ? ' · ' : ''}{displayDate ?? ''}
+          {drawNumber ? t('common.drawNumber', { number: drawNumber }) : ''}{drawNumber && displayDate ? ' · ' : ''}{displayDate ?? ''}
         </Text>
       )}
     </View>

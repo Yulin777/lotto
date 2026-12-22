@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { View, Text, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -43,6 +44,7 @@ export function parseAuthCallbackParams(url: string): Record<string, string> {
 export function SignInScreen() {
   const { isAnonymous } = useAuth();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +81,7 @@ export function SignInScreen() {
         return;
       }
       if (!data?.url) {
-        setError('Could not start sign-in. Please try again.');
+        setError(t('auth.couldNotStart'));
         return;
       }
 
@@ -116,7 +118,7 @@ export function SignInScreen() {
       await supabase.auth.refreshSession();
       // Modal dismisses via useEffect when auth state change fires (isAnonymous → false)
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(t('auth.somethingWrong'));
     } finally {
       setIsLoading(false);
     }
@@ -136,7 +138,7 @@ export function SignInScreen() {
             marginBottom: 8,
           }}
         >
-          Sign In
+          {t('auth.signIn')}
         </Text>
         <Text
           style={{
@@ -147,7 +149,7 @@ export function SignInScreen() {
             marginBottom: 32,
           }}
         >
-          Sign in to sync your sets across devices. Your existing data will be preserved.
+          {t('auth.subtitle')}
         </Text>
 
         {/* Error */}
@@ -172,7 +174,7 @@ export function SignInScreen() {
         <ThemedPressable
           onPress={() => handleSignIn('google')}
           disabled={isLoading}
-          accessibilityLabel="Sign in with Google"
+          accessibilityLabel={t('auth.googleA11y')}
           accessibilityRole="button"
           style={{
             flexDirection: 'row',
@@ -189,7 +191,7 @@ export function SignInScreen() {
           }}
         >
           <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-            Continue with Google
+            {t('auth.google')}
           </Text>
         </ThemedPressable>
 
@@ -198,7 +200,7 @@ export function SignInScreen() {
           <ThemedPressable
             onPress={() => handleSignIn('apple')}
             disabled={isLoading}
-            accessibilityLabel="Sign in with Apple"
+            accessibilityLabel={t('auth.appleA11y')}
             accessibilityRole="button"
             style={{
               flexDirection: 'row',
@@ -213,7 +215,7 @@ export function SignInScreen() {
             }}
           >
             <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '600' }}>
-              Continue with Apple
+              {t('auth.apple')}
             </Text>
           </ThemedPressable>
         )}
@@ -221,12 +223,12 @@ export function SignInScreen() {
         {/* Cancel */}
         <ThemedPressable
           onPress={() => router.canDismiss() && router.dismiss()}
-          accessibilityLabel="Cancel sign in"
+          accessibilityLabel={t('auth.cancelA11y')}
           accessibilityRole="button"
           style={{ paddingVertical: 12, alignItems: 'center' }}
         >
           <Text style={{ fontSize: 15, color: colors.textMuted }}>
-            Not now
+            {t('auth.notNow')}
           </Text>
         </ThemedPressable>
       </View>

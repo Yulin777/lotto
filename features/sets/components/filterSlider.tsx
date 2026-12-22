@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { View, Text } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -46,6 +47,7 @@ function CustomSlider({
   maxLabel,
 }: CustomSliderProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [trackWidth, setTrackWidth] = useState(0);
   const safeValue = Number.isFinite(value) ? value : min;
   const range = max - min;
@@ -149,7 +151,7 @@ function CustomSlider({
   }));
 
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: 4, direction: 'ltr' }}>
       <View
         style={{
           flexDirection: 'row',
@@ -169,7 +171,7 @@ function CustomSlider({
             textAlign: 'center',
             flex: 1,
           }}
-          accessibilityLabel={label + ' value ' + formatValue(displayValue, step)}
+          accessibilityLabel={t('guru.sliderValueA11y', { label, value: formatValue(displayValue, step) })}
         >
           {formatValue(displayValue, step)}
         </Text>
@@ -181,7 +183,7 @@ function CustomSlider({
         <Animated.View
           style={{ height: 34, justifyContent: 'center' }}
           accessibilityRole="adjustable"
-          accessibilityLabel={label + ' slider, current value ' + formatValue(displayValue, step)}
+          accessibilityLabel={t('guru.sliderA11y', { label, value: formatValue(displayValue, step) })}
         >
           <View
             onLayout={(e) => {
@@ -277,6 +279,7 @@ export function FilterSlider({
   dualMax = 100,
 }: FilterSliderProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   const handleMinChange = (v: number) => {
     if (!onMinChange) return;
@@ -296,7 +299,7 @@ export function FilterSlider({
 
       {isDual ? (
         <View style={{ opacity: enabled ? 1 : 0.4, gap: 6 }}>
-          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>Min</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>{t('guru.min')}</Text>
           <CustomSlider
             value={minValue ?? dualMin}
             onValueChange={handleMinChange}
@@ -304,9 +307,9 @@ export function FilterSlider({
             max={dualMax}
             step={step}
             disabled={!enabled}
-            label={label + ' minimum'}
+            label={t('guru.minimumA11y', { label })}
           />
-          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>Max</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>{t('guru.max')}</Text>
           <CustomSlider
             value={maxValue ?? dualMax}
             onValueChange={handleMaxChange}
@@ -314,7 +317,7 @@ export function FilterSlider({
             max={dualMax}
             step={step}
             disabled={!enabled}
-            label={label + ' maximum'}
+            label={t('guru.maximumA11y', { label })}
           />
         </View>
       ) : (

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import React from 'react';
 import { View, Text } from 'react-native';
 import { useIsDark } from '@/lib/useIsDark';
@@ -21,11 +22,11 @@ function getColor(percentile: number, frequency: number, isDark: boolean): { bg:
 
 function getSize(percentile: number): number {
   // Larger circles for more extreme frequencies
-  if (percentile >= 0.8) return 42;
-  if (percentile >= 0.6) return 38;
-  if (percentile >= 0.4) return 36;
-  if (percentile >= 0.2) return 38;
-  return 42;
+  if (percentile >= 0.8) return 38;
+  if (percentile >= 0.6) return 36;
+  if (percentile >= 0.4) return 34;
+  if (percentile >= 0.2) return 36;
+  return 38;
 }
 
 export const HeatmapCell = React.memo(function HeatmapCell({
@@ -35,16 +36,18 @@ export const HeatmapCell = React.memo(function HeatmapCell({
   totalDraws,
 }: HeatmapCellProps) {
   const isDark = useIsDark();
+  const { t } = useTranslation();
   const { bg, text } = getColor(percentile, frequency, isDark);
-  const size = frequency === 0 ? 34 : getSize(percentile);
+  const size = frequency === 0 ? 32 : getSize(percentile);
 
   return (
     <View
       accessible
-      accessibilityLabel={`Number ${number}, appeared ${frequency} times`}
+      accessibilityLabel={t('analytics.heatmapCellA11y', { number, count: frequency })}
       style={{
-        width: 44,
-        height: 44,
+        width: 40,
+        height: 40,
+        maxWidth: '100%',
         alignItems: 'center',
         justifyContent: 'center',
       }}

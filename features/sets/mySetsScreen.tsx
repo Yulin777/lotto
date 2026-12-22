@@ -13,10 +13,12 @@ import { useLatestMatches } from '../reveal/useLatestMatches';
 import { RevealCard } from '../reveal/components/revealCard';
 import { supabase } from '@/lib/supabase';
 import type { Match } from '@/lib/types';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 export function MySetsScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const sets = useSetStore((s) => s.sets);
   const togglePin = useSetStore((s) => s.togglePin);
   const removeSet = useSetStore((s) => s.removeSet);
@@ -105,7 +107,7 @@ export function MySetsScreen() {
             color: colors.text,
           }}
         >
-          My Sets
+          {t('mySets.title')}
         </Text>
         {sets.length > 0 && (
           <Text
@@ -116,7 +118,7 @@ export function MySetsScreen() {
               color: colors.textSecondary,
             }}
           >
-            {sets.length} saved
+            {t('mySets.savedCount', { count: sets.length })}
           </Text>
         )}
       </View>

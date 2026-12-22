@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { Pressable, Text } from 'react-native';
 import { Dices } from 'lucide-react-native';
 import { useTheme } from '@/lib/theme';
@@ -10,11 +11,12 @@ interface QuickPickButtonProps {
 
 export function QuickPickButton({ onQuickPick, disabled }: QuickPickButtonProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <ThemedPressable
       accessibilityRole="button"
-      accessibilityLabel="Quick Pick — generate random numbers"
+      accessibilityLabel={t('build.quickPickA11y')}
       accessibilityState={{ disabled: !!disabled }}
       onPress={onQuickPick}
       disabled={disabled}
@@ -32,7 +34,7 @@ export function QuickPickButton({ onQuickPick, disabled }: QuickPickButtonProps)
     >
       <Dices size={17} color={colors.primaryText} strokeWidth={2} style={{ marginEnd: 8 }} />
       <Text style={{ fontSize: 15, fontWeight: '600', color: colors.primaryText }}>
-        Quick Pick
+        {t('common.quickPick')}
       </Text>
     </ThemedPressable>
   );

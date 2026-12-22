@@ -9,6 +9,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 export interface NumberCellProps {
@@ -29,6 +30,7 @@ export function NumberCell({
   size = 44,
 }: NumberCellProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
 
@@ -66,7 +68,7 @@ export function NumberCell({
       : colors.primary
     : isStrong
       ? colors.strongSubtle
-      : colors.surface;
+      : colors.cell;
 
   const cellBorder = selected
     ? isStrong
@@ -74,7 +76,7 @@ export function NumberCell({
       : colors.primary
     : isStrong
       ? colors.strong
-      : colors.border;
+      : colors.cellBorder;
 
   const textColor = selected
     ? isStrong
@@ -82,7 +84,7 @@ export function NumberCell({
       : colors.primaryText
     : isStrong
       ? colors.strong
-      : colors.text;
+      : colors.cellText;
 
   const dimmed = disabled && !selected;
 
@@ -102,7 +104,7 @@ export function NumberCell({
       style={{ width: size, height: size }}
       hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
       accessibilityRole="button"
-      accessibilityLabel={`Number ${value}${selected ? ', selected' : ''}`}
+      accessibilityLabel={selected ? t('build.numberSelectedA11y', { number: value }) : t('build.numberA11y', { number: value })}
       accessibilityState={{ disabled: dimmed }}
     >
       <Animated.View

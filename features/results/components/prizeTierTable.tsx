@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 const PRIZE_TIERS = [
-  { tier: '6 + Strong', prize: 'Jackpot (varies)' },
-  { tier: '6', prize: '~₪100,000' },
-  { tier: '5 + Strong', prize: '~₪5,000' },
-  { tier: '5', prize: '~₪200' },
-  { tier: '4 + Strong', prize: '~₪200' },
-  { tier: '4', prize: '~₪50' },
-  { tier: '3 + Strong', prize: '~₪50' },
-  { tier: '3', prize: '~₪10' },
+  { count: 6, strong: true, prize: null },
+  { count: 6, strong: false, prize: '~₪100,000' },
+  { count: 5, strong: true, prize: '~₪5,000' },
+  { count: 5, strong: false, prize: '~₪200' },
+  { count: 4, strong: true, prize: '~₪200' },
+  { count: 4, strong: false, prize: '~₪50' },
+  { count: 3, strong: true, prize: '~₪50' },
+  { count: 3, strong: false, prize: '~₪10' },
 ] as const;
 
 export function PrizeTierTable() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
 
   const ChevronIcon = expanded ? ChevronUp : ChevronDown;
@@ -35,7 +37,7 @@ export function PrizeTierTable() {
         testID="prize-tier-header"
         accessible={true}
         accessibilityRole="button"
-        accessibilityLabel="Prize tiers details"
+        accessibilityLabel={t('results.prizeTiersA11y')}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded((e) => !e)}
         style={{
@@ -46,7 +48,7 @@ export function PrizeTierTable() {
         }}
       >
         <Text style={{ fontSize: 14.5, fontWeight: '600', color: colors.text }}>
-          Prize Tiers
+          {t('results.prizeTiers')}
         </Text>
         <ChevronIcon size={17} color={colors.textSecondary} />
       </Pressable>
@@ -55,7 +57,7 @@ export function PrizeTierTable() {
         <View testID="prize-tier-content" style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
           {PRIZE_TIERS.map((row, idx) => (
             <View
-              key={row.tier}
+              key={row.count + (row.strong ? 's' : '')}
               style={{
                 flexDirection: 'row',
                 justifyContent: 'space-between',
@@ -65,10 +67,10 @@ export function PrizeTierTable() {
               }}
             >
               <Text style={{ fontSize: 13.5, fontWeight: '500', color: colors.text }}>
-                {row.tier}
+                {row.strong ? t('results.tierStrong', { count: row.count }) : String(row.count)}
               </Text>
               <Text style={{ fontSize: 13.5, color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
-                {row.prize}
+                {row.prize ?? t('results.jackpotVaries')}
               </Text>
             </View>
           ))}
@@ -80,7 +82,7 @@ export function PrizeTierTable() {
               textAlign: 'center',
             }}
           >
-            Reference only. Actual prizes vary by draw. Source: Pais.co.il
+            {t('results.prizeNote')}
           </Text>
         </View>
       )}

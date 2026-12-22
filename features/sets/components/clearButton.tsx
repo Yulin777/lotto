@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { Pressable, Text } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
@@ -9,11 +10,12 @@ interface ClearButtonProps {
 
 export function ClearButton({ onClear, disabled }: ClearButtonProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <ThemedPressable
       accessibilityRole="button"
-      accessibilityLabel="Clear selections"
+      accessibilityLabel={t('build.clearSelections')}
       onPress={onClear}
       disabled={disabled}
       style={{
@@ -35,7 +37,7 @@ export function ClearButton({ onClear, disabled }: ClearButtonProps) {
           color: disabled ? colors.textMuted : colors.textSecondary,
         }}
       >
-        Clear
+        {t('build.clear')}
       </Text>
     </ThemedPressable>
   );

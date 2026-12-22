@@ -21,9 +21,11 @@ import { router } from 'expo-router';
 import type { SetSource } from '../../lib/types';
 import { NotificationPrompt, useShowNotificationPrompt } from '@/features/notifications';
 import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export function BuildScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const {
     selectedNumbers,
     strongNumber,
@@ -201,7 +203,7 @@ export function BuildScreen() {
               color: colors.text,
             }}
           >
-            Build
+            {t('build.title')}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <ClearButton
@@ -257,7 +259,7 @@ export function BuildScreen() {
         {showPrompt && (
           <View style={{ alignItems: 'center', marginTop: 14, paddingHorizontal: 16 }}>
             <Text style={{ fontSize: 12.5, color: colors.textMuted, textAlign: 'center' }}>
-              Tap Quick Pick to generate your first set
+              {t('build.firstSetPrompt')}
             </Text>
           </View>
         )}
@@ -278,16 +280,16 @@ export function BuildScreen() {
           {!canSaveSet && (
             <View style={{ marginHorizontal: 16, marginTop: 10, alignItems: 'center' }}>
               <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>
-                {setCount}/{setLimit} sets saved
+                {t('build.setsSaved', { count: setCount, limit: setLimit })}
               </Text>
               <Pressable
                 onPress={() => router.push('/modal/upgrade')}
                 accessibilityRole="button"
-                accessibilityLabel="Upgrade to Pro"
+                accessibilityLabel={t('common.upgradeToPro')}
                 style={{ minHeight: 40, justifyContent: 'center' }}
               >
                 <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 13.5 }}>
-                  Upgrade for unlimited
+                  {t('build.upgradeUnlimited')}
                 </Text>
               </Pressable>
             </View>
@@ -316,7 +318,7 @@ export function BuildScreen() {
             }}
           >
             <Text style={{ fontSize: 13.5, color: colors.text, flex: 1 }}>
-              Want a smarter set? Try Guru Pick.
+              {t('build.guruNudge')}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -324,7 +326,7 @@ export function BuildScreen() {
               style={{ paddingHorizontal: 10, paddingVertical: 6 }}
             >
               <Text style={{ fontSize: 12.5, color: colors.textSecondary, fontWeight: '600' }}>
-                Dismiss
+                {t('build.dismiss')}
               </Text>
             </Pressable>
           </View>

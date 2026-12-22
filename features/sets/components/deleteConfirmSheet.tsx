@@ -1,4 +1,5 @@
 import { Modal, Pressable, Text, View } from 'react-native';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
@@ -10,6 +11,7 @@ interface DeleteConfirmSheetProps {
 
 export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfirmSheetProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
@@ -40,7 +42,7 @@ export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfi
               marginBottom: 6,
             }}
           >
-            Delete this set?
+            {t('mySets.deleteTitle')}
           </Text>
           <Text
             style={{
@@ -50,7 +52,7 @@ export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfi
               marginBottom: 22,
             }}
           >
-            This action cannot be undone.
+            {t('mySets.deleteBody')}
           </Text>
           <ThemedPressable
             accessibilityRole="button"
@@ -66,7 +68,7 @@ export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfi
             }}
           >
             <Text style={{ fontSize: 15, fontWeight: '600', color: '#FFFFFF' }}>
-              Delete
+              {t('common.delete')}
             </Text>
           </ThemedPressable>
           <ThemedPressable
@@ -84,7 +86,7 @@ export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfi
             }}
           >
             <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-              Cancel
+              {t('common.cancel')}
             </Text>
           </ThemedPressable>
         </Pressable>

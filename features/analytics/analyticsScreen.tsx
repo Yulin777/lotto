@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { useState, useCallback } from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +23,7 @@ import { useTheme } from '@/lib/theme';
 
 export function AnalyticsScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [timeRange, setTimeRange] = useState<TimeRange>('last_30_days');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
@@ -57,7 +59,7 @@ export function AnalyticsScreen() {
             color: colors.text,
           }}
         >
-          Analytics
+          {t('analytics.title')}
         </Text>
       </View>
 
@@ -71,7 +73,7 @@ export function AnalyticsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 18 }}
         showsVerticalScrollIndicator={false}
       >
-        <ProGate locked={isProTimeRange && !isPro} feature="Full analytics history">
+        <ProGate locked={isProTimeRange && !isPro} feature={t('analytics.fullHistory')}>
           <View style={{ gap: 18 }}>
             {isLoading ? (
               <HeatmapSkeleton />
@@ -107,7 +109,7 @@ export function AnalyticsScreen() {
               fontVariant: ['tabular-nums'],
             }}
           >
-            Based on {frequencyData.totalDraws} draws
+            {t('analytics.basedOn', { count: frequencyData.totalDraws })}
           </Text>
         )}
       </ScrollView>

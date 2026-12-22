@@ -1,5 +1,6 @@
 import { View, Text } from 'react-native';
 import type { DrawResult } from '@/lib/types';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 interface DrawCardProps {
@@ -35,9 +36,9 @@ function ResultBall({ value, variant = 'regular' }: { value: number; variant?: '
   );
 }
 
-function formatDate(isoDate: string): string {
+function formatDate(isoDate: string, locale: string = 'en-GB'): string {
   const d = new Date(isoDate + 'T00:00:00');
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function formatPrizes(amount: number): string {
@@ -50,6 +51,7 @@ function formatPrizes(amount: number): string {
 
 export function DrawCard({ draw }: DrawCardProps) {
   const { colors } = useTheme();
+  const { t, dateLocale } = useTranslation();
 
   return (
     <View
@@ -71,14 +73,14 @@ export function DrawCard({ draw }: DrawCardProps) {
             color: colors.text,
           }}
         >
-          Draw #{draw.drawNumber}
+          {t('common.drawNumber', { number: draw.drawNumber })}
         </Text>
         <Text style={{ fontSize: 13, color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
-          {formatDate(draw.date)}
+          {formatDate(draw.date, dateLocale)}
         </Text>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         {draw.numbers.map((n) => (
           <ResultBall key={n} value={n} />
         ))}
@@ -103,7 +105,7 @@ export function DrawCard({ draw }: DrawCardProps) {
             marginTop: 12,
           }}
         >
-          Total prizes · {formatPrizes(draw.totalPrizes)}
+          {t('results.totalPrizes', { amount: formatPrizes(draw.totalPrizes) })}
         </Text>
       )}
     </View>

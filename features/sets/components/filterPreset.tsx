@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Pressable, Text } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
@@ -13,6 +14,7 @@ interface FilterPresetProps {
 
 export function FilterPreset({ value, onSelect, options, label }: FilterPresetProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View
@@ -26,7 +28,7 @@ export function FilterPreset({ value, onSelect, options, label }: FilterPresetPr
           <ThemedPressable
             key={option.value}
             accessibilityRole="button"
-            accessibilityLabel={`${option.label}, ${isActive ? 'selected' : 'not selected'}`}
+            accessibilityLabel={isActive ? t('guru.optionSelectedA11y', { label: option.label }) : t('guru.optionNotSelectedA11y', { label: option.label })}
             accessibilityState={{ selected: isActive }}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});

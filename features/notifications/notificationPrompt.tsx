@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { View, Text, Pressable } from 'react-native';
 import { Bell } from 'lucide-react-native';
 import { registerForPushNotifications } from './notificationService';
@@ -11,6 +12,7 @@ interface NotificationPromptProps {
 
 export function NotificationPrompt({ onDismiss }: NotificationPromptProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
   const incrementPromptCount = useUIStore((s) => s.incrementNotificationPromptCount);
 
@@ -41,14 +43,14 @@ export function NotificationPrompt({ onDismiss }: NotificationPromptProps) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
         <Bell size={18} color={colors.accent} />
         <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '600', flex: 1 }}>
-          Get notified when results are in?
+          {t('notifications.prompt')}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <ThemedPressable
           onPress={handleLater}
           accessibilityRole="button"
-          accessibilityLabel="Maybe later"
+          accessibilityLabel={t('notifications.laterA11y')}
           style={{
             flex: 1,
             minHeight: 40,
@@ -61,13 +63,13 @@ export function NotificationPrompt({ onDismiss }: NotificationPromptProps) {
           }}
         >
           <Text style={{ color: colors.textSecondary, fontWeight: '600', fontSize: 13.5 }}>
-            Later
+            {t('notifications.later')}
           </Text>
         </ThemedPressable>
         <ThemedPressable
           onPress={handleEnable}
           accessibilityRole="button"
-          accessibilityLabel="Enable notifications"
+          accessibilityLabel={t('notifications.enableA11y')}
           style={{
             flex: 1,
             minHeight: 40,
@@ -78,7 +80,7 @@ export function NotificationPrompt({ onDismiss }: NotificationPromptProps) {
           }}
         >
           <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 13.5 }}>
-            Enable
+            {t('notifications.enable')}
           </Text>
         </ThemedPressable>
       </View>

@@ -9,15 +9,17 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { Monitor, Sun, Moon } from 'lucide-react-native';
 import { useTheme, type ThemeMode } from '@/lib/theme';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 
-const options: { label: string; value: ThemeMode; icon: typeof Sun }[] = [
-  { label: 'System', value: 'system', icon: Monitor },
-  { label: 'Light', value: 'light', icon: Sun },
-  { label: 'Dark', value: 'dark', icon: Moon },
+const options: { labelKey: TranslationKey; value: ThemeMode; icon: typeof Sun }[] = [
+  { labelKey: 'theme.system', value: 'system', icon: Monitor },
+  { labelKey: 'theme.light', value: 'light', icon: Sun },
+  { labelKey: 'theme.dark', value: 'dark', icon: Moon },
 ];
 
 export function ThemeToggle() {
   const { mode, setMode, colors } = useTheme();
+  const { t } = useTranslation();
   const [containerWidth, setContainerWidth] = useState(0);
   const activeIndex = Math.max(0, options.findIndex((o) => o.value === mode));
   const translateX = useSharedValue(0);
@@ -51,6 +53,7 @@ export function ThemeToggle() {
       onLayout={handleLayout}
       style={{
         flexDirection: 'row',
+        direction: 'ltr',
         backgroundColor: colors.surfaceSecondary,
         borderRadius: 12,
         padding,
@@ -82,12 +85,13 @@ export function ThemeToggle() {
         const isActive = mode === opt.value;
         const Icon = opt.icon;
         const color = isActive ? colors.text : colors.textSecondary;
+        const label = t(opt.labelKey);
         return (
           <Pressable
             key={opt.value}
             accessibilityRole="radio"
             accessibilityState={{ checked: isActive }}
-            accessibilityLabel={opt.label}
+            accessibilityLabel={label}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
               setMode(opt.value);
@@ -110,7 +114,7 @@ export function ThemeToggle() {
                 color,
               }}
             >
-              {opt.label}
+              {label}
             </Text>
           </Pressable>
         );

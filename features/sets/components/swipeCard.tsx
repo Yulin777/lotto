@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { View, Text, Dimensions } from 'react-native';
+import { View, Text, Dimensions, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -9,10 +9,12 @@ import Animated, {
   withDelay,
   runOnJS,
   useReducedMotion,
+  Easing,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Sparkles } from 'lucide-react-native';
 import type { FilteredSet } from '../types';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 interface SwipeCardProps {
@@ -39,8 +41,20 @@ export const SwipeCard = React.memo(function SwipeCard({
   onDismiss,
 }: SwipeCardProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const translateX = useSharedValue(0);
   const reduceMotion = useReducedMotion();
+  const measuredHeight = useSharedValue(0);
+  const collapseProgress = useSharedValue(1);
+  const isCollapsing = useSharedValue(false);
+  const isDismissed = useSharedValue(false);
+
+  const handleLayout = (e: LayoutChangeEvent) => {
+    // Only record the natural height while the card is not collapsing.
+    if (!isCollapsing.value) {
+      measuredHeight.value = e.nativeEvent.layout.height;
+    }
+  };
   const THRESHOLD = 80;
   const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -62,37 +76,88 @@ export const SwipeCard = React.memo(function SwipeCard({
         .activeOffsetX([-12, 12])
         .onUpdate((e) => {
           'worklet';
+          if (isDismissed.value) return;
           translateX.value = e.translationX;
         })
         .onEnd((e) => {
           'worklet';
+          if (isDismissed.value) return;
           if (e.translationX > THRESHOLD && canSave) {
+            isDismissed.value = true;
             runOnJS(triggerHaptic)();
             translateX.value = withTiming(
               SCREEN_WIDTH,
               { duration: reduceMotion ? 0 : 200 },
               (finished) => {
-                if (finished) runOnJS(onSave)();
+                if (!finished) return;
+                if (reduceMotion || measuredHeight.value <= 0) {
+                  runOnJS(onSave)();
+                  return;
+                }
+                isCollapsing.value = true;
+                collapseProgress.value = withTiming(
+                  0,
+                  { duration: 200, easing: Easing.out(Easing.cubic) },
+                  (collapseFinished) => {
+                    if (collapseFinished) runOnJS(onSave)();
+                  },
+                );
               },
             );
           } else if (e.translationX < -THRESHOLD) {
+            isDismissed.value = true;
             translateX.value = withTiming(
               -SCREEN_WIDTH,
               { duration: reduceMotion ? 0 : 200 },
               (finished) => {
-                if (finished) runOnJS(onDismiss)();
+                if (!finished) return;
+                if (reduceMotion || measuredHeight.value <= 0) {
+                  runOnJS(onDismiss)();
+                  return;
+                }
+                isCollapsing.value = true;
+                collapseProgress.value = withTiming(
+                  0,
+                  { duration: 200, easing: Easing.out(Easing.cubic) },
+                  (collapseFinished) => {
+                    if (collapseFinished) runOnJS(onDismiss)();
+                  },
+                );
               },
             );
           } else {
             translateX.value = withTiming(0, { duration: reduceMotion ? 0 : 150 });
           }
         }),
-    [THRESHOLD, SCREEN_WIDTH, reduceMotion, canSave, translateX, onSave, onDismiss],
+    [
+      THRESHOLD,
+      SCREEN_WIDTH,
+      reduceMotion,
+      canSave,
+      translateX,
+      onSave,
+      onDismiss,
+      isDismissed,
+      isCollapsing,
+      measuredHeight,
+      collapseProgress,
+    ],
   );
 
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
   }));
+
+  const containerStyle = useAnimatedStyle(() => {
+    if (!isCollapsing.value) {
+      return { marginBottom: 10, opacity: 1 };
+    }
+    return {
+      height: measuredHeight.value * collapseProgress.value,
+      marginBottom: 10 * collapseProgress.value,
+      opacity: collapseProgress.value,
+    };
+  });
 
   const successColor = colors.success;
   const dangerColor = colors.danger;
@@ -107,7 +172,10 @@ export const SwipeCard = React.memo(function SwipeCard({
   }));
 
   return (
-    <View style={{ marginBottom: 10, borderRadius: 14, overflow: 'hidden' }}>
+    <Animated.View
+      onLayout={handleLayout}
+      style={[{ borderRadius: 14, overflow: 'hidden' }, containerStyle]}
+    >
       <Animated.View
         style={[
           {
@@ -120,15 +188,16 @@ export const SwipeCard = React.memo(function SwipeCard({
             alignItems: 'center',
             justifyContent: 'center',
             flexDirection: 'row',
+            direction: 'ltr',
           },
           bgStyle,
         ]}
       >
         <View style={{ flex: 1, alignItems: 'flex-start', paddingStart: 22 }}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13 }}>Save</Text>
+          <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13 }}>{t('bulk.save')}</Text>
         </View>
         <View style={{ flex: 1, alignItems: 'flex-end', paddingEnd: 22 }}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13 }}>Dismiss</Text>
+          <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: 13 }}>{t('bulk.dismiss')}</Text>
         </View>
       </Animated.View>
 
@@ -173,12 +242,12 @@ export const SwipeCard = React.memo(function SwipeCard({
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                {set.appliedFilters} filters
+                {t('bulk.filtersCount', { count: set.appliedFilters })}
               </Text>
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', direction: 'ltr', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
             {set.numbers.map((n) => (
               <View
                 key={n}
@@ -207,7 +276,7 @@ export const SwipeCard = React.memo(function SwipeCard({
             ))}
             <View
               accessible
-              accessibilityLabel={`Strong number ${set.strongNumber}`}
+              accessibilityLabel={t('common.strongNumberA11y', { number: set.strongNumber })}
               style={{
                 width: 34,
                 height: 34,
@@ -232,6 +301,6 @@ export const SwipeCard = React.memo(function SwipeCard({
           </View>
         </Animated.View>
       </GestureDetector>
-    </View>
+    </Animated.View>
   );
 });

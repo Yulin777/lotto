@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import React from 'react';
 import { View, Text } from 'react-native';
 import { WidgetHeader } from './cardInfoButton';
@@ -41,6 +42,7 @@ function computeTopPairs(draws: DrawResult[], topN: number = 4): PairEntry[] {
 
 function PairBadge({ pair }: { pair: PairEntry }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View
@@ -55,7 +57,7 @@ function PairBadge({ pair }: { pair: PairEntry }) {
         paddingHorizontal: 14,
       }}
     >
-      <View style={{ flexDirection: 'row', width: 58 }}>
+      <View style={{ flexDirection: 'row', direction: 'ltr', width: 58 }}>
         <View
           style={{
             width: 36,
@@ -115,13 +117,14 @@ function PairBadge({ pair }: { pair: PairEntry }) {
         >
           {pair.count}x
         </Text>
-        <Text style={{ fontSize: 11, color: colors.textMuted }}>Together</Text>
+        <Text style={{ fontSize: 11, color: colors.textMuted }}>{t('analytics.together')}</Text>
       </View>
     </View>
   );
 }
 
 export const CommonPairsWidget = React.memo(function CommonPairsWidget({ draws }: CommonPairsWidgetProps) {
+  const { t } = useTranslation();
   if (draws.length === 0) return null;
 
   const pairs = computeTopPairs(draws, 4);
@@ -130,8 +133,8 @@ export const CommonPairsWidget = React.memo(function CommonPairsWidget({ draws }
   return (
     <View>
       <WidgetHeader
-        title="Common Pairs"
-        description="The most frequently co-occurring number pairs across all draws. Use these to spot numbers that tend to appear together."
+        title={t('analytics.commonPairs')}
+        description={t('analytics.commonPairsDesc')}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {pairs.map((pair) => (

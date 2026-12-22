@@ -3,6 +3,7 @@ import { View, Text, Pressable } from 'react-native';
 import { Lock } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 interface ProGateProps {
   children: React.ReactNode;
@@ -12,6 +13,7 @@ interface ProGateProps {
 
 export function ProGate({ children, locked, feature }: ProGateProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   if (!locked) {
     return <>{children}</>;
@@ -25,7 +27,7 @@ export function ProGate({ children, locked, feature }: ProGateProps) {
 
       <Pressable
         onPress={() => router.push('/modal/upgrade')}
-        accessibilityLabel={`Upgrade to Pro for ${feature ?? 'this feature'}`}
+        accessibilityLabel={t('pro.upgradeFor', { feature: feature ?? t('pro.thisFeature') })}
         accessibilityRole="button"
         style={{
           position: 'absolute',
@@ -57,7 +59,7 @@ export function ProGate({ children, locked, feature }: ProGateProps) {
             <Lock size={17} color={colors.accent} />
           </View>
           <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>
-            Pro Feature
+            {t('pro.feature')}
           </Text>
           {feature && (
             <Text style={{ color: colors.textSecondary, fontSize: 12.5 }}>{feature}</Text>

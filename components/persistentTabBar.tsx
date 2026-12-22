@@ -13,15 +13,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
+import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { isDrawDay } from '@/lib/drawSchedule';
 
-const tabs = [
-  { name: 'my-sets', title: 'My Sets', icon: Bookmark, route: '/(tabs)/my-sets' },
-  { name: 'results', title: 'Results', icon: Trophy, route: '/(tabs)/results' },
-  { name: 'index', title: 'Build', icon: null, route: '/(tabs)/' },
-  { name: 'analytics', title: 'Analytics', icon: BarChart3, route: '/(tabs)/analytics' },
-  { name: 'profile', title: 'Profile', icon: User, route: '/(tabs)/profile' },
-] as const;
+const tabs: readonly { name: string; titleKey: TranslationKey; icon: typeof Bookmark | null; route: string }[] = [
+  { name: 'my-sets', titleKey: 'tabs.mySets', icon: Bookmark, route: '/(tabs)/my-sets' },
+  { name: 'results', titleKey: 'tabs.results', icon: Trophy, route: '/(tabs)/results' },
+  { name: 'index', titleKey: 'tabs.build', icon: null, route: '/(tabs)/' },
+  { name: 'analytics', titleKey: 'tabs.analytics', icon: BarChart3, route: '/(tabs)/analytics' },
+  { name: 'profile', titleKey: 'tabs.profile', icon: User, route: '/(tabs)/profile' },
+];
 
 function resolveActive(pathname: string): string {
   if (pathname.startsWith('/my-sets')) return 'my-sets';
@@ -41,6 +42,7 @@ function CenterBuildButton({
   onPress: () => void;
 }) {
   const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const pulse = useSharedValue(0);
@@ -79,7 +81,7 @@ function CenterBuildButton({
         scale.value = withTiming(1, { duration: 150 });
       }}
       accessibilityRole="tab"
-      accessibilityLabel="Build"
+      accessibilityLabel={t('tabs.build')}
       accessibilityState={{ selected: isActive }}
       style={styles.fabWrapper}
     >
@@ -100,7 +102,7 @@ function CenterBuildButton({
             {
               backgroundColor: colors.primary,
               borderColor: isActive ? colors.primary : colors.border,
-              shadowColor: isDark ? '#000000' : '#111113',
+              shadowColor: isDark ? '#000000' : colors.text,
             },
             animStyle,
           ]}
@@ -115,6 +117,7 @@ function CenterBuildButton({
 export function PersistentTabBar() {
   const pathname = usePathname();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const active = resolveActive(pathname);
   const { bottom } = useSafeAreaInsets();
   const drawDay = isDrawDay(new Date());
@@ -141,6 +144,7 @@ export function PersistentTabBar() {
       {tabs.map((tab) => {
         const isActive = active === tab.name;
         const color = isActive ? colors.tabActive : colors.tabInactive;
+        const title = t(tab.titleKey);
 
         if (tab.name === 'index') {
           return (
@@ -159,7 +163,7 @@ export function PersistentTabBar() {
             key={tab.name}
             onPress={() => handlePress(tab.route)}
             accessibilityRole="tab"
-            accessibilityLabel={tab.title}
+            accessibilityLabel={title}
             accessibilityState={{ selected: isActive }}
             style={styles.tabItem}
           >
@@ -173,7 +177,7 @@ export function PersistentTabBar() {
                 },
               ]}
             >
-              {tab.title}
+              {title}
             </Text>
           </Pressable>
         );

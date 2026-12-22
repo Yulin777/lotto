@@ -1,6 +1,7 @@
 import React, { Component, type ReactNode } from 'react';
 import { View, Text } from 'react-native';
 import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
 
 interface Props {
@@ -13,6 +14,7 @@ interface State {
 
 function ErrorFallback({ onReset }: { onReset: () => void }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View
@@ -33,12 +35,12 @@ function ErrorFallback({ onReset }: { onReset: () => void }) {
           textAlign: 'center',
         }}
       >
-        Something went wrong
+        {t('error.title')}
       </Text>
       <ThemedPressable
         onPress={onReset}
         accessibilityRole="button"
-        accessibilityLabel="Try again"
+        accessibilityLabel={t('error.tryAgainA11y')}
         style={{
           backgroundColor: colors.primary,
           paddingHorizontal: 24,
@@ -47,7 +49,7 @@ function ErrorFallback({ onReset }: { onReset: () => void }) {
         }}
       >
         <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '600' }}>
-          Try Again
+          {t('error.tryAgain')}
         </Text>
       </ThemedPressable>
     </View>

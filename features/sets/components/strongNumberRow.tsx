@@ -1,5 +1,6 @@
 import { View, Text, useWindowDimensions } from 'react-native';
 import { NumberCell } from './numberCell';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 const COLUMNS = 7;
@@ -17,6 +18,7 @@ export function StrongNumberRow({
   onSelectStrong,
 }: StrongNumberRowProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const cellSize = Math.floor(
     (width - 2 * SCREEN_PADDING - (COLUMNS - 1) * GAP) / COLUMNS,
@@ -35,11 +37,12 @@ export function StrongNumberRow({
           paddingHorizontal: SCREEN_PADDING,
         }}
       >
-        Strong Number
+        {t('build.strongNumber')}
       </Text>
       <View
         style={{
           flexDirection: 'row',
+          direction: 'ltr',
           gap: GAP,
           paddingHorizontal: SCREEN_PADDING,
         }}

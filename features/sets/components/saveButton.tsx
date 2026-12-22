@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { Pressable, Text } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useTheme } from '@/lib/theme';
@@ -11,7 +12,8 @@ interface SaveButtonProps {
 
 export function SaveButton({ onSave, disabled, isDrawDay }: SaveButtonProps) {
   const { colors } = useTheme();
-  const label = isDrawDay ? 'Lock In Before Draw' : 'Save Set';
+  const { t } = useTranslation();
+  const label = isDrawDay ? t('build.lockInBeforeDraw') : t('common.saveSet');
 
   const bg = disabled
     ? colors.surfaceSecondary

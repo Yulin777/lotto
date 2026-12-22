@@ -1,7 +1,9 @@
+import { useTranslation } from '@/lib/i18n';
 import { ScrollView, Pressable, Text } from 'react-native';
 import { Lock } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import { TIME_RANGES, TIME_RANGE_LABELS, PRO_TIME_RANGES } from '../types';
+import { TIME_RANGES, PRO_TIME_RANGES } from '../types';
+import type { TranslationKey } from '@/lib/i18n';
 import type { TimeRange } from '../types';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
@@ -11,8 +13,16 @@ interface TimeRangeSelectorProps {
   onChange: (range: TimeRange) => void;
 }
 
+const TIME_RANGE_KEYS: Record<TimeRange, TranslationKey> = {
+  all_time: 'analytics.allTime',
+  last_year: 'analytics.lastYear',
+  last_6_months: 'analytics.last6Months',
+  last_30_days: 'analytics.last30Days',
+};
+
 export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <ScrollView
@@ -30,7 +40,7 @@ export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
             key={range}
             accessibilityRole="radio"
             accessibilityState={{ checked: isActive }}
-            accessibilityLabel={`${TIME_RANGE_LABELS[range]}${isPro ? ', Pro feature' : ''}`}
+            accessibilityLabel={t(TIME_RANGE_KEYS[range]) + (isPro ? t('analytics.proFeatureSuffix') : '')}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
               onChange(range);
@@ -55,7 +65,7 @@ export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
                 color: isActive ? colors.primaryText : colors.textSecondary,
               }}
             >
-              {TIME_RANGE_LABELS[range]}
+              {t(TIME_RANGE_KEYS[range])}
             </Text>
           </ThemedPressable>
         );

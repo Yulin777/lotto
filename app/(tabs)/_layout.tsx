@@ -8,9 +8,11 @@ import { useSetStore } from '@/features/sets/setStore';
 import { useDraws } from '@/features/results/useDraws';
 import { isResultStale } from '@/lib/drawSchedule';
 import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export default function TabLayout() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const sets = useSetStore((s) => s.sets);
   const hasSets = sets.length > 0;
 
@@ -32,37 +34,37 @@ export default function TabLayout() {
         <Tabs.Screen
           name="my-sets"
           options={{
-            title: 'My Sets',
+            title: t('tabs.mySets'),
             tabBarIcon: ({ color, size }) => <Bookmark size={size - 4} color={color} />,
           }}
         />
         <Tabs.Screen
           name="results"
           options={{
-            title: 'Results',
+            title: t('tabs.results'),
             tabBarIcon: ({ color, size }) => <Trophy size={size - 4} color={color} />,
           }}
         />
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Build',
+            title: t('tabs.build'),
             tabBarIcon: ({ color, size }) => <Plus size={size - 2} color={color} />,
             tabBarLabel: () => null,
-            tabBarAccessibilityLabel: 'Build',
+            tabBarAccessibilityLabel: t('tabs.build'),
           }}
         />
         <Tabs.Screen
           name="analytics"
           options={{
-            title: 'Analytics',
+            title: t('tabs.analytics'),
             tabBarIcon: ({ color, size }) => <BarChart3 size={size - 4} color={color} />,
           }}
         />
         <Tabs.Screen
           name="profile"
           options={{
-            title: 'Profile',
+            title: t('tabs.profile'),
             tabBarIcon: ({ color, size }) => <User size={size - 4} color={color} />,
           }}
         />

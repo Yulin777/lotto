@@ -8,6 +8,7 @@ import Animated, {
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 function PlaceholderBall({ variant = 'regular' }: { variant?: 'regular' | 'strong' }) {
@@ -42,6 +43,7 @@ function PlaceholderBall({ variant = 'regular' }: { variant?: 'regular' | 'stron
 
 export function PulsingPlaceholder({ testID = 'pulsing-placeholder' }: { testID?: string }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(0.35);
 
@@ -62,7 +64,7 @@ export function PulsingPlaceholder({ testID = 'pulsing-placeholder' }: { testID?
   }));
 
   const circles = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+    <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
       {[1, 2, 3, 4, 5, 6].map((i) => (
         <PlaceholderBall key={i} />
       ))}
@@ -86,7 +88,7 @@ export function PulsingPlaceholder({ testID = 'pulsing-placeholder' }: { testID?
     >
       {reduceMotion ? circles : <Animated.View style={animatedStyle}>{circles}</Animated.View>}
       <Text style={{ fontSize: 13.5, fontWeight: '500', color: colors.textSecondary, marginTop: 12 }}>
-        Results coming soon
+        {t('results.comingSoon')}
       </Text>
     </View>
   );

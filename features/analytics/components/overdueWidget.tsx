@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n';
 import { View, Text } from 'react-native';
 import { WidgetHeader } from './cardInfoButton';
 import type { OverdueEntry } from '../useOverdueData';
@@ -9,20 +10,21 @@ interface OverdueWidgetProps {
 
 export function OverdueWidget({ entries }: OverdueWidgetProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const top4 = entries.slice(0, 4);
 
   return (
     <View>
       <WidgetHeader
-        title="Overdue Numbers"
-        description="Numbers that haven't appeared in the longest time. Some players pick overdue numbers expecting them to 'catch up' — this is known as the gambler's fallacy, but it's a popular strategy."
+        title={t('analytics.overdue')}
+        description={t('analytics.overdueDesc')}
       />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {top4.map((entry, i) => (
           <View
             key={entry.number}
             accessible
-            accessibilityLabel={`Number ${entry.number}, last drawn ${entry.daysSince} days ago`}
+            accessibilityLabel={Number.isFinite(entry.daysSince) ? t('analytics.overdueA11y', { number: entry.number, count: entry.daysSince }) : t('build.numberA11y', { number: entry.number })}
             style={{
               flex: 1,
               backgroundColor: colors.surface,
@@ -53,7 +55,9 @@ export function OverdueWidget({ entries }: OverdueWidgetProps) {
                 marginTop: 3,
               }}
             >
-              {entry.daysSince}d
+              {Number.isFinite(entry.daysSince)
+                ? t('analytics.daysShort', { count: entry.daysSince })
+                : t('analytics.drawsShort', { count: entry.drawsSince ?? 0 })}
             </Text>
           </View>
         ))}

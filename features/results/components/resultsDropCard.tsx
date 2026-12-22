@@ -11,6 +11,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { ConfettiBurst } from './confettiBurst';
 import type { DrawResult } from '@/lib/types';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 const BALL_INTERVAL = 350;
@@ -92,9 +93,9 @@ const DropBall = memo(function DropBall({
   );
 });
 
-function formatDate(isoDate: string): string {
+function formatDate(isoDate: string, locale: string = 'en-GB'): string {
   const d = new Date(isoDate + 'T00:00:00');
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function formatPrizes(amount: number): string {
@@ -107,6 +108,7 @@ function formatPrizes(amount: number): string {
 
 export function ResultsDropCard({ draw, onAnimationComplete }: ResultsDropCardProps) {
   const { colors } = useTheme();
+  const { t, dateLocale } = useTranslation();
   const reduceMotion = useReducedMotion();
   const skipAnimation = !!reduceMotion;
   const completeFired = useRef(false);
@@ -161,14 +163,14 @@ export function ResultsDropCard({ draw, onAnimationComplete }: ResultsDropCardPr
             color: colors.text,
           }}
         >
-          Draw #{draw.drawNumber}
+          {t('common.drawNumber', { number: draw.drawNumber })}
         </Text>
         <Text style={{ fontSize: 13, color: colors.textSecondary, fontVariant: ['tabular-nums'] }}>
-          {formatDate(draw.date)}
+          {formatDate(draw.date, dateLocale)}
         </Text>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', position: 'relative' }}>
+      <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', gap: 6, flexWrap: 'wrap', position: 'relative' }}>
         {draw.numbers.map((n, i) => (
           <DropBall key={n} value={n} delayMs={i * BALL_INTERVAL} skipAnimation={skipAnimation} />
         ))}
@@ -199,7 +201,7 @@ export function ResultsDropCard({ draw, onAnimationComplete }: ResultsDropCardPr
             marginTop: 12,
           }}
         >
-          Total prizes · {formatPrizes(draw.totalPrizes)}
+          {t('results.totalPrizes', { amount: formatPrizes(draw.totalPrizes) })}
         </Text>
       )}
     </View>

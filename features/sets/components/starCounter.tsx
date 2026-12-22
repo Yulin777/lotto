@@ -6,6 +6,7 @@ import Animated, {
   withTiming,
   useReducedMotion,
 } from 'react-native-reanimated';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 interface StarCounterProps {
@@ -55,6 +56,7 @@ const IndicatorDot = React.memo(function IndicatorDot({
 
 export function StarCounter({ activeCount }: StarCounterProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
 
   return (
@@ -86,7 +88,7 @@ export function StarCounter({ activeCount }: StarCounterProps) {
           fontVariant: ['tabular-nums'],
         }}
       >
-        {activeCount}/11 active
+        {t('guru.activeFilters', { count: activeCount, total: 11 })}
       </Text>
     </View>
   );
