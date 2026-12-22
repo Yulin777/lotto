@@ -2,10 +2,43 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { View, Text, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from './authProvider';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
+
+WebBrowser.maybeCompleteAuthSession();
+
+/** Collect params from both the query string and the hash fragment of a URL. */
+export function parseAuthCallbackParams(url: string): Record<string, string> {
+  const params: Record<string, string> = {};
+  const collect = (part: string) => {
+    for (const pair of part.split('&')) {
+      if (!pair) continue;
+      const eq = pair.indexOf('=');
+      const rawKey = eq === -1 ? pair : pair.slice(0, eq);
+      const rawValue = eq === -1 ? '' : pair.slice(eq + 1);
+      const decode = (s: string) => {
+        try {
+          return decodeURIComponent(s.replace(/\+/g, ' '));
+        } catch {
+          return s;
+        }
+      };
+      params[decode(rawKey)] = decode(rawValue);
+    }
+  };
+
+  const hashIndex = url.indexOf('#');
+  const beforeHash = hashIndex === -1 ? url : url.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : url.slice(hashIndex + 1);
+  const queryIndex = beforeHash.indexOf('?');
+  if (queryIndex !== -1) collect(beforeHash.slice(queryIndex + 1));
+  if (hash) collect(hash);
+  return params;
+}
 
 export function SignInScreen() {
   const { isAnonymous } = useAuth();
@@ -31,23 +64,57 @@ export function SignInScreen() {
     setError(null);
 
     try {
-      if (isAnonymous) {
-        // Upgrade anonymous user — preserves same auth.uid()
-        const { error: linkError } = await supabase.auth.linkIdentity({ provider });
-        if (linkError) {
-          setError(linkError.message);
-          return;
-        }
-      } else {
-        // Fresh sign-in (shouldn't happen in normal flow)
-        const { error: signInError } = await supabase.auth.signInWithOAuth({ provider });
-        if (signInError) {
-          setError(signInError.message);
-          return;
-        }
+      // e.g. exp://<tunnel-host>/--/auth/callback in Expo Go, lotto://auth/callback in a build
+      const redirectTo = Linking.createURL('auth/callback');
+      const options = { redirectTo, skipBrowserRedirect: true };
+
+      const { data, error: oauthError } = isAnonymous
+        ? // Upgrade anonymous user — preserves same auth.uid()
+          await supabase.auth.linkIdentity({ provider, options })
+        : // Fresh sign-in (shouldn't happen in normal flow)
+          await supabase.auth.signInWithOAuth({ provider, options });
+
+      if (oauthError) {
+        setError(oauthError.message);
+        return;
       }
-      // OAuth redirect initiated — modal will dismiss via useEffect
-      // when auth state change fires (isAnonymous → false)
+      if (!data?.url) {
+        setError('Could not start sign-in. Please try again.');
+        return;
+      }
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (result.type !== 'success' || !result.url) {
+        // User dismissed or cancelled — not an error
+        return;
+      }
+
+      const params = parseAuthCallbackParams(result.url);
+      if (params.error_description || params.error) {
+        setError(params.error_description || params.error);
+        return;
+      }
+
+      if (params.code) {
+        // PKCE flow
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
+        if (exchangeError) setError(exchangeError.message);
+        return;
+      }
+
+      if (params.access_token && params.refresh_token) {
+        // Implicit flow (supabase-js default)
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: params.access_token,
+          refresh_token: params.refresh_token,
+        });
+        if (sessionError) setError(sessionError.message);
+        return;
+      }
+
+      // Fallback: refresh so authProvider picks up any linked identity
+      await supabase.auth.refreshSession();
+      // Modal dismisses via useEffect when auth state change fires (isAnonymous → false)
     } catch {
       setError('Something went wrong. Please try again.');
     } finally {

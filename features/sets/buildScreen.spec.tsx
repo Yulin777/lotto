@@ -63,6 +63,8 @@ jest.mock('@/lib/supabase', () => ({
 describe('BuildScreen', () => {
   beforeEach(() => {
     jest.useFakeTimers();
+    // Pin to a non-draw day (Wednesday) so the save button reads 'Save Set'
+    jest.setSystemTime(new Date('2026-12-23T10:00:00+02:00'));
     useSetStore.setState({ sets: [], pendingDeletes: [] });
   });
 

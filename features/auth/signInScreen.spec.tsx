@@ -1,23 +1,59 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react-native';
-import { SignInScreen } from './signInScreen';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
+import { SignInScreen, parseAuthCallbackParams } from './signInScreen';
+
+const REDIRECT = 'exp://1tcuuaa-anonymous-8081.exp.direct/--/auth/callback';
+const AUTH_URL = 'https://mkzrxovaigxuhtuuwros.supabase.co/auth/v1/authorize?provider=google';
 
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
       linkIdentity: jest.fn(),
       signInWithOAuth: jest.fn(),
+      exchangeCodeForSession: jest.fn(),
+      setSession: jest.fn(),
+      refreshSession: jest.fn(),
     },
   },
 }));
 
+const mockAuthState = { isAnonymous: true };
 jest.mock('./authProvider', () => ({
-  useAuth: () => ({ isAnonymous: true, user: null, isLoading: false, session: null }),
+  useAuth: () => ({
+    isAnonymous: mockAuthState.isAnonymous,
+    user: null,
+    isLoading: false,
+    session: null,
+  }),
 }));
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ dismiss: jest.fn(), canDismiss: () => true }),
 }));
+
+jest.mock('expo-linking', () => ({
+  createURL: jest.fn(() => REDIRECT),
+}));
+
+jest.mock('expo-web-browser', () => ({
+  maybeCompleteAuthSession: jest.fn(),
+  openAuthSessionAsync: jest.fn(),
+}));
+
+const { supabase } = require('@/lib/supabase');
+const WebBrowser = require('expo-web-browser');
+
+const pressGoogle = () => fireEvent.press(screen.getByLabelText('Sign in with Google'));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockAuthState.isAnonymous = true;
+  supabase.auth.linkIdentity.mockResolvedValue({ data: { url: AUTH_URL }, error: null });
+  supabase.auth.signInWithOAuth.mockResolvedValue({ data: { url: AUTH_URL }, error: null });
+  supabase.auth.exchangeCodeForSession.mockResolvedValue({ data: {}, error: null });
+  supabase.auth.setSession.mockResolvedValue({ data: {}, error: null });
+  supabase.auth.refreshSession.mockResolvedValue({ data: {}, error: null });
+});
 
 test('renders sign in buttons', () => {
   render(<SignInScreen />);
@@ -26,16 +62,136 @@ test('renders sign in buttons', () => {
 });
 
 test('shows error on failed sign in', async () => {
-  const { supabase } = require('@/lib/supabase');
   supabase.auth.linkIdentity.mockResolvedValueOnce({
+    data: { url: null },
     error: { message: 'OAuth error' },
   });
 
   render(<SignInScreen />);
-  fireEvent.press(screen.getByLabelText('Sign in with Google'));
+  pressGoogle();
 
-  // Wait for async
-  await new Promise((r) => setTimeout(r, 100));
+  expect(await screen.findByText('OAuth error')).toBeTruthy();
+});
 
-  expect(screen.getByText('OAuth error')).toBeTruthy();
+test('anonymous user links identity via browser and exchanges PKCE code', async () => {
+  WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({
+    type: 'success',
+    url: REDIRECT + '?code=pkce-code-123',
+  });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  await waitFor(() =>
+    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-code-123')
+  );
+  expect(supabase.auth.linkIdentity).toHaveBeenCalledWith({
+    provider: 'google',
+    options: { redirectTo: REDIRECT, skipBrowserRedirect: true },
+  });
+  expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
+  expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(AUTH_URL, REDIRECT);
+});
+
+test('implicit callback with hash tokens calls setSession', async () => {
+  WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({
+    type: 'success',
+    url: REDIRECT + '#access_token=at-1&refresh_token=rt-1&expires_in=3600&token_type=bearer',
+  });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  await waitFor(() =>
+    expect(supabase.auth.setSession).toHaveBeenCalledWith({
+      access_token: 'at-1',
+      refresh_token: 'rt-1',
+    })
+  );
+  expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+});
+
+test('non-anonymous user signs in with OAuth', async () => {
+  mockAuthState.isAnonymous = false;
+  WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({
+    type: 'success',
+    url: REDIRECT + '#access_token=at-2&refresh_token=rt-2',
+  });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  await waitFor(() => expect(supabase.auth.setSession).toHaveBeenCalled());
+  expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
+    provider: 'google',
+    options: { redirectTo: REDIRECT, skipBrowserRedirect: true },
+  });
+  expect(supabase.auth.linkIdentity).not.toHaveBeenCalled();
+});
+
+test('OAuth error in callback URL surfaces error text', async () => {
+  WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({
+    type: 'success',
+    url: REDIRECT + '?error=access_denied&error_description=Identity+is+already+linked',
+  });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  expect(await screen.findByText('Identity is already linked')).toBeTruthy();
+  expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  expect(supabase.auth.setSession).not.toHaveBeenCalled();
+});
+
+test('user cancel clears loading without showing an error', async () => {
+  WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({ type: 'cancel' });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  await waitFor(() => expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled());
+  await waitFor(() =>
+    expect(screen.getByLabelText('Sign in with Google').props.accessibilityState?.disabled).toBeFalsy()
+  );
+  expect(screen.queryByText(/wrong|error|cancel/i)).toBeNull();
+  expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  expect(supabase.auth.setSession).not.toHaveBeenCalled();
+});
+
+test('linkIdentity error (manual linking disabled) surfaces error text', async () => {
+  supabase.auth.linkIdentity.mockResolvedValueOnce({
+    data: { url: null },
+    error: { message: 'Manual linking is disabled' },
+  });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  expect(await screen.findByText('Manual linking is disabled')).toBeTruthy();
+  expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
+});
+
+test('missing OAuth URL shows a clear error', async () => {
+  supabase.auth.linkIdentity.mockResolvedValueOnce({ data: { url: null }, error: null });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  expect(await screen.findByText('Could not start sign-in. Please try again.')).toBeTruthy();
+});
+
+test('callback without tokens or code falls back to refreshSession', async () => {
+  WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({ type: 'success', url: REDIRECT });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  await waitFor(() => expect(supabase.auth.refreshSession).toHaveBeenCalled());
+});
+
+test('parseAuthCallbackParams reads query and hash params', () => {
+  expect(parseAuthCallbackParams('lotto://auth/callback?code=a%20b#access_token=x')).toEqual({
+    code: 'a b',
+    access_token: 'x',
+  });
 });

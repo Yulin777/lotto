@@ -79,6 +79,9 @@ describe('ResultsScreen', () => {
   });
 
   it('renders draw cards when data available', () => {
+    // Pin to a non-draw day (Wednesday) so the 'Latest Draw' section is shown
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-23T10:00:00+02:00'));
     mockDraws = { latestDraw: sampleDraw, pastDraws: [sampleDraw2], isLoading: false, refetch: mockRefetchDraws };
     mockJackpot = { jackpot: 22000000, drawNumber: '3908', displayDate: '22/03/26', isLoading: false, refetch: mockRefetchJackpot };
 
@@ -87,6 +90,7 @@ describe('ResultsScreen', () => {
     expect(getByText('Draw #3907')).toBeTruthy();
     expect(getByText('Latest Draw')).toBeTruthy();
     expect(getByText('Next Jackpot')).toBeTruthy();
+    jest.useRealTimers();
   });
 
   it('pull-to-refresh triggers refetch', async () => {
