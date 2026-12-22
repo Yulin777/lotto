@@ -49,3 +49,49 @@ describe('DrawDayBanner', () => {
     expect(getByTestId('draw-day-banner-text').props.children).toBe(text);
   });
 });
+
+// --- Safe-area top inset coverage ---
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => (globalThis as any).__testInsets,
+}));
+const mockInsets = { top: 47, bottom: 0, left: 0, right: 0 };
+(globalThis as any).__testInsets = mockInsets;
+
+function flatten(style: unknown): Record<string, unknown> {
+  const { StyleSheet } = require('react-native');
+  return StyleSheet.flatten(style) ?? {};
+}
+
+describe('DrawDayBanner safe-area top inset', () => {
+  beforeEach(() => {
+    mockInsets.top = 47;
+  });
+
+  it('pads the visible banner below the status bar and extends its height by the top inset', () => {
+    const { getByTestId } = render(
+      <DrawDayBanner phase="resultsReady" bannerText="Results are in \u2014 reveal your sets" />,
+    );
+    expect(flatten(getByTestId('draw-day-banner-content').props.style).paddingTop).toBe(47);
+    const container = flatten(getByTestId('draw-day-banner').props.style);
+    expect(container.height).toBe(47 + 40);
+  });
+
+  it('reserves the top inset as a spacer (not the red banner) when inactive', () => {
+    const { getByTestId } = render(<DrawDayBanner phase="inactive" bannerText="" />);
+    const container = flatten(getByTestId('draw-day-banner').props.style);
+    expect(container.height).toBe(47);
+    // Spacer uses the screen background, not the banner red.
+    expect(container.backgroundColor).not.toBe(
+      flatten(getByTestId('draw-day-banner-content').props.style).backgroundColor,
+    );
+    expect(flatten(getByTestId('draw-day-banner-content').props.style).paddingTop).toBe(47);
+  });
+
+  it('keeps the original 40px height when there is no top inset', () => {
+    mockInsets.top = 0;
+    const { getByTestId } = render(
+      <DrawDayBanner phase="countdown" bannerText="Draw in 14h 35m" />,
+    );
+    expect(flatten(getByTestId('draw-day-banner').props.style).height).toBe(40);
+  });
+});

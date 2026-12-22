@@ -48,7 +48,7 @@ export function AnalyticsScreen() {
   }, []);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
       {/* Header */}
       <View style={{ paddingHorizontal: 20, paddingTop: 12, marginBottom: 14 }}>
         <Text

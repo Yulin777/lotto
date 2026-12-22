@@ -2,6 +2,7 @@ import { useTranslation } from '@/lib/i18n';
 import type { TranslateFn } from '@/lib/i18n';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -32,37 +33,53 @@ interface DrawDayBannerProps {
   bannerText: string;
 }
 
+/** Height of the banner's own content row (excluding the status-bar inset). */
+export const DRAW_DAY_BANNER_HEIGHT = 40;
+
 export function DrawDayBanner({ phase, bannerText }: DrawDayBannerProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const opacity = useSharedValue(phase === 'inactive' ? 0 : 1);
-  const height = useSharedValue(phase === 'inactive' ? 0 : 40);
+  const visible = phase !== 'inactive';
+  // The banner is the single owner of the top safe-area inset for the tab
+  // screens (they no longer add their own top inset). When hidden it still
+  // reserves `insets.top` as a theme-coloured spacer under the status bar;
+  // when visible its red background extends up behind the status bar and the
+  // text sits below `insets.top`.
+  const hiddenHeight = insets.top;
+  const visibleHeight = insets.top + DRAW_DAY_BANNER_HEIGHT;
+  const opacity = useSharedValue(visible ? 1 : 0);
+  const height = useSharedValue(visible ? visibleHeight : hiddenHeight);
 
   useEffect(() => {
-    const visible = phase !== 'inactive';
+    const isVisible = phase !== 'inactive';
+    const targetHeight = isVisible ? visibleHeight : hiddenHeight;
     if (reduceMotion) {
-      opacity.value = visible ? 1 : 0;
-      height.value = visible ? 40 : 0;
+      opacity.value = isVisible ? 1 : 0;
+      height.value = targetHeight;
     } else {
-      opacity.value = withTiming(visible ? 1 : 0, { duration: 240 });
-      height.value = withTiming(visible ? 40 : 0, { duration: 240 });
+      opacity.value = withTiming(isVisible ? 1 : 0, { duration: 240 });
+      height.value = withTiming(targetHeight, { duration: 240 });
     }
-  }, [phase, reduceMotion, opacity, height]);
+  }, [phase, reduceMotion, opacity, height, visibleHeight, hiddenHeight]);
+
+  const contentStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   const containerStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
     height: height.value,
     overflow: 'hidden' as const,
+    backgroundColor: visible ? colors.primary : colors.bg,
   }));
 
   return (
     <Animated.View
       testID="draw-day-banner"
       style={containerStyle}
-      pointerEvents={phase === 'inactive' ? 'none' : 'auto'}
+      pointerEvents={visible ? 'auto' : 'none'}
     >
       <View
+        testID="draw-day-banner-content"
         style={{
           flex: 1,
           flexDirection: 'row',
@@ -70,31 +87,35 @@ export function DrawDayBanner({ phase, bannerText }: DrawDayBannerProps) {
           justifyContent: 'center',
           gap: 8,
           paddingHorizontal: 16,
-          backgroundColor: colors.primary,
-          borderBottomWidth: 1,
+          paddingTop: insets.top,
+          borderBottomWidth: visible ? 1 : 0,
           borderBottomColor: colors.border,
         }}
       >
-        <View
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: 3,
-            backgroundColor: colors.strong,
-          }}
-        />
-        <Text
-          testID="draw-day-banner-text"
-          style={{
-            fontSize: 13,
-            fontWeight: '600',
-            color: colors.primaryText,
-            letterSpacing: 0.1,
-          }}
-          numberOfLines={1}
+        <Animated.View
+          style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, contentStyle]}
         >
-          {localizeBannerText(bannerText, t)}
-        </Text>
+          <View
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: colors.strong,
+            }}
+          />
+          <Text
+            testID="draw-day-banner-text"
+            style={{
+              fontSize: 13,
+              fontWeight: '600',
+              color: colors.primaryText,
+              letterSpacing: 0.1,
+            }}
+            numberOfLines={1}
+          >
+            {localizeBannerText(bannerText, t)}
+          </Text>
+        </Animated.View>
       </View>
     </Animated.View>
   );

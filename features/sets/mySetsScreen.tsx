@@ -87,7 +87,7 @@ export function MySetsScreen() {
   }, [refetch]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
       {/* Header */}
       <View
         style={{

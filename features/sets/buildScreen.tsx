@@ -178,7 +178,7 @@ export function BuildScreen() {
   const showPrompt = !hasSeenPrompt && selectedNumbers.length === 0;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 28 }}

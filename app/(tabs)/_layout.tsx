@@ -1,5 +1,6 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { Bookmark, Trophy, Plus, BarChart3, User } from 'lucide-react-native';
 import { DrawDayBanner } from '@/features/drawDay/components/drawDayBanner';
@@ -11,7 +12,8 @@ import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 
 export default function TabLayout() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const segments = useSegments();
   const { t } = useTranslation();
   const sets = useSetStore((s) => s.sets);
   const hasSets = sets.length > 0;
@@ -21,8 +23,16 @@ export default function TabLayout() {
 
   const { phase, bannerText } = useDrawDayState(hasSets, hasNewResults);
 
+  // The draw-day banner paints its red background behind the status bar, so use
+  // light (white) status-bar icons while it is visible. Modals cover the banner
+  // with the normal screen background, so fall back to the theme style there.
+  const modalOpen = segments[0] === 'modal';
+  const bannerVisible = phase !== 'inactive';
+  const statusBarStyle = bannerVisible && !modalOpen ? 'light' : isDark ? 'light' : 'dark';
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusBar style={statusBarStyle} />
       <DrawDayBanner phase={phase} bannerText={bannerText} />
       <Tabs
         screenOptions={{

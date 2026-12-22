@@ -142,7 +142,7 @@ export function ResultsScreen() {
   ), [headerData, t]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
       <View style={{ flex: 1, paddingHorizontal: 16 }}>
         <FlashList
           data={isLoading ? [] : pastDraws}
