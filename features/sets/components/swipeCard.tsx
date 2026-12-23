@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View, Text, Pressable, Dimensions, Platform, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -17,6 +17,7 @@ import type { FilteredSet, FilterConfig } from '../types';
 import { describeActiveFilters } from '../filterSummary';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { AppliedFiltersList, useFilterDetails } from './filterDetails';
 
 interface SwipeCardProps {
   set: FilteredSet;
@@ -52,36 +53,9 @@ export const SwipeCard = React.memo(function SwipeCard({
   const collapseProgress = useSharedValue(1);
   const isCollapsing = useSharedValue(false);
   const isDismissed = useSharedValue(false);
-  const [showFilters, setShowFilters] = useState(false);
-  const counterRef = useRef<React.ElementRef<typeof Pressable>>(null);
-  // Native only: set when a touch starts on the counter, so the card's touch handler
-  // doesn't treat that touch as "elsewhere" and close the list before the press toggles it.
-  const counterTouched = useRef(false);
   const appliedFilters = useMemo(() => describeActiveFilters(filterConfig, t), [filterConfig, t]);
   const canShowFilters = appliedFilters.length > 0;
-  const toggleFilters = useCallback(() => setShowFilters((v) => !v), []);
-
-  // While the filter list is open, a tap anywhere else on the web (card, page, another
-  // card) closes it. Capture phase, so it works even where a child stops propagation.
-  // The counter itself is excluded so its own press toggles the list closed.
-  // Listening never claims the gesture, so swipes and page scrolling are unaffected.
-  useEffect(() => {
-    if (!showFilters || Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const onPointerDown = (e: Event) => {
-      const node = counterRef.current as unknown as HTMLElement | null;
-      if (node && e.target && typeof node.contains === 'function' && node.contains(e.target as Node)) {
-        return;
-      }
-      setShowFilters(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () => document.removeEventListener('pointerdown', onPointerDown, true);
-  }, [showFilters]);
-
-  // Native: clear a stale flag left by a counter touch while the list was closed.
-  useEffect(() => {
-    counterTouched.current = false;
-  }, [showFilters]);
+  const { showFilters, counterProps, cardTouchStartProps } = useFilterDetails();
 
   const handleLayout = (e: LayoutChangeEvent) => {
     // Only record the natural height while the card is not collapsing.
@@ -242,19 +216,7 @@ export const SwipeCard = React.memo(function SwipeCard({
 
       <GestureDetector gesture={gesture} touchAction={webTouchAction}>
         <Animated.View
-          onTouchStart={
-            Platform.OS !== 'web' && showFilters
-              ? (e) => {
-                  // Native: a touch elsewhere on the card closes the list. Don't claim
-                  // the touch, so the swipe gesture still receives it.
-                  if (counterTouched.current) {
-                    counterTouched.current = false;
-                    return;
-                  }
-                  setShowFilters(false);
-                }
-              : undefined
-          }
+          {...cardTouchStartProps}
           style={[
             {
               backgroundColor: colors.surface,
@@ -286,9 +248,7 @@ export const SwipeCard = React.memo(function SwipeCard({
             </Text>
             {canShowFilters ? (
               <Pressable
-                ref={counterRef}
-                onTouchStart={Platform.OS !== 'web' ? () => { counterTouched.current = true; } : undefined}
-                onPress={toggleFilters}
+                {...counterProps}
                 accessibilityRole="button"
                 accessibilityLabel={t('bulk.filtersCount', { count: set.appliedFilters })}
                 accessibilityState={{ expanded: showFilters }}
@@ -325,33 +285,7 @@ export const SwipeCard = React.memo(function SwipeCard({
           </View>
 
           {showFilters && canShowFilters && (
-            <View
-              testID="swipe-card-filters"
-              style={{
-                marginBottom: 10,
-                paddingTop: 8,
-                borderTopWidth: 1,
-                borderTopColor: colors.border,
-                gap: 3,
-              }}
-            >
-              {appliedFilters.map((label) => (
-                <View key={label} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 7 }}>
-                  <View
-                    style={{
-                      width: 5,
-                      height: 5,
-                      borderRadius: 2.5,
-                      backgroundColor: colors.accent,
-                      marginTop: 6,
-                    }}
-                  />
-                  <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12, lineHeight: 17 }}>
-                    {label}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            <AppliedFiltersList labels={appliedFilters} testID="swipe-card-filters" />
           )}
 
           <View style={{ flexDirection: 'row', direction: 'ltr', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>

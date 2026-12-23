@@ -96,3 +96,104 @@ describe('SetCard', () => {
     expect(getByText('Unpin')).toBeTruthy();
   });
 });
+
+describe('SetCard expert filter details', () => {
+  const config = {
+    frequencyBias: null,
+    overduePriority: null,
+    pairSynergy: true,
+    oddEvenRatio: '3:3' as const,
+    highLowBalance: null,
+    sumRange: { enabled: true, min: 100, max: 130 },
+    primeBias: false,
+    whitelist: [],
+    blacklist: [],
+    maxConsecutive: null,
+    avoidPastWinners: false,
+  };
+  const guruSet: LottoSet = { ...mockSet, source: 'smart_pick', filterConfig: config };
+
+  it('shows the applied filters when the Expert Pick badge is pressed and hides them on a second press', () => {
+    const { getByText, getByTestId, queryByTestId } = render(<SetCard set={guruSet} />);
+    expect(getByText('Expert Pick · 3')).toBeTruthy();
+    expect(queryByTestId('set-card-filters')).toBeNull();
+
+    fireEvent.press(getByTestId('set-card-filter-badge'));
+    expect(getByTestId('set-card-filters')).toBeTruthy();
+    expect(getByText('Common Pairs')).toBeTruthy();
+    expect(getByText(/Odd \/ Even Ratio/)).toBeTruthy();
+    expect(getByText(/Sum Range/)).toBeTruthy();
+
+    fireEvent.press(getByTestId('set-card-filter-badge'));
+    expect(queryByTestId('set-card-filters')).toBeNull();
+  });
+
+  it('does not make the badge tappable for Expert Pick sets without filters', () => {
+    const { queryByTestId, getByText } = render(
+      <SetCard
+        set={{
+          ...guruSet,
+          filterConfig: { ...config, pairSynergy: false, oddEvenRatio: null, sumRange: null },
+        }}
+      />,
+    );
+    expect(getByText('Expert Pick')).toBeTruthy();
+    expect(queryByTestId('set-card-filter-badge')).toBeNull();
+  });
+
+  it('does not make the badge tappable for manual or quick pick sets', () => {
+    expect(render(<SetCard set={mockSet} />).queryByTestId('set-card-filter-badge')).toBeNull();
+    expect(
+      render(<SetCard set={{ ...mockSet, source: 'quick_pick' }} />).queryByTestId('set-card-filter-badge'),
+    ).toBeNull();
+  });
+
+  it('still opens the pin/delete menu on long press of an Expert Pick set', () => {
+    const onDelete = jest.fn();
+    const { getByA11yHint, getByText } = render(
+      <SetCard set={guruSet} onTogglePin={jest.fn()} onDelete={onDelete} />,
+    );
+    fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    fireEvent.press(getByText('Delete'));
+    expect(onDelete).toHaveBeenCalledWith('test-id');
+  });
+
+  it('opens the pin/delete menu on long press of the badge itself', () => {
+    const onTogglePin = jest.fn();
+    const { getByTestId, getByText } = render(
+      <SetCard set={guruSet} onTogglePin={onTogglePin} onDelete={jest.fn()} />,
+    );
+    fireEvent(getByTestId('set-card-filter-badge'), 'longPress');
+    fireEvent.press(getByText('Pin to top'));
+    expect(onTogglePin).toHaveBeenCalledWith('test-id');
+  });
+
+  it('tapping the badge does not open the menu', () => {
+    const { getByTestId, queryByText } = render(
+      <SetCard set={guruSet} onTogglePin={jest.fn()} onDelete={jest.fn()} />,
+    );
+    fireEvent.press(getByTestId('set-card-filter-badge'));
+    expect(queryByText('Pin to top')).toBeNull();
+  });
+
+  it('pre-reveal and post-reveal cards show only the source label, without a filter counter', () => {
+    const match = {
+      id: 'm1',
+      setId: 'test-id',
+      drawNumber: 3800,
+      matchedNumbers: [3],
+      bestMatchCount: 1,
+      strongMatched: false,
+      revealed: false,
+    } as any;
+    const pre = render(<SetCard set={guruSet} latestMatch={match} onReveal={jest.fn()} />);
+    expect(pre.getByTestId('pre-reveal-card')).toBeTruthy();
+    expect(pre.queryByTestId('set-card-filter-badge')).toBeNull();
+    expect(pre.queryByText('Expert Pick · 3')).toBeNull();
+
+    const post = render(<SetCard set={guruSet} latestMatch={{ ...match, revealed: true }} />);
+    expect(post.getByTestId('post-reveal-card')).toBeTruthy();
+    expect(post.queryByTestId('set-card-filter-badge')).toBeNull();
+    expect(post.queryByText('Expert Pick · 3')).toBeNull();
+  });
+});

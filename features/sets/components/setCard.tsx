@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Text, Pressable, Modal } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Pin, Trash2, Sparkles } from 'lucide-react-native';
 import type { LottoSet, Match } from '../../../lib/types';
 import { getActiveFilterCount } from '../types';
+import { describeActiveFilters } from '../filterSummary';
+import { AppliedFiltersList, useFilterDetails } from './filterDetails';
 import { PreRevealCard } from '../../reveal/components/preRevealCard';
 import { PostRevealCard } from '../../reveal/components/postRevealCard';
 import { useTranslation } from '@/lib/i18n';
@@ -33,6 +35,13 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
   const isGuruPick = set.source === 'smart_pick';
   const guruFilterCount = isGuruPick && set.filterConfig ? getActiveFilterCount(set.filterConfig) : 0;
   const [menuVisible, setMenuVisible] = useState(false);
+  const appliedFilters = useMemo(
+    () => (isGuruPick ? describeActiveFilters(set.filterConfig, t) : []),
+    [isGuruPick, set.filterConfig, t],
+  );
+  const canShowFilters = appliedFilters.length > 0;
+  const { showFilters, counterProps, cardTouchStartProps, closeFilters } = useFilterDetails();
+
 
   if (latestMatch && !latestMatch.revealed && onReveal) {
     return <PreRevealCard set={set} match={latestMatch} onReveal={onReveal} />;
@@ -44,6 +53,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
 
   const handleLongPress = () => {
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
+    closeFilters();
     setMenuVisible(true);
   };
 
@@ -58,6 +68,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
   };
 
   const sourceLabel = isQuickPick ? t('common.quickPick') : isGuruPick ? t('common.guruPick') : t('common.manual');
+  const badgeText = isGuruPick && guruFilterCount > 0 ? `${sourceLabel} · ${guruFilterCount}` : sourceLabel;
 
   return (
     <>
@@ -68,6 +79,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
         
       >
         <View
+          {...cardTouchStartProps}
           style={{
             borderRadius: 16,
             backgroundColor: colors.surface,
@@ -86,6 +98,39 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {canShowFilters ? (
+                <Pressable
+                  {...counterProps}
+                  testID="set-card-filter-badge"
+                  accessibilityRole="button"
+                  accessibilityLabel={badgeText}
+                  accessibilityState={{ expanded: showFilters }}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  // Long-pressing the badge still opens the pin/delete menu.
+                  onLongPress={handleLongPress}
+                  delayLongPress={400}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: isGuruPick ? colors.accentSubtle : colors.surfaceSecondary,
+                    borderRadius: 6,
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                  }}
+                >
+                  {isGuruPick && <Sparkles size={11} color={colors.accent} />}
+                  <Text
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: '600',
+                      color: showFilters ? colors.text : colors.accent,
+                    }}
+                  >
+                    {badgeText}
+                  </Text>
+                </Pressable>
+              ) : (
               <View
                 style={{
                   flexDirection: 'row',
@@ -105,9 +150,10 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                     color: isGuruPick ? colors.accent : colors.textSecondary,
                   }}
                 >
-                  {isGuruPick && guruFilterCount > 0 ? `${sourceLabel} · ${guruFilterCount}` : sourceLabel}
+                  {badgeText}
                 </Text>
               </View>
+              )}
               {set.isPinned && <Pin size={13} color={colors.strong} />}
             </View>
             <Text
@@ -120,6 +166,10 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
               {formatDate(set.createdAt, language === 'he' ? 'he-IL' : 'en-US')}
             </Text>
           </View>
+
+          {showFilters && canShowFilters && (
+            <AppliedFiltersList labels={appliedFilters} testID="set-card-filters" style={{ marginBottom: 12 }} />
+          )}
 
           {/* Numbers row */}
           <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
