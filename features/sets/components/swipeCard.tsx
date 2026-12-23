@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo } from 'react';
-import { View, Text, Dimensions, Platform, type LayoutChangeEvent } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, Dimensions, Platform, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -13,7 +13,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Sparkles } from 'lucide-react-native';
-import type { FilteredSet } from '../types';
+import type { FilteredSet, FilterConfig } from '../types';
+import { describeActiveFilters } from '../filterSummary';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
@@ -22,6 +23,8 @@ interface SwipeCardProps {
   index: number;
   total: number;
   canSave?: boolean;
+  /** Expert Pick filters used to generate this card; shown when the filter counter is tapped. */
+  filterConfig?: FilterConfig | null;
   onSave: () => void;
   onDismiss: () => void;
 }
@@ -37,6 +40,7 @@ export const SwipeCard = React.memo(function SwipeCard({
   index,
   total,
   canSave = true,
+  filterConfig,
   onSave,
   onDismiss,
 }: SwipeCardProps) {
@@ -48,6 +52,36 @@ export const SwipeCard = React.memo(function SwipeCard({
   const collapseProgress = useSharedValue(1);
   const isCollapsing = useSharedValue(false);
   const isDismissed = useSharedValue(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const counterRef = useRef<React.ElementRef<typeof Pressable>>(null);
+  // Native only: set when a touch starts on the counter, so the card's touch handler
+  // doesn't treat that touch as "elsewhere" and close the list before the press toggles it.
+  const counterTouched = useRef(false);
+  const appliedFilters = useMemo(() => describeActiveFilters(filterConfig, t), [filterConfig, t]);
+  const canShowFilters = appliedFilters.length > 0;
+  const toggleFilters = useCallback(() => setShowFilters((v) => !v), []);
+
+  // While the filter list is open, a tap anywhere else on the web (card, page, another
+  // card) closes it. Capture phase, so it works even where a child stops propagation.
+  // The counter itself is excluded so its own press toggles the list closed.
+  // Listening never claims the gesture, so swipes and page scrolling are unaffected.
+  useEffect(() => {
+    if (!showFilters || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const onPointerDown = (e: Event) => {
+      const node = counterRef.current as unknown as HTMLElement | null;
+      if (node && e.target && typeof node.contains === 'function' && node.contains(e.target as Node)) {
+        return;
+      }
+      setShowFilters(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [showFilters]);
+
+  // Native: clear a stale flag left by a counter touch while the list was closed.
+  useEffect(() => {
+    counterTouched.current = false;
+  }, [showFilters]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     // Only record the natural height while the card is not collapsing.
@@ -208,6 +242,19 @@ export const SwipeCard = React.memo(function SwipeCard({
 
       <GestureDetector gesture={gesture} touchAction={webTouchAction}>
         <Animated.View
+          onTouchStart={
+            Platform.OS !== 'web' && showFilters
+              ? (e) => {
+                  // Native: a touch elsewhere on the card closes the list. Don't claim
+                  // the touch, so the swipe gesture still receives it.
+                  if (counterTouched.current) {
+                    counterTouched.current = false;
+                    return;
+                  }
+                  setShowFilters(false);
+                }
+              : undefined
+          }
           style={[
             {
               backgroundColor: colors.surface,
@@ -237,20 +284,75 @@ export const SwipeCard = React.memo(function SwipeCard({
             >
               {index + 1} / {total}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Sparkles size={12} color={colors.accent} />
-              <Text
-                style={{
-                  color: colors.textSecondary,
-                  fontSize: 12,
-                  fontWeight: '500',
-                  fontVariant: ['tabular-nums'],
-                }}
+            {canShowFilters ? (
+              <Pressable
+                ref={counterRef}
+                onTouchStart={Platform.OS !== 'web' ? () => { counterTouched.current = true; } : undefined}
+                onPress={toggleFilters}
+                accessibilityRole="button"
+                accessibilityLabel={t('bulk.filtersCount', { count: set.appliedFilters })}
+                accessibilityState={{ expanded: showFilters }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
               >
-                {t('bulk.filtersCount', { count: set.appliedFilters })}
-              </Text>
-            </View>
+                <Sparkles size={12} color={colors.accent} />
+                <Text
+                  style={{
+                    color: showFilters ? colors.text : colors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: '500',
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {t('bulk.filtersCount', { count: set.appliedFilters })}
+                </Text>
+              </Pressable>
+            ) : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Sparkles size={12} color={colors.accent} />
+                <Text
+                  style={{
+                    color: colors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: '500',
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {t('bulk.filtersCount', { count: set.appliedFilters })}
+                </Text>
+              </View>
+            )}
           </View>
+
+          {showFilters && canShowFilters && (
+            <View
+              testID="swipe-card-filters"
+              style={{
+                marginBottom: 10,
+                paddingTop: 8,
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+                gap: 3,
+              }}
+            >
+              {appliedFilters.map((label) => (
+                <View key={label} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 7 }}>
+                  <View
+                    style={{
+                      width: 5,
+                      height: 5,
+                      borderRadius: 2.5,
+                      backgroundColor: colors.accent,
+                      marginTop: 6,
+                    }}
+                  />
+                  <Text style={{ flex: 1, color: colors.textSecondary, fontSize: 12, lineHeight: 17 }}>
+                    {label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
 
           <View style={{ flexDirection: 'row', direction: 'ltr', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
             {set.numbers.map((n) => (

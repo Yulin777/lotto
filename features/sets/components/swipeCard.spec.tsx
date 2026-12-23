@@ -245,4 +245,43 @@ describe('SwipeCard', () => {
     expect(utils.onSave).not.toHaveBeenCalled();
     expect(utils.onDismiss).not.toHaveBeenCalled();
   });
+
+  describe('filter counter details', () => {
+    const config = {
+      frequencyBias: null,
+      overduePriority: null,
+      pairSynergy: true,
+      oddEvenRatio: '3:3' as const,
+      highLowBalance: null,
+      sumRange: { enabled: true, min: 100, max: 130 },
+      primeBias: false,
+      whitelist: [],
+      blacklist: [],
+      maxConsecutive: null,
+      avoidPastWinners: false,
+    };
+
+    it('shows the applied filters when the counter is pressed and hides them on a second press', () => {
+      const utils = renderCard({ filterConfig: config });
+      expect(utils.queryByTestId('swipe-card-filters')).toBeNull();
+
+      fireEvent.press(utils.getByText('4 filters'));
+      expect(utils.getByTestId('swipe-card-filters')).toBeTruthy();
+      expect(utils.getByText('Common Pairs')).toBeTruthy();
+      expect(utils.getByText(/Odd \/ Even Ratio/)).toBeTruthy();
+      expect(utils.getByText(/Sum Range/)).toBeTruthy();
+      expect(utils.onSave).not.toHaveBeenCalled();
+      expect(utils.onDismiss).not.toHaveBeenCalled();
+
+      fireEvent.press(utils.getByText('4 filters'));
+      expect(utils.queryByTestId('swipe-card-filters')).toBeNull();
+    });
+
+    it('leaves the counter non-interactive when no filter details are available', () => {
+      const utils = renderCard();
+      fireEvent.press(utils.getByText('4 filters'));
+      expect(utils.queryByTestId('swipe-card-filters')).toBeNull();
+      expect(utils.queryByRole('button', { name: '4 filters' })).toBeNull();
+    });
+  });
 });
