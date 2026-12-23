@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { View, Text, Dimensions, type LayoutChangeEvent } from 'react-native';
+import { View, Text, Dimensions, Platform, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -57,6 +57,11 @@ export const SwipeCard = React.memo(function SwipeCard({
   };
   const THRESHOLD = 80;
   const SCREEN_WIDTH = Dimensions.get('window').width;
+  // Web only: gesture-handler sets `touch-action: none` on the card by default, which
+  // stops the browser from scrolling the page when a touch starts on a card.
+  // `pan-y` lets the browser handle vertical pans (page scroll) while horizontal
+  // pans still reach the swipe gesture. Native ignores this prop.
+  const webTouchAction = Platform.OS === 'web' ? 'pan-y' : undefined;
 
   useEffect(() => {
     if (index !== 0 || reduceMotion) return;
@@ -201,7 +206,7 @@ export const SwipeCard = React.memo(function SwipeCard({
         </View>
       </Animated.View>
 
-      <GestureDetector gesture={gesture}>
+      <GestureDetector gesture={gesture} touchAction={webTouchAction}>
         <Animated.View
           style={[
             {
