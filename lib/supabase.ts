@@ -1,6 +1,8 @@
 import 'react-native-url-polyfill/auto';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupportedStorage } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -90,9 +92,37 @@ const LargeSecureStoreAdapter = {
   },
 };
 
+// expo-secure-store has no web implementation (its methods are missing on web),
+// so the browser build keeps the session in AsyncStorage (localStorage) instead.
+// Storage errors are swallowed so auth degrades to an in-memory session rather
+// than throwing (e.g. private browsing modes that block storage).
+const WebStorageAdapter: SupportedStorage = {
+  async getItem(key: string) {
+    try {
+      return await AsyncStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  async setItem(key: string, value: string) {
+    try {
+      await AsyncStorage.setItem(key, value);
+    } catch {
+      // Ignore — session just won't persist across reloads.
+    }
+  },
+  async removeItem(key: string) {
+    try {
+      await AsyncStorage.removeItem(key);
+    } catch {
+      // Ignore
+    }
+  },
+};
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: LargeSecureStoreAdapter,
+    storage: Platform.OS === 'web' ? WebStorageAdapter : LargeSecureStoreAdapter,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

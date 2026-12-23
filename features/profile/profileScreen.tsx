@@ -1,4 +1,5 @@
-import { View, Text, ScrollView, Pressable, Alert, Switch, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, Pressable, Switch, ActivityIndicator, Platform } from 'react-native';
+import { showAlert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { User, Bell, LogOut, Trash2, ChevronRight } from 'lucide-react-native';
@@ -60,9 +61,9 @@ export function ProfileScreen() {
       } catch {
         // The server account is already gone; a stale local session will fail on next use.
       }
-      Alert.alert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
+      showAlert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
     } catch {
-      Alert.alert(t('common.error'), t('profile.deleteAccountFailed'));
+      showAlert(t('common.error'), t('profile.deleteAccountFailed'));
     } finally {
       setIsDeletingAccount(false);
     }
@@ -70,14 +71,14 @@ export function ProfileScreen() {
 
   const confirmDeleteAccount = () => {
     // Step 1: explain what will be deleted.
-    Alert.alert(t('profile.deleteAccount'), t('profile.deleteAccountBody'), [
+    showAlert(t('profile.deleteAccount'), t('profile.deleteAccountBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('profile.deleteAccountContinue'),
         style: 'destructive',
         // Step 2: final confirmation.
         onPress: () =>
-          Alert.alert(t('profile.deleteAccountConfirmTitle'), t('profile.deleteAccountConfirmBody'), [
+          showAlert(t('profile.deleteAccountConfirmTitle'), t('profile.deleteAccountConfirmBody'), [
             { text: t('common.cancel'), style: 'cancel' },
             {
               text: t('profile.deleteAccountConfirm'),
@@ -197,7 +198,7 @@ export function ProfileScreen() {
           {!isAnonymous && !isLoading && user && (
             <ThemedPressable
               onPress={() => {
-                Alert.alert(
+                showAlert(
                   t('profile.signOut'),
                   t('profile.signOutBody'),
                   [
@@ -209,7 +210,7 @@ export function ProfileScreen() {
                         try {
                           await supabase.auth.signOut();
                         } catch {
-                          Alert.alert(t('common.error'), t('profile.signOutFailed'));
+                          showAlert(t('common.error'), t('profile.signOutFailed'));
                         }
                       },
                     },
@@ -325,66 +326,70 @@ export function ProfileScreen() {
           <LanguageToggle />
         </View>
 
-        {/* Preferences Section */}
-        <Text
-          style={{
-            fontSize: 12,
-            fontWeight: '600',
-            letterSpacing: 0.6,
-            textTransform: 'uppercase',
-            color: colors.textMuted,
-            marginTop: 24,
-            marginBottom: 8,
-            marginLeft: 4,
-          }}
-        >
-          {t('profile.preferences')}
-        </Text>
-        <View
-          style={{
-            borderRadius: 16,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.border,
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-          }}
-        >
-          <View
+        {/* Preferences Section (push notifications are native-only) */}
+        {Platform.OS !== 'web' && (
+            <>
+          <Text
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              minHeight: 40,
+              fontSize: 12,
+              fontWeight: '600',
+              letterSpacing: 0.6,
+              textTransform: 'uppercase',
+              color: colors.textMuted,
+              marginTop: 24,
+              marginBottom: 8,
+              marginLeft: 4,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Bell size={17} color={colors.textSecondary} strokeWidth={1.8} />
-              <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
-                {t('profile.notifications')}
-              </Text>
-            </View>
-            <Switch
-              value={notificationsEnabled}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor={colors.surface}
-              onValueChange={async (value) => {
-                try {
-                  if (value) {
-                    const result = await registerForPushNotifications();
-                    setNotificationsEnabled(result.granted);
-                  } else {
-                    await unregisterPushNotifications();
-                    setNotificationsEnabled(false);
-                  }
-                } catch {
-                  Alert.alert(t('common.error'), t('profile.notificationsError'));
-                }
+            {t('profile.preferences')}
+          </Text>
+          <View
+            style={{
+              borderRadius: 16,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                minHeight: 40,
               }}
-              accessibilityLabel={t('profile.toggleNotifications')}
-            />
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Bell size={17} color={colors.textSecondary} strokeWidth={1.8} />
+                <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
+                  {t('profile.notifications')}
+                </Text>
+              </View>
+              <Switch
+                value={notificationsEnabled}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor={colors.surface}
+                onValueChange={async (value) => {
+                  try {
+                    if (value) {
+                      const result = await registerForPushNotifications();
+                      setNotificationsEnabled(result.granted);
+                    } else {
+                      await unregisterPushNotifications();
+                      setNotificationsEnabled(false);
+                    }
+                  } catch {
+                    showAlert(t('common.error'), t('profile.notificationsError'));
+                  }
+                }}
+                accessibilityLabel={t('profile.toggleNotifications')}
+              />
+            </View>
           </View>
-        </View>
+            </>
+        )}
 
         {/* Disclaimer */}
         <View

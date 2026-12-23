@@ -1,4 +1,5 @@
-import { View, Text, Pressable, Alert, ScrollView } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
+import { showAlert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Crown, Sparkles, BarChart3, Star, X } from 'lucide-react-native';
@@ -14,11 +15,11 @@ const BENEFITS: { icon: typeof Sparkles; labelKey: TranslationKey; detailKey?: T
 ];
 
 function handlePurchase() {
-  Alert.alert(translate('upgrade.comingSoon'), translate('upgrade.comingSoonBody'));
+  showAlert(translate('upgrade.comingSoon'), translate('upgrade.comingSoonBody'));
 }
 
 function handleRestore() {
-  Alert.alert(translate('upgrade.restore'), translate('upgrade.noPurchases'));
+  showAlert(translate('upgrade.restore'), translate('upgrade.noPurchases'));
 }
 
 export default function UpgradeModal() {

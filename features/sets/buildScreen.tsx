@@ -1,5 +1,5 @@
 import { useRef, useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { View, Text, Pressable, ScrollView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -297,7 +297,7 @@ export function BuildScreen() {
         </View>
 
         {/* Notification Prompt */}
-        {showNotificationPrompt && !promptDismissed && (
+        {Platform.OS !== 'web' && showNotificationPrompt && !promptDismissed && (
           <NotificationPrompt onDismiss={() => setPromptDismissed(true)} />
         )}
 
