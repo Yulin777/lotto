@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png",
         "backgroundColor": "#F5F5F7"
       },
-      "package": "com.yulin777.lotto"
+      "package": "com.yulin777.lotto",
+      "versionCode": 2
     },
     "web": {
       "bundler": "metro",
