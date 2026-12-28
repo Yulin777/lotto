@@ -289,6 +289,8 @@ export const en = {
   'auth.cancelA11y': 'Cancel sign in',
   'auth.couldNotStart': 'Could not start sign-in. Please try again.',
   'auth.somethingWrong': 'Something went wrong. Please try again.',
+  'auth.completingSignIn': 'Completing sign-in…',
+  'auth.signInFailed': 'Sign-in failed. Please try again.',
 
   // Upgrade
   'upgrade.title': 'Upgrade to Pro',

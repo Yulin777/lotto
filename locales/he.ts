@@ -289,6 +289,8 @@ export const he: Record<TranslationKey, string> = {
   'auth.cancelA11y': 'ביטול ההתחברות',
   'auth.couldNotStart': 'לא הצלחנו להתחיל את ההתחברות. נסו שוב.',
   'auth.somethingWrong': 'משהו השתבש. נסו שוב.',
+  'auth.completingSignIn': 'משלימים את ההתחברות…',
+  'auth.signInFailed': 'ההתחברות נכשלה. נסו שוב.',
 
   // Upgrade
   'upgrade.title': 'שדרוג ל-Pro',

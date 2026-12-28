@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { SignInScreen, parseAuthCallbackParams } from './signInScreen';
 
@@ -193,5 +194,47 @@ test('parseAuthCallbackParams reads query and hash params', () => {
   expect(parseAuthCallbackParams('lotto://auth/callback?code=a%20b#access_token=x')).toEqual({
     code: 'a b',
     access_token: 'x',
+  });
+});
+
+describe('web full-page redirect', () => {
+  const originalOS = Platform.OS;
+  const assign = jest.fn();
+
+  beforeEach(() => {
+    Platform.OS = 'web';
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { origin: 'https://lotto.apps.grok.bot', assign },
+    });
+  });
+
+  afterEach(() => {
+    Platform.OS = originalOS;
+  });
+
+  test('anonymous user links identity and redirects the whole page to Google', async () => {
+    render(<SignInScreen />);
+    pressGoogle();
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(AUTH_URL));
+    expect(supabase.auth.linkIdentity).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: 'https://lotto.apps.grok.bot/auth/callback', skipBrowserRedirect: true },
+    });
+    expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
+  });
+
+  test('web error from linkIdentity is shown and no redirect happens', async () => {
+    supabase.auth.linkIdentity.mockResolvedValueOnce({
+      data: { url: null },
+      error: { message: 'Manual linking is disabled' },
+    });
+
+    render(<SignInScreen />);
+    pressGoogle();
+
+    expect(await screen.findByText('Manual linking is disabled')).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
   });
 });

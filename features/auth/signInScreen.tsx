@@ -66,8 +66,12 @@ export function SignInScreen() {
     setError(null);
 
     try {
-      // e.g. exp://<tunnel-host>/--/auth/callback in Expo Go, lotto://auth/callback in a build
-      const redirectTo = Linking.createURL('auth/callback');
+      // Web: full-page redirect back to /auth/callback on the same origin (handled by app/auth/callback.tsx).
+      // Native: e.g. exp://<tunnel-host>/--/auth/callback in Expo Go, lotto://auth/callback in a build.
+      const isWeb = Platform.OS === 'web';
+      const redirectTo = isWeb
+        ? window.location.origin + '/auth/callback'
+        : Linking.createURL('auth/callback');
       const options = { redirectTo, skipBrowserRedirect: true };
 
       const { data, error: oauthError } = isAnonymous
@@ -82,6 +86,12 @@ export function SignInScreen() {
       }
       if (!data?.url) {
         setError(t('auth.couldNotStart'));
+        return;
+      }
+
+      if (isWeb) {
+        // Full-page redirect to Google (no popup, which mobile browsers block).
+        window.location.assign(data.url);
         return;
       }
 

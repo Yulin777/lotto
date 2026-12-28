@@ -38,6 +38,7 @@ function ThemedShell() {
           }}
         >
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
           <Stack.Screen
             name="modal"
             options={{
