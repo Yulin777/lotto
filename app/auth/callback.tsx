@@ -2,14 +2,37 @@ import { useEffect, useState } from 'react';
 import { View, Text, Platform, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { parseAuthCallbackParams } from '@/features/auth/signInScreen';
+import {
+  parseAuthCallbackParams,
+  isIdentityAlreadyLinkedError,
+  markExistingAccountFallback,
+  hasExistingAccountFallback,
+  clearExistingAccountFallback,
+  isSignInFlowActive,
+} from '@/features/auth/signInScreen';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
 
+const NATIVE_WAIT_MS = 4000;
+
+const isSignedIn = (session: Session | null | undefined) => !!session && !session.user?.is_anonymous;
+
+/** Latest native deep link. getLinkingURL() is updated on Android warm resumes (onNewIntent). */
+function latestNativeLinkingUrl(): string | null {
+  try {
+    return Linking.getLinkingURL?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Landing route after a web OAuth full-page redirect (e.g. /auth/callback#access_token=...).
+ * Landing route after an OAuth redirect (web: /auth/callback#access_token=...,
+ * native deep link: lotto://auth/callback#...).
  * Completes the Supabase session, then returns to the Profile tab.
  */
 export default function AuthCallbackScreen() {
@@ -17,12 +40,16 @@ export default function AuthCallbackScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
+  // Updates when a deep link arrives while the app is running (warm resume).
+  const hookUrl = Linking.useURL();
 
   useEffect(() => {
     let cancelled = false;
+    const cleanups: Array<() => void> = [];
 
     const finish = () => {
       if (cancelled) return;
+      clearExistingAccountFallback();
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         // Drop tokens/code from the address bar and history.
         window.history.replaceState(null, '', '/profile');
@@ -30,40 +57,164 @@ export default function AuthCallbackScreen() {
       router.replace('/(tabs)/profile');
     };
 
-    (async () => {
-      try {
-        const url =
-          Platform.OS === 'web' && typeof window !== 'undefined'
-            ? window.location.href
-            : ((await Linking.getInitialURL()) ?? '');
-        const params = parseAuthCallbackParams(url);
+    /** Resolves true once a non-anonymous session exists, or false after timeoutMs. */
+    const waitForSignedIn = (timeoutMs: number, stopEarly?: () => boolean) =>
+      new Promise<boolean>((resolve) => {
+        let done = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let poll: ReturnType<typeof setInterval> | undefined;
+        const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+          if (isSignedIn(session)) settle(true);
+        });
+        const settle = (value: boolean) => {
+          if (done) return;
+          done = true;
+          if (timer) clearTimeout(timer);
+          if (poll) clearInterval(poll);
+          data.subscription.unsubscribe();
+          resolve(value);
+        };
+        cleanups.push(() => settle(false));
+        timer = setTimeout(() => settle(false), timeoutMs);
+        if (stopEarly) {
+          poll = setInterval(() => {
+            if (stopEarly()) {
+              // Give a session write that just finished a moment to land.
+              setTimeout(() => {
+                supabase.auth.getSession().then(({ data: d }) => settle(isSignedIn(d.session)));
+              }, 300);
+            }
+          }, 250);
+        }
+        supabase.auth.getSession().then(({ data: d }) => {
+          if (isSignedIn(d.session)) settle(true);
+        });
+      });
 
-        if (params.error_description || params.error) {
-          if (!cancelled) setError(params.error_description || params.error);
+    const currentSession = async () => (await supabase.auth.getSession()).data.session;
+
+    /** Exchange code / set session from callback params. Returns an error message, if any. */
+    const applyParams = async (params: Record<string, string>): Promise<string | null> => {
+      if (params.code) {
+        const { error: e } = await supabase.auth.exchangeCodeForSession(params.code);
+        return e ? e.message : null;
+      }
+      if (params.access_token && params.refresh_token) {
+        const { error: e } = await supabase.auth.setSession({
+          access_token: params.access_token,
+          refresh_token: params.refresh_token,
+        });
+        return e ? e.message : null;
+      }
+      return null;
+    };
+
+    /**
+     * Returning user: the Google identity already belongs to an existing account.
+     * Sign into that account with a plain OAuth sign-in (once).
+     */
+    const fallbackToExistingAccount = async (): Promise<void> => {
+      markExistingAccountFallback();
+      const redirectTo =
+        Platform.OS === 'web' && typeof window !== 'undefined'
+          ? window.location.origin + '/auth/callback'
+          : Linking.createURL('auth/callback');
+      const { data, error: e } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo, skipBrowserRedirect: true },
+      });
+      if (cancelled) return;
+      if (e || !data?.url) {
+        setError(e?.message ?? t('auth.couldNotStart'));
+        return;
+      }
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.location.assign(data.url);
+        return;
+      }
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (cancelled) return;
+      if (result.type === 'success' && result.url) {
+        const p = parseAuthCallbackParams(result.url);
+        if (p.error_description || p.error || p.error_code) {
+          setError(p.error_description || p.error || p.error_code);
           return;
         }
-
-        let exchangeError: string | null = null;
-        if (params.code) {
-          const { error: e } = await supabase.auth.exchangeCodeForSession(params.code);
-          if (e) exchangeError = e.message;
-        } else if (params.access_token && params.refresh_token) {
-          const { error: e } = await supabase.auth.setSession({
-            access_token: params.access_token,
-            refresh_token: params.refresh_token,
-          });
-          if (e) exchangeError = e.message;
-        }
-
-        // Also covers the case where the session was already established
-        // (e.g. the URL params were consumed, or the user reloaded the page).
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (session && !session.user?.is_anonymous) {
+        const err = await applyParams(p);
+        if (isSignedIn(await currentSession())) {
           finish();
           return;
+        }
+        if (err) {
+          setError(err);
+          return;
+        }
+      }
+      if (await waitForSignedIn(NATIVE_WAIT_MS)) {
+        finish();
+        return;
+      }
+      if (!cancelled) setError(t('auth.signInFailed'));
+    };
+
+    (async () => {
+      try {
+        const isWeb = Platform.OS === 'web';
+        let url: string;
+        if (isWeb && typeof window !== 'undefined') {
+          url = window.location.href;
+        } else {
+          url = hookUrl ?? latestNativeLinkingUrl() ?? (await Linking.getInitialURL()) ?? '';
+        }
+        const params = parseAuthCallbackParams(url);
+        const hasError = !!(params.error_description || params.error || params.error_code);
+
+        if (hasError && isIdentityAlreadyLinkedError(params)) {
+          if (hasExistingAccountFallback()) {
+            // Already retried once — don't loop.
+            if (!cancelled) setError(params.error_description || params.error || t('auth.signInFailed'));
+            return;
+          }
+          if (!isWeb && isSignInFlowActive()) {
+            // The sign-in screen owns the browser session and will retry itself.
+            const ok = await waitForSignedIn(120000, () => !isSignInFlowActive());
+            if (cancelled) return;
+            if (ok || isSignedIn(await currentSession())) {
+              finish();
+              return;
+            }
+            if (!hasExistingAccountFallback()) {
+              await fallbackToExistingAccount();
+              return;
+            }
+            setError(params.error_description || params.error || t('auth.signInFailed'));
+            return;
+          }
+          await fallbackToExistingAccount();
+          return;
+        }
+
+        if (hasError) {
+          if (!cancelled) setError(params.error_description || params.error || params.error_code);
+          return;
+        }
+
+        // Another handler (the sign-in screen) may already be exchanging this code.
+        const exchangeError = await applyParams(params);
+
+        if (isSignedIn(await currentSession())) {
+          finish();
+          return;
+        }
+
+        if (!isWeb) {
+          // Warm resume: the URL may be unavailable here while the sign-in screen
+          // is still exchanging the code / setting the session. Wait for it.
+          if (await waitForSignedIn(NATIVE_WAIT_MS)) {
+            finish();
+            return;
+          }
+          if (cancelled) return;
         }
         if (!cancelled) setError(exchangeError ?? t('auth.signInFailed'));
       } catch {
@@ -73,8 +224,9 @@ export default function AuthCallbackScreen() {
 
     return () => {
       cancelled = true;
+      cleanups.forEach((c) => c());
     };
-  }, [router, t]);
+  }, [router, t, hookUrl]);
 
   return (
     <View

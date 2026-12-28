@@ -41,6 +41,84 @@ export function parseAuthCallbackParams(url: string): Record<string, string> {
   return params;
 }
 
+type ErrorLike =
+  | string
+  | { code?: string | null; message?: string | null; error_code?: string | null; error_description?: string | null; error?: string | null }
+  | Record<string, string>
+  | null
+  | undefined;
+
+/**
+ * True when an anonymous user tried to link a Google identity that already
+ * belongs to an existing user (Supabase: error_code=identity_already_exists,
+ * "Identity is already linked to another user").
+ */
+export function isIdentityAlreadyLinkedError(input: ErrorLike): boolean {
+  if (!input) return false;
+  const text =
+    typeof input === 'string'
+      ? input
+      : Object.values(input)
+          .filter((v): v is string => typeof v === 'string')
+          .join(' ');
+  const lower = text.toLowerCase();
+  return (
+    lower.includes('identity_already_exists') ||
+    lower.includes('already linked') ||
+    lower.includes('already exists')
+  );
+}
+
+const FALLBACK_FLAG = 'lotto.oauth.existingAccountFallback';
+let nativeFallbackFlag = false;
+
+/** Marks that we already retried once via plain signInWithOAuth (prevents loops). */
+export function markExistingAccountFallback(): void {
+  nativeFallbackFlag = true;
+  if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.setItem(FALLBACK_FLAG, '1');
+    } catch {
+      // ignore storage failures
+    }
+  }
+}
+
+export function hasExistingAccountFallback(): boolean {
+  if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
+    try {
+      return sessionStorage.getItem(FALLBACK_FLAG) === '1';
+    } catch {
+      return nativeFallbackFlag;
+    }
+  }
+  return nativeFallbackFlag;
+}
+
+export function clearExistingAccountFallback(): void {
+  nativeFallbackFlag = false;
+  if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.removeItem(FALLBACK_FLAG);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/**
+ * Native: who is allowed to start the existing-account fallback browser.
+ * The sign-in screen claims it while its own auth session is open; otherwise
+ * the /auth/callback route handles it (e.g. cold start from the deep link).
+ */
+let signInFlowActive = false;
+export function setSignInFlowActive(active: boolean): void {
+  signInFlowActive = active;
+}
+export function isSignInFlowActive(): boolean {
+  return signInFlowActive;
+}
+
 export function SignInScreen() {
   const { isAnonymous } = useAuth();
   const { colors } = useTheme();
@@ -74,11 +152,20 @@ export function SignInScreen() {
         : Linking.createURL('auth/callback');
       const options = { redirectTo, skipBrowserRedirect: true };
 
-      const { data, error: oauthError } = isAnonymous
+      clearExistingAccountFallback();
+
+      let { data, error: oauthError } = isAnonymous
         ? // Upgrade anonymous user — preserves same auth.uid()
           await supabase.auth.linkIdentity({ provider, options })
         : // Fresh sign-in (shouldn't happen in normal flow)
           await supabase.auth.signInWithOAuth({ provider, options });
+
+      // Returning user on a new device: the Google identity already belongs to an
+      // existing account, so sign into that account instead of linking.
+      if (oauthError && isAnonymous && isIdentityAlreadyLinkedError(oauthError)) {
+        markExistingAccountFallback();
+        ({ data, error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options }));
+      }
 
       if (oauthError) {
         setError(oauthError.message);
@@ -89,50 +176,75 @@ export function SignInScreen() {
         return;
       }
 
+      if (!isWeb) setSignInFlowActive(true);
+
       if (isWeb) {
         // Full-page redirect to Google (no popup, which mobile browsers block).
         window.location.assign(data.url);
         return;
       }
 
-      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-      if (result.type !== 'success' || !result.url) {
-        // User dismissed or cancelled — not an error
+      // Native: allow one automatic retry as a plain sign-in when the callback
+      // reports that the identity is already linked to an existing user.
+      let authUrl: string = data.url;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);
+        if (result.type !== 'success' || !result.url) {
+          // User dismissed or cancelled — not an error
+          return;
+        }
+
+        const params = parseAuthCallbackParams(result.url);
+        if (params.error_description || params.error || params.error_code) {
+          if (attempt === 0 && isAnonymous && isIdentityAlreadyLinkedError(params) && !hasExistingAccountFallback()) {
+            markExistingAccountFallback();
+            const retry = await supabase.auth.signInWithOAuth({ provider, options });
+            if (retry.error) {
+              setError(retry.error.message);
+              return;
+            }
+            if (!retry.data?.url) {
+              setError(t('auth.couldNotStart'));
+              return;
+            }
+            authUrl = retry.data.url;
+            continue;
+          }
+          setError(params.error_description || params.error || params.error_code);
+          return;
+        }
+
+        if (params.code) {
+          // PKCE flow
+          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
+          if (exchangeError) setError(exchangeError.message);
+          else clearExistingAccountFallback();
+          return;
+        }
+
+        if (params.access_token && params.refresh_token) {
+          // Implicit flow (supabase-js default)
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: params.access_token,
+            refresh_token: params.refresh_token,
+          });
+          if (sessionError) setError(sessionError.message);
+          else clearExistingAccountFallback();
+          return;
+        }
+
+        // Fallback: refresh so authProvider picks up any linked identity
+        await supabase.auth.refreshSession();
+        // Modal dismisses via useEffect when auth state change fires (isAnonymous → false)
         return;
       }
-
-      const params = parseAuthCallbackParams(result.url);
-      if (params.error_description || params.error) {
-        setError(params.error_description || params.error);
-        return;
-      }
-
-      if (params.code) {
-        // PKCE flow
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
-        if (exchangeError) setError(exchangeError.message);
-        return;
-      }
-
-      if (params.access_token && params.refresh_token) {
-        // Implicit flow (supabase-js default)
-        const { error: sessionError } = await supabase.auth.setSession({
-          access_token: params.access_token,
-          refresh_token: params.refresh_token,
-        });
-        if (sessionError) setError(sessionError.message);
-        return;
-      }
-
-      // Fallback: refresh so authProvider picks up any linked identity
-      await supabase.auth.refreshSession();
-      // Modal dismisses via useEffect when auth state change fires (isAnonymous → false)
     } catch {
       setError(t('auth.somethingWrong'));
     } finally {
+      setSignInFlowActive(false);
       setIsLoading(false);
     }
-  }, [isAnonymous, isLoading]);
+  }, [isAnonymous, isLoading, t]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>

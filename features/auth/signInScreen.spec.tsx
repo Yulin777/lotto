@@ -133,15 +133,59 @@ test('non-anonymous user signs in with OAuth', async () => {
 test('OAuth error in callback URL surfaces error text', async () => {
   WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({
     type: 'success',
-    url: REDIRECT + '?error=access_denied&error_description=Identity+is+already+linked',
+    url: REDIRECT + '?error=access_denied&error_description=Something+went+wrong',
   });
 
   render(<SignInScreen />);
   pressGoogle();
 
-  expect(await screen.findByText('Identity is already linked')).toBeTruthy();
+  expect(await screen.findByText('Something went wrong')).toBeTruthy();
   expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
   expect(supabase.auth.setSession).not.toHaveBeenCalled();
+});
+
+test('returning user: identity already linked falls back to plain Google sign-in', async () => {
+  WebBrowser.openAuthSessionAsync
+    .mockResolvedValueOnce({
+      type: 'success',
+      url:
+        REDIRECT +
+        '?error=server_error&error_code=identity_already_exists&error_description=Identity+is+already+linked+to+another+user',
+    })
+    .mockResolvedValueOnce({
+      type: 'success',
+      url: REDIRECT + '#access_token=at-3&refresh_token=rt-3',
+    });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  await waitFor(() =>
+    expect(supabase.auth.setSession).toHaveBeenCalledWith({
+      access_token: 'at-3',
+      refresh_token: 'rt-3',
+    })
+  );
+  expect(supabase.auth.linkIdentity).toHaveBeenCalledTimes(1);
+  expect(supabase.auth.signInWithOAuth).toHaveBeenCalledTimes(1);
+  expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText('Identity is already linked to another user')).toBeNull();
+});
+
+test('returning user: fallback is attempted only once', async () => {
+  const linked =
+    REDIRECT +
+    '?error=server_error&error_code=identity_already_exists&error_description=Identity+is+already+linked+to+another+user';
+  WebBrowser.openAuthSessionAsync
+    .mockResolvedValueOnce({ type: 'success', url: linked })
+    .mockResolvedValueOnce({ type: 'success', url: linked });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  expect(await screen.findByText('Identity is already linked to another user')).toBeTruthy();
+  expect(supabase.auth.signInWithOAuth).toHaveBeenCalledTimes(1);
+  expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledTimes(2);
 });
 
 test('user cancel clears loading without showing an error', async () => {
