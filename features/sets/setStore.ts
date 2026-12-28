@@ -14,6 +14,7 @@ interface SetState {
   addPendingDelete: (id: string) => void;
   clearPendingDelete: (id: string) => void;
   mergeSets: (newSets: LottoSet[]) => void;
+  reassignSet: (oldId: string, newId: string, newUserId: string) => void;
 }
 
 async function insertToSupabase(lottoSet: LottoSet) {
@@ -37,6 +38,7 @@ async function insertToSupabase(lottoSet: LottoSet) {
       created_at: lottoSet.createdAt,
     });
     if (error) console.warn('[setStore] Supabase insert failed:', error.message);
+    else useSetStore.getState().reassignSet(lottoSet.id, lottoSet.id, userId);
   } catch (e) {
     console.warn('[setStore] Supabase insert failed:', e);
   }
@@ -99,6 +101,13 @@ export const useSetStore = create<SetState>()(
         set((s) => ({ pendingDeletes: [...s.pendingDeletes, id] })),
       clearPendingDelete: (id) =>
         set((s) => ({ pendingDeletes: s.pendingDeletes.filter((d) => d !== id) })),
+      reassignSet: (oldId, newId, newUserId) =>
+        set((s) => ({
+          sets: s.sets.map((item) =>
+            item.id === oldId ? { ...item, id: newId, userId: newUserId } : item,
+          ),
+          pendingDeletes: s.pendingDeletes.map((d) => (d === oldId ? newId : d)),
+        })),
       mergeSets: (newSets) =>
         set((s) => {
           const existingIds = new Set(s.sets.map((x) => x.id));

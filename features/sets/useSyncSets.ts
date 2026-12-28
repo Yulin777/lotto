@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { useSetStore } from './setStore';
+import { randomUUID } from 'expo-crypto';
 import { supabase } from '../../lib/supabase';
 import type { LottoSet } from '../../lib/types';
 
@@ -10,9 +11,15 @@ export function useSyncSets() {
   const [status, setStatus] = useState<SyncStatus>('idle');
   const appState = useRef(AppState.currentState);
   const syncingRef = useRef(false);
+  const rerunRef = useRef(false);
+  const syncedUserIdRef = useRef<string | undefined>(undefined);
 
   const sync = useCallback(async () => {
-    if (syncingRef.current) return;
+    if (syncingRef.current) {
+      // Another sync (e.g. after an account switch) was requested mid-run; run again after.
+      rerunRef.current = true;
+      return;
+    }
     syncingRef.current = true;
     setStatus('syncing');
 
@@ -25,6 +32,8 @@ export function useSyncSets() {
       }
 
       const userId = session.user.id;
+      syncedUserIdRef.current = userId;
+      const isAnonymous = session.user.is_anonymous ?? false;
       const pendingDeletes = useSetStore.getState().pendingDeletes;
       let hadWriteError = false;
 
@@ -58,11 +67,43 @@ export function useSyncSets() {
       // 3. Push: local sets not on server (re-read fresh state)
       const freshForPush = useSetStore.getState().sets;
       const toInsert = freshForPush.filter(s => !serverIds.has(s.id));
+      // A set created under another account (e.g. a temporary anonymous user) already
+      // exists in Supabase under its old id, so upserting that id hits an RLS conflict.
+      // Re-insert it under a fresh id owned by the current user and update the local copy.
+      const reinsertWithNewId = async (s: LottoSet) => {
+        const newId = randomUUID();
+        const { error: insertError } = await supabase
+          .from('sets')
+          .insert({ ...mapToDb(s, userId), id: newId });
+        if (insertError) {
+          console.warn('[sync] Re-insert failed:', insertError.message);
+          hadWriteError = true;
+          return;
+        }
+        useSetStore.getState().reassignSet(s.id, newId, userId);
+      };
+
       for (const s of toInsert) {
+        const ownedByOtherAccount = !!s.userId && s.userId !== userId;
+        // Don't copy a signed-in account's sets into a fresh anonymous session (e.g. after sign-out).
+        if (ownedByOtherAccount && isAnonymous) continue;
+        if (ownedByOtherAccount) {
+          await reinsertWithNewId(s);
+          continue;
+        }
+
         const { error: upsertError } = await supabase.from('sets').upsert(mapToDb(s, userId), { onConflict: 'id' });
         if (upsertError) {
+          // Local sets are saved with an empty userId, so ownership is unknown: an RLS
+          // failure means the id belongs to a previous account.
+          if (!s.userId && !isAnonymous && isRlsError(upsertError)) {
+            await reinsertWithNewId(s);
+            continue;
+          }
           console.warn('[sync] Upsert failed:', upsertError.message);
           hadWriteError = true;
+        } else if (s.userId !== userId) {
+          useSetStore.getState().reassignSet(s.id, s.id, userId);
         }
       }
 
@@ -95,8 +136,26 @@ export function useSyncSets() {
       setStatus('offline');
     } finally {
       syncingRef.current = false;
+      if (rerunRef.current) {
+        rerunRef.current = false;
+        void syncRef.current();
+      }
     }
   }, []);
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+
+  // Re-sync when the signed-in user changes (e.g. anonymous -> existing Google account)
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user?.id;
+      const syncedUserId = syncedUserIdRef.current;
+      if (nextUserId && syncedUserId && nextUserId !== syncedUserId) sync();
+    });
+    return () => subscription.unsubscribe();
+  }, [sync]);
 
   useEffect(() => {
     // Sync on mount
@@ -114,6 +173,10 @@ export function useSyncSets() {
   }, [sync]);
 
   return { status, sync };
+}
+
+function isRlsError(error: { code?: string; message?: string }) {
+  return error.code === '42501' || /row-level security/i.test(error.message ?? '');
 }
 
 function mapFromDb(row: any): LottoSet {
