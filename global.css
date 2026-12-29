@@ -6,3 +6,19 @@
 :root {
   color-scheme: light dark;
 }
+
+/* Initial background for the single-page web build, which does not use +html.tsx. */
+@media screen {
+  html,
+  body,
+  #root {
+    background-color: #FBF7F0;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html,
+  body,
+  #root {
+    background-color: #171514;
+  }
+}

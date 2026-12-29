@@ -20,32 +20,47 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
-// React Native Web renders modals in portals directly under <body>.
-const webModalStyles = `
-[aria-modal="true"] {
-  max-width: 480px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-  overflow: hidden;
-}
-`;
-
 function WebFrame({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   if (Platform.OS !== 'web') return <>{children}</>;
 
+  // React Native Web renders modals in portals directly under <body>.
+  const webStyles = `
+html, body, #root {
+  background-color: ${colors.bg};
+}
+#lotto-web-frame, #lotto-web-column, [aria-modal="true"] {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+@media not all and (max-width: 30rem) {
+  #lotto-web-column {
+    box-shadow: 1px 0 0 ${colors.border}, -1px 0 0 ${colors.border}, 0 0 24px rgba(28, 25, 23, 0.08);
+  }
+  [aria-modal="true"] {
+    width: 100%;
+    max-width: 30rem !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    overflow: hidden;
+  }
+}
+`;
+
   return (
-    <View style={{ flex: 1, height: '100%', backgroundColor: colors.bg }}>
-      <style dangerouslySetInnerHTML={{ __html: webModalStyles }} />
+    <View nativeID="lotto-web-frame" style={{ flex: 1, height: '100%', backgroundColor: colors.bg }}>
+      <style dangerouslySetInnerHTML={{ __html: webStyles }} />
       <View
+        nativeID="lotto-web-column"
         style={{
           flex: 1,
           height: '100%',
-          maxWidth: 480,
+          maxWidth: '30rem',
           width: '100%',
           alignSelf: 'center',
           overflow: 'hidden',
-          boxShadow: `1px 0 0 ${colors.border}, -1px 0 0 ${colors.border}, 0 0 24px rgba(28, 25, 23, 0.08)`,
+          backgroundColor: colors.bg,
         }}
       >
         {children}

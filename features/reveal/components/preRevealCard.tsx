@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import type { LottoSet, Match } from '@/lib/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { getLayoutWidth } from '@/lib/webLayout';
 
 interface PreRevealCardProps {
   set: LottoSet;
@@ -24,7 +25,7 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const { width: screenWidth } = useWindowDimensions();
-  const cardWidth = (Platform.OS === 'web' ? Math.min(screenWidth, 480) : screenWidth) - 32;
+  const cardWidth = getLayoutWidth(screenWidth) - 32;
 
   const shimmerX = useSharedValue(-60);
 
