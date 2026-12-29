@@ -1,97 +1,101 @@
-import { isResultsWindow } from '../../../lib/drawSchedule.ts';
-import { parseLottoResults } from '../../../lib/paisParser.ts';
+import { parseLottoResults, parseArchiveJsonLd } from '../../../lib/paisParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 
-const PAIS_URL =
-  'https://www.pais.co.il/lotto/showMoreResults.aspx?fromIndex=0&amount=1';
+// Primary source: the Pais results fragment the parser was built for.
+const PAIS_RESULTS_URL =
+  'https://www.pais.co.il/lotto/showMoreResults.aspx?fromIndex=0&amount=10';
+// Fallback source: the archive page embeds the latest ~10 draws as schema.org JSON-LD.
+// (showMoreResults.aspx has been returning a Pais server-error page.)
+const PAIS_ARCHIVE_URL = 'https://www.pais.co.il/lotto/archive.aspx';
+const BROWSER_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+
+// How far back to look for draws missing from the table (catch-up after outages).
+const LOOKBACK = 10;
 
 Deno.serve(async (req) => {
   try {
-    // Auth check — only allow cron or authorized callers
-    const authHeader = req.headers.get('Authorization');
-    const cronSecret = Deno.env.get('CRON_SECRET');
-    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    if (!(await isAuthorized(req.headers.get('Authorization')))) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
-    // Early exit if not in results window (22:00-23:30 Israel time on Tue/Sat)
-    if (!isResultsWindow()) {
-      console.log('[fetchDrawResults] Not in results window, skipping');
-      return jsonResponse({ skipped: true, reason: 'not in results window' });
+    // No results-window gate: the job runs on a schedule and simply inserts any
+    // Pais draw that is not yet stored, so a draw published late (or a missed
+    // run) is picked up on the next run instead of being skipped forever.
+
+    // Optional relay mode: a fetcher that can reach Pais (Pais drops connections
+    // from Supabase's network) posts the archive/results HTML as { html }.
+    const body = await req.json().catch(() => null) as { html?: unknown } | null;
+    const relayHtml = body && typeof body.html === 'string' ? body.html : null;
+
+    const fetched = relayHtml ? parseRelayHtml(relayHtml) : await fetchLatestDraws();
+    if (!fetched.ok) {
+      console.error('[fetchDrawResults]', fetched.reason);
+      return jsonResponse({ error: true, reason: fetched.reason });
     }
+    const draws = fetched.draws.slice(0, LOOKBACK);
 
-    // Fetch latest draw from Pais (10s timeout)
-    const response = await fetch(PAIS_URL, {
-      headers: { 'User-Agent': 'LottoApp/1.0' },
-      signal: AbortSignal.timeout(10_000),
-    });
-
-    if (!response.ok) {
-      await response.body?.cancel();
-      const reason = `Pais returned HTTP ${response.status}`;
-      console.error('[fetchDrawResults]', reason);
-      return jsonResponse({ error: true, reason });
-    }
-
-    const html = await response.text();
-
-    // Parse HTML into DrawResult[]
-    const result = parseLottoResults(html);
-    if (!result.ok) {
-      const reason = `Parse failed: ${result.error.reason}`;
-      console.error('[fetchDrawResults]', reason);
-      return jsonResponse({ error: true, reason });
-    }
-
-    const draws = result.data;
-    if (draws.length === 0) {
-      console.warn('[fetchDrawResults] Parser returned 0 draws');
-      return jsonResponse({ error: true, reason: 'No draws parsed' });
-    }
-
-    // Insert the latest draw (first element — Pais returns newest first)
-    const draw = draws[0];
-    const row = toSnakeCase(draw);
-
-    const { data, error } = await supabaseAdmin
+    // Which of these draws are already stored?
+    const numbers = draws.map((d) => d.drawNumber);
+    const { data: existingRows, error: existingError } = await supabaseAdmin
       .from('draws')
-      .upsert(row, { onConflict: 'draw_number', ignoreDuplicates: true })
-      .select('draw_number');
-
-    if (error) {
-      const reason = `DB insert failed: ${error.message}`;
+      .select('draw_number')
+      .in('draw_number', numbers);
+    if (existingError) {
+      const reason = `DB read failed: ${existingError.message}`;
       console.error('[fetchDrawResults]', reason);
       return jsonResponse({ error: true, reason });
     }
+    const existing = new Set((existingRows ?? []).map((r: { draw_number: number }) => r.draw_number));
 
-    const inserted = Array.isArray(data) && data.length > 0;
-    if (inserted) {
-      console.log(`[fetchDrawResults] Inserted draw ${draw.drawNumber}`);
-    } else {
-      console.log(`[fetchDrawResults] Draw ${draw.drawNumber} already exists`);
+    // Insert missing draws oldest first.
+    const missing = draws
+      .filter((d) => !existing.has(d.drawNumber))
+      .sort((a, b) => a.drawNumber - b.drawNumber);
+
+    const insertedDraws: number[] = [];
+    for (const draw of missing) {
+      const { data, error } = await supabaseAdmin
+        .from('draws')
+        .upsert(toSnakeCase(draw), { onConflict: 'draw_number', ignoreDuplicates: true })
+        .select('draw_number');
+      if (error) {
+        const reason = `DB insert failed for draw ${draw.drawNumber}: ${error.message}`;
+        console.error('[fetchDrawResults]', reason);
+        return jsonResponse({ error: true, reason, insertedDraws });
+      }
+      if (Array.isArray(data) && data.length > 0) {
+        insertedDraws.push(draw.drawNumber);
+        console.log(`[fetchDrawResults] Inserted draw ${draw.drawNumber}`);
+      }
     }
 
-    // Fire-and-forget: invoke computeMatches and precomputeAnalytics for new draw
-    if (inserted) {
+    const latest = draws[0].drawNumber;
+    if (insertedDraws.length === 0) {
+      console.log(`[fetchDrawResults] Up to date (latest Pais draw ${latest})`);
+      return jsonResponse({ inserted: false, drawNumber: latest, insertedDraws, source: fetched.source, reason: 'already exists' });
+    }
+
+    // Chain computeMatches for each new draw (it chains sendNotifications).
+    for (const drawNumber of insertedDraws) {
       supabaseAdmin.functions.invoke('computeMatches', {
-        body: { drawNumber: draw.drawNumber },
+        body: { drawNumber },
       }).catch((err: unknown) =>
         console.error('[fetchDrawResults] computeMatches invoke failed:', err)
       );
-
-      supabaseAdmin.functions.invoke('precomputeAnalytics', {
-        body: {},
-      }).catch((err: unknown) =>
-        console.error('[fetchDrawResults] precomputeAnalytics invoke failed:', err)
-      );
     }
-    // Note: sendNotifications is chained by computeMatches once all set batches finish
+    supabaseAdmin.functions.invoke('precomputeAnalytics', {
+      body: {},
+    }).catch((err: unknown) =>
+      console.error('[fetchDrawResults] precomputeAnalytics invoke failed:', err)
+    );
 
     return jsonResponse({
-      inserted,
-      drawNumber: draw.drawNumber,
-      ...(inserted ? {} : { reason: 'already exists' }),
+      inserted: true,
+      drawNumber: insertedDraws[insertedDraws.length - 1],
+      insertedDraws,
+      source: fetched.source,
     });
   } catch (error) {
     console.error('[fetchDrawResults] Unexpected error:', error);
@@ -102,11 +106,87 @@ Deno.serve(async (req) => {
   }
 });
 
+/**
+ * Auth: cron secret, or the scheduler secret stored in Supabase Vault
+ * (used by the pg_cron job, which cannot read Edge Function secrets).
+ */
+async function isAuthorized(authHeader: string | null): Promise<boolean> {
+  if (!authHeader) return false;
+  const cronSecret = Deno.env.get('CRON_SECRET');
+  if (cronSecret && authHeader === `Bearer ${cronSecret}`) return true;
+
+  const { data, error } = await supabaseAdmin.rpc('lotto_check_fetch_secret', {
+    candidate: authHeader.replace(/^Bearer\s+/i, ''),
+  });
+  if (error) {
+    console.error('[fetchDrawResults] secret check failed:', error.message);
+    return false;
+  }
+  return data === true;
+}
+
+function parseRelayHtml(html: string): { ok: true; draws: DrawResult[]; source: string } | { ok: false; reason: string } {
+  const archive = parseArchiveJsonLd(html);
+  if (archive.ok && archive.data.length > 0) return { ok: true, draws: archive.data, source: 'relay-archive' };
+  const results = parseLottoResults(html);
+  if (results.ok && results.data.length > 0) {
+    return { ok: true, draws: [...results.data].sort((a, b) => b.drawNumber - a.drawNumber), source: 'relay-results' };
+  }
+  return { ok: false, reason: `relay html parse failed: ${archive.ok ? 'no draws' : archive.error.reason}` };
+}
+
+async function fetchPage(url: string): Promise<{ ok: true; html: string } | { ok: false; reason: string }> {
+  try {
+    const response = await fetch(url, {
+      headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'he-IL,he' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return { ok: false, reason: `${url} returned HTTP ${response.status}` };
+    }
+    return { ok: true, html: await response.text() };
+  } catch (e) {
+    return { ok: false, reason: `${url} fetch failed: ${String(e)}` };
+  }
+}
+
+async function fetchLatestDraws(): Promise<
+  | { ok: true; draws: DrawResult[]; source: string }
+  | { ok: false; reason: string }
+> {
+  const reasons: string[] = [];
+
+  const primary = await fetchPage(PAIS_RESULTS_URL);
+  if (primary.ok) {
+    const parsed = parseLottoResults(primary.html);
+    if (parsed.ok && parsed.data.length > 0) {
+      return { ok: true, draws: [...parsed.data].sort((a, b) => b.drawNumber - a.drawNumber), source: 'showMoreResults' };
+    }
+    reasons.push(`showMoreResults parse failed: ${parsed.ok ? 'no draws' : parsed.error.reason}`);
+  } else {
+    reasons.push(primary.reason);
+  }
+
+  const fallback = await fetchPage(PAIS_ARCHIVE_URL);
+  if (fallback.ok) {
+    const parsed = parseArchiveJsonLd(fallback.html);
+    if (parsed.ok && parsed.data.length > 0) {
+      return { ok: true, draws: parsed.data, source: 'archive' };
+    }
+    reasons.push(`archive parse failed: ${parsed.ok ? 'no draws' : parsed.error.reason}`);
+  } else {
+    reasons.push(fallback.reason);
+  }
+
+  return { ok: false, reason: reasons.join(' | ') };
+}
+
 function toSnakeCase(draw: DrawResult) {
   return {
     draw_number: draw.drawNumber,
     date: draw.date,
-    time: draw.time,
+    time: draw.time || null,
     numbers: draw.numbers,
     strong_number: draw.strongNumber,
     total_prizes: draw.totalPrizes,

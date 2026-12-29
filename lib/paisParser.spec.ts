@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { parseLottoResults } from './paisParser';
+import { parseLottoResults, parseArchiveJsonLd } from './paisParser';
 
 function loadFixture(name: string): string {
   return fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf-8');
@@ -176,3 +176,37 @@ function makeDrawHtml(opts: {
     <div class="total_prizes"><span>סה"כ פרסים</span><strong>${totalPrizes}</strong></div>
   </div></li></ol>`;
 }
+
+describe('parseArchiveJsonLd', () => {
+  it('parses the latest draws from the Pais archive JSON-LD fixture', () => {
+    const result = parseArchiveJsonLd(loadFixture('archiveLdJson.html'));
+    if (!result.ok) throw new Error(`Expected ok: ${result.error.reason}`);
+    expect(result.data.length).toBeGreaterThanOrEqual(3);
+    expect(result.data[0]).toEqual({
+      drawNumber: 3998,
+      date: '2026-12-26',
+      time: '23:13',
+      numbers: [15, 18, 21, 26, 27, 37],
+      strongNumber: 6,
+      totalPrizes: 17799692,
+    });
+    expect(result.data[1]).toMatchObject({
+      drawNumber: 3997,
+      date: '2026-12-22',
+      numbers: [8, 13, 17, 20, 23, 35],
+      strongNumber: 5,
+    });
+    // newest first
+    const nums = result.data.map((d) => d.drawNumber);
+    expect(nums).toEqual([...nums].sort((a, b) => b - a));
+  });
+
+  it('fails on the Pais server-error page', () => {
+    const result = parseArchiveJsonLd('<html><head><title>מפעל הפיס - שגיאה בשרת</title></head></html>');
+    expect(result.ok).toBe(false);
+  });
+
+  it('fails on empty input', () => {
+    expect(parseArchiveJsonLd('').ok).toBe(false);
+  });
+});
