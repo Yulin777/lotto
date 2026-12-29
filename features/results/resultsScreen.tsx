@@ -10,7 +10,7 @@ import { useUIStore } from '@/features/ui/uiStore';
 import { JackpotCard } from './components/jackpotCard';
 import { DrawCard } from './components/drawCard';
 import { ResultsDropCard } from './components/resultsDropCard';
-import { DrawCardSkeleton } from './components/drawCardSkeleton';
+import { ResultsLoadingBar } from './components/resultsLoadingBar';
 import { PulsingPlaceholder } from './components/pulsingPlaceholder';
 import { PrizeTierTable } from './components/prizeTierTable';
 import { useTranslation } from '@/lib/i18n';
@@ -25,8 +25,11 @@ export function ResultsScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([refetchDraws(), refetchJackpot()]);
-    setRefreshing(false);
+    try {
+      await Promise.all([refetchDraws(), refetchJackpot()]);
+    } finally {
+      setRefreshing(false);
+    }
   }, [refetchDraws, refetchJackpot]);
 
   const isLoading = drawsLoading;
@@ -100,13 +103,7 @@ export function ResultsScreen() {
         isLoading={headerData.jackpotLoading}
       />
 
-      {headerData.isLoading ? (
-        <View>
-          <DrawCardSkeleton />
-          <DrawCardSkeleton />
-          <DrawCardSkeleton />
-        </View>
-      ) : headerData.showPlaceholder ? (
+      {headerData.isLoading ? null : headerData.showPlaceholder ? (
         <View>
           <PulsingPlaceholder />
           {headerData.latestDraw && (
@@ -143,6 +140,7 @@ export function ResultsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
+      {(isLoading || jackpotLoading) && <ResultsLoadingBar />}
       <View style={{ flex: 1, paddingHorizontal: 16 }}>
         <FlashList
           data={isLoading ? [] : pastDraws}
@@ -153,7 +151,9 @@ export function ResultsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={colors.textSecondary}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+              progressBackgroundColor={colors.surface}
             />
           }
           ListFooterComponent={!isLoading ? PrizeTierTable : undefined}

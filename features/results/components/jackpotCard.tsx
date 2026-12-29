@@ -21,11 +21,7 @@ export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: Jac
   const { colors } = useTheme();
   const { t } = useTranslation();
 
-  if (isLoading) {
-    return <JackpotCardSkeleton />;
-  }
-
-  if (jackpot === null) return null;
+  if (isLoading || jackpot === null) return null;
 
   return (
     <View
@@ -76,28 +72,6 @@ export function JackpotCard({ jackpot, drawNumber, displayDate, isLoading }: Jac
           {drawNumber ? t('common.drawNumber', { number: drawNumber }) : ''}{drawNumber && displayDate ? ' · ' : ''}{displayDate ?? ''}
         </Text>
       )}
-    </View>
-  );
-}
-
-function JackpotCardSkeleton() {
-  const { colors } = useTheme();
-
-  return (
-    <View
-      testID="jackpot-skeleton"
-      style={{
-        backgroundColor: colors.surface,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: 20,
-        marginBottom: 20,
-      }}
-    >
-      <View style={{ width: 90, height: 12, borderRadius: 4, backgroundColor: colors.skeleton, marginBottom: 10 }} />
-      <View style={{ width: 200, height: 38, borderRadius: 6, backgroundColor: colors.skeleton, marginBottom: 10 }} />
-      <View style={{ width: 140, height: 13, borderRadius: 4, backgroundColor: colors.skeleton }} />
     </View>
   );
 }

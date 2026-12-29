@@ -34,6 +34,7 @@ jest.mock('@shopify/flash-list', () => {
 });
 
 import { ResultsScreen } from './resultsScreen';
+import { lightColors } from '@/lib/theme';
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -69,13 +70,24 @@ beforeEach(() => {
 });
 
 describe('ResultsScreen', () => {
-  it('shows skeletons during loading', () => {
-    const { getAllByTestId, getByTestId } = render(<ResultsScreen />, {
+  it('shows a loading bar instead of skeletons until loading finishes', () => {
+    const { getByTestId, queryByTestId, queryByText, rerender } = render(<ResultsScreen />, {
       wrapper: createWrapper(),
     });
 
-    expect(getByTestId('jackpot-skeleton')).toBeTruthy();
-    expect(getAllByTestId('draw-card-skeleton').length).toBeGreaterThan(0);
+    expect(getByTestId('results-loading-bar')).toBeTruthy();
+    expect(getByTestId('results-loading-bar').props.style.position).toBe('absolute');
+    expect(queryByTestId('jackpot-skeleton')).toBeNull();
+    expect(queryByTestId('draw-card-skeleton')).toBeNull();
+    expect(queryByText('No draw results yet')).toBeNull();
+
+    mockDraws = { ...mockDraws, isLoading: false };
+    rerender(<ResultsScreen />);
+    expect(getByTestId('results-loading-bar')).toBeTruthy();
+
+    mockJackpot = { ...mockJackpot, isLoading: false };
+    rerender(<ResultsScreen />);
+    expect(queryByTestId('results-loading-bar')).toBeNull();
   });
 
   it('renders draw cards when data available', () => {
@@ -101,11 +113,15 @@ describe('ResultsScreen', () => {
 
     const { RefreshControl } = require('react-native');
     const refreshControl = UNSAFE_getByType(RefreshControl);
+    expect(refreshControl.props.colors).toEqual([lightColors.primary]);
+    expect(refreshControl.props.tintColor).toBe(lightColors.primary);
+    expect(refreshControl.props.progressBackgroundColor).toBe(lightColors.surface);
     fireEvent(refreshControl, 'refresh');
 
     await waitFor(() => {
       expect(mockRefetchDraws).toHaveBeenCalled();
       expect(mockRefetchJackpot).toHaveBeenCalled();
+      expect(UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false);
     });
   });
 });

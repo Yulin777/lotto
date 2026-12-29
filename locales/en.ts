@@ -153,6 +153,7 @@ export const en = {
 
   // Results
   'results.title': 'Results',
+  'results.loading': 'Loading...',
   'results.previousDraw': 'Previous Draw',
   'results.pastDraws': 'Past Draws',
   'results.latestDraw': 'Latest Draw',

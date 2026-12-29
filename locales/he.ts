@@ -154,6 +154,7 @@ export const he: Record<TranslationKey, string> = {
 
   // Results
   'results.title': 'תוצאות',
+  'results.loading': 'טוען...',
   'results.previousDraw': 'הגרלה קודמת',
   'results.pastDraws': 'הגרלות קודמות',
   'results.latestDraw': 'הגרלה אחרונה',
