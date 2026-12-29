@@ -198,8 +198,6 @@ export function PrizeCard() {
     height: NOTCH,
     borderRadius: NOTCH / 2,
     backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: ticketBorder,
     top: -NOTCH / 2 - 1,
   };
 
