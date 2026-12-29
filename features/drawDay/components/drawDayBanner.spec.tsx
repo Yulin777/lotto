@@ -23,7 +23,7 @@ describe('DrawDayBanner', () => {
       <DrawDayBanner phase="countdown" bannerText="Draw in 14h 35m" />,
     );
     expect(getByTestId('draw-day-banner')).toBeTruthy();
-    expect(getByTestId('draw-day-banner-text').props.children).toBe('Draw in 14h 35m');
+    expect(getByTestId('draw-day-banner-text').props.children).toBe('Sales close in 14h 35m');
   });
 
   it('renders results window text', () => {

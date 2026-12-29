@@ -320,8 +320,8 @@ export const en = {
   'drawDay.resultsReveal': 'Results are in — reveal your sets',
   'drawDay.resultsCheck': 'Results are in — check the winning numbers',
   'drawDay.happeningNow': 'Draw happening now...',
-  'drawDay.inHoursMinutes': 'Draw in {{hours}}h {{minutes}}m',
-  'drawDay.inMinutes': 'Draw in {{minutes}}m',
+  'drawDay.inHoursMinutes': 'Sales close in {{hours}}h {{minutes}}m',
+  'drawDay.inMinutes': 'Sales close in {{minutes}}m',
 
   // Notification prompt
   'notifications.prompt': 'Get notified when results are in?',

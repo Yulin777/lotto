@@ -320,8 +320,8 @@ export const he: Record<TranslationKey, string> = {
   'drawDay.resultsReveal': 'התוצאות הגיעו — חשפו את הסטים שלכם',
   'drawDay.resultsCheck': 'התוצאות הגיעו — בדקו את המספרים הזוכים',
   'drawDay.happeningNow': 'ההגרלה מתקיימת עכשיו...',
-  'drawDay.inHoursMinutes': 'ההגרלה בעוד {{hours}} שע׳ {{minutes}} דק׳',
-  'drawDay.inMinutes': 'ההגרלה בעוד {{minutes}} דק׳',
+  'drawDay.inHoursMinutes': 'המכירה נסגרת בעוד {{hours}} שע׳ {{minutes}} דק׳',
+  'drawDay.inMinutes': 'המכירה נסגרת בעוד {{minutes}} דק׳',
 
   // Notification prompt
   'notifications.prompt': 'לקבל התראה כשהתוצאות מגיעות?',
