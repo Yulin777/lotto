@@ -7,7 +7,6 @@ import { DrawDayBanner } from '@/features/drawDay/components/drawDayBanner';
 import { useDrawDayState } from '@/features/drawDay/useDrawDayState';
 import { useSetStore } from '@/features/sets/setStore';
 import { useDraws } from '@/features/results/useDraws';
-import { isResultStale } from '@/lib/drawSchedule';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 
@@ -19,9 +18,9 @@ export default function TabLayout() {
   const hasSets = sets.length > 0;
 
   const { latestDraw } = useDraws();
-  const hasNewResults = !!latestDraw && !isResultStale(latestDraw.date);
-
-  const { phase, bannerText } = useDrawDayState(hasSets, hasNewResults);
+  // The banner decides "results are in" from the latest draw's date and the
+  // draw schedule, not from cache freshness (a late backfill is not new).
+  const { phase, bannerText } = useDrawDayState(hasSets, latestDraw?.date ?? null);
 
   // The draw-day banner paints its red background behind the status bar, so use
   // light (white) status-bar icons while it is visible. Modals cover the banner
