@@ -218,7 +218,7 @@ export const he: Record<TranslationKey, string> = {
   'analytics.even': 'זוגי',
   'analytics.overdue': 'מספרים באיחור',
   'analytics.overdueDesc':
-    "מספרים שלא הופיעו הכי הרבה זמן. יש שחקנים שבוחרים מספרים באיחור מתוך ציפייה שהם 'יפצו' — זוהי כשל המהמר, אבל זו אסטרטגיה פופולרית.",
+    "מספרים שלא הופיעו הכי הרבה זמן.",
   'analytics.daysShort': '{{count}} ימים',
   'analytics.drawsShort': '{{count}} הגרלות',
   'analytics.overdueA11y': 'מספר {{number}}, יצא לאחרונה לפני {{count}} ימים',

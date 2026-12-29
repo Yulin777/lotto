@@ -217,7 +217,7 @@ export const en = {
   'analytics.even': 'Even',
   'analytics.overdue': 'Overdue Numbers',
   'analytics.overdueDesc':
-    "Numbers that haven't appeared in the longest time. Some players pick overdue numbers expecting them to 'catch up' — this is known as the gambler's fallacy, but it's a popular strategy.",
+    "Numbers that haven't appeared in the longest time.",
   'analytics.daysShort': '{{count}}d',
   'analytics.drawsShort': '{{count}} draws',
   'analytics.overdueA11y': 'Number {{number}}, last drawn {{count}} days ago',
