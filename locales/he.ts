@@ -34,6 +34,7 @@ export const he: Record<TranslationKey, string> = {
   'error.tryAgainA11y': 'ניסיון חוזר',
 
   // Build
+  'build.sumHint': 'סכום {{sum}} · בטווח {{range}}, כמו {{percent}}% מההגרלות',
   'build.title': 'בנה סט',
   'build.firstSetPrompt': 'לחצו על בחירה מהירה כדי ליצור את הסט הראשון שלכם',
   'build.setsSaved': '{{count}}/{{limit}} סטים נשמרו',
@@ -224,10 +225,13 @@ export const he: Record<TranslationKey, string> = {
   'analytics.overdueA11y': 'מספר {{number}}, יצא לאחרונה לפני {{count}} ימים',
   'analytics.sumDist': 'התפלגות סכום',
   'analytics.sumDistDesc':
-    'הסכום של כל 6 המספרים בכל הגרלה, מחולק לנמוך (21-99), ממוצע (100-130) וגבוה (131+). רוב ההגרלות הזוכות נופלות בטווח הממוצע.',
-  'analytics.sumLow': 'נמוך',
-  'analytics.sumAvg': 'ממוצע',
-  'analytics.sumHigh': 'גבוה',
+    'הסכום של 6 המספרים בכל הגרלה, מחולק לטווחים של 20. כל אחוז מראה באיזו תדירות הגרלות קודמות נפלו באותו טווח.',
+  'analytics.sumUnder80': 'מתחת ל־80',
+  'analytics.sum80to99': '80–99',
+  'analytics.sum100to119': '100–119',
+  'analytics.sum120to139': '120–139',
+  'analytics.sum140to159': '140–159',
+  'analytics.sum160plus': '160+',
   'analytics.showInfo': 'הצגת מידע',
   'analytics.allTime': 'כל הזמנים',
   'analytics.lastYear': 'השנה האחרונה',

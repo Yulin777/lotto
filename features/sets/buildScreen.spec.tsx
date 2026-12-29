@@ -3,6 +3,9 @@ import { render, fireEvent, act } from '@testing-library/react-native';
 import { BuildScreen } from './buildScreen';
 import { useSetStore } from './setStore';
 
+// The sum-range hint has its own tests (sumRangeHint.spec.tsx) and needs query data.
+jest.mock('./components/sumRangeHint', () => ({ SumRangeHint: () => null }));
+
 // The prize card has its own tests (prizeCard.spec.tsx) and needs query data.
 jest.mock('@/features/drawDay/components/prizeCard', () => ({ PrizeCard: () => null }));
 

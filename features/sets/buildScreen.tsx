@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { NumberGrid } from './components/numberGrid';
+import { SumRangeHint } from './components/sumRangeHint';
 import { StrongNumberRow } from './components/strongNumberRow';
 import { SetSizePicker } from './components/setSizePicker';
 import { CombinationBadge } from './components/combinationBadge';
@@ -250,6 +251,9 @@ export function BuildScreen() {
           maxSelections={maxNumbers}
           onToggleNumber={handleManualToggle}
         />
+
+        {/* Sum-range hint (fixed-height slot, shown once a 6-number set is full) */}
+        <SumRangeHint selectedNumbers={selectedNumbers} setSize={setSize} />
 
         {/* Strong Number Row (1-7) */}
         <View style={{ marginTop: 20 }}>

@@ -51,9 +51,12 @@ const mockRangeData = {
   ],
   oddEven: { oddPercent: 52.3, evenPercent: 47.7, totalDraws: 100 },
   sumDistribution: [
-    { key: 'low', min: 21, max: 99, count: 30 },
-    { key: 'avg', min: 100, max: 130, count: 45 },
-    { key: 'high', min: 131, max: 300, count: 25 },
+    { key: 'under_80', min: 21, max: 79, count: 7 },
+    { key: '80_99', min: 80, max: 99, count: 22 },
+    { key: '100_119', min: 100, max: 119, count: 29 },
+    { key: '120_139', min: 120, max: 139, count: 26 },
+    { key: '140_159', min: 140, max: 159, count: 13 },
+    { key: '160_plus', min: 160, max: 300, count: 3 },
   ],
   commonPairs: [
     { a: 1, b: 12, count: 14 },
@@ -216,4 +219,23 @@ test('overdue widget hidden during loading', () => {
   });
   render(<AnalyticsScreen />);
   expect(screen.queryByText('Sleeping Numbers')).toBeNull();
+});
+
+test('sum distribution lists 20-wide buckets sorted by share with 1-decimal percentages', () => {
+  render(<AnalyticsScreen />);
+  for (const [label, pct] of [
+    ['Under 80', '7.0%'],
+    ['80–99', '22.0%'],
+    ['100–119', '29.0%'],
+    ['120–139', '26.0%'],
+    ['140–159', '13.0%'],
+    ['160+', '3.0%'],
+  ]) {
+    expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getAllByText(pct).length).toBeGreaterThan(0);
+  }
+  const order = screen
+    .getAllByTestId(/^sum-bucket-/)
+    .map((n) => n.props.testID.replace('sum-bucket-', ''));
+  expect(order).toEqual(['100_119', '120_139', '80_99', '140_159', 'under_80', '160_plus']);
 });

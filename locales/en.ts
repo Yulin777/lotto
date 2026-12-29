@@ -32,6 +32,7 @@ export const en = {
   'error.tryAgainA11y': 'Try again',
 
   // Build
+  'build.sumHint': 'Sum {{sum}} · in the {{range}} range, like {{percent}}% of past draws',
   'build.title': 'Build',
   'build.firstSetPrompt': 'Tap Quick Pick to generate your first set',
   'build.setsSaved': '{{count}}/{{limit}} sets saved',
@@ -223,10 +224,13 @@ export const en = {
   'analytics.overdueA11y': 'Number {{number}}, last drawn {{count}} days ago',
   'analytics.sumDist': 'Sum Dist.',
   'analytics.sumDistDesc':
-    'The sum of all 6 numbers in each draw, grouped into Low (21-99), Average (100-130), and High (131+). Most winning draws fall in the Average range.',
-  'analytics.sumLow': 'Low',
-  'analytics.sumAvg': 'Avg',
-  'analytics.sumHigh': 'High',
+    'The sum of the 6 numbers in each draw, grouped into ranges of 20. Each percentage shows how often past draws landed in that range.',
+  'analytics.sumUnder80': 'Under 80',
+  'analytics.sum80to99': '80–99',
+  'analytics.sum100to119': '100–119',
+  'analytics.sum120to139': '120–139',
+  'analytics.sum140to159': '140–159',
+  'analytics.sum160plus': '160+',
   'analytics.showInfo': 'Show info',
   'analytics.allTime': 'All Time',
   'analytics.lastYear': 'Last Year',

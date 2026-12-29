@@ -7,6 +7,9 @@ import {
   computeOverdue,
   computePercentiles,
   computeSumDistribution,
+  sumDistributionShares,
+  sumBucketKeyFor,
+  isSumDistributionBuckets,
   filterDrawsByRange,
   type AnalyticsDrawInput,
 } from './analyticsCompute';
@@ -73,14 +76,34 @@ describe('computeOddEven & computeSumDistribution & computeCommonPairs', () => {
     expect(oe).toEqual({ oddPercent: 60, evenPercent: 40, totalDraws: 5 });
   });
 
-  it('buckets sums into low (21-99), avg (100-130), high (131-300)', () => {
+  it('buckets sums into 20-wide ranges (under 80, 80-99, ..., 160+)', () => {
+    // Sample sums: 36, 42 (under 80); 106 (100-119); 126 (120-139); 172 (160+)
     const buckets = computeSumDistribution(SAMPLE_DRAWS);
     expect(buckets.map((b) => [b.key, b.count])).toEqual([
-      ['low', 2],
-      ['avg', 2],
-      ['high', 1],
+      ['under_80', 2],
+      ['80_99', 0],
+      ['100_119', 1],
+      ['120_139', 1],
+      ['140_159', 0],
+      ['160_plus', 1],
     ]);
   });
+
+  it('places boundary sums in the right bucket', () => {
+    const mk = (drawNumber: number, numbers: number[]) => ({ drawNumber, date: '2026-01-01', numbers });
+    const buckets = computeSumDistribution([
+      mk(1, [1, 2, 3, 4, 5, 6]), // 21
+      mk(2, [4, 9, 14, 15, 17, 20]), // 79
+      mk(3, [5, 9, 14, 15, 17, 20]), // 80
+      mk(4, [9, 14, 15, 17, 20, 24]), // 99
+      mk(5, [10, 14, 15, 17, 20, 24]), // 100
+      mk(6, [14, 17, 20, 24, 36, 37]), // 148
+      mk(7, [19, 24, 27, 28, 30, 31]), // 159
+      mk(8, [20, 24, 27, 28, 30, 31]), // 160
+      mk(9, [32, 33, 34, 35, 36, 37]), // 207
+    ]);
+    expect(buckets.map((b) => b.count)).toEqual([2, 2, 1, 0, 2, 2]);
+  });;
 
   it('finds top co-occurring pairs deterministically', () => {
     const pairs = computeCommonPairs(SAMPLE_DRAWS, 4);
@@ -114,5 +137,53 @@ describe('computeNumberDetails', () => {
     expect(all.number_details[19].frequency).toBe(all.frequency.frequencies[19]);
     expect(m30.number_details[19].frequency).toBe(0);
     expect(m30.number_details[19].lastAppearances).toEqual([]);
+  });
+});
+
+describe('sumDistributionShares & isSumDistributionBuckets', () => {
+  const allTime = [
+    { key: 'under_80' as const, min: 21, max: 79, count: 124 },
+    { key: '80_99' as const, min: 80, max: 99, count: 384 },
+    { key: '100_119' as const, min: 100, max: 119, count: 508 },
+    { key: '120_139' as const, min: 120, max: 139, count: 450 },
+    { key: '140_159' as const, min: 140, max: 159, count: 227 },
+    { key: '160_plus' as const, min: 160, max: 300, count: 52 },
+  ];
+
+  it('computes 1-decimal shares sorted by share descending', () => {
+    expect(allTime.reduce((a, b) => a + b.count, 0)).toBe(1745);
+    expect(sumDistributionShares(allTime).map((b) => [b.key, b.percent])).toEqual([
+      ['100_119', 29.1],
+      ['120_139', 25.8],
+      ['80_99', 22.0],
+      ['140_159', 13.0],
+      ['under_80', 7.1],
+      ['160_plus', 3.0],
+    ]);
+  });
+
+  it('keeps natural order on ties and handles empty input', () => {
+    const tied = allTime.map((b) => ({ ...b, count: 0 }));
+    expect(sumDistributionShares(tied).map((b) => b.key)).toEqual(allTime.map((b) => b.key));
+    expect(sumDistributionShares(tied).every((b) => b.percent === 0)).toBe(true);
+  });
+
+  it('maps sums to bucket keys at boundaries', () => {
+    expect([21, 79, 80, 99, 100, 119, 120, 139, 140, 159, 160, 207].map(sumBucketKeyFor)).toEqual([
+      'under_80', 'under_80', '80_99', '80_99', '100_119', '100_119',
+      '120_139', '120_139', '140_159', '140_159', '160_plus', '160_plus',
+    ]);
+  });
+
+  it('rejects the old 3-bucket cache shape', () => {
+    expect(isSumDistributionBuckets(allTime)).toBe(true);
+    expect(
+      isSumDistributionBuckets([
+        { key: 'low', min: 21, max: 99, count: 30 },
+        { key: 'avg', min: 100, max: 130, count: 45 },
+        { key: 'high', min: 131, max: 300, count: 25 },
+      ]),
+    ).toBe(false);
+    expect(isSumDistributionBuckets(null)).toBe(false);
   });
 });

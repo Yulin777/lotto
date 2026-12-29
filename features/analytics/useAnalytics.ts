@@ -6,6 +6,7 @@ import {
   computeAllRangeStats,
   computeFrequency,
   filterDrawsByRange,
+  isSumDistributionBuckets,
 } from '@/lib/analyticsCompute';
 import { normalizeOverdueEntries, type OverdueEntry } from './useOverdueData';
 import type {
@@ -75,13 +76,7 @@ export interface RangeAnalyticsData {
   computedAt: string | null;
 }
 
-function isSumBuckets(val: unknown): val is SumDistributionBucket[] {
-  return (
-    Array.isArray(val) &&
-    val.length === 3 &&
-    typeof (val[0] as Record<string, unknown>)?.key === 'string'
-  );
-}
+const isSumBuckets = isSumDistributionBuckets;
 
 /**
  * Single source of truth for all Analytics widgets for the selected time range.
