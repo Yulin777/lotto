@@ -28,13 +28,15 @@ describe('computeDrawDayState', () => {
   it('returns countdown with hours on draw day morning', () => {
     const state = computeDrawDayState(tuesdayAt(10, 0), true, false);
     expect(state.phase).toBe('countdown');
-    expect(state.bannerText).toBe('Draw in 12h 0m');
+    // 10:00 to 22:45
+    expect(state.bannerText).toBe('Draw in 12h 45m');
   });
 
   it('returns countdown with minutes only when <1h', () => {
     const state = computeDrawDayState(tuesdayAt(21, 30), true, false);
     expect(state.phase).toBe('countdown');
-    expect(state.bannerText).toBe('Draw in 30m');
+    // 21:30 to 22:45
+    expect(state.bannerText).toBe('Draw in 1h 15m');
   });
 
   it('returns resultsWindow during results window', () => {
@@ -56,9 +58,31 @@ describe('computeDrawDayState', () => {
   });
 
   it('returns countdown with 0m when very close to draw', () => {
-    // At 21:59, draw in ~1 minute
+    // At 21:59, draw in 46 minutes (22:45)
     const state = computeDrawDayState(tuesdayAt(21, 59), true, false);
     expect(state.phase).toBe('countdown');
-    expect(state.bannerText).toBe('Draw in 1m');
+    expect(state.bannerText).toBe('Draw in 46m');
+  });
+});
+
+describe('countdown on Tuesday Dec 29, 2026', () => {
+  it('shows 13h 11m at 09:34 Israel time (target 22:45)', () => {
+    const now = new Date('2026-12-29T07:34:00Z'); // 09:34 Israel (UTC+2)
+    const state = computeDrawDayState(now, true, false);
+    expect(state.phase).toBe('countdown');
+    expect(state.bannerText).toBe('Draw in 13h 11m');
+  });
+
+  it('shows the same countdown on a device in another timezone', () => {
+    const original = process.env.TZ;
+    try {
+      for (const tz of ['America/Los_Angeles', 'Asia/Tokyo']) {
+        process.env.TZ = tz;
+        const state = computeDrawDayState(new Date('2026-12-29T07:34:00Z'), true, false);
+        expect(state.bannerText).toBe('Draw in 13h 11m');
+      }
+    } finally {
+      process.env.TZ = original;
+    }
   });
 });

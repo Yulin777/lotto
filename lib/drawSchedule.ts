@@ -1,7 +1,9 @@
 const ISRAEL_TIMEZONE = 'Asia/Jerusalem';
 const DRAW_DAYS = [2, 6] as const; // Tuesday, Saturday
+// Pais closes Lotto sales at 22:45 Israel time (https://www.pais.co.il/, next-draw
+// startDate); the draw itself follows a few minutes later.
 const DRAW_TIME_HOUR = 22;
-const DRAW_TIME_MINUTE = 0;
+const DRAW_TIME_MINUTE = 45;
 const RESULTS_WINDOW_START = 22; // 22:00
 const RESULTS_WINDOW_END_HOUR = 23;
 const RESULTS_WINDOW_END_MINUTE = 30; // 23:30
@@ -96,7 +98,7 @@ export function getNextDrawTime(now?: Date): Date {
   const d = now ?? getAdjustedNow();
   const il = getIsraelTime(d);
 
-  // If today is a draw day and before draw time, return today at 22:00
+  // If today is a draw day and before draw time, return today at 22:45
   if ((DRAW_DAYS as readonly number[]).includes(il.dayOfWeek)) {
     const totalMinutes = il.hours * 60 + il.minutes;
     if (totalMinutes < DRAW_TIME_HOUR * 60 + DRAW_TIME_MINUTE) {

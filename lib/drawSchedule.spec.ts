@@ -94,44 +94,50 @@ describe('isResultsWindow', () => {
 });
 
 describe('getNextDrawTime', () => {
-  it('from Monday returns next Tuesday 22:00', () => {
+  it('from Monday returns next Tuesday 22:45', () => {
     const next = getNextDrawTime(mon12_00);
-    expect(next.getTime()).toBe(tue22_00.getTime());
+    expect(next.toISOString()).toBe('2026-03-17T20:45:00.000Z');
   });
 
-  it('from Tuesday 15:00 returns same Tuesday 22:00', () => {
+  it('from Tuesday 15:00 returns same Tuesday 22:45', () => {
     const next = getNextDrawTime(tue15_00);
-    expect(next.getTime()).toBe(tue22_00.getTime());
+    expect(next.toISOString()).toBe('2026-03-17T20:45:00.000Z');
   });
 
-  it('from Tuesday 23:00 returns next Saturday 22:00', () => {
+  it('from Tuesday 23:00 returns next Saturday 22:45', () => {
     const next = getNextDrawTime(tue23_00);
-    // Saturday March 21, 22:00 Israel (UTC+2) = 20:00 UTC
-    expect(next.toISOString()).toBe('2026-03-21T20:00:00.000Z');
+    // Saturday March 21, 22:45 Israel (UTC+2) = 20:45 UTC
+    expect(next.toISOString()).toBe('2026-03-21T20:45:00.000Z');
   });
 
-  it('from Saturday 22:30 returns next Tuesday 22:00', () => {
+  it('from Saturday 22:30 returns same Saturday 22:45', () => {
     const next = getNextDrawTime(sat22_30);
-    // Tuesday March 24, 22:00 Israel (UTC+2) = 20:00 UTC
-    expect(next.toISOString()).toBe('2026-03-24T20:00:00.000Z');
+    // Saturday March 21, 22:45 Israel (UTC+2) = 20:45 UTC
+    expect(next.toISOString()).toBe('2026-03-21T20:45:00.000Z');
   });
 
-  it('from Wednesday returns next Saturday 22:00', () => {
+  it('from Saturday 22:45 returns next Tuesday 22:45', () => {
+    const next = getNextDrawTime(new Date('2026-03-21T20:45:00Z'));
+    // Tuesday March 24, 22:45 Israel (UTC+2) = 20:45 UTC
+    expect(next.toISOString()).toBe('2026-03-24T20:45:00.000Z');
+  });
+
+  it('from Wednesday returns next Saturday 22:45', () => {
     const next = getNextDrawTime(wed00_01);
-    // Saturday March 21, 22:00 Israel
-    expect(next.toISOString()).toBe('2026-03-21T20:00:00.000Z');
+    // Saturday March 21, 22:45 Israel
+    expect(next.toISOString()).toBe('2026-03-21T20:45:00.000Z');
   });
 
-  it('from Sunday returns next Tuesday 22:00', () => {
+  it('from Sunday returns next Tuesday 22:45', () => {
     const next = getNextDrawTime(sun12_00);
-    // Tuesday March 24, 22:00 Israel
-    expect(next.toISOString()).toBe('2026-03-24T20:00:00.000Z');
+    // Tuesday March 24, 22:45 Israel
+    expect(next.toISOString()).toBe('2026-03-24T20:45:00.000Z');
   });
 
   it('handles DST correctly', () => {
     const next = getNextDrawTime(tueDst15_00);
-    // Same Tuesday, 22:00 Israel (IDT = UTC+3) = 19:00 UTC
-    expect(next.toISOString()).toBe('2026-07-14T19:00:00.000Z');
+    // Same Tuesday, 22:45 Israel (IDT = UTC+3) = 19:45 UTC
+    expect(next.toISOString()).toBe('2026-07-14T19:45:00.000Z');
   });
 });
 
@@ -139,8 +145,8 @@ describe('getStaleTime', () => {
   it('returns positive ms before draw', () => {
     const stale = getStaleTime(tue15_00);
     expect(stale).toBeGreaterThan(0);
-    // 15:00 to 22:00 = 7 hours = 25200000 ms
-    expect(stale).toBe(7 * 60 * 60 * 1000);
+    // 15:00 to 22:45 = 7h 45m
+    expect(stale).toBe((7 * 60 + 45) * 60 * 1000);
   });
 
   it('returns 0 during results window', () => {
@@ -162,11 +168,16 @@ describe('isResultStale', () => {
     expect(isResultStale('2026-03-17', wed00_01)).toBe(false);
   });
 
-  it('draw from last Tuesday is stale after next Saturday draw', () => {
+  it('draw from last Tuesday is not stale on next Saturday before 22:45', () => {
     // Draw from Tue March 17, checking on Sat March 21 at 22:30
-    // Next draw after March 17 = Sat March 21 22:00
-    // Sat 22:30 > Sat 22:00 → stale
-    expect(isResultStale('2026-03-17', sat22_30)).toBe(true);
+    // Next draw after March 17 = Sat March 21 22:45
+    // Sat 22:30 < Sat 22:45 → not stale yet
+    expect(isResultStale('2026-03-17', sat22_30)).toBe(false);
+  });
+
+  it('draw from last Tuesday is stale after next Saturday draw', () => {
+    // Sat March 21 22:46 Israel > Sat 22:45 → stale
+    expect(isResultStale('2026-03-17', new Date('2026-03-21T20:46:00Z'))).toBe(true);
   });
 
   it('draw from today is not stale', () => {
@@ -207,5 +218,28 @@ describe('serverTimeOffset', () => {
     expect(isDrawDay()).toBe(true);
 
     Date.now = realDateNow;
+  });
+});
+
+describe('countdown target on Tuesday Dec 29, 2026', () => {
+  // Pais lists the next draw (no. 3999) at 2026-12-29T22:45:00+02:00.
+  const target = '2026-12-29T20:45:00.000Z';
+
+  it('targets 22:45 Israel time on Tuesday Dec 29, 2026', () => {
+    const now = new Date('2026-12-29T07:34:00Z'); // 09:34 Israel
+    expect(getNextDrawTime(now).toISOString()).toBe(target);
+  });
+
+  it('is independent of the device timezone', () => {
+    const original = process.env.TZ;
+    try {
+      for (const tz of ['America/New_York', 'Asia/Tokyo', 'UTC', 'Pacific/Honolulu']) {
+        process.env.TZ = tz;
+        const now = new Date('2026-12-29T07:34:00Z');
+        expect(getNextDrawTime(now).toISOString()).toBe(target);
+      }
+    } finally {
+      process.env.TZ = original;
+    }
   });
 });
