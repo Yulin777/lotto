@@ -1,0 +1,97 @@
+import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  TIME_RANGES,
+  STAT_TYPES,
+  computeAllRangeStats,
+  type AnalyticsDrawInput,
+} from '../../../lib/analyticsCompute.ts';
+
+interface DrawRow {
+  draw_number: number;
+  date: string;
+  numbers: number[];
+}
+
+const PAGE_SIZE = 1000;
+
+async function fetchAllDraws(supabaseAdmin: SupabaseClient): Promise<AnalyticsDrawInput[]> {
+  const all: AnalyticsDrawInput[] = [];
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabaseAdmin
+      .from('draws')
+      .select('draw_number, date, numbers')
+      .order('draw_number', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (error) {
+      throw new Error(`Failed to fetch draws (offset ${from}): ${error.message}`);
+    }
+
+    const rows = (data ?? []) as DrawRow[];
+    for (const row of rows) {
+      all.push({
+        drawNumber: row.draw_number,
+        date: row.date,
+        numbers: row.numbers,
+      });
+    }
+
+    if (rows.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+
+  return all;
+}
+
+export async function runPrecomputeAnalytics(supabaseAdmin: SupabaseClient) {
+  const draws = await fetchAllDraws(supabaseAdmin);
+
+  if (draws.length === 0) {
+    console.log('[precomputeAnalytics] No draws found, nothing to compute');
+    return { computed: 0, totalDraws: 0, statTypes: [] as string[], timeRanges: [] as string[] };
+  }
+
+  const now = new Date();
+  const computedAt = now.toISOString();
+  const upsertRows: Array<{
+    stat_type: string;
+    time_range: string;
+    data: unknown;
+    computed_at: string;
+  }> = [];
+
+  for (const timeRange of TIME_RANGES) {
+    const stats = computeAllRangeStats(draws, timeRange, now);
+    for (const statType of STAT_TYPES) {
+      upsertRows.push({
+        stat_type: statType,
+        time_range: timeRange,
+        data: stats[statType],
+        computed_at: computedAt,
+      });
+    }
+  }
+
+  const { error: upsertError } = await supabaseAdmin
+    .from('analytics_cache')
+    .upsert(upsertRows, { onConflict: 'stat_type,time_range' });
+
+  if (upsertError) {
+    throw new Error(`analytics_cache upsert failed: ${upsertError.message}`);
+  }
+
+  console.log(
+    `[precomputeAnalytics] Computed ${upsertRows.length} analytics entries ` +
+      `(${STAT_TYPES.length} stat types × ${TIME_RANGES.length} time ranges) ` +
+      `from ${draws.length} draws`,
+  );
+
+  return {
+    computed: upsertRows.length,
+    totalDraws: draws.length,
+    statTypes: [...STAT_TYPES],
+    timeRanges: [...TIME_RANGES],
+  };
+}

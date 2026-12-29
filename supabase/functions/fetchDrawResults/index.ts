@@ -1,6 +1,7 @@
 import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../../lib/paisParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { runPrecomputeAnalytics } from '../_shared/runPrecomputeAnalytics.ts';
 
 // Primary source: the Pais results fragment the parser was built for.
 const PAIS_RESULTS_URL =
@@ -89,11 +90,13 @@ Deno.serve(async (req) => {
         console.error('[fetchDrawResults] computeMatches invoke failed:', err)
       );
     }
-    supabaseAdmin.functions.invoke('precomputeAnalytics', {
-      body: {},
-    }).catch((err: unknown) =>
-      console.error('[fetchDrawResults] precomputeAnalytics invoke failed:', err)
-    );
+    let analyticsRecomputed = false;
+    try {
+      await runPrecomputeAnalytics(supabaseAdmin);
+      analyticsRecomputed = true;
+    } catch (err: unknown) {
+      console.error('[fetchDrawResults] precomputeAnalytics failed:', err);
+    }
 
     return jsonResponse({
       inserted: true,
@@ -101,6 +104,7 @@ Deno.serve(async (req) => {
       insertedDraws,
       source: fetched.source,
       jackpot,
+      analyticsRecomputed,
     });
   } catch (error) {
     console.error('[fetchDrawResults] Unexpected error:', error);

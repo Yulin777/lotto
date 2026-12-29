@@ -1,14 +1,37 @@
-export type TimeRange = 'all_time' | 'last_year' | 'last_6_months' | 'last_30_days';
+import type {
+  TimeRange,
+  StatType,
+  FrequencyData,
+  OverdueCacheEntry,
+  OddEvenData,
+  SumBucketKey,
+  SumDistributionBucket,
+  PairEntry,
+  TrendDirection,
+  NumberAppearance,
+  NumberDetail,
+  NumberDetailsMap,
+  RangeAnalyticsStats,
+} from '@/lib/analyticsCompute';
 
-export type StatType = 'frequency' | 'overdue' | 'odd_even' | 'sum_distribution';
-
-export interface FrequencyData {
-  /** Map of number (1-37) to appearance count */
-  frequencies: Record<number, number>;
-  totalDraws: number;
-}
+export type {
+  TimeRange,
+  StatType,
+  FrequencyData,
+  OverdueCacheEntry,
+  OddEvenData,
+  SumBucketKey,
+  SumDistributionBucket,
+  PairEntry,
+  TrendDirection,
+  NumberAppearance,
+  NumberDetail,
+  NumberDetailsMap,
+  RangeAnalyticsStats,
+};
 
 export interface AnalyticsCacheRow {
+  stat_type?: string;
   data: unknown;
   computed_at: string;
 }

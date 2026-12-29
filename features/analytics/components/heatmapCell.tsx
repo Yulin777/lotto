@@ -11,9 +11,13 @@ interface HeatmapCellProps {
   totalDraws: number;
 }
 
-function getColor(percentile: number, frequency: number, isDark: boolean): { bg: string; text: string } {
+export function getHeatmapColor(
+  percentile: number,
+  frequency: number,
+  isDark: boolean,
+): { bg: string; text: string } {
   if (frequency === 0) return { bg: isDark ? '#374151' : '#E5E7EB', text: C.textMuted };
-  if (percentile >= 0.8) return { bg: C.hot, text: isDark ? '#FFFFFF' : '#FFFFFF' };
+  if (percentile >= 0.8) return { bg: C.hot, text: '#FFFFFF' };
   if (percentile >= 0.6) return { bg: '#F87171', text: '#FFFFFF' };
   if (percentile >= 0.4) return { bg: '#FCA5A5', text: '#7F1D1D' };
   if (percentile >= 0.2) return { bg: '#BFDBFE', text: '#1E3A5F' };
@@ -33,11 +37,10 @@ export const HeatmapCell = React.memo(function HeatmapCell({
   number,
   frequency,
   percentile,
-  totalDraws,
 }: HeatmapCellProps) {
   const isDark = useIsDark();
   const { t } = useTranslation();
-  const { bg, text } = getColor(percentile, frequency, isDark);
+  const { bg, text } = getHeatmapColor(percentile, frequency, isDark);
   const size = frequency === 0 ? 32 : getSize(percentile);
 
   return (

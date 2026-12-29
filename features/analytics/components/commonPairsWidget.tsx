@@ -2,42 +2,14 @@ import { useTranslation } from '@/lib/i18n';
 import React from 'react';
 import { View, Text } from 'react-native';
 import { WidgetHeader } from './cardInfoButton';
+import { computeCommonPairs } from '@/lib/analyticsCompute';
 import type { DrawResult } from '@/lib/types';
+import type { PairEntry } from '../types';
 import { useTheme } from '@/lib/theme';
 
 interface CommonPairsWidgetProps {
-  draws: DrawResult[];
-}
-
-interface PairEntry {
-  a: number;
-  b: number;
-  count: number;
-}
-
-function computeTopPairs(draws: DrawResult[], topN: number = 4): PairEntry[] {
-  const pairMap = new Map<string, { a: number; b: number; count: number }>();
-
-  for (const draw of draws) {
-    const nums = draw.numbers;
-    for (let i = 0; i < nums.length; i++) {
-      for (let j = i + 1; j < nums.length; j++) {
-        const a = Math.min(nums[i], nums[j]);
-        const b = Math.max(nums[i], nums[j]);
-        const key = `${a}-${b}`;
-        const existing = pairMap.get(key);
-        if (existing) {
-          existing.count++;
-        } else {
-          pairMap.set(key, { a, b, count: 1 });
-        }
-      }
-    }
-  }
-
-  return [...pairMap.values()]
-    .sort((x, y) => y.count - x.count)
-    .slice(0, topN);
+  pairs?: PairEntry[];
+  draws?: DrawResult[];
 }
 
 function PairBadge({ pair }: { pair: PairEntry }) {
@@ -123,11 +95,12 @@ function PairBadge({ pair }: { pair: PairEntry }) {
   );
 }
 
-export const CommonPairsWidget = React.memo(function CommonPairsWidget({ draws }: CommonPairsWidgetProps) {
+export const CommonPairsWidget = React.memo(function CommonPairsWidget({
+  pairs: propPairs,
+  draws,
+}: CommonPairsWidgetProps) {
   const { t } = useTranslation();
-  if (draws.length === 0) return null;
-
-  const pairs = computeTopPairs(draws, 4);
+  const pairs = propPairs ?? (draws ? computeCommonPairs(draws, 4) : []);
   if (pairs.length === 0) return null;
 
   return (

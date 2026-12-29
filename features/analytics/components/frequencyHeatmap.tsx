@@ -3,6 +3,7 @@ import { View, Text, Pressable } from 'react-native';
 import { HeatmapCell } from './heatmapCell';
 import { WidgetHeader } from './cardInfoButton';
 import { C } from '@/constants/Colors';
+import { computePercentiles } from '@/lib/analyticsCompute';
 import type { FrequencyData } from '../types';
 import { useTheme } from '@/lib/theme';
 
@@ -14,16 +15,6 @@ interface FrequencyHeatmapProps {
 const NUMBERS = Array.from({ length: 37 }, (_, i) => i + 1);
 const COLS = 7;
 const COLS_PAD_PREFIX = 'pad-';
-
-function computePercentiles(frequencies: Record<number, number>): Map<number, number> {
-  const entries = NUMBERS.map((n) => ({ n, freq: frequencies[n] ?? 0 }));
-  const sorted = [...entries].sort((a, b) => a.freq - b.freq);
-  const percentiles = new Map<number, number>();
-  for (let i = 0; i < sorted.length; i++) {
-    percentiles.set(sorted[i].n, (i + 1) / sorted.length);
-  }
-  return percentiles;
-}
 
 export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps) {
   const { colors } = useTheme();

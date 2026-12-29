@@ -3,34 +3,24 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { WidgetHeader } from './cardInfoButton';
+import { computeOddEven } from '@/lib/analyticsCompute';
 import type { DrawResult } from '@/lib/types';
+import type { OddEvenData } from '../types';
 import { useTheme } from '@/lib/theme';
 
 interface OddEvenChartProps {
-  draws: DrawResult[];
+  data?: OddEvenData;
+  draws?: DrawResult[];
 }
 
-function computeOddEvenRatio(draws: DrawResult[]): { oddPct: number; evenPct: number } {
-  if (draws.length === 0) return { oddPct: 0, evenPct: 0 };
-  let totalOdd = 0;
-  let totalNumbers = 0;
-  for (const draw of draws) {
-    for (const n of draw.numbers) {
-      if (n % 2 === 1) totalOdd++;
-      totalNumbers++;
-    }
-  }
-  if (totalNumbers === 0) return { oddPct: 0, evenPct: 0 };
-  const oddPct = Math.round((totalOdd / totalNumbers) * 100);
-  return { oddPct, evenPct: 100 - oddPct };
-}
-
-export const OddEvenChart = React.memo(function OddEvenChart({ draws }: OddEvenChartProps) {
+export const OddEvenChart = React.memo(function OddEvenChart({ data, draws }: OddEvenChartProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  if (draws.length === 0) return null;
 
-  const { oddPct } = computeOddEvenRatio(draws);
+  const resolved = data ?? (draws ? computeOddEven(draws) : { oddPercent: 0, evenPercent: 0, totalDraws: 0 });
+  if (resolved.totalDraws === 0) return null;
+
+  const oddPct = Math.round(resolved.oddPercent);
   const SIZE = 104;
   const STROKE = 10;
   const RADIUS = (SIZE - STROKE) / 2;

@@ -2,56 +2,25 @@ import { useTranslation } from '@/lib/i18n';
 import React, { useMemo } from 'react';
 import { Modal, View, Text, Pressable } from 'react-native';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react-native';
-import type { DrawResult } from '@/lib/types';
+import { computePercentiles } from '@/lib/analyticsCompute';
 import { useTheme } from '@/lib/theme';
+import { useIsDark } from '@/lib/useIsDark';
+import { getHeatmapColor } from './heatmapCell';
+import type { FrequencyData, NumberDetail, TrendDirection } from '../types';
 
 interface NumberDetailPopupProps {
   number: number | null;
-  draws: DrawResult[];
+  frequencyData: FrequencyData;
+  numberDetail: NumberDetail | null;
   onClose: () => void;
 }
 
-const NUMBERS = Array.from({ length: 37 }, (_, i) => i + 1);
-
-function computePercentile(
-  targetNumber: number,
-  draws: DrawResult[],
-): { frequency: number; percentile: number } {
-  const frequencies: Record<number, number> = {};
-  for (const n of NUMBERS) frequencies[n] = 0;
-  for (const draw of draws) {
-    for (const n of draw.numbers) {
-      frequencies[n] = (frequencies[n] ?? 0) + 1;
-    }
-  }
-
-  const frequency = frequencies[targetNumber] ?? 0;
-  const sorted = [...NUMBERS].sort((a, b) => (frequencies[a] ?? 0) - (frequencies[b] ?? 0));
-  const rank = sorted.indexOf(targetNumber) + 1;
-  const percentile = rank / NUMBERS.length;
-
-  return { frequency, percentile };
-}
-
-type TrendDirection = 'up' | 'down' | 'flat';
-
-function computeTrend(targetNumber: number, draws: DrawResult[]): TrendDirection {
-  const recent20 = draws.slice(0, 20);
-  const previous20 = draws.slice(20, 40);
-  if (previous20.length === 0) return 'flat';
-
-  const recentCount = recent20.filter((d) => d.numbers.includes(targetNumber)).length;
-  const previousCount = previous20.filter((d) => d.numbers.includes(targetNumber)).length;
-
-  const recentRate = recentCount / recent20.length;
-  const previousRate = previousCount / previous20.length;
-
-  if (recentRate > previousRate) return 'up';
-  if (recentRate < previousRate) return 'down';
-  return 'flat';
-}
-
 function formatDate(isoDate: string): string {
+  const datePart = isoDate.slice(0, 10);
+  const parts = datePart.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
   const d = new Date(isoDate);
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -64,32 +33,54 @@ interface AppearanceRow {
   dateFormatted: string;
 }
 
-export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupProps) {
+export function NumberDetailPopup({
+  number,
+  frequencyData,
+  numberDetail,
+  onClose,
+}: NumberDetailPopupProps) {
   const { colors } = useTheme();
+  const isDark = useIsDark();
   const { t } = useTranslation();
   const visible = number !== null;
 
-  const { frequency, appearances, trend } = useMemo(() => {
+  const { frequency, appearances, trend, ballColors } = useMemo(() => {
     if (number === null) {
-      return { frequency: 0, appearances: [] as AppearanceRow[], trend: 'flat' as TrendDirection };
+      return {
+        frequency: 0,
+        appearances: [] as AppearanceRow[],
+        trend: 'flat' as TrendDirection,
+        ballColors: { bg: colors.primary, text: colors.primaryText },
+      };
     }
 
-    const { frequency: freq } = computePercentile(number, draws);
-    const matchingDraws = draws.filter((d) => d.numbers.includes(number));
-    const last10: AppearanceRow[] = matchingDraws.slice(0, 10).map((d) => ({
-      drawNumber: d.drawNumber,
-      dateFormatted: formatDate(d.date),
-    }));
-    const trendDir = computeTrend(number, draws);
+    const freq = numberDetail?.frequency ?? frequencyData.frequencies[number] ?? 0;
+    const percentiles = computePercentiles(frequencyData.frequencies);
+    const percentile = percentiles.get(number) ?? 0;
+    const heatColors = getHeatmapColor(percentile, freq, isDark);
 
-    return { frequency: freq, appearances: last10, trend: trendDir };
-  }, [number, draws]);
+    const last10: AppearanceRow[] = (numberDetail?.lastAppearances ?? []).map((item) => ({
+      drawNumber: item.drawNumber,
+      dateFormatted: formatDate(item.date),
+    }));
+
+    return {
+      frequency: freq,
+      appearances: last10,
+      trend: numberDetail?.trend ?? ('flat' as TrendDirection),
+      ballColors: heatColors,
+    };
+  }, [number, frequencyData, numberDetail, isDark, colors.primary, colors.primaryText]);
 
   const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
   const trendColor =
     trend === 'up' ? colors.success : trend === 'down' ? colors.danger : colors.textMuted;
   const trendLabel =
-    trend === 'up' ? t('analytics.trendingUp') : trend === 'down' ? t('analytics.trendingDown') : t('analytics.steady');
+    trend === 'up'
+      ? t('analytics.trendingUp')
+      : trend === 'down'
+        ? t('analytics.trendingDown')
+        : t('analytics.steady');
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -118,18 +109,19 @@ export function NumberDetailPopup({ number, draws, onClose }: NumberDetailPopupP
         >
           <View style={{ alignItems: 'center', marginBottom: 16 }}>
             <View
+              testID="number-detail-ball"
               style={{
                 width: 54,
                 height: 54,
                 borderRadius: 27,
-                backgroundColor: colors.primary,
+                backgroundColor: ballColors.bg,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
               <Text
                 style={{
-                  color: colors.primaryText,
+                  color: ballColors.text,
                   fontVariant: ['tabular-nums'],
                   fontWeight: '600',
                   fontSize: 22,

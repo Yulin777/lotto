@@ -1,15 +1,14 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { AnalyticsScreen } from './analyticsScreen';
+import { getHeatmapColor } from './components/heatmapCell';
+import { computePercentiles } from '@/lib/analyticsCompute';
 
 jest.mock('@/features/results/useDraws', () => ({
   useDraws: jest.fn(),
 }));
 jest.mock('./useAnalytics', () => ({
-  useFrequencyData: jest.fn(),
-}));
-jest.mock('./useOverdueData', () => ({
-  useOverdueData: jest.fn(),
+  useRangeAnalytics: jest.fn(),
 }));
 jest.mock('./useMatchHistory', () => ({
   useMatchHistory: jest.fn(),
@@ -32,8 +31,7 @@ jest.mock('@/lib/entitlements', () => ({
 }));
 
 const mockUseDraws = require('@/features/results/useDraws').useDraws as jest.Mock;
-const mockUseFrequencyData = require('./useAnalytics').useFrequencyData as jest.Mock;
-const mockUseOverdueData = require('./useOverdueData').useOverdueData as jest.Mock;
+const mockUseRangeAnalytics = require('./useAnalytics').useRangeAnalytics as jest.Mock;
 const mockUseMatchHistory = require('./useMatchHistory').useMatchHistory as jest.Mock;
 
 const mockFreqData = {
@@ -43,24 +41,52 @@ const mockFreqData = {
   totalDraws: 100,
 };
 
+const mockRangeData = {
+  frequency: mockFreqData,
+  overdue: [
+    { number: 13, drawsSince: 45, daysSince: 120, lastDate: '2025-12-01' },
+    { number: 7, drawsSince: 38, daysSince: 100, lastDate: '2025-12-20' },
+    { number: 31, drawsSince: 30, daysSince: 80, lastDate: '2026-01-15' },
+    { number: 2, drawsSince: 25, daysSince: 65, lastDate: '2026-01-30' },
+  ],
+  oddEven: { oddPercent: 52.3, evenPercent: 47.7, totalDraws: 100 },
+  sumDistribution: [
+    { key: 'low', min: 21, max: 99, count: 30 },
+    { key: 'avg', min: 100, max: 130, count: 45 },
+    { key: 'high', min: 131, max: 300, count: 25 },
+  ],
+  commonPairs: [
+    { a: 1, b: 12, count: 14 },
+    { a: 5, b: 22, count: 12 },
+  ],
+  numberDetails: {
+    1: {
+      frequency: 3,
+      trend: 'down',
+      lastAppearances: [
+        { drawNumber: 3998, date: '2026-12-26' },
+        { drawNumber: 3990, date: '2026-11-28' },
+      ],
+    },
+    37: {
+      frequency: 111,
+      trend: 'up',
+      lastAppearances: [{ drawNumber: 3998, date: '2026-12-26' }],
+    },
+  },
+  computedAt: '2026-12-29T10:00:00.000Z',
+};
+
 beforeEach(() => {
+  jest.clearAllMocks();
   mockUseDraws.mockReturnValue({
     latestDraw: null,
     pastDraws: [],
     isLoading: false,
     refetch: jest.fn(),
   });
-  mockUseFrequencyData.mockReturnValue({
-    data: mockFreqData,
-    isLoading: false,
-  });
-  mockUseOverdueData.mockReturnValue({
-    entries: [
-      { number: 13, drawsSince: 45, daysSince: 120, lastDate: '2025-12-01' },
-      { number: 7, drawsSince: 38, daysSince: 100, lastDate: '2025-12-20' },
-      { number: 31, drawsSince: 30, daysSince: 80, lastDate: '2026-01-15' },
-      { number: 2, drawsSince: 25, daysSince: 65, lastDate: '2026-01-30' },
-    ],
+  mockUseRangeAnalytics.mockReturnValue({
+    data: mockRangeData,
     isLoading: false,
   });
   mockUseMatchHistory.mockReturnValue({
@@ -88,12 +114,11 @@ test('shows skeleton during loading', () => {
     isLoading: true,
     refetch: jest.fn(),
   });
-  mockUseFrequencyData.mockReturnValue({
-    data: mockFreqData,
+  mockUseRangeAnalytics.mockReturnValue({
+    data: mockRangeData,
     isLoading: true,
   });
   render(<AnalyticsScreen />);
-  // Skeleton doesn't render number accessibility labels
   expect(screen.queryByLabelText(/^Number 1, appeared/)).toBeNull();
 });
 
@@ -110,54 +135,52 @@ test('displays draw count', () => {
   expect(screen.getByText('Based on 100 draws')).toBeTruthy();
 });
 
-test('time range change updates useFrequencyData call', () => {
+test('defaults to last_6_months and updates useRangeAnalytics on range change', () => {
   render(<AnalyticsScreen />);
-  // Initially called with 'last_30_days' (free-tier default)
-  expect(mockUseFrequencyData).toHaveBeenCalledWith([], 'last_30_days');
+  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'last_6_months');
 
-  // Press a different time range
-  fireEvent.press(screen.getByText('Last 6 Months'));
+  fireEvent.press(screen.getByText('All Time'));
+  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'all_time');
 
-  // Should be called with the new time range
-  expect(mockUseFrequencyData).toHaveBeenCalledWith([], 'last_6_months');
+  fireEvent.press(screen.getByText('Last 30 Days'));
+  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'last_30_days');
 });
 
 test('renders overdue widget with top 4 numbers', () => {
   render(<AnalyticsScreen />);
-  expect(
-    screen.getByLabelText('Number 13, last drawn 120 days ago'),
-  ).toBeTruthy();
-  expect(
-    screen.getByLabelText('Number 7, last drawn 100 days ago'),
-  ).toBeTruthy();
-  expect(
-    screen.getByLabelText('Number 31, last drawn 80 days ago'),
-  ).toBeTruthy();
-  expect(
-    screen.getByLabelText('Number 2, last drawn 65 days ago'),
-  ).toBeTruthy();
+  expect(screen.getByLabelText('Number 13, last drawn 120 days ago')).toBeTruthy();
+  expect(screen.getByLabelText('Number 7, last drawn 100 days ago')).toBeTruthy();
+  expect(screen.getByLabelText('Number 31, last drawn 80 days ago')).toBeTruthy();
+  expect(screen.getByLabelText('Number 2, last drawn 65 days ago')).toBeTruthy();
 });
 
-test('heatmap cell is pressable', () => {
+test('pressing a cold number opens popup with matching heatmap color, trend, and range appearances', () => {
   render(<AnalyticsScreen />);
   const cell = screen.getByLabelText(
     `Number 1, appeared ${mockFreqData.frequencies[1]} times`,
   );
   fireEvent.press(cell);
-  // Verify no crash — press is handled gracefully
-  expect(cell).toBeTruthy();
+
+  // Popup ball color matches heatmap cell color for number 1 (coldest)
+  const expectedPercentiles = computePercentiles(mockFreqData.frequencies);
+  const expectedColor = getHeatmapColor(expectedPercentiles.get(1) ?? 0, 3, false);
+  const ball = screen.getByTestId('number-detail-ball');
+  expect(ball.props.style.backgroundColor).toBe(expectedColor.bg);
+
+  // Trend, appearances, and total count from selected range
+  expect(screen.getByText('Trending down')).toBeTruthy();
+  expect(screen.getByText('Draw #3998')).toBeTruthy();
+  expect(screen.getByText('26/12/2026')).toBeTruthy();
+  expect(screen.getByText('Appeared 3 times total')).toBeTruthy();
 });
 
-test('renders odd/even and sum charts', () => {
-  mockUseDraws.mockReturnValue({
-    latestDraw: { drawNumber: 100, date: '2026-01-01', numbers: [1, 2, 3, 4, 5, 6], strongNumber: 1 },
-    pastDraws: [],
-    isLoading: false,
-    refetch: jest.fn(),
-  });
+test('renders odd/even, sum distribution, and common pairs from range analytics', () => {
   render(<AnalyticsScreen />);
   expect(screen.getByText('Odd vs Even')).toBeTruthy();
+  expect(screen.getByText('52%')).toBeTruthy();
   expect(screen.getByText('Sum Dist.')).toBeTruthy();
+  expect(screen.getByText('Common Pairs')).toBeTruthy();
+  expect(screen.getByText('14x')).toBeTruthy();
 });
 
 test('match history hidden when no matches', () => {
@@ -179,17 +202,16 @@ test('match history shown when has matches', () => {
 });
 
 test('pro gate wraps heatmap for pro time ranges', () => {
-  // This test just verifies the component renders without errors
-  // when a pro time range is selected (actual gating tested via ProGate unit tests)
   render(<AnalyticsScreen />);
   fireEvent.press(screen.getByText('All Time'));
-  // Heatmap should still render (mock passes through)
-  expect(screen.getByLabelText(`Number 1, appeared ${mockFreqData.frequencies[1]} times`)).toBeTruthy();
+  expect(
+    screen.getByLabelText(`Number 1, appeared ${mockFreqData.frequencies[1]} times`),
+  ).toBeTruthy();
 });
 
 test('overdue widget hidden during loading', () => {
-  mockUseOverdueData.mockReturnValue({
-    entries: [],
+  mockUseRangeAnalytics.mockReturnValue({
+    data: { ...mockRangeData, overdue: [] },
     isLoading: true,
   });
   render(<AnalyticsScreen />);

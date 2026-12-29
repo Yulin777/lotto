@@ -3,8 +3,7 @@ import { useState, useCallback } from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDraws } from '@/features/results/useDraws';
-import { useFrequencyData } from './useAnalytics';
-import { useOverdueData } from './useOverdueData';
+import { useRangeAnalytics } from './useAnalytics';
 import { useMatchHistory } from './useMatchHistory';
 import { FrequencyHeatmap } from './components/frequencyHeatmap';
 import { TimeRangeSelector } from './components/timeRangeSelector';
@@ -24,17 +23,16 @@ import { useTheme } from '@/lib/theme';
 export function AnalyticsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const [timeRange, setTimeRange] = useState<TimeRange>('last_30_days');
+  const [timeRange, setTimeRange] = useState<TimeRange>('last_6_months');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
 
   const allDraws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
 
-  const { data: frequencyData, isLoading: freqLoading } = useFrequencyData(allDraws, timeRange);
-  const { entries: overdueEntries, isLoading: overdueLoading } = useOverdueData(allDraws);
+  const { data: analytics, isLoading: analyticsLoading } = useRangeAnalytics(allDraws, timeRange);
   const { points, hasMatches } = useMatchHistory();
 
-  const isLoading = drawsLoading || freqLoading;
+  const isLoading = drawsLoading || analyticsLoading;
 
   const { isPro } = useEntitlements();
   const isProTimeRange = PRO_TIME_RANGES.includes(timeRange);
@@ -46,6 +44,9 @@ export function AnalyticsScreen() {
   const handleClosePopup = useCallback(() => {
     setSelectedNumber(null);
   }, []);
+
+  const selectedDetail =
+    selectedNumber !== null ? (analytics.numberDetails[selectedNumber] ?? null) : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
@@ -78,22 +79,22 @@ export function AnalyticsScreen() {
             {isLoading ? (
               <HeatmapSkeleton />
             ) : (
-              <FrequencyHeatmap data={frequencyData} onNumberPress={handleNumberPress} />
+              <FrequencyHeatmap data={analytics.frequency} onNumberPress={handleNumberPress} />
             )}
 
-            {!overdueLoading && overdueEntries.length > 0 && (
-              <OverdueWidget entries={overdueEntries} />
+            {!isLoading && analytics.overdue.length > 0 && (
+              <OverdueWidget entries={analytics.overdue} />
             )}
 
-            {!isLoading && allDraws.length > 0 && (
+            {!isLoading && analytics.frequency.totalDraws > 0 && (
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <OddEvenChart draws={allDraws} />
-                <SumDistributionChart draws={allDraws} />
+                <OddEvenChart data={analytics.oddEven} />
+                <SumDistributionChart buckets={analytics.sumDistribution} />
               </View>
             )}
 
-            {!isLoading && allDraws.length > 0 && (
-              <CommonPairsWidget draws={allDraws} />
+            {!isLoading && analytics.commonPairs.length > 0 && (
+              <CommonPairsWidget pairs={analytics.commonPairs} />
             )}
           </View>
         </ProGate>
@@ -109,14 +110,15 @@ export function AnalyticsScreen() {
               fontVariant: ['tabular-nums'],
             }}
           >
-            {t('analytics.basedOn', { count: frequencyData.totalDraws })}
+            {t('analytics.basedOn', { count: analytics.frequency.totalDraws })}
           </Text>
         )}
       </ScrollView>
 
       <NumberDetailPopup
         number={selectedNumber}
-        draws={allDraws}
+        frequencyData={analytics.frequency}
+        numberDetail={selectedDetail}
         onClose={handleClosePopup}
       />
     </SafeAreaView>
