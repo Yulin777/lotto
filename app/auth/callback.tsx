@@ -42,6 +42,10 @@ export default function AuthCallbackScreen() {
   const [error, setError] = useState<string | null>(null);
   // Updates when a deep link arrives while the app is running (warm resume).
   const hookUrl = Linking.useURL();
+  // Web reads window.location.href directly and never gets warm-resume deep links, but
+  // useURL() still changes from null to the page URL right after mount. Depending on it
+  // would re-run (and cancel) the effect mid-fallback, so ignore it on web.
+  const nativeUrl = Platform.OS === 'web' ? null : hookUrl;
 
   useEffect(() => {
     let cancelled = false;
@@ -114,7 +118,9 @@ export default function AuthCallbackScreen() {
      * Sign into that account with a plain OAuth sign-in (once).
      */
     const fallbackToExistingAccount = async (): Promise<void> => {
-      markExistingAccountFallback();
+      // Web marks the guard only once the redirect to Google actually starts (below),
+      // so an interrupted attempt doesn't make the next run think it already retried.
+      if (Platform.OS !== 'web') markExistingAccountFallback();
       const redirectTo =
         Platform.OS === 'web' && typeof window !== 'undefined'
           ? window.location.origin + '/auth/callback'
@@ -129,6 +135,7 @@ export default function AuthCallbackScreen() {
         return;
       }
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        markExistingAccountFallback();
         window.location.assign(data.url);
         return;
       }
@@ -226,7 +233,7 @@ export default function AuthCallbackScreen() {
       cancelled = true;
       cleanups.forEach((c) => c());
     };
-  }, [router, t, hookUrl]);
+  }, [router, t, nativeUrl]);
 
   return (
     <View

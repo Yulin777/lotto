@@ -1,0 +1,141 @@
+import React from 'react';
+import { Platform } from 'react-native';
+import { render, screen, waitFor, act } from '@testing-library/react-native';
+import AuthCallbackScreen from './callback';
+
+const ORIGIN = 'https://lotto.apps.grok.bot';
+const LINKED_ERROR =
+  'error=server_error&error_code=identity_already_exists&error_description=Identity+is+already+linked+to+another+user';
+const GOOGLE_URL = 'https://mkzrxovaigxuhtuuwros.supabase.co/auth/v1/authorize?provider=google';
+
+const mockReplace = jest.fn();
+const mockRouter = { replace: mockReplace };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+
+// Mirrors expo-linking's useURL(): null on first render, then the initial URL.
+let mockUrlListener: ((url: string | null) => void) | null = null;
+jest.mock('expo-linking', () => {
+  const React = require('react');
+  return {
+    useURL: () => {
+      const [url, setUrl] = React.useState(null);
+      React.useEffect(() => {
+        mockUrlListener = setUrl;
+        Promise.resolve().then(() => setUrl(globalThis.window.location.href));
+      }, []);
+      return url;
+    },
+    getLinkingURL: () => null,
+    getInitialURL: async () => globalThis.window.location.href,
+    createURL: (p: string) => 'lotto://' + p,
+  };
+});
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn(), maybeCompleteAuthSession: jest.fn() }));
+
+let mockSession: any = { user: { is_anonymous: true } };
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    auth: {
+      signInWithOAuth: jest.fn(),
+      exchangeCodeForSession: jest.fn(),
+      setSession: jest.fn(),
+      getSession: jest.fn(async () => ({ data: { session: mockSession } })),
+      onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
+    },
+  },
+}));
+const { supabase } = require('@/lib/supabase');
+
+const store = new Map<string, string>();
+Object.defineProperty(globalThis, 'sessionStorage', {
+  configurable: true,
+  value: {
+    getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+    clear: () => store.clear(),
+  },
+});
+const assign = jest.fn();
+const replaceState = jest.fn();
+Object.defineProperty(globalThis, 'history', { configurable: true, value: { replaceState } });
+function setLocation(pathAndQuery: string) {
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: {
+      origin: ORIGIN,
+      href: ORIGIN + pathAndQuery,
+      assign,
+    },
+  });
+}
+
+const originalOS = Platform.OS;
+beforeEach(() => {
+  jest.clearAllMocks();
+  Platform.OS = 'web';
+  sessionStorage.clear();
+  mockSession = { user: { is_anonymous: true } };
+  supabase.auth.signInWithOAuth.mockImplementation(
+    () => new Promise((res) => setTimeout(() => res({ data: { url: GOOGLE_URL }, error: null }), 20))
+  );
+  supabase.auth.exchangeCodeForSession.mockImplementation(async () => {
+    mockSession = { user: { is_anonymous: false } };
+    return { data: {}, error: null };
+  });
+  supabase.auth.setSession.mockImplementation(async () => {
+    mockSession = { user: { is_anonymous: false } };
+    return { data: {}, error: null };
+  });
+});
+afterEach(() => {
+  Platform.OS = originalOS;
+});
+
+test.each([
+  ['query', `/auth/callback?${LINKED_ERROR}`],
+  ['hash', `/auth/callback#error=server_error&error_code=identity_already_exists&error_description=Identity+is+already+linked+to+another+user`],
+])('web: identity already linked in the %s starts plain Google sign-in', async (_where, path) => {
+  setLocation(path);
+  render(<AuthCallbackScreen />);
+
+  await waitFor(() => expect(assign).toHaveBeenCalledWith(GOOGLE_URL));
+  expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
+    provider: 'google',
+    options: { redirectTo: ORIGIN + '/auth/callback', skipBrowserRedirect: true },
+  });
+  expect(screen.queryByText('Identity is already linked to another user')).toBeNull();
+  expect(sessionStorage.getItem('lotto.oauth.existingAccountFallback')).toBe('1');
+});
+
+test('web: returning from the fallback with a code signs in and opens Profile', async () => {
+  sessionStorage.setItem('lotto.oauth.existingAccountFallback', '1');
+  setLocation('/auth/callback?code=abc');
+  render(<AuthCallbackScreen />);
+
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile'));
+  expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('abc');
+  expect(sessionStorage.getItem('lotto.oauth.existingAccountFallback')).toBeNull();
+});
+
+test('web: fallback error coming back a second time is shown, no loop', async () => {
+  sessionStorage.setItem('lotto.oauth.existingAccountFallback', '1');
+  setLocation(`/auth/callback?${LINKED_ERROR}`);
+  render(<AuthCallbackScreen />);
+
+  expect(await screen.findByText('Identity is already linked to another user')).toBeTruthy();
+  expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
+  expect(assign).not.toHaveBeenCalled();
+});
+
+test('web: a later linking URL update does not restart the callback', async () => {
+  setLocation('/auth/callback?code=abc');
+  render(<AuthCallbackScreen />);
+  await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+  const calls = mockReplace.mock.calls.length;
+  await act(async () => {
+    mockUrlListener?.(ORIGIN + '/somewhere-else');
+  });
+  await new Promise((r) => setTimeout(r, 100));
+  expect(mockReplace.mock.calls.length).toBe(calls);
+});
