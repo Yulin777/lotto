@@ -11,6 +11,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { DrawDayPhase } from '../useDrawDayState';
 import { useTheme } from '@/lib/theme';
+import { useWindowDimensions } from 'react-native';
+import { composeBannerText, BANNER_DOUBLE_MIN_WIDTH, type BannerJackpot } from '@/lib/jackpotFormat';
 
 /**
  * The draw-day hook produces English banner text (kept stable for logic/tests);
@@ -31,14 +33,17 @@ function localizeBannerText(text: string, t: TranslateFn): string {
 interface DrawDayBannerProps {
   phase: DrawDayPhase;
   bannerText: string;
+  /** Upcoming draw's jackpot, shown before the countdown. Null hides it. */
+  jackpot?: BannerJackpot | null;
 }
 
 /** Height of the banner's own content row (excluding the status-bar inset). */
 export const DRAW_DAY_BANNER_HEIGHT = 40;
 
-export function DrawDayBanner({ phase, bannerText }: DrawDayBannerProps) {
+export function DrawDayBanner({ phase, bannerText, jackpot = null }: DrawDayBannerProps) {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const visible = phase !== 'inactive';
@@ -110,10 +115,18 @@ export function DrawDayBanner({ phase, bannerText }: DrawDayBannerProps) {
               fontWeight: '600',
               color: colors.primaryText,
               letterSpacing: 0.1,
+              flexShrink: 1,
             }}
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
           >
-            {localizeBannerText(bannerText, t)}
+            {composeBannerText(
+              localizeBannerText(bannerText, t),
+              phase === 'countdown' ? jackpot : null,
+              language,
+              width >= BANNER_DOUBLE_MIN_WIDTH,
+            )}
           </Text>
         </Animated.View>
       </View>

@@ -1,4 +1,4 @@
-import { parseLottoResults, parseArchiveJsonLd } from '../../../lib/paisParser.ts';
+import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../../lib/paisParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 
@@ -26,8 +26,12 @@ Deno.serve(async (req) => {
 
     // Optional relay mode: a fetcher that can reach Pais (Pais drops connections
     // from Supabase's network) posts the archive/results HTML as { html }.
-    const body = await req.json().catch(() => null) as { html?: unknown } | null;
+    const body = await req.json().catch(() => null) as { html?: unknown; lottoHtml?: unknown } | null;
     const relayHtml = body && typeof body.html === 'string' ? body.html : null;
+    // The relay also posts the Pais Lotto page ({ lottoHtml }), which announces
+    // the upcoming draw's jackpot. Stored independently of the results sync.
+    const lottoHtml = body && typeof body.lottoHtml === 'string' ? body.lottoHtml : null;
+    const jackpot = lottoHtml ? await storeNextJackpot(lottoHtml) : undefined;
 
     const fetched = relayHtml ? parseRelayHtml(relayHtml) : await fetchLatestDraws();
     if (!fetched.ok) {
@@ -74,7 +78,7 @@ Deno.serve(async (req) => {
     const latest = draws[0].drawNumber;
     if (insertedDraws.length === 0) {
       console.log(`[fetchDrawResults] Up to date (latest Pais draw ${latest})`);
-      return jsonResponse({ inserted: false, drawNumber: latest, insertedDraws, source: fetched.source, reason: 'already exists' });
+      return jsonResponse({ inserted: false, drawNumber: latest, insertedDraws, source: fetched.source, reason: 'already exists', jackpot });
     }
 
     // Chain computeMatches for each new draw (it chains sendNotifications).
@@ -96,6 +100,7 @@ Deno.serve(async (req) => {
       drawNumber: insertedDraws[insertedDraws.length - 1],
       insertedDraws,
       source: fetched.source,
+      jackpot,
     });
   } catch (error) {
     console.error('[fetchDrawResults] Unexpected error:', error);
@@ -105,6 +110,46 @@ Deno.serve(async (req) => {
     );
   }
 });
+
+/**
+ * Parse the upcoming jackpot from the Pais Lotto page and upsert it into the
+ * single-row next_draw table. Never throws: a jackpot problem must not break
+ * the results sync.
+ */
+async function storeNextJackpot(html: string): Promise<Record<string, unknown>> {
+  try {
+    const parsed = parseNextJackpot(html);
+    if (!parsed.ok) {
+      console.error('[fetchDrawResults] jackpot parse failed:', parsed.error.reason);
+      return { stored: false, reason: parsed.error.reason };
+    }
+    const next = parsed.data;
+
+    // Ignore an older announcement (e.g. a cached page) than the one stored.
+    const { data: current, error: readError } = await supabaseAdmin
+      .from('next_draw')
+      .select('draw_number')
+      .eq('id', 1)
+      .maybeSingle();
+    if (readError) return { stored: false, reason: `next_draw read failed: ${readError.message}` };
+    if (current && current.draw_number > next.drawNumber) {
+      return { stored: false, drawNumber: next.drawNumber, reason: `older than stored draw ${current.draw_number}` };
+    }
+
+    const { error } = await supabaseAdmin.from('next_draw').upsert({
+      id: 1,
+      draw_number: next.drawNumber,
+      jackpot: next.jackpot,
+      double_jackpot: next.doubleJackpot,
+      sales_close: next.salesClose,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'id' });
+    if (error) return { stored: false, reason: `next_draw upsert failed: ${error.message}` };
+    return { stored: true, drawNumber: next.drawNumber, jackpot: next.jackpot, doubleJackpot: next.doubleJackpot };
+  } catch (e) {
+    return { stored: false, reason: String(e) };
+  }
+}
 
 /**
  * Auth: cron secret, or the scheduler secret stored in Supabase Vault

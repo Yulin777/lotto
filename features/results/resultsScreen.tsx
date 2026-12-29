@@ -6,6 +6,7 @@ import { isDrawDay, isResultStale } from '@/lib/drawSchedule';
 import type { DrawResult } from '@/lib/types';
 import { useDraws } from './useDraws';
 import { useJackpot } from './useJackpot';
+import { isJackpotStale } from '@/lib/jackpotFormat';
 import { useUIStore } from '@/features/ui/uiStore';
 import { JackpotCard } from './components/jackpotCard';
 import { DrawCard } from './components/drawCard';
@@ -20,7 +21,7 @@ import { WebPullToRefresh } from './components/webPullToRefresh';
 export function ResultsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const { jackpot, drawNumber: jackpotDrawNumber, displayDate, isLoading: jackpotLoading, refetch: refetchJackpot } = useJackpot();
+  const { jackpot: storedJackpot, drawNumber: storedJackpotDrawNumber, displayDate, isLoading: jackpotLoading, refetch: refetchJackpot } = useJackpot();
   const { latestDraw, pastDraws, isLoading: drawsLoading, refetch: refetchDraws } = useDraws();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -34,6 +35,10 @@ export function ResultsScreen() {
   }, [refetchDraws, refetchJackpot]);
 
   const isLoading = drawsLoading;
+  // Hide a jackpot announced for a draw whose results are already stored.
+  const jackpotIsStale = storedJackpot != null && isJackpotStale(storedJackpotDrawNumber, latestDraw?.drawNumber ?? null);
+  const jackpot = jackpotIsStale ? null : storedJackpot;
+  const jackpotDrawNumber = jackpotIsStale || storedJackpotDrawNumber == null ? null : String(storedJackpotDrawNumber);
 
   const renderItem = useCallback(({ item }: { item: DrawResult }) => (
     <DrawCard draw={item} />

@@ -7,6 +7,8 @@ import { DrawDayBanner } from '@/features/drawDay/components/drawDayBanner';
 import { useDrawDayState } from '@/features/drawDay/useDrawDayState';
 import { useSetStore } from '@/features/sets/setStore';
 import { useDraws } from '@/features/results/useDraws';
+import { useJackpot } from '@/features/results/useJackpot';
+import { isJackpotStale } from '@/lib/jackpotFormat';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 
@@ -21,6 +23,12 @@ export default function TabLayout() {
   // The banner decides "results are in" from the latest draw's date and the
   // draw schedule, not from cache freshness (a late backfill is not new).
   const { phase, bannerText } = useDrawDayState(hasSets, latestDraw?.date ?? null);
+  const { jackpot, doubleJackpot, drawNumber: jackpotDrawNumber } = useJackpot();
+  // Only show a jackpot announced for a draw that has not happened yet.
+  const bannerJackpot =
+    jackpot != null && !isJackpotStale(jackpotDrawNumber, latestDraw?.drawNumber ?? null)
+      ? { jackpot, doubleJackpot }
+      : null;
 
   // The draw-day banner paints its red background behind the status bar, so use
   // light (white) status-bar icons while it is visible. Modals cover the banner
@@ -32,7 +40,7 @@ export default function TabLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={statusBarStyle} />
-      <DrawDayBanner phase={phase} bannerText={bannerText} />
+      <DrawDayBanner phase={phase} bannerText={bannerText} jackpot={bannerJackpot} />
       <Tabs
         screenOptions={{
           tabBarStyle: { display: 'none' },
