@@ -20,13 +20,40 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
+// The single-page web build does not use +html.tsx, so set the viewport and
+// browser theme color here. viewport-fit=cover exposes the safe-area insets.
+function useWebBrowserChrome(themeColor: string) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const viewport = document.querySelector('meta[name="viewport"]');
+    const content = viewport?.getAttribute('content') ?? 'width=device-width, initial-scale=1';
+    if (viewport && !content.includes('viewport-fit=cover')) {
+      viewport.setAttribute('content', `${content}, viewport-fit=cover`);
+    }
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', themeColor);
+  }, [themeColor]);
+}
+
 function WebFrame({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   if (Platform.OS !== 'web') return <>{children}</>;
 
   // React Native Web renders modals in portals directly under <body>.
+  // Narrow screens are always full-bleed: the 30rem cap is only applied on wide
+  // viewports, so a reduced root font-size (which shrinks rem) can never leave
+  // side gaps on a phone. The html background is the tab bar color so any area
+  // below the app (browser/gesture zone) matches the tab bar.
   const webStyles = `
-html, body, #root {
+html {
+  background-color: ${colors.tabBar};
+}
+body, #root, #lotto-web-frame {
   background-color: ${colors.bg};
 }
 #lotto-web-frame, #lotto-web-column, [aria-modal="true"] {
@@ -34,8 +61,16 @@ html, body, #root {
   outline: none;
   box-shadow: none;
 }
-@media not all and (max-width: 30rem) {
+#lotto-web-column {
+  max-width: none !important;
+  width: 100% !important;
+}
+#lotto-tab-bar {
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+}
+@media (min-width: 481px) {
   #lotto-web-column {
+    max-width: 30rem !important;
     box-shadow: 1px 0 0 ${colors.border}, -1px 0 0 ${colors.border}, 0 0 24px rgba(28, 25, 23, 0.08);
   }
   [aria-modal="true"] {
@@ -73,6 +108,7 @@ function ThemedShell() {
   const { isDark, colors } = useTheme();
   const { isRTL } = useTranslation();
   const navTheme = useMemo(() => getNavigationTheme(isDark), [isDark]);
+  useWebBrowserChrome(colors.primary);
 
   return (
     <ThemeProvider value={navTheme}>

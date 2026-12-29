@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { View, Text, RefreshControl } from 'react-native';
+import { View, Text, RefreshControl, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { isDrawDay, isResultStale } from '@/lib/drawSchedule';
@@ -15,6 +15,7 @@ import { PulsingPlaceholder } from './components/pulsingPlaceholder';
 import { PrizeTierTable } from './components/prizeTierTable';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { WebPullToRefresh } from './components/webPullToRefresh';
 
 export function ResultsScreen() {
   const { colors } = useTheme();
@@ -141,13 +142,14 @@ export function ResultsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
       {(isLoading || jackpotLoading) && <ResultsLoadingBar />}
+      <ListContainer refreshing={refreshing} onRefresh={onRefresh}>
       <View style={{ flex: 1, paddingHorizontal: 16 }}>
         <FlashList
           data={isLoading ? [] : pastDraws}
           renderItem={renderItem}
           keyExtractor={keyExtractor}
           ListHeaderComponent={ListHeader}
-          refreshControl={
+          refreshControl={Platform.OS === 'web' ? undefined : (
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
@@ -155,11 +157,29 @@ export function ResultsScreen() {
               colors={[colors.primary]}
               progressBackgroundColor={colors.surface}
             />
-          }
+          )}
           ListFooterComponent={!isLoading ? PrizeTierTable : undefined}
           contentContainerStyle={{ paddingTop: 12, paddingBottom: 28 }}
         />
       </View>
+      </ListContainer>
     </SafeAreaView>
+  );
+}
+
+function ListContainer({
+  refreshing,
+  onRefresh,
+  children,
+}: {
+  refreshing: boolean;
+  onRefresh: () => void;
+  children: React.ReactNode;
+}) {
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return (
+    <WebPullToRefresh refreshing={refreshing} onRefresh={onRefresh}>
+      {children}
+    </WebPullToRefresh>
   );
 }

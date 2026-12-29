@@ -132,6 +132,7 @@ export function PersistentTabBar() {
 
   return (
     <View
+      nativeID="lotto-tab-bar"
       style={[
         styles.bar,
         {

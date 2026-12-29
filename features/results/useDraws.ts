@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { getStaleTime } from '@/lib/drawSchedule';
+import { getDrawsStaleTime } from '@/lib/drawSchedule';
 import type { DrawResult } from '@/lib/types';
 
 function mapDraw(row: Record<string, unknown>): DrawResult {
@@ -27,7 +27,11 @@ export function useDraws() {
       if (error) throw error;
       return (data ?? []).map(mapDraw);
     },
-    staleTime: getStaleTime(),
+    staleTime: (query) => getDrawsStaleTime(query.state.data?.[0]?.date),
+    // Stale-while-revalidate: show the cached list instantly, but always check
+    // the server on mount and when the app/tab regains focus.
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   });
 
   const draws = query.data ?? [];

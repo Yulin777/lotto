@@ -139,3 +139,18 @@ export function isResultStale(drawDate: string, now?: Date): boolean {
   // If that next draw time is in the past, the result is stale
   return nextDrawAfter.getTime() < d.getTime();
 }
+
+/**
+ * staleTime for the cached draws list. The list is never fresh past the draw
+ * time that follows the latest cached draw's date, so a client whose cache
+ * missed later draws (e.g. a delayed sync) refetches instead of waiting for
+ * the next upcoming draw.
+ */
+export function getDrawsStaleTime(latestCachedDrawDate: string | undefined, now?: Date): number {
+  const d = now ?? getAdjustedNow();
+  if (!latestCachedDrawDate) return 0;
+  if (isResultStale(latestCachedDrawDate, d)) return 0;
+  const dayAfter = new Date(new Date(latestCachedDrawDate + 'T00:00:00Z').getTime() + 24 * 60 * 60 * 1000);
+  const expiresAt = getNextDrawTime(dayAfter).getTime();
+  return Math.max(0, Math.min(getStaleTime(d), expiresAt - d.getTime()));
+}
