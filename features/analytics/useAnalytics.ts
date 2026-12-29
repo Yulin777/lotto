@@ -85,7 +85,7 @@ const isSumBuckets = isSumDistributionBuckets;
  */
 export function useRangeAnalytics(draws: DrawResult[], timeRange: TimeRange) {
   const query = useQuery<Record<string, AnalyticsCacheRow> | null>({
-    queryKey: ['analytics-range', timeRange],
+    queryKey: ['analytics-range', 2, timeRange],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('analytics_cache')
