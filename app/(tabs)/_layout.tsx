@@ -8,7 +8,7 @@ import { useDrawDayState } from '@/features/drawDay/useDrawDayState';
 import { useSetStore } from '@/features/sets/setStore';
 import { useDraws } from '@/features/results/useDraws';
 import { useJackpot } from '@/features/results/useJackpot';
-import { isJackpotStale } from '@/lib/jackpotFormat';
+import { selectUpcomingJackpot } from '@/lib/jackpotFormat';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 
@@ -25,10 +25,11 @@ export default function TabLayout() {
   const { phase, bannerText } = useDrawDayState(hasSets, latestDraw?.date ?? null);
   const { jackpot, doubleJackpot, drawNumber: jackpotDrawNumber } = useJackpot();
   // Only show a jackpot announced for a draw that has not happened yet.
-  const bannerJackpot =
-    jackpot != null && !isJackpotStale(jackpotDrawNumber, latestDraw?.drawNumber ?? null)
-      ? { jackpot, doubleJackpot }
-      : null;
+  const upcoming = selectUpcomingJackpot(
+    { jackpot, doubleJackpot, drawNumber: jackpotDrawNumber },
+    latestDraw?.drawNumber ?? null,
+  );
+  const bannerJackpot = upcoming ? { jackpot: upcoming.jackpot, doubleJackpot: upcoming.doubleJackpot } : null;
 
   // The draw-day banner paints its red background behind the status bar, so use
   // light (white) status-bar icons while it is visible. Modals cover the banner

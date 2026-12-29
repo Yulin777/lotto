@@ -97,32 +97,15 @@ describe('DrawDayBanner safe-area top inset', () => {
 });
 
 // --- Upcoming jackpot in the banner ---
-const mockDimensions = { width: 412, height: 900, scale: 2, fontScale: 1 };
-jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-  __esModule: true,
-  default: () => mockDimensions,
-}));
-
 describe('DrawDayBanner jackpot', () => {
   const jackpot = { jackpot: 5_000_000, doubleJackpot: 10_000_000 };
 
-  it('shows the jackpot before the countdown, without Double Lotto on a phone', () => {
-    mockDimensions.width = 412;
+  it('shows the short jackpot before the countdown, without Double Lotto', () => {
     const { getByTestId } = render(
       <DrawDayBanner phase="countdown" bannerText="Draw in 11h 20m" jackpot={jackpot} />,
     );
     expect(getByTestId('draw-day-banner-text').props.children).toBe('₪5M · Sales close in 11h 20m');
   });
-
-  it('adds Double Lotto on wide screens', () => {
-    mockDimensions.width = 1024;
-    const { getByTestId } = render(
-      <DrawDayBanner phase="countdown" bannerText="Draw in 11h 20m" jackpot={jackpot} />,
-    );
-    expect(getByTestId('draw-day-banner-text').props.children)
-      .toBe('₪5M · Double up to ₪10M · Sales close in 11h 20m');
-  });
-
   it('does not show the jackpot once results are in', () => {
     const text = 'Results are in \u2014 check the winning numbers';
     const { getByTestId } = render(

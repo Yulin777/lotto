@@ -11,14 +11,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { DrawDayPhase } from '../useDrawDayState';
 import { useTheme } from '@/lib/theme';
-import { useWindowDimensions } from 'react-native';
-import { composeBannerText, BANNER_DOUBLE_MIN_WIDTH, type BannerJackpot } from '@/lib/jackpotFormat';
+import { composeBannerText, type BannerJackpot } from '@/lib/jackpotFormat';
 
 /**
  * The draw-day hook produces English banner text (kept stable for logic/tests);
  * translate it here at render time so it follows the selected language.
  */
-function localizeBannerText(text: string, t: TranslateFn): string {
+export function localizeBannerText(text: string, t: TranslateFn): string {
   if (!text) return text;
   if (text === 'Results are in — reveal your sets') return t('drawDay.resultsReveal');
   if (text === 'Results are in — check the winning numbers') return t('drawDay.resultsCheck');
@@ -43,7 +42,6 @@ export const DRAW_DAY_BANNER_HEIGHT = 40;
 export function DrawDayBanner({ phase, bannerText, jackpot = null }: DrawDayBannerProps) {
   const { colors } = useTheme();
   const { t, language } = useTranslation();
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const visible = phase !== 'inactive';
@@ -125,7 +123,6 @@ export function DrawDayBanner({ phase, bannerText, jackpot = null }: DrawDayBann
               localizeBannerText(bannerText, t),
               phase === 'countdown' ? jackpot : null,
               language,
-              width >= BANNER_DOUBLE_MIN_WIDTH,
             )}
           </Text>
         </Animated.View>

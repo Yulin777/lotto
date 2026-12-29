@@ -324,6 +324,10 @@ export const en = {
   'drawDay.inHoursMinutes': 'Sales close in {{hours}}h {{minutes}}m',
   'drawDay.inMinutes': 'Sales close in {{minutes}}m',
 
+  // Home prize card
+  'prize.firstPrizeDraw': 'First prize · Draw {{number}}',
+  'prize.doubleUpTo': 'Double Lotto up to {{amount}}',
+
   // Notification prompt
   'notifications.prompt': 'Get notified when results are in?',
   'notifications.later': 'Later',

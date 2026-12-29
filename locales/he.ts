@@ -324,6 +324,10 @@ export const he: Record<TranslationKey, string> = {
   'drawDay.inHoursMinutes': 'המכירה נסגרת בעוד {{hours}} שע׳ {{minutes}} דק׳',
   'drawDay.inMinutes': 'המכירה נסגרת בעוד {{minutes}} דק׳',
 
+  // Home prize card
+  'prize.firstPrizeDraw': 'פרס ראשון · הגרלה {{number}}',
+  'prize.doubleUpTo': 'דאבל לוטו עד {{amount}}',
+
   // Notification prompt
   'notifications.prompt': 'לקבל התראה כשהתוצאות מגיעות?',
   'notifications.later': 'אחר כך',

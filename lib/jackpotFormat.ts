@@ -23,28 +23,53 @@ export interface BannerJackpot {
 
 /**
  * Banner text with the upcoming jackpot in front of the countdown, e.g.
- * EN "₪5M · Double up to ₪10M · Sales close in 11h 20m"
- * HE "5 מיליון ₪ · דאבל עד 10 מיליון ₪ · המכירה נסגרת בעוד 11 שע׳ 20 דק׳".
- * `includeDouble` is false on narrow screens so the bar stays one line.
+ * EN "₪5M · Sales close in 11h 20m"
+ * HE "5 מיליון ₪ · המכירה נסגרת בעוד 11 שע׳ 20 דק׳".
+ * The Double Lotto amount lives on the Home prize card, not in the banner.
  */
 export function composeBannerText(
   countdownText: string,
   jackpot: BannerJackpot | null,
   language: AppLanguage,
-  includeDouble: boolean,
 ): string {
   if (!jackpot) return countdownText;
   const parts = [formatJackpotCompact(jackpot.jackpot, language)];
-  if (includeDouble && jackpot.doubleJackpot) {
-    const dbl = formatJackpotCompact(jackpot.doubleJackpot, language);
-    parts.push(language === 'he' ? `דאבל עד ${dbl}` : `Double up to ${dbl}`);
-  }
   if (countdownText) parts.push(countdownText);
   return parts.join(' · ');
 }
 
-/** Below this width the Double Lotto amount is dropped from the banner. */
-export const BANNER_DOUBLE_MIN_WIDTH = 600;
+/**
+ * Full jackpot amount with thousands separators, ₪ before the number in
+ * English and after it in Hebrew: "₪5,000,000" / "5,000,000 ₪".
+ */
+export function formatJackpotFull(amount: number, language: AppLanguage): string {
+  if (!Number.isFinite(amount) || amount <= 0) return '';
+  const full = Math.round(amount).toLocaleString('en-US');
+  return language === 'he' ? full + ' ₪' : '₪' + full;
+}
+
+export interface UpcomingJackpot {
+  jackpot: number;
+  doubleJackpot: number | null;
+  drawNumber: number;
+}
+
+/**
+ * The upcoming jackpot to show, or null when it is missing or stale (its draw
+ * already has stored results). Shared by the top banner and the Home prize card.
+ */
+export function selectUpcomingJackpot(
+  row: { jackpot: number | null; doubleJackpot: number | null; drawNumber: number | null },
+  latestDrawNumber: number | null,
+): UpcomingJackpot | null {
+  if (row.jackpot == null || row.jackpot <= 0) return null;
+  if (isJackpotStale(row.drawNumber, latestDrawNumber)) return null;
+  return {
+    jackpot: row.jackpot,
+    doubleJackpot: row.doubleJackpot,
+    drawNumber: row.drawNumber as number,
+  };
+}
 
 /**
  * Whether a stored jackpot is for a draw that has already happened: its draw

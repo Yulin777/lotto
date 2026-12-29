@@ -21,6 +21,7 @@ import { router } from 'expo-router';
 import type { SetSource } from '../../lib/types';
 import { NotificationPrompt, useShowNotificationPrompt } from '@/features/notifications';
 import { useTheme } from '@/lib/theme';
+import { PrizeCard } from '@/features/drawDay/components/prizeCard';
 import { useTranslation } from '@/lib/i18n';
 
 export function BuildScreen() {
@@ -184,6 +185,9 @@ export function BuildScreen() {
         contentContainerStyle={{ paddingBottom: 28 }}
         showsVerticalScrollIndicator={false}
       >
+        {/* Upcoming prize ticket */}
+        <PrizeCard />
+
         {/* Header + Clear + Counter */}
         <View
           style={{

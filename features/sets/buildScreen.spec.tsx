@@ -3,6 +3,9 @@ import { render, fireEvent, act } from '@testing-library/react-native';
 import { BuildScreen } from './buildScreen';
 import { useSetStore } from './setStore';
 
+// The prize card has its own tests (prizeCard.spec.tsx) and needs query data.
+jest.mock('@/features/drawDay/components/prizeCard', () => ({ PrizeCard: () => null }));
+
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
   notificationAsync: jest.fn(() => Promise.resolve()),
