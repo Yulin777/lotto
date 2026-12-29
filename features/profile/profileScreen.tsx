@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, Pressable, Switch, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, Image, ScrollView, Pressable, Switch, ActivityIndicator, Platform } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -19,6 +19,7 @@ import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import { ThemedPressable } from '@/components/themedPressable';
 import { useState } from 'react';
+import { getGoogleProfile } from './googleProfile';
 
 /** Wipe all locally stored user data (saved sets, filters, Pro flag, query cache). */
 async function clearLocalUserData() {
@@ -37,6 +38,58 @@ async function clearLocalUserData() {
 const version = Constants.expoConfig?.version ?? '0.0.0';
 
 
+function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const showPhoto = uri !== null && !failed;
+
+  return (
+    <>
+      {(!showPhoto || !loaded) && <User size={19} color={color} strokeWidth={1.8} />}
+      {showPhoto &&
+        // React Native Web uses background images and does not apply a referrer policy.
+        (Platform.OS === 'web' ? (
+          <img
+            src={uri}
+            alt=""
+            referrerPolicy="no-referrer"
+            data-testid="profile-avatar"
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              borderRadius: '50%',
+              objectFit: 'cover',
+              opacity: loaded ? 1 : 0,
+            }}
+          />
+        ) : (
+          <Image
+            testID="profile-avatar"
+            accessible={false}
+            source={{ uri }}
+            resizeMode="cover"
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+            style={{
+              position: 'absolute',
+              top: 0,
+              start: 0,
+              width: '100%',
+              height: '100%',
+              borderRadius: 21,
+              opacity: loaded ? 1 : 0,
+            }}
+          />
+        ))}
+    </>
+  );
+}
+
 export function ProfileScreen() {
   const { user, isLoading, isAnonymous } = useAuth();
   const { colors, resolvedScheme } = useTheme();
@@ -45,6 +98,10 @@ export function ProfileScreen() {
   const notificationsEnabled = useUIStore((s) => s.notificationsEnabled);
   const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const profile = getGoogleProfile(!isLoading && !isAnonymous ? user : null);
+  // Web infers text direction from its content; native follows the root layout direction.
+  const identityTextAlign =
+    Platform.OS === 'web' ? (isRTL ? ('right' as const) : ('left' as const)) : undefined;
 
   const performDeleteAccount = async () => {
     setIsDeletingAccount(true);
@@ -133,11 +190,17 @@ export function ProfileScreen() {
                 borderColor: colors.border,
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
+                overflow: 'hidden',
               }}
             >
-              <User size={19} color={colors.text} strokeWidth={1.8} />
+              <ProfileAvatar
+                key={`${user?.id ?? ''}:${profile.avatarUrl ?? ''}`}
+                uri={profile.avatarUrl}
+                color={colors.text}
+              />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               {isLoading ? (
                 <Text style={{ fontSize: 15, color: colors.textMuted }}>{t('profile.loading')}</Text>
               ) : isAnonymous ? (
@@ -152,12 +215,40 @@ export function ProfileScreen() {
                     {t('profile.localOnly')}
                   </Text>
                 </>
-              ) : user?.email ? (
+              ) : profile.name || user?.email ? (
                 <>
-                  <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-                    {user.email}
+                  <Text
+                    numberOfLines={2}
+                    style={{
+                      fontSize: profile.name ? 17 : 15,
+                      fontWeight: '600',
+                      color: colors.text,
+                      textAlign: identityTextAlign,
+                    }}
+                  >
+                    {profile.name ?? user?.email}
                   </Text>
-                  <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 1 }}>
+                  {profile.name && user?.email && profile.name !== user.email && (
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontSize: 12,
+                        color: colors.textMuted,
+                        marginTop: 1,
+                        textAlign: identityTextAlign,
+                      }}
+                    >
+                      {user.email}
+                    </Text>
+                  )}
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: colors.textSecondary,
+                      marginTop: 1,
+                      textAlign: identityTextAlign,
+                    }}
+                  >
                     {t('profile.cloudSync')}
                   </Text>
                 </>

@@ -1,6 +1,8 @@
 import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
+import { User as UserIcon } from 'lucide-react-native';
+
 import { ProfileScreen } from './profileScreen';
 
 const mockUseAuth = jest.fn();
@@ -28,8 +30,10 @@ jest.mock('@/lib/queryClient', () => ({
   asyncStoragePersister: { removeClient: () => mockRemoveClient() },
 }));
 
+let mockLanguage = 'en';
 jest.mock('@/features/ui/uiStore', () => {
   const state = {
+    get language() { return mockLanguage; },
     colorScheme: 'system' as const,
     setColorScheme: jest.fn(),
     notificationsEnabled: false,
@@ -76,6 +80,85 @@ describe('ProfileScreen', () => {
 
     const { getByText } = render(<ProfileScreen />);
     expect(getByText('test@example.com')).toBeTruthy();
+  });
+
+  describe('Google profile', () => {
+    const photo = 'https://lh3.googleusercontent.com/a/photo';
+    const originalOS = Platform.OS;
+
+    afterEach(() => {
+      Platform.OS = originalOS;
+      mockLanguage = 'en';
+    });
+
+    const setUser = (user: Record<string, unknown> | null, overrides = {}) => {
+      mockUseAuth.mockReturnValue({ user, isLoading: false, isAnonymous: false, session: null, ...overrides });
+    };
+
+    it('shows the Google name prominently with the email as a secondary line', () => {
+      setUser({
+        id: 'user-1',
+        email: 'test@example.com',
+        user_metadata: { full_name: 'Ivan Yulin', avatar_url: photo },
+      });
+      const view = render(<ProfileScreen />);
+      const name = view.getByText('Ivan Yulin');
+      const email = view.getByText('test@example.com');
+      expect(name.props.style.fontSize).toBeGreaterThan(email.props.style.fontSize);
+      const image = view.getByTestId('profile-avatar');
+      expect(image.props.source).toEqual({ uri: photo });
+      expect(image.props.style.borderRadius).toBe(21);
+      fireEvent(image, 'load');
+      expect(view.UNSAFE_queryAllByType(UserIcon)).toHaveLength(0);
+    });
+
+    it('shows linked Google details in Hebrew with right-aligned web text', () => {
+      Platform.OS = 'web';
+      mockLanguage = 'he';
+      setUser({
+        id: 'linked-1',
+        email: 'test@example.com',
+        user_metadata: {},
+        identities: [{ provider: 'google', identity_data: { name: 'איוון', picture: photo } }],
+      });
+      const view = render(<ProfileScreen />);
+      expect(view.getByText('איוון').props.style.textAlign).toBe('right');
+      expect(view.getByText('test@example.com').props.style.textAlign).toBe('right');
+      const image = view.UNSAFE_getByProps({ referrerPolicy: 'no-referrer' });
+      expect(image.props.src).toBe(photo);
+      expect(image.props.style.borderRadius).toBe('50%');
+      fireEvent(image, 'error');
+      expect(view.UNSAFE_queryAllByProps({ referrerPolicy: 'no-referrer' })).toHaveLength(0);
+      expect(view.UNSAFE_queryAllByType(UserIcon)).toHaveLength(1);
+    });
+
+    it('falls back to the placeholder when the photo fails and retries for another account', () => {
+      const first = {
+        id: 'user-1',
+        email: 'test@example.com',
+        user_metadata: { avatar_url: photo },
+      };
+      setUser(first);
+      const view = render(<ProfileScreen />);
+      expect(view.getAllByText('test@example.com')).toHaveLength(1);
+      fireEvent(view.getByTestId('profile-avatar'), 'error', { nativeEvent: { error: 'failed' } });
+      expect(view.queryByTestId('profile-avatar')).toBeNull();
+      expect(view.UNSAFE_queryAllByType(UserIcon)).toHaveLength(1);
+
+      setUser({ ...first, id: 'user-2', user_metadata: { avatar_url: photo + '2' } });
+      view.rerender(<ProfileScreen />);
+      expect(view.getByTestId('profile-avatar').props.source).toEqual({ uri: photo + '2' });
+
+      mockUseAuth.mockReturnValue({
+        user: first,
+        isLoading: false,
+        isAnonymous: true,
+        session: null,
+      });
+      view.rerender(<ProfileScreen />);
+      expect(view.queryByTestId('profile-avatar')).toBeNull();
+      expect(view.UNSAFE_queryAllByType(UserIcon)).toHaveLength(1);
+    });
   });
 
   it('displays the exact disclaimer text', () => {
