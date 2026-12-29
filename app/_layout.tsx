@@ -45,10 +45,11 @@ function WebFrame({ children }: { children: ReactNode }) {
   if (Platform.OS !== 'web') return <>{children}</>;
 
   // React Native Web renders modals in portals directly under <body>.
-  // Narrow screens are always full-bleed: the 30rem cap is only applied on wide
-  // viewports, so a reduced root font-size (which shrinks rem) can never leave
-  // side gaps on a phone. The html background is the tab bar color so any area
-  // below the app (browser/gesture zone) matches the tab bar.
+  // Phones are always full-bleed. A Pixel can report a CSS viewport a little
+  // wider than 480px when Display size is reduced (the 1080px screenshot scales
+  // like ~483 CSS px), so the 30rem column and its side shadow must not start at
+  // 481px. The cap and edge shadow apply only from 600px up. The html background
+  // is the tab bar color so any area below the app matches the tab bar.
   const webStyles = `
 html {
   background-color: ${colors.tabBar};
@@ -68,7 +69,7 @@ body, #root, #lotto-web-frame {
 #lotto-tab-bar {
   padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
 }
-@media (min-width: 481px) {
+@media (min-width: 600px) {
   #lotto-web-column {
     max-width: 30rem !important;
     box-shadow: 1px 0 0 ${colors.border}, -1px 0 0 ${colors.border}, 0 0 24px rgba(28, 25, 23, 0.08);
