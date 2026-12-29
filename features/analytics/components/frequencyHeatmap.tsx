@@ -31,7 +31,6 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
       <WidgetHeader
         title={t('analytics.heatmap')}
         description={t('analytics.heatmapDesc')}
-        right={<Text style={{ fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] }}>1–37</Text>}
       />
       <View
         style={{
