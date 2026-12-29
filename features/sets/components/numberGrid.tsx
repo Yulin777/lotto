@@ -1,4 +1,4 @@
-import { View, Text, useWindowDimensions } from 'react-native';
+import { View, Text, Platform, useWindowDimensions } from 'react-native';
 import { NumberCell } from './numberCell';
 
 const COLUMNS = 7;
@@ -19,7 +19,7 @@ export function NumberGrid({
 }: NumberGridProps) {
   const { width } = useWindowDimensions();
   const cellSize = Math.floor(
-    (width - 2 * SCREEN_PADDING - (COLUMNS - 1) * GAP) / COLUMNS,
+    ((Platform.OS === 'web' ? Math.min(width, 480) : width) - 2 * SCREEN_PADDING - (COLUMNS - 1) * GAP) / COLUMNS,
   );
   const atMax = selectedNumbers.length >= maxSelections;
 

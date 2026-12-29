@@ -1,4 +1,4 @@
-import { View, Text, useWindowDimensions } from 'react-native';
+import { View, Text, Platform, useWindowDimensions } from 'react-native';
 import { NumberCell } from './numberCell';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -21,7 +21,7 @@ export function StrongNumberRow({
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const cellSize = Math.floor(
-    (width - 2 * SCREEN_PADDING - (COLUMNS - 1) * GAP) / COLUMNS,
+    ((Platform.OS === 'web' ? Math.min(width, 480) : width) - 2 * SCREEN_PADDING - (COLUMNS - 1) * GAP) / COLUMNS,
   );
 
   return (

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View, Text, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, Platform, useWindowDimensions } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -24,7 +24,7 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const { width: screenWidth } = useWindowDimensions();
-  const cardWidth = screenWidth - 32;
+  const cardWidth = (Platform.OS === 'web' ? Math.min(screenWidth, 480) : screenWidth) - 32;
 
   const shimmerX = useSharedValue(-60);
 

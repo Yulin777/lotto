@@ -2,8 +2,8 @@ import '../global.css';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -20,6 +20,40 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
+// React Native Web renders modals in portals directly under <body>.
+const webModalStyles = `
+[aria-modal="true"] {
+  max-width: 480px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  overflow: hidden;
+}
+`;
+
+function WebFrame({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  if (Platform.OS !== 'web') return <>{children}</>;
+
+  return (
+    <View style={{ flex: 1, height: '100%', backgroundColor: colors.bg }}>
+      <style dangerouslySetInnerHTML={{ __html: webModalStyles }} />
+      <View
+        style={{
+          flex: 1,
+          height: '100%',
+          maxWidth: 480,
+          width: '100%',
+          alignSelf: 'center',
+          overflow: 'hidden',
+          boxShadow: `1px 0 0 ${colors.border}, -1px 0 0 ${colors.border}, 0 0 24px rgba(28, 25, 23, 0.08)`,
+        }}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
+
 function ThemedShell() {
   const { isDark, colors } = useTheme();
   const { isRTL } = useTranslation();
@@ -28,29 +62,31 @@ function ThemedShell() {
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <View style={{ flex: 1, backgroundColor: colors.bg, direction: isRTL ? 'rtl' : 'ltr' }}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-            animation: 'fade',
-            animationDuration: 180,
-          }}
-        >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="modal"
-            options={{
-              presentation: 'containedTransparentModal',
-              animation: 'slide_from_bottom',
-              animationDuration: 260,
-              contentStyle: { backgroundColor: 'transparent' },
+      <WebFrame>
+        <View style={{ flex: 1, backgroundColor: colors.bg, direction: isRTL ? 'rtl' : 'ltr' }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.bg },
+              animation: 'fade',
+              animationDuration: 180,
             }}
-          />
-        </Stack>
-        <PersistentTabBar />
-      </View>
+          >
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="modal"
+              options={{
+                presentation: 'containedTransparentModal',
+                animation: 'slide_from_bottom',
+                animationDuration: 260,
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+          </Stack>
+          <PersistentTabBar />
+        </View>
+      </WebFrame>
     </ThemeProvider>
   );
 }
