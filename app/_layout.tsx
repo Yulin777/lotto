@@ -51,6 +51,14 @@ function WebFrame({ children }: { children: ReactNode }) {
   // 481px. The cap and edge shadow apply only from 600px up. The html background
   // is the tab bar color so any area below the app matches the tab bar.
   const webStyles = `
+html, body, * {
+  scrollbar-width: none !important;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
 html {
   background-color: ${colors.tabBar};
 }
