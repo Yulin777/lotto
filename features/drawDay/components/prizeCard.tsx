@@ -178,13 +178,14 @@ export function PrizeCard() {
   const hasSets = useSetStore((s) => s.sets.length > 0);
   const { latestDraw } = useDraws();
   const { jackpot, doubleJackpot, drawNumber } = useJackpot();
-  const { bannerText } = useDrawDayState(hasSets, latestDraw?.date ?? null);
+  const { phase, bannerText } = useDrawDayState(hasSets, latestDraw?.date ?? null);
 
   const upcoming = selectUpcomingJackpot(
     { jackpot, doubleJackpot, drawNumber },
     latestDraw?.drawNumber ?? null,
   );
-  if (!upcoming) return null;
+  // Like the top bar, the prize card only shows on draw days.
+  if (!upcoming || phase === 'inactive') return null;
 
   const ticketBg = isDark ? '#26211C' : '#FBF3E4';
   const ticketBorder = isDark ? '#4A3D2C' : '#E6D3B4';
