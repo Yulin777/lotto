@@ -1,6 +1,7 @@
 import { computeMatch, type SetInput } from '../../../lib/matchEngine.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
 
 const BATCH_SIZE = 100;
 
@@ -69,10 +70,17 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
-    const { drawNumber, offset = 0 } = await req.json();
+    const body = await readJsonObject(req);
+    if (!body) {
+      return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
+    }
+    const { drawNumber, offset = 0 } = body;
 
-    if (!drawNumber || typeof drawNumber !== 'number') {
+    if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
+    }
+    if (!isNonNegativeInt(offset)) {
+      return jsonResponse({ error: true, reason: 'Invalid offset' }, 400);
     }
 
     // Fetch draw

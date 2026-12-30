@@ -10,4 +10,5 @@
 
 Checks: `npm run check:edge` (deno check each function). Imports use `.ts` extensions.
 Limits: Lotto Yashir does not publish `total_prizes`, so new inserts store null. The box relay stays as an hourly backup.
+Inputs (#45, 2026-12-30): `computeMatches`, `sendNotifications` and `validateIap` answer 400 when the body is not a JSON object; `drawNumber` must be a positive whole number and `offset` a whole number >= 0; `fetchDrawResults` rejects relay bodies over 5 MB with 413 (an empty body still means a scheduled run). Helpers in `_shared/validateInput.ts`, guarded by `scripts/ci/edgeInputValidation.spec.ts`.
 Errors: responses carry generic reasons only (`Database error`, `Unexpected error`, `Source fetch failed`, ...); details go to `console.error` logs (#44, 2026-12-30). Guarded by `scripts/ci/edgeGenericErrors.spec.ts`.

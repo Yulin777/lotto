@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { selectAllPages } from '../_shared/selectAllPages.ts';
+import { isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
 
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
@@ -30,8 +31,12 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
-    const { drawNumber } = await req.json();
-    if (!drawNumber || typeof drawNumber !== 'number') {
+    const requestBody = await readJsonObject(req);
+    if (!requestBody) {
+      return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
+    }
+    const { drawNumber } = requestBody;
+    if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
 
