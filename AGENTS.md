@@ -32,6 +32,7 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 
 - `npm test` — Jest unit/component tests. `npm run typecheck` — tsc.
 - `npm run lint` — RTL rule (bans physical left/right styles unless an explained disable comment).
+- `npm run lint:styles` — inline-style budget: an inline `style={{ ... }}` may hold at most 4 properties, and only for dynamic values. Ratcheted against `scripts/ci/inlineStyleBaseline.json`; the pre-commit hook runs the warning-only variant.
 - `npm run check:edge` — `deno check` every Supabase edge function.
 - `npx expo export --platform web --output-dir dist` — web export (needs `EXPO_PUBLIC_SUPABASE_*` from `.env`).
 - `npm run test:visual` — Playwright (visual, RTL, E2E) in the Playwright Docker image.

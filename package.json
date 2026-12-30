@@ -10,6 +10,8 @@
     "test": "jest --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --no-config-lookup --config eslint.rtl.config.js .",
+    "lint:styles": "node scripts/ci/checkInlineStyles.cjs",
+    "lint:styles:warn": "node scripts/ci/checkInlineStyles.cjs --warn",
     "test:visual": "bash scripts/visual-docker.sh",
     "test:visual:update": "bash scripts/visual-docker.sh --update-snapshots",
     "test:e2e": "playwright test",
@@ -86,6 +88,6 @@
   },
   "private": true,
   "simple-git-hooks": {
-    "pre-commit": "npm run typecheck && npm run lint && npm test -- --silent"
+    "pre-commit": "npm run typecheck && npm run lint && npm run lint:styles:warn && npm test -- --silent"
   }
 }
