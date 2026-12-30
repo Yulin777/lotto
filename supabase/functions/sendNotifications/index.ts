@@ -49,52 +49,54 @@ Deno.serve(async (req) => {
       userTokens.set(t.user_id, existing);
     }
 
-    // Fetch matches for this draw joined with sets to get user_id
-    const { data: matchData, error: matchError } = await supabaseAdmin
-      .from('matches')
-      .select('best_match_count, strong_matched, sets!inner(user_id)')
-      .eq('draw_number', drawNumber);
-
-    if (matchError) {
-      console.error('[sendNotifications] Match fetch failed:', matchError.message);
+    // A catch-up sync inserts several missing draws and computes matches for
+    // each one, and every compute chains this function. Only the newest stored
+    // draw sends the "Tonight's results are in" alert, so older backfilled
+    // draws are computed silently instead of sending one push each.
+    const { data: latestDraw, error: latestError } = await supabaseAdmin
+      .from('draws')
+      .select('draw_number')
+      .order('draw_number', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latestError) {
+      console.error('[sendNotifications] Latest draw lookup failed:', latestError.message);
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
-
-    // Compute best match per user
-    const bestMatch = new Map<string, number>();
-    for (const m of matchData ?? []) {
-      const userId = (m.sets as unknown as { user_id: string }).user_id;
-      const count = m.best_match_count as number;
-      const current = bestMatch.get(userId) ?? 0;
-      if (count > current) {
-        bestMatch.set(userId, count);
-      }
+    if (latestDraw && drawNumber < latestDraw.draw_number) {
+      console.log(`[sendNotifications] draw=${drawNumber} is older than latest ${latestDraw.draw_number}; no push`);
+      return jsonResponse({ sent: 0, skipped: 0, reason: 'older draw' });
     }
 
     // Get users who actually have sets
-    const { data: setOwners } = await supabaseAdmin
+    const { data: setOwners, error: setOwnersError } = await supabaseAdmin
       .from('sets')
       .select('user_id')
       .in('user_id', Array.from(userTokens.keys()));
 
+    if (setOwnersError) {
+      console.error('[sendNotifications] Set owner lookup failed:', setOwnersError.message);
+      return jsonResponse({ error: true, reason: 'Database error' }, 500);
+    }
+
     const usersWithSets = new Set((setOwners ?? []).map((r: { user_id: string }) => r.user_id));
+
+    // Draw-results alert only. The win-specific wording was removed: a win is
+    // too unlikely to be worth the code (Ivan, 2026-12-30). No "tap to reveal":
+    // tapping a notification does not open a specific screen.
+    const body = "Tonight's results are in";
 
     // Build notification messages (only for users who have sets)
     const messages: PushMessage[] = [];
     for (const [userId, pushTokens] of userTokens) {
       if (!usersWithSets.has(userId)) continue;
 
-      const matchCount = bestMatch.get(userId) ?? 0;
-      const body = matchCount > 0
-        ? `Your set matched ${matchCount} — tap to reveal`
-        : "Tonight's results are in — tap to reveal";
-
       for (const token of pushTokens) {
         messages.push({
           to: token,
           title: 'Lotto Results',
           body,
-          data: { screen: 'my-sets', drawNumber },
+          data: { drawNumber },
           sound: 'default',
           channelId: 'draw-results',
         });
