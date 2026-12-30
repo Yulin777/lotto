@@ -1,0 +1,17 @@
+name: Alt source reachability test
+
+on: workflow_dispatch
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe alternative Lotto sources
+        run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          for u in https://www.lottoyashir.co.il/lotto/results https://lotto365.co.il/lotto-archive/ https://lotteryngo.com/results/israel/lotto/ https://www.pais.co.il/lotto/archive.aspx; do
+            rm -f page.html
+            code=$(curl -sS -L --max-time 40 -A "$UA" -H "Accept-Language: he-IL,he" -o page.html -w "%{http_code}" "$u" || echo "curl-error")
+            size=$( [ -f page.html ] && wc -c < page.html || echo 0)
+            echo "$u -> HTTP $code, $size bytes, 3999 hits: $(grep -ao 3999 page.html 2>/dev/null | wc -l), 4000 hits: $(grep -ao 4000 page.html 2>/dev/null | wc -l)"
+          done
