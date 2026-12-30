@@ -1,8 +1,6 @@
 export { AnalyticsScreen } from './analyticsScreen';
-export { useAnalytics, useFrequencyData, computeFrequencyFromDraws } from './useAnalytics';
 export { OverdueWidget } from './components/overdueWidget';
 export { NumberDetailPopup } from './components/numberDetailPopup';
-export { useOverdueData } from './useOverdueData';
 export type { OverdueEntry } from './useOverdueData';
 export { OddEvenChart } from './components/oddEvenChart';
 export { SumDistributionChart } from './components/sumDistributionChart';

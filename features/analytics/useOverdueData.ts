@@ -1,6 +1,4 @@
-import { useMemo } from 'react';
 import type { DrawResult } from '@/lib/types';
-import { useAnalytics } from './useAnalytics';
 
 export interface OverdueEntry {
   number: number;
@@ -107,22 +105,4 @@ export function normalizeOverdueEntries(raw: unknown[], draws: DrawResult[] = []
 
   entries.sort((a, b) => b.drawsSince - a.drawsSince);
   return entries;
-}
-
-export function useOverdueData(draws: DrawResult[]) {
-  const { data: cached, isLoading: cacheLoading } = useAnalytics('overdue', 'all_time');
-
-  const clientData = useMemo(() => computeOverdueFromDraws(draws), [draws]);
-
-  if (cached?.data && Array.isArray(cached.data)) {
-    return {
-      entries: normalizeOverdueEntries(cached.data, draws),
-      isLoading: false,
-    };
-  }
-
-  return {
-    entries: clientData,
-    isLoading: cacheLoading && draws.length === 0,
-  };
 }

@@ -1,14 +1,11 @@
 {
-  "buster": "2026-12-30-all-37-format-draws",
+  "buster": "2026-12-30-drop-unused-hooks",
   "shape": [
-    "features/analytics/useAnalytics.ts ['analytics', statType, timeRange] select=data, computed_at",
     "features/analytics/useAnalytics.ts ['analytics-range', 2, timeRange] select=stat_type, data, computed_at",
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",
     "features/results/useDraws.ts ['draws', 'history'] select=*",
     "features/results/useJackpot.ts ['jackpot', 'next_draw'] select=draw_number, jackpot, double_jackpot, sales_close",
     "features/reveal/useLatestMatches.ts ['matches', 'latest', sortedKey] select=*",
-    "features/reveal/useMatches.ts ['matches', setId] select=*",
-    "features/reveal/usePendingMatches.ts ['matches', 'pending', ...setIds] select=*",
     "lib/entitlements.ts ['subscription', 'status'] select=status, expires_at",
     "lib/entitlements.ts ['usage', 'smartPicks', weekStart] select=smart_picks_used",
     "features/sets/filterStore.ts filter-storage version=0",

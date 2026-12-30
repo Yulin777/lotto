@@ -4,7 +4,6 @@ import { supabase } from '@/lib/supabase';
 import type { DrawResult } from '@/lib/types';
 import {
   computeAllRangeStats,
-  computeFrequency,
   filterDrawsByRange,
   isSumDistributionBuckets,
 } from '@/lib/analyticsCompute';
@@ -18,53 +17,6 @@ import type {
   NumberDetailsMap,
   AnalyticsCacheRow,
 } from './types';
-
-// Client-side frequency computation from draws
-export function computeFrequencyFromDraws(draws: DrawResult[], timeRange: TimeRange): FrequencyData {
-  return computeFrequency(filterDrawsByRange(draws, timeRange));
-}
-
-export function useAnalytics(statType: string, timeRange: TimeRange) {
-  return useQuery<AnalyticsCacheRow | null>({
-    queryKey: ['analytics', statType, timeRange],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('analytics_cache')
-        .select('data, computed_at')
-        .eq('stat_type', statType)
-        .eq('time_range', timeRange)
-        .single();
-      if (error) {
-        if (error.code === 'PGRST116' || error.code === '42P01') return null;
-        throw error;
-      }
-      return data;
-    },
-    staleTime: 1000 * 60 * 15, // 15 minutes
-    retry: false,
-  });
-}
-
-export function useFrequencyData(draws: DrawResult[], timeRange: TimeRange) {
-  const { data: cached, isLoading: cacheLoading } = useAnalytics('frequency', timeRange);
-
-  const clientData = useMemo(
-    () => computeFrequencyFromDraws(draws, timeRange),
-    [draws, timeRange],
-  );
-
-  if (cached?.data && typeof cached.data === 'object') {
-    return {
-      data: cached.data as FrequencyData,
-      isLoading: false,
-    };
-  }
-
-  return {
-    data: clientData,
-    isLoading: cacheLoading && draws.length === 0,
-  };
-}
 
 export interface RangeAnalyticsData {
   frequency: FrequencyData;

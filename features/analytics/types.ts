@@ -36,17 +36,6 @@ export interface AnalyticsCacheRow {
   computed_at: string;
 }
 
-export const TIME_RANGE_LABELS: Record<TimeRange, string> = {
-  all_time: 'All Time',
-  last_year: 'Last Year',
-  last_6_months: 'Last 6 Months',
-  last_30_days: 'Last 30 Days',
-  last_50_draws: 'Last 50 draws',
-  last_100_draws: 'Last 100 draws',
-  last_500_draws: 'Last 500 draws',
-  last_1000_draws: 'Last 1000 draws',
-};
-
 /** Chip order: time ranges, then count ranges, with All time last, in one scrollable row. */
 export const TIME_RANGES: TimeRange[] = [
   'last_30_days',
