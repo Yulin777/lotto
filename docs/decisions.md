@@ -1,0 +1,14 @@
+# Decisions
+
+- 2026-12-29: Prize card on Home, ticket style; notches without border.
+- 2026-12-29: Removed gambler's-fallacy sentence from overdue tooltip; removed "1–37" heatmap label.
+- 2026-12-29: Countdown targets 22:45 Israel (sales close).
+- 2026-12-30: Countdown bar and prize card show only on draw days.
+- 2026-12-30: Lotto Yashir is the primary results source, synced inside Supabase by pg_cron. Pais parser kept as dormant fallback. Box relay stays hourly as backup.
+- 2026-12-30: Store EXTRA, official draw time, full archive with `max_number`, next draw and sales close.
+- 2026-12-30: Analytics count chips Last 50/100/500/1000; order: time ranges, counts, All time last.
+- 2026-12-30: Regular-number stats use all `max_number = 37` draws (1464 onward). Strong-number logic stays draws >= 2254.
+- 2026-12-30: RTL spacing uses flex gap, not directional margins.
+- 2026-12-30: Test suite and CI: every logic/data/UI commit needs a test; Playwright baselines generated in the Playwright Docker image.
+- 2026-12-30: Prize card and banner hide a closed draw whose results are missing after its results window.
+- 2026-12-30: Docs next to code (AGENTS.md, folder READMEs, this log), updated in the same commit as the change.

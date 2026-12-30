@@ -1,0 +1,47 @@
+# AGENTS.md — Lotto (מספר חזק)
+
+Expo / React Native (expo-router) companion app for Israeli Lotto. Personal repo: use GitHub account **Yulin777** only (never ivany-claroty).
+
+## Layout
+
+| Path | What lives there |
+|---|---|
+| `app/` | expo-router routes. `(tabs)/`: `index` = Home/Build, `my-sets`, `results`, `analytics`, `profile`. `modal/`: guruPick, bulkReview, upgrade, signIn. |
+| `features/sets/` | Build screen, Quick Pick, Expert Pick (guru) filters, My Sets, set store/sync. |
+| `features/drawDay/` | Top draw-day banner, `useDrawDayState`, Home prize card. |
+| `features/results/` | Results screen, `useDraws`, `useJackpot`. |
+| `features/reveal/` | Match reveal cards and match queries. |
+| `features/analytics/` | Analytics screen, range chips, widgets, number popup. |
+| `features/profile/`, `features/ui/` | Profile, language/theme toggles, `uiStore` (language, theme). |
+| `features/auth/`, `features/subscription/`, `features/notifications/` | Auth, Pro subscription state, notifications. |
+| `lib/` | Pure logic: analytics compute, draw schedule, parsers, i18n, theme, entitlements, query client, fixtures. |
+| `components/` | Shared UI: providers (query persistence), tab bar, ProGate. |
+| `locales/` | `en.ts`, `he.ts`. |
+| `supabase/functions/` | Edge functions; `supabase/migrations/` SQL. |
+| `e2e/` | Playwright visual, RTL and flow tests; `e2e/screenshots/` baselines. |
+| `scripts/ci/` | CI checks (test-required, draw freshness). |
+| `docs/decisions.md` | Dated decision log. |
+
+Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.md`.
+
+## Commands
+
+- `npm test` — Jest unit/component tests. `npm run typecheck` — tsc.
+- `npm run lint` — RTL rule (bans physical left/right styles unless an explained disable comment).
+- `npm run check:edge` — `deno check` every Supabase edge function.
+- `npx expo export --platform web --output-dir dist` — web export (needs `EXPO_PUBLIC_SUPABASE_*` from `.env`).
+- `npm run test:visual` — Playwright (visual, RTL, E2E) in the Playwright Docker image.
+- `npm run test:visual:update` — regenerate screenshot baselines in Docker. Never update baselines outside Docker.
+- `npm run check:freshness` — checks the latest stored draw (needs Supabase env).
+- Edge deploy: `supabase functions deploy <name>` (imports use `.ts` extensions).
+
+## Rules
+
+1. Every commit with a feature, feature change, bug fix, layout change, or any logic, data or UI change must include a test that locks it in. CI fails otherwise unless the commit message has `[no-test] <reason>`.
+2. Update the nearby `README.md` and `docs/decisions.md` in the same commit as the change.
+3. Never commit `.env`.
+4. Keep the `isPro` dev override in `lib/entitlements.ts` (`true && !isDevProOverrideDisabled()`). Tests turn it off with `?devPro=0` or `EXPO_PUBLIC_DISABLE_DEV_PRO=1`.
+5. Bump `persistBuster` in `lib/queryClient.ts` when a persisted query key or shape changes, and refresh `lib/fixtures/persistedShape.json` (`node scripts/persistedShape.cjs --print`).
+6. RTL: use flex `gap` and logical spacing, not `marginLeft/Right`, `paddingLeft/Right`, `left`, `right`. On web, `marginStart/End` compile to physical sides.
+7. Regular-number stats use draws with `max_number = 37` (draw 1464 onward). Strong-number logic uses only draws `>= 2254`.
+8. Push to `main` only when CI is green; watch runs with `gh run watch`.
