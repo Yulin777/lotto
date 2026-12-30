@@ -32,7 +32,8 @@ yarn-error.*
 
 # local env files
 .env
-.env*.local
+.env*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -41,6 +42,7 @@ yarn-error.*
 /ios
 /android
 scripts/.state.json
+scripts/.secret
 
 # Playwright
 playwright-report/
