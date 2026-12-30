@@ -1,5 +1,5 @@
 {
-  "buster": "2026-12-30-drop-unused-hooks",
+  "buster": "2026-12-30-do-not-persist-account-state",
   "shape": [
     "features/analytics/useAnalytics.ts ['analytics-range', 2, timeRange] select=stat_type, data, computed_at",
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",
