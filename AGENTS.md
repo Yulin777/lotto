@@ -41,6 +41,8 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 
 ## Rules
 
+- **PR review over 100 lines (Ivan, 2026-12-30):** any change over 100 lines (added + deleted, excluding lockfiles, generated files and screenshot baselines) goes on a branch as a pull request. Ivan reviews and approves it before merge to `main`. Do not merge it yourself. Smaller changes may go straight to `main`.
+
 1. Every commit with a feature, feature change, bug fix, layout change, or any logic, data or UI change must include a test that locks it in. CI fails otherwise unless the commit message has `[no-test] <reason>`.
 2. Update the nearby `README.md` and `docs/decisions.md` in the same commit as the change.
 3. Never commit `.env`.
