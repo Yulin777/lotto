@@ -146,6 +146,26 @@ export function useRecordSmartPick() {
   };
 }
 
+/**
+ * The DEV Pro override stays on, but tests can switch it off to exercise Pro gating:
+ * set EXPO_PUBLIC_DISABLE_DEV_PRO=1 at build time, or on web open ?devPro=0
+ * (remembered in localStorage; ?devPro=1 turns it back on).
+ */
+export function isDevProOverrideDisabled(): boolean {
+  if (process.env.EXPO_PUBLIC_DISABLE_DEV_PRO === '1') return true;
+  if (typeof window !== 'undefined' && window.location) {
+    try {
+      const param = new URLSearchParams(window.location.search).get('devPro');
+      if (param === '0') window.localStorage?.setItem('lotto-dev-pro-disabled', '1');
+      if (param === '1') window.localStorage?.removeItem('lotto-dev-pro-disabled');
+      return window.localStorage?.getItem('lotto-dev-pro-disabled') === '1';
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 /** Hook that resolves entitlements for the current user. */
 export function useEntitlements(): Entitlements {
   const { data: subData } = useSubscriptionStatus();
@@ -154,7 +174,7 @@ export function useEntitlements(): Entitlements {
   const setCount = useSetStore((s) => s.sets.length);
 
   // TODO: Remove DEV override before release
-  const isPro = true || optimisticPro || (subData?.isPro ?? false);
+  const isPro = (true && !isDevProOverrideDisabled()) || optimisticPro || (subData?.isPro ?? false);
 
   return computeEntitlements(
     isPro,

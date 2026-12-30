@@ -17,6 +17,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/features/results/useJackpot', () => ({ useJackpot: () => mockJackpot }));
 jest.mock('@/features/results/useDraws', () => ({ useDraws: () => ({ latestDraw: mockLatest }) }));
 jest.mock('../useDrawDayState', () => ({
+  ...jest.requireActual('../useDrawDayState'),
   useDrawDayState: () => ({ phase: 'countdown', bannerText: 'Draw in 11h 20m' }),
 }));
 jest.mock('expo-linear-gradient', () => {
@@ -26,6 +27,9 @@ jest.mock('expo-linear-gradient', () => {
 
 describe('PrizeCard', () => {
   beforeEach(() => {
+    jest.useFakeTimers();
+    // Tuesday 29 Dec 2026, 18:00 Israel time: a draw day before sales close.
+    jest.setSystemTime(new Date('2026-12-29T16:00:00Z'));
     mockJackpot = { ...mockJackpot, jackpot: 5_000_000, doubleJackpot: 10_000_000, drawNumber: 3999 };
     mockLatest = { drawNumber: 3998, date: '2026-12-26' };
     useUIStore.setState({ language: 'en' });
@@ -62,6 +66,16 @@ describe('PrizeCard', () => {
 
   it('is hidden when the jackpot is stale (its draw already has results)', () => {
     mockLatest = { drawNumber: 3999, date: '2026-12-29' };
+    const { queryByTestId } = render(<PrizeCard />);
+    expect(queryByTestId('prize-card')).toBeNull();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('is hidden on a non-draw day', () => {
+    jest.setSystemTime(new Date('2026-12-30T10:00:00Z'));
     const { queryByTestId } = render(<PrizeCard />);
     expect(queryByTestId('prize-card')).toBeNull();
   });

@@ -32,7 +32,9 @@ export function ProGate({ children, locked, feature }: ProGateProps) {
         style={{
           position: 'absolute',
           top: 0,
+          // eslint-disable-next-line lotto/no-physical-direction -- overlay covers the whole card, both edges
           left: 0,
+          // eslint-disable-next-line lotto/no-physical-direction -- overlay covers the whole card, both edges
           right: 0,
           bottom: 0,
           alignItems: 'center',

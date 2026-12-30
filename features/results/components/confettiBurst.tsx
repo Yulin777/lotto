@@ -97,6 +97,7 @@ export const ConfettiBurst = memo(function ConfettiBurst({ trigger }: ConfettiBu
       style={{
         position: 'absolute',
         top: '50%',
+        // eslint-disable-next-line lotto/no-physical-direction -- centers the burst origin; paired with a translate offset
         left: '50%',
         width: 0,
         height: 0,

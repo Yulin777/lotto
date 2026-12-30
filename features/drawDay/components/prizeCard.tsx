@@ -17,7 +17,7 @@ import { formatJackpotFull, selectUpcomingJackpot } from '@/lib/jackpotFormat';
 import { useJackpot } from '@/features/results/useJackpot';
 import { useDraws } from '@/features/results/useDraws';
 import { useSetStore } from '@/features/sets/setStore';
-import { useDrawDayState } from '../useDrawDayState';
+import { isLatestDrawMissingAfterWindow, useDrawDayState } from '../useDrawDayState';
 import { localizeBannerText } from './drawDayBanner';
 
 /** Count-up duration for the prize amount. */
@@ -151,6 +151,7 @@ function PrizeAmount({ amount, reduceMotion }: PrizeAmountProps) {
           pointerEvents="none"
           testID="prize-card-shimmer"
           style={[
+            // eslint-disable-next-line lotto/no-physical-direction -- shimmer band starts at the physical left and sweeps across; decorative
             { position: 'absolute', top: -20, bottom: -20, left: 0, width: band },
             shimmerStyle,
           ]}
@@ -185,7 +186,10 @@ export function PrizeCard() {
     latestDraw?.drawNumber ?? null,
   );
   // Like the top bar, the prize card only shows on draw days.
-  if (!upcoming || phase === 'inactive') return null;
+  // Never present a closed draw as the upcoming prize when its results are missing.
+  if (!upcoming || phase === 'inactive' || isLatestDrawMissingAfterWindow(new Date(), latestDraw?.date ?? null)) {
+    return null;
+  }
 
   const ticketBg = isDark ? '#26211C' : '#FBF3E4';
   const ticketBorder = isDark ? '#4A3D2C' : '#E6D3B4';
@@ -259,7 +263,9 @@ export function PrizeCard() {
             borderColor: dash,
           }}
         />
+        {/* eslint-disable-next-line lotto/no-physical-direction -- ticket notches sit on the physical left and right edges of the card */}
         <View style={[notch, { left: -NOTCH / 2 - 1 }]} />
+        {/* eslint-disable-next-line lotto/no-physical-direction -- ticket notches sit on the physical left and right edges of the card */}
         <View style={[notch, { right: -NOTCH / 2 - 1 }]} />
       </View>
 

@@ -55,7 +55,9 @@ export function ResultsLoadingBar() {
       style={{
         position: 'absolute',
         top: 0,
+        // eslint-disable-next-line lotto/no-physical-direction -- bar spans both edges; the fill track is forced LTR
         left: 0,
+        // eslint-disable-next-line lotto/no-physical-direction -- bar spans both edges; the fill track is forced LTR
         right: 0,
         height: 3,
         direction: 'ltr',
@@ -70,6 +72,7 @@ export function ResultsLoadingBar() {
           position: 'absolute',
           top: 0,
           bottom: 0,
+          // eslint-disable-next-line lotto/no-physical-direction -- fill starts at the physical left inside a forced-LTR track
           left: 0,
           width: reduceMotion ? '100%' : '35%',
           backgroundColor: colors.primary,

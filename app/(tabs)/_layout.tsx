@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { Bookmark, Trophy, Plus, BarChart3, User } from 'lucide-react-native';
 import { DrawDayBanner } from '@/features/drawDay/components/drawDayBanner';
-import { useDrawDayState } from '@/features/drawDay/useDrawDayState';
+import { isLatestDrawMissingAfterWindow, useDrawDayState } from '@/features/drawDay/useDrawDayState';
 import { useSetStore } from '@/features/sets/setStore';
 import { useDraws } from '@/features/results/useDraws';
 import { useJackpot } from '@/features/results/useJackpot';
@@ -29,7 +29,10 @@ export default function TabLayout() {
     { jackpot, doubleJackpot, drawNumber: jackpotDrawNumber },
     latestDraw?.drawNumber ?? null,
   );
-  const bannerJackpot = upcoming ? { jackpot: upcoming.jackpot, doubleJackpot: upcoming.doubleJackpot } : null;
+  // Never show the jackpot of a draw that already closed while its results are missing.
+  const jackpotIsPastDraw = isLatestDrawMissingAfterWindow(new Date(), latestDraw?.date ?? null);
+  const bannerJackpot =
+    upcoming && !jackpotIsPastDraw ? { jackpot: upcoming.jackpot, doubleJackpot: upcoming.doubleJackpot } : null;
 
   // The draw-day banner paints its red background behind the status bar, so use
   // light (white) status-bar icons while it is visible. Modals cover the banner

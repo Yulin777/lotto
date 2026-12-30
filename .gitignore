@@ -41,3 +41,7 @@ yarn-error.*
 /ios
 /android
 scripts/.state.json
+
+# Playwright
+playwright-report/
+test-results/

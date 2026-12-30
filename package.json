@@ -8,7 +8,14 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest --passWithNoTests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --no-config-lookup --config eslint.rtl.config.js .",
+    "test:visual": "bash scripts/visual-docker.sh",
+    "test:visual:update": "bash scripts/visual-docker.sh --update-snapshots",
+    "test:e2e": "playwright test",
+    "check:edge": "for f in supabase/functions/*/index.ts; do npx --yes deno@2 check --quiet \"$f\" || exit 1; done",
+    "check:freshness": "node scripts/ci/checkDrawFreshness.cjs",
+    "prepare": "simple-git-hooks"
   },
   "jest": {
     "preset": "jest-expo",
@@ -20,7 +27,12 @@
     ],
     "moduleNameMapper": {
       "@react-native-async-storage/async-storage": "@react-native-async-storage/async-storage/jest/async-storage-mock"
-    }
+    },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/e2e/",
+      "/dist/"
+    ]
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -61,14 +73,21 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
     "@react-native/jest-preset": "^0.88.2",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.17",
     "react-test-renderer": "^19.3.0",
+    "simple-git-hooks": "^2.14.0",
     "typescript": "~6.0.3"
   },
-  "private": true
+  "private": true,
+  "simple-git-hooks": {
+    "pre-commit": "npm run typecheck && npm run lint && npm test -- --silent"
+  }
 }

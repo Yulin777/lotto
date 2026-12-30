@@ -85,6 +85,7 @@ export function ResultsScreen() {
     textTransform: 'uppercase' as const,
     color: headerData.colors.textMuted,
     marginBottom: 8,
+    // eslint-disable-next-line lotto/no-physical-direction -- RTL-aware: picks the physical side that is the text start
     ...(isRTL ? { marginRight: 2 } : { marginLeft: 2 }),
   };
 

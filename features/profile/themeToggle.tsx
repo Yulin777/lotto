@@ -69,6 +69,7 @@ export function ThemeToggle() {
             {
               position: 'absolute',
               top: padding,
+              // eslint-disable-next-line lotto/no-physical-direction -- toggle row is forced LTR (direction ltr); highlight slides from the physical left
               left: padding,
               bottom: padding,
               width: segmentWidth,

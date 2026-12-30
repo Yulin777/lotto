@@ -60,7 +60,7 @@ function weekdayOf(date: string): number {
  * The most recent scheduled draw (Tue/Sat 22:45 Israel time) at or before now,
  * plus whether `now` is still before 08:00 the morning after it.
  */
-function getLastScheduledDraw(now: Date): { date: string; inResultsReadyWindow: boolean } {
+export function getLastScheduledDraw(now: Date): { date: string; inResultsReadyWindow: boolean } {
   const il = getIsraelParts(now);
   const todayIsDrawDay = (DRAW_DAYS as readonly number[]).includes(il.dayOfWeek);
 
@@ -184,4 +184,20 @@ export function useDrawDayState(
   }, [compute]);
 
   return state;
+}
+
+/**
+ * True when the most recent scheduled draw has closed, its results window
+ * (until 08:00 the next morning) is over, and its results are still not stored.
+ * The jackpot row then still describes that closed draw, so it must not be
+ * shown as the upcoming prize.
+ */
+export function isLatestDrawMissingAfterWindow(
+  now: Date,
+  latestDrawDate: string | null | undefined,
+): boolean {
+  const last = getLastScheduledDraw(now);
+  if (last.inResultsReadyWindow) return false;
+  if (!latestDrawDate) return false;
+  return latestDrawDate.slice(0, 10) < last.date;
 }
