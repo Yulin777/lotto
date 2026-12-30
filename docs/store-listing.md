@@ -140,6 +140,7 @@ Based on what the app actually stores (Supabase project tables `sets`, `push_tok
 - Data is transmitted over HTTPS and stored in Supabase.
 - Data is not sold and is not used for advertising or tracking across other apps.
 - Users can delete their account and all associated data in the app: **Profile → Delete Account**.
+- Guest (anonymous) accounts that show no activity for 90 days are deleted automatically, together with their saved sets and related data.
 - Data is encrypted in transit (HTTPS).
 - Privacy Policy URL: https://lotto-legal.apps.grok.bot/privacy (also linked from Profile; terms: https://lotto-legal.apps.grok.bot/terms).
 - Age: the app states 18+. The store content rating and category still need to be confirmed in Play Console / App Store Connect (see the category suggestion above; not a gambling category).

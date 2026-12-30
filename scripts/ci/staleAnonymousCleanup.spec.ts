@@ -38,6 +38,6 @@ describe('stale anonymous user cleanup (#56)', () => {
     expect(sql).toContain("cron.schedule('lotto-stale-anonymous-cleanup', '43 1 * * *'");
     expect(sql).toContain('security definer');
     expect(sql).toContain("set search_path = ''");
-    expect(sql).toContain('revoke all on function public.lotto_delete_stale_anonymous_users() from public, anon, authenticated');
+    expect(sql).toContain('revoke all on function public.lotto_delete_stale_anonymous_users(integer) from public, anon, authenticated');
   });
 });
