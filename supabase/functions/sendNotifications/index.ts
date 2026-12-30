@@ -3,6 +3,37 @@ import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
+// PostgREST returns at most 1,000 rows per request, so every list is read in pages (#53).
+const PAGE_SIZE = 1000;
+const USER_CHUNK = 100;
+
+interface TokenRow {
+  user_id: string;
+  token: string;
+  platform: string;
+}
+
+interface MatchRow {
+  best_match_count: number;
+  strong_matched: boolean;
+  sets: unknown;
+}
+
+type PageResult<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+
+/** Reads every row of a query by requesting pages of PAGE_SIZE until a short page. */
+async function selectAllPages<T>(page: (from: number, to: number) => PageResult<T>): Promise<T[]> {
+  const all: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const rows = data ?? [];
+    all.push(...rows);
+    if (rows.length < PAGE_SIZE) break;
+  }
+  return all;
+}
+
 interface PushMessage {
   to: string;
   title: string;
@@ -26,13 +57,18 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
 
-    // Get all users with active push tokens
-    const { data: tokens, error: tokenError } = await supabaseAdmin
-      .from('push_tokens')
-      .select('user_id, token, platform');
-
-    if (tokenError) {
-      console.error('[sendNotifications] Token fetch failed:', tokenError.message);
+    // Get all users with active push tokens (paged: see selectAllPages).
+    let tokens: TokenRow[];
+    try {
+      tokens = await selectAllPages<TokenRow>((from, to) =>
+        supabaseAdmin
+          .from('push_tokens')
+          .select('user_id, token, platform')
+          .order('id', { ascending: true })
+          .range(from, to)
+      );
+    } catch (err) {
+      console.error('[sendNotifications] Token fetch failed:', err instanceof Error ? err.message : err);
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
 
