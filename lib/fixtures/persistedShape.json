@@ -1,9 +1,10 @@
 {
-  "buster": "2026-12-30-drop-unused-hooks",
+  "buster": "2026-12-30-expert-pick-full-history",
   "shape": [
     "features/analytics/useAnalytics.ts ['analytics-range', 2, timeRange] select=stat_type, data, computed_at",
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",
     "features/results/useDraws.ts ['draws', 'history'] select=*",
+    "features/results/useFullDrawHistory.ts ['draws', 'full-history'] select=*",
     "features/results/useJackpot.ts ['jackpot', 'next_draw'] select=draw_number, jackpot, double_jackpot, sales_close",
     "features/reveal/useLatestMatches.ts ['matches', 'latest', sortedKey] select=*",
     "lib/entitlements.ts ['subscription', 'status'] select=status, expires_at",

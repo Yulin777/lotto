@@ -17,7 +17,7 @@ import { generateFilteredSet, generateBulk } from '@/features/sets/filterEngine'
 import { useSetStore } from '@/features/sets/setStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
-import { useDraws } from '@/features/results/useDraws';
+import { useFullDrawHistory } from '@/features/results/useFullDrawHistory';
 import type { FilteredSet } from '@/features/sets/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -72,8 +72,7 @@ export default function GuruPickModal() {
   const setBulkSets = useBulkStore((s) => s.setSets);
   const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
-  const draws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
+  const { draws, isLoading: drawsLoading } = useFullDrawHistory();
   // Draws still loading and nothing cached: generating now would fail with
   // "Historical draw data required" even though the draws are on their way.
   const drawsPending = drawsLoading && draws.length === 0;
