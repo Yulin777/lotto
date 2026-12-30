@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { readJsonObject } from '../_shared/validateInput.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -15,7 +16,11 @@ Deno.serve(async (req) => {
     }
 
     const userId = user.id;
-    const { receipt, platform } = await req.json();
+    const body = await readJsonObject(req);
+    if (!body) {
+      return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
+    }
+    const { receipt, platform } = body;
 
     if (!receipt || !platform) {
       return jsonResponse({ error: true, reason: 'Missing required fields' }, 400);

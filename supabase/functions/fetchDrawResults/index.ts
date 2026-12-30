@@ -2,6 +2,7 @@ import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../.
 import { parseLottoYashir } from '../../../lib/lottoYashirParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { readOptionalJsonObject } from '../_shared/validateInput.ts';
 import { runPrecomputeAnalytics } from '../_shared/runPrecomputeAnalytics.ts';
 
 // Primary source: the Pais results fragment the parser was built for.
@@ -28,7 +29,11 @@ Deno.serve(async (req) => {
 
     // Optional relay mode: a fetcher that can reach Pais (Pais drops connections
     // from Supabase's network) posts the archive/results HTML as { html }.
-    const body = await req.json().catch(() => null) as { html?: unknown; lottoHtml?: unknown } | null;
+    const parsedBody = await readOptionalJsonObject(req);
+    if (parsedBody === 'too_large') {
+      return jsonResponse({ error: true, reason: 'Request body too large' }, 413);
+    }
+    const body = parsedBody as { html?: unknown; lottoHtml?: unknown } | null;
     const relayHtml = body && typeof body.html === 'string' ? body.html : null;
     // The relay also posts the Pais Lotto page ({ lottoHtml }), which announces
     // the upcoming draw's jackpot. Stored independently of the results sync.
