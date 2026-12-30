@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     return jsonResponse(result);
   } catch (error) {
     console.error('[precomputeAnalytics] Unexpected error:', error);
-    return jsonResponse({ error: true, reason: String(error) }, 500);
+    return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });
 

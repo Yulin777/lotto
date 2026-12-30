@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     const fetched = parseRelayHtml(relayHtml);
     if (!fetched.ok) {
       console.error('[fetchDrawResults]', fetched.reason);
-      return jsonResponse({ error: true, reason: fetched.reason });
+      return jsonResponse({ error: true, reason: 'Relay HTML parse failed' });
     }
     const draws = fetched.draws.slice(0, LOOKBACK);
 
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     if (existingError) {
       const reason = `DB read failed: ${existingError.message}`;
       console.error('[fetchDrawResults]', reason);
-      return jsonResponse({ error: true, reason });
+      return jsonResponse({ error: true, reason: 'Database error' });
     }
     const existing = new Set((existingRows ?? []).map((r: { draw_number: number }) => r.draw_number));
 
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
       if (error) {
         const reason = `DB insert failed for draw ${draw.drawNumber}: ${error.message}`;
         console.error('[fetchDrawResults]', reason);
-        return jsonResponse({ error: true, reason, insertedDraws });
+        return jsonResponse({ error: true, reason: 'Database error', insertedDraws });
       }
       if (Array.isArray(data) && data.length > 0) {
         insertedDraws.push(draw.drawNumber);
@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('[fetchDrawResults] Unexpected error:', error);
     return jsonResponse(
-      { error: true, reason: String(error) },
+      { error: true, reason: 'Unexpected error' },
       500
     );
   }
@@ -174,7 +174,7 @@ async function syncFromLottoYashir(): Promise<Response> {
   if (latestError || nextError) {
     const reason = `DB read failed: ${(latestError ?? nextError)?.message}`;
     console.error('[fetchDrawResults]', reason);
-    return jsonResponse({ error: true, reason }, 500);
+    return jsonResponse({ error: true, reason: 'Database error' }, 500);
   }
 
   const closedDate = latestClosedDrawDate(new Date());
@@ -197,19 +197,20 @@ async function syncFromLottoYashir(): Promise<Response> {
   const page = await fetchPage(YASHIR_URL);
   if (!page.ok) {
     console.error('[fetchDrawResults]', page.reason);
-    return jsonResponse({ error: true, reason: page.reason, source: 'lottoyashir' });
+    return jsonResponse({ error: true, reason: 'Source fetch failed', source: 'lottoyashir' });
   }
   const parsed = parseLottoYashir(page.html);
   if (!parsed.ok) {
     console.error('[fetchDrawResults]', parsed.error.reason);
-    return jsonResponse({ error: true, reason: parsed.error.reason, source: 'lottoyashir' });
+    return jsonResponse({ error: true, reason: 'Source parse failed', source: 'lottoyashir' });
   }
 
   let jackpot: Record<string, unknown> | undefined;
   if (parsed.data.next) {
     jackpot = await storeParsedNextJackpot(parsed.data.next);
   } else {
-    jackpot = { stored: false, reason: parsed.data.nextError ?? 'no upcoming jackpot' };
+    if (parsed.data.nextError) console.error('[fetchDrawResults] upcoming jackpot parse failed:', parsed.data.nextError);
+    jackpot = { stored: false, reason: parsed.data.nextError ? 'Upcoming jackpot parse failed' : 'no upcoming jackpot' };
   }
 
   const draws = parsed.data.draws;
@@ -221,7 +222,7 @@ async function syncFromLottoYashir(): Promise<Response> {
   if (existingError) {
     const reason = `DB read failed: ${existingError.message}`;
     console.error('[fetchDrawResults]', reason);
-    return jsonResponse({ error: true, reason, jackpot }, 500);
+    return jsonResponse({ error: true, reason: 'Database error', jackpot }, 500);
   }
   const existing = new Set((existingRows ?? []).map((r: { draw_number: number }) => r.draw_number));
   const latestStored: number | null = latestRow?.draw_number ?? null;
@@ -237,7 +238,7 @@ async function syncFromLottoYashir(): Promise<Response> {
   if (missing.length > 0 && latestStored !== null && missing[0].drawNumber !== latestStored + 1) {
     const reason = `Gap: stored latest draw ${latestStored}, oldest new draw on page ${missing[0].drawNumber}`;
     console.error('[fetchDrawResults]', reason);
-    return jsonResponse({ error: true, reason, jackpot, source: 'lottoyashir' });
+    return jsonResponse({ error: true, reason: 'Draw gap detected', jackpot, source: 'lottoyashir' });
   }
 
   // Fill EXTRA digits and draw time on draws that were stored without them (e.g. by the Pais relay).
@@ -267,7 +268,7 @@ async function syncFromLottoYashir(): Promise<Response> {
     if (error) {
       const reason = `DB insert failed for draw ${draw.drawNumber}: ${error.message}`;
       console.error('[fetchDrawResults]', reason);
-      return jsonResponse({ error: true, reason, insertedDraws, jackpot }, 500);
+      return jsonResponse({ error: true, reason: 'Database error', insertedDraws, jackpot }, 500);
     }
     if (Array.isArray(data) && data.length > 0) insertedDraws.push(draw.drawNumber);
   }
@@ -312,7 +313,10 @@ async function storeParsedNextJackpot(next: {
     .select('draw_number')
     .eq('id', 1)
     .maybeSingle();
-  if (readError) return { stored: false, reason: `next_draw read failed: ${readError.message}` };
+  if (readError) {
+    console.error('[fetchDrawResults] next_draw read failed:', readError.message);
+    return { stored: false, reason: 'Database error' };
+  }
   if (current && current.draw_number > next.drawNumber) {
     return { stored: false, drawNumber: next.drawNumber, reason: `older than stored draw ${current.draw_number}` };
   }
@@ -325,7 +329,10 @@ async function storeParsedNextJackpot(next: {
     sales_close_at: next.salesCloseAt,
     updated_at: new Date().toISOString(),
   }, { onConflict: 'id' });
-  if (error) return { stored: false, reason: `next_draw upsert failed: ${error.message}` };
+  if (error) {
+    console.error('[fetchDrawResults] next_draw upsert failed:', error.message);
+    return { stored: false, reason: 'Database error' };
+  }
   return { stored: true, drawNumber: next.drawNumber, jackpot: next.jackpot, doubleJackpot: next.doubleJackpot };
 }
 
@@ -339,7 +346,7 @@ async function storeNextJackpot(html: string): Promise<Record<string, unknown>> 
     const parsed = parseNextJackpot(html);
     if (!parsed.ok) {
       console.error('[fetchDrawResults] jackpot parse failed:', parsed.error.reason);
-      return { stored: false, reason: parsed.error.reason };
+      return { stored: false, reason: 'Jackpot parse failed' };
     }
     const next = parsed.data;
 
@@ -349,7 +356,10 @@ async function storeNextJackpot(html: string): Promise<Record<string, unknown>> 
       .select('draw_number')
       .eq('id', 1)
       .maybeSingle();
-    if (readError) return { stored: false, reason: `next_draw read failed: ${readError.message}` };
+    if (readError) {
+      console.error('[fetchDrawResults] next_draw read failed:', readError.message);
+      return { stored: false, reason: 'Database error' };
+    }
     if (current && current.draw_number > next.drawNumber) {
       return { stored: false, drawNumber: next.drawNumber, reason: `older than stored draw ${current.draw_number}` };
     }
@@ -362,10 +372,14 @@ async function storeNextJackpot(html: string): Promise<Record<string, unknown>> 
       sales_close: next.salesClose,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'id' });
-    if (error) return { stored: false, reason: `next_draw upsert failed: ${error.message}` };
+    if (error) {
+      console.error('[fetchDrawResults] next_draw upsert failed:', error.message);
+      return { stored: false, reason: 'Database error' };
+    }
     return { stored: true, drawNumber: next.drawNumber, jackpot: next.jackpot, doubleJackpot: next.doubleJackpot };
   } catch (e) {
-    return { stored: false, reason: String(e) };
+    console.error('[fetchDrawResults] jackpot store failed:', e);
+    return { stored: false, reason: 'Unexpected error' };
   }
 }
 

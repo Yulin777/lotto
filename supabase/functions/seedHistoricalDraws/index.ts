@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
     return jsonResponse(summary);
   } catch (error) {
     console.error('[seedHistoricalDraws] Unexpected error:', error);
-    return jsonResponse({ error: true, reason: String(error) }, 500);
+    return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });
 

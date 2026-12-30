@@ -13,3 +13,4 @@
 - 2026-12-30: Prize card and banner hide a closed draw whose results are missing after its results window.
 - 2026-12-30: Docs next to code (AGENTS.md, folder READMEs, this log), updated in the same commit as the change.
 - 2026-12-30: Quick Pick uses crypto randomness (expo-crypto getRandomValues, rejection sampling) instead of Math.random (#66).
+- 2026-12-30: Edge Functions return generic error reasons and log details server-side (#44).

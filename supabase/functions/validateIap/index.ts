@@ -56,13 +56,13 @@ Deno.serve(async (req) => {
 
     if (error) {
       console.error('[validateIap] DB error:', error.message);
-      return jsonResponse({ error: true, reason: error.message }, 500);
+      return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
 
     return jsonResponse({ validated: true, expiresAt: expiresAt.toISOString() });
   } catch (error) {
     console.error('[validateIap] Unexpected error:', error);
-    return jsonResponse({ error: true, reason: String(error) }, 500);
+    return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });
 

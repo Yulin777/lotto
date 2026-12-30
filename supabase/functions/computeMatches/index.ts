@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     if (drawError || !drawRow) {
       const reason = `Draw ${drawNumber} not found: ${drawError?.message ?? 'no data'}`;
       console.error('[computeMatches]', reason);
-      return jsonResponse({ error: true, reason });
+      return jsonResponse({ error: true, reason: 'Database error' });
     }
 
     const draw = mapDrawRow(drawRow);
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     if (setsError) {
       const reason = `Failed to fetch sets: ${setsError.message}`;
       console.error('[computeMatches]', reason);
-      return jsonResponse({ error: true, reason });
+      return jsonResponse({ error: true, reason: 'Database error' });
     }
 
     const sets = (setRows ?? []).map(mapSetRow);
@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
       if (insertError) {
         const reason = `Batch insert failed: ${insertError.message}`;
         console.error('[computeMatches]', reason);
-        return jsonResponse({ error: true, reason });
+        return jsonResponse({ error: true, reason: 'Database error' });
       }
 
       inserted = Array.isArray(insertedData) ? insertedData.length : 0;
@@ -190,7 +190,7 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('[computeMatches] Unexpected error:', error);
-    return jsonResponse({ error: true, reason: String(error) }, 500);
+    return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });
 

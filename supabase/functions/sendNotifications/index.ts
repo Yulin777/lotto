@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
 
     if (tokenError) {
       console.error('[sendNotifications] Token fetch failed:', tokenError.message);
-      return jsonResponse({ error: true, reason: tokenError.message }, 500);
+      return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
 
     if (!tokens || tokens.length === 0) {
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
 
     if (matchError) {
       console.error('[sendNotifications] Match fetch failed:', matchError.message);
-      return jsonResponse({ error: true, reason: matchError.message }, 500);
+      return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
 
     // Compute best match per user
@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ sent, failed, total: messages.length });
   } catch (error) {
     console.error('[sendNotifications] Unexpected error:', error);
-    return jsonResponse({ error: true, reason: String(error) }, 500);
+    return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });
 
