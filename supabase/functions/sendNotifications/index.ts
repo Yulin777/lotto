@@ -49,28 +49,6 @@ Deno.serve(async (req) => {
       userTokens.set(t.user_id, existing);
     }
 
-    // Fetch matches for this draw joined with sets to get user_id
-    const { data: matchData, error: matchError } = await supabaseAdmin
-      .from('matches')
-      .select('best_match_count, strong_matched, sets!inner(user_id)')
-      .eq('draw_number', drawNumber);
-
-    if (matchError) {
-      console.error('[sendNotifications] Match fetch failed:', matchError.message);
-      return jsonResponse({ error: true, reason: 'Database error' }, 500);
-    }
-
-    // Compute best match per user
-    const bestMatch = new Map<string, number>();
-    for (const m of matchData ?? []) {
-      const userId = (m.sets as unknown as { user_id: string }).user_id;
-      const count = m.best_match_count as number;
-      const current = bestMatch.get(userId) ?? 0;
-      if (count > current) {
-        bestMatch.set(userId, count);
-      }
-    }
-
     // Get users who actually have sets
     const { data: setOwners } = await supabaseAdmin
       .from('sets')
@@ -84,10 +62,9 @@ Deno.serve(async (req) => {
     for (const [userId, pushTokens] of userTokens) {
       if (!usersWithSets.has(userId)) continue;
 
-      const matchCount = bestMatch.get(userId) ?? 0;
-      const body = matchCount > 0
-        ? `Your set matched ${matchCount} — tap to reveal`
-        : "Tonight's results are in — tap to reveal";
+      // Draw-results alert only. The win-specific wording
+      // was removed: a win is too unlikely to be worth the code (Ivan, 2026-12-30).
+      const body = "Tonight's results are in — tap to reveal";
 
       for (const token of pushTokens) {
         messages.push({

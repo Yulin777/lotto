@@ -22,3 +22,4 @@
 - 2026-12-30: Matches retention runs are capped at 50,000 rows and logged to lotto_maintenance_log (#55 review).
 - 2026-12-30: Anonymous users inactive for 90 days, with no linked identity, are deleted daily with their data by pg_cron; registered users are never touched (migration 015, not applied until merged) (#56).
 - 2026-12-30: Guest cleanup deletes users first and removes tokens only for deleted ids, skips guests with active/trial subscriptions, deletes at most 1,000 per run, logs deleted ids, and is covered by a behavioral SQL test (#56 review). A guest deleted after 90 days keeps local sets on the device, which sync to a new guest account; server-side data is gone.
+- 2026-12-30: Dropped #17 (notification tap opens My Sets). Push text no longer says "Your set matched N"; draw-results alerts stay. matches table stays for in-app match display.
