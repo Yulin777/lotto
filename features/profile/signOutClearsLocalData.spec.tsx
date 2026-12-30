@@ -13,6 +13,12 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 const mockSignOut = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { auth: { signOut: (...a: unknown[]) => mockSignOut(...a) } } }));
 
+const mockUnregisterPushNotifications = jest.fn(async () => true);
+jest.mock('@/features/notifications', () => ({
+  registerForPushNotifications: jest.fn(),
+  unregisterPushNotifications: () => mockUnregisterPushNotifications(),
+}));
+
 const mockRemoveClient = jest.fn().mockResolvedValue(undefined);
 const mockQueryClear = jest.fn();
 jest.mock('@/lib/queryClient', () => ({
@@ -64,11 +70,13 @@ describe('sign-out clears local user data', () => {
     expect(mockQueryClear).toHaveBeenCalled();
   });
 
-  it('keeps local data when sign-out fails', async () => {
+  it('drops the local session and clears local data when the server cannot be reached', async () => {
     mockSignOut.mockResolvedValue({ error: new Error('offline') });
-    jest.spyOn(Alert, 'alert');
+    const alertSpy = jest.spyOn(Alert, 'alert');
     await confirmSignOut();
-    expect(useSetStore.getState().sets).toHaveLength(1);
-    expect(mockRemoveClient).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' }));
+    expect(useSetStore.getState().sets).toEqual([]);
+    expect(mockRemoveClient).toHaveBeenCalled();
+    expect(alertSpy).toHaveBeenCalled();
   });
 });

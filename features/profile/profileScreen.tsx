@@ -110,6 +110,9 @@ export function ProfileScreen() {
   const performDeleteAccount = async () => {
     setIsDeletingAccount(true);
     try {
+      // The function deletes push_tokens too, but clearing this device's row first
+      // stops its draw alerts even if the function fails partway (#107).
+      await unregisterPushNotifications();
       const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('deleteAccount', {
         method: 'POST',
       });
@@ -302,16 +305,21 @@ export function ProfileScreen() {
                       text: t('profile.signOut'),
                       style: 'destructive',
                       onPress: async () => {
-                        try {
-                          const { error } = await supabase.auth.signOut();
-                          if (error) throw error;
-                        } catch {
-                          showAlert(t('common.error'), t('profile.signOutFailed'));
-                          return;
+                        // This device's push token is scoped to the current session, so
+                        // remove it before signOut() clears that session (#107).
+                        const tokenRemoved = await unregisterPushNotifications();
+                        const { error } = await supabase.auth.signOut();
+                        if (error) {
+                          // Offline: drop this device's session instead of trapping the
+                          // user in the account until the network comes back.
+                          await supabase.auth.signOut({ scope: 'local' });
                         }
                         // Don't leave this account's sets, filters, Pro flag or cached
                         // queries on the device for the next (anonymous or other) session.
                         await clearLocalUserData();
+                        if (error || !tokenRemoved) {
+                          showAlert(t('common.error'), t('profile.signOutOffline'));
+                        }
                       },
                     },
                   ],

@@ -2,7 +2,47 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
+
+/** Key under which this device's own Expo push token is kept (#107). */
+const DEVICE_TOKEN_KEY = 'lotto.pushToken';
+
+/** This device's Expo push token, or null when it cannot be resolved (web, a
+ *  simulator, or Expo Go on Android). */
+async function currentDeviceToken(): Promise<string | null> {
+  if (Platform.OS === 'web' || !Device.isDevice) return null;
+  // Remote push tokens are unavailable in Expo Go on Android (SDK 53+)
+  if (Platform.OS === 'android' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
+    return null;
+  }
+  try {
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+    const { data } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+    return data ?? null;
+  } catch (err) {
+    console.warn('[notifications] Unable to fetch Expo push token:', err);
+    return null;
+  }
+}
+
+/** Remember the token this device registered, so sign-out can delete exactly
+ *  this device's row instead of every device on the account (#107). */
+async function rememberDeviceToken(token: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(DEVICE_TOKEN_KEY, token);
+  } catch {
+    // Only used to narrow the delete on sign-out; never fail registration.
+  }
+}
+
+async function rememberedDeviceToken(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(DEVICE_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
 
 /** Register for push notifications and save token to Supabase */
 export async function registerForPushNotifications(): Promise<{ granted: boolean; token?: string }> {
@@ -35,15 +75,9 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
     return { granted: true };
   }
 
-  const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-  let token: string;
-  try {
-    const tokenData = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-    token = tokenData.data;
-  } catch (err) {
-    console.warn('[notifications] Unable to fetch Expo push token:', err);
-    return { granted: true };
-  }
+  const token = await currentDeviceToken();
+  if (!token) return { granted: true };
+  await rememberDeviceToken(token);
   const platform = Platform.OS as 'ios' | 'android';
 
   // Save to Supabase (best-effort; never fail permission grant on transient network error)
@@ -64,18 +98,37 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
   return { granted: true, token };
 }
 
-/** Remove all push tokens for the current user */
-export async function unregisterPushNotifications(): Promise<void> {
+/** Remove this device's push token for the signed-in user.
+ *
+ * Deletes this device's row only: signing out on one phone must not stop draw
+ * alerts on the account's other devices. The row is scoped to the current
+ * session's user, so this has to run before `signOut()`.
+ *
+ * Returns false when the delete failed (offline, or rejected), so the caller can
+ * warn that this account's draw alerts may keep arriving. */
+export async function unregisterPushNotifications(): Promise<boolean> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user?.id) return;
+    if (!session?.user?.id) return true;
 
-    await supabase
+    // Installs that registered before the token was remembered fall back to the
+    // token this device would register now; without one there is no row to name.
+    const token = (await rememberedDeviceToken()) ?? (await currentDeviceToken());
+    if (!token) return true;
+
+    const { error } = await supabase
       .from('push_tokens')
       .delete()
-      .eq('user_id', session.user.id);
+      .eq('user_id', session.user.id)
+      .eq('token', token);
+    if (error) {
+      console.warn('[notifications] Failed to remove push token:', error.message);
+      return false;
+    }
+    return true;
   } catch (err) {
-    console.warn('[notifications] Failed to remove push tokens:', err);
+    console.warn('[notifications] Failed to remove push token:', err);
+    return false;
   }
 }
 
