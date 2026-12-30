@@ -45,3 +45,5 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 6. RTL: use flex `gap` and logical spacing, not `marginLeft/Right`, `paddingLeft/Right`, `left`, `right`. On web, `marginStart/End` compile to physical sides.
 7. Regular-number stats use draws with `max_number = 37` (draw 1464 onward). Strong-number logic uses only draws `>= 2254`.
 8. Push to `main` only when CI is green; watch runs with `gh run watch`.
+
+Product plan and open work: [GitHub Projects board](https://github.com/users/Yulin777/projects/1) (see the pinned "Plan overview" issue).
