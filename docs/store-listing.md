@@ -49,7 +49,7 @@ Lotto Analytics & Set Tracker is a clean, minimalist companion for fans of the I
 - Delete your account and all of its data at any time from Profile.
 
 **Important disclaimer**
-This app is an independent companion tool. It does not sell lottery tickets, does not accept payments for bets, and does not offer any real-money wagering or prizes. It is not affiliated with, endorsed by or sponsored by Mifal HaPais (מפעל הפיס). Lottery statistics describe past draws only and do not predict future results. Play responsibly and only where legal.
+This app is an independent companion tool for entertainment only. It does not sell lottery tickets, does not accept payments for bets, and does not offer any real-money wagering or prizes. It is not affiliated with, endorsed by or sponsored by Mifal HaPais (מפעל הפיס). For entertainment only. 18+.
 
 ### Keywords (App Store, ≤ 100)
 lotto,lottery,israel,mifal hapais,numbers,statistics,heatmap,tracker,sets,quick pick,לוטו
@@ -109,7 +109,7 @@ Google Play: Tools (or Entertainment). App Store: Utilities (or Entertainment). 
 - אפשר למחוק את החשבון ואת כל הנתונים שלו בכל עת ממסך הפרופיל.
 
 **הבהרה חשובה**
-האפליקציה היא כלי עזר עצמאי. היא אינה מוכרת כרטיסי לוטו, אינה מקבלת תשלום על הימורים ואינה מציעה הימורים בכסף אמיתי או פרסים. היא אינה קשורה למפעל הפיס, אינה מאושרת על ידו ואינה בחסותו. הסטטיסטיקות מתארות הגרלות קודמות בלבד ואינן מנבאות תוצאות עתידיות. שחקו באחריות ורק היכן שהדבר מותר על פי חוק.
+האפליקציה היא כלי עזר עצמאי לבידור בלבד. היא אינה מוכרת כרטיסי לוטו, אינה מקבלת תשלום על הימורים ואינה מציעה הימורים בכסף אמיתי או פרסים. היא אינה קשורה למפעל הפיס, אינה מאושרת על ידו ואינה בחסותו. לבידור בלבד. 18+.
 
 ### מילות מפתח (App Store)
 לוטו,מפעל הפיס,הגרלה,מספרים,סטטיסטיקה,מפת חום,סטים,בחירה מהירה,lotto
@@ -142,7 +142,8 @@ Based on what the app actually stores (Supabase project tables `sets`, `push_tok
 - Data is not sold and is not used for advertising or tracking across other apps.
 - Users can delete their account and all associated data in the app: **Profile → Delete Account**.
 - Data is encrypted in transit (HTTPS).
-- Privacy Policy URL: add the published Privacy Policy URL before submitting.
+- Privacy Policy URL: https://lotto-legal.apps.grok.bot/privacy (also linked from Profile; terms: https://lotto-legal.apps.grok.bot/terms).
+- Age: the app states 18+. The store content rating and category still need to be confirmed in Play Console / App Store Connect (see the category suggestion above; not a gambling category).
 
 ## Pre-submission reminders
 - The Pro development override in `lib/entitlements.ts` (`const isPro = true || ...`) is still enabled and must be removed before a store release, once real in-app purchases are wired.

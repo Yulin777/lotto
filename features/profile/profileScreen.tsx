@@ -1,4 +1,4 @@
-import { View, Text, Image, ScrollView, Pressable, Switch, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, Image, ScrollView, Pressable, Switch, ActivityIndicator, Platform, Linking } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -36,6 +36,9 @@ async function clearLocalUserData() {
 }
 
 const version = Constants.expoConfig?.version ?? '0.0.0';
+
+/** Published bilingual privacy policy and terms site (public since 2026-12-22). */
+export const PRIVACY_POLICY_URL = 'https://lotto-legal.apps.grok.bot/privacy';
 
 
 function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
@@ -490,8 +493,9 @@ export function ProfileScreen() {
             </>
         )}
 
-        {/* Disclaimer */}
+        {/* Legal disclaimer (#39): neutral; deliberately no "past draws don't affect odds" sentence. */}
         <View
+          testID="profile-disclaimer"
           style={{
             marginTop: 24,
             borderRadius: 14,
@@ -499,6 +503,8 @@ export function ProfileScreen() {
             borderWidth: 1,
             borderColor: colors.border,
             padding: 14,
+            alignItems: 'center',
+            gap: 8,
           }}
         >
           <Text
@@ -512,6 +518,16 @@ export function ProfileScreen() {
           >
             {t('profile.disclaimer')}
           </Text>
+          <Pressable
+            onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+            accessibilityRole="link"
+            accessibilityLabel={t('profile.privacyPolicy')}
+            hitSlop={8}
+          >
+            <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary, textDecorationLine: 'underline' }}>
+              {t('profile.privacyPolicy')}
+            </Text>
+          </Pressable>
         </View>
 
         {/* App Version */}

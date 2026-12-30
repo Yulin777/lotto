@@ -278,7 +278,8 @@ export const en = {
   'profile.notificationsError': 'Unable to update notification settings. Please try again.',
   'profile.toggleNotifications': 'Toggle notifications',
   'profile.disclaimer':
-    'This app does not sell lottery tickets or facilitate gambling. It is a personal analytics and set management tool.',
+    'This app is not affiliated with, endorsed by or sponsored by Mifal HaPais. It does not sell lottery tickets. For entertainment only. 18+.',
+  'profile.privacyPolicy': 'Privacy Policy',
   'profile.disclaimerA11y': 'Important disclaimer about this app',
   'profile.version': 'Version {{version}}',
   'theme.system': 'System',

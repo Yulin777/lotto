@@ -279,7 +279,8 @@ export const he: Record<TranslationKey, string> = {
   'profile.notificationsError': 'לא ניתן לעדכן את הגדרות ההתראות. נסו שוב.',
   'profile.toggleNotifications': 'הפעלה או כיבוי של התראות',
   'profile.disclaimer':
-    'האפליקציה אינה מוכרת כרטיסי לוטו ואינה מאפשרת הימורים. זהו כלי אישי לסטטיסטיקה ולניהול סטים.',
+    'האפליקציה אינה קשורה למפעל הפיס, אינה מאושרת על ידו ואינה בחסותו. היא אינה מוכרת כרטיסי לוטו. לבידור בלבד. 18+.',
+  'profile.privacyPolicy': 'מדיניות פרטיות',
   'profile.disclaimerA11y': 'הבהרה חשובה על האפליקציה',
   'profile.version': 'גרסה {{version}}',
   'theme.system': 'מערכת',

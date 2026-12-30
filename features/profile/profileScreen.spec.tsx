@@ -1,9 +1,11 @@
 import React from 'react';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
-import { Alert, Platform } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet } from 'react-native';
 import { User as UserIcon } from 'lucide-react-native';
 
 import { ProfileScreen } from './profileScreen';
+import { en } from '@/locales/en';
+import { he } from '@/locales/he';
 
 const mockUseAuth = jest.fn();
 jest.mock('@/features/auth', () => ({
@@ -172,9 +174,51 @@ describe('ProfileScreen', () => {
     const { getByText } = render(<ProfileScreen />);
     expect(
       getByText(
-        'This app does not sell lottery tickets or facilitate gambling. It is a personal analytics and set management tool.',
+        'This app is not affiliated with, endorsed by or sponsored by Mifal HaPais. It does not sell lottery tickets. For entertainment only. 18+.',
       ),
     ).toBeTruthy();
+  });
+
+  describe('neutral legal disclaimer (#39)', () => {
+    const guest = () =>
+      mockUseAuth.mockReturnValue({ user: null, isLoading: false, isAnonymous: false, session: null });
+
+    afterEach(() => {
+      mockLanguage = 'en';
+    });
+
+    it('shows the Hebrew disclaimer with affiliation, entertainment and 18+', () => {
+      guest();
+      mockLanguage = 'he';
+      const { getByText } = render(<ProfileScreen />);
+      expect(
+        getByText(
+          'האפליקציה אינה קשורה למפעל הפיס, אינה מאושרת על ידו ואינה בחסותו. היא אינה מוכרת כרטיסי לוטו. לבידור בלבד. 18+.',
+        ),
+      ).toBeTruthy();
+    });
+
+    it('does not say that past draws affect or do not affect odds', () => {
+      for (const text of [en['profile.disclaimer'], he['profile.disclaimer']]) {
+        expect(text).not.toMatch(/odds|predict|סיכוי|מנבא|מנבאות/i);
+      }
+    });
+
+    it('links the published privacy policy', () => {
+      guest();
+      const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+      const { getByText } = render(<ProfileScreen />);
+      fireEvent.press(getByText('Privacy Policy'));
+      expect(open).toHaveBeenCalledWith('https://lotto-legal.apps.grok.bot/privacy');
+      open.mockRestore();
+    });
+
+    it('spaces the disclaimer box with flex gap', () => {
+      guest();
+      const { getByTestId } = render(<ProfileScreen />);
+      const style = StyleSheet.flatten(getByTestId('profile-disclaimer').props.style);
+      expect(style.gap).toBe(8);
+    });
   });
 
   it('displays app version', () => {
