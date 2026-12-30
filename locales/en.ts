@@ -15,6 +15,8 @@ export const en = {
   'common.cancel': 'Cancel',
   'common.delete': 'Delete',
   'common.error': 'Error',
+  'common.loadFailed': "Couldn't load the data. Check your connection and try again.",
+  'common.retry': 'Try again',
   'common.manual': 'Manual',
   'common.quickPick': 'Quick Pick',
   'common.guruPick': 'Expert Pick',

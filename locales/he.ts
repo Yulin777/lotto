@@ -17,6 +17,8 @@ export const he: Record<TranslationKey, string> = {
   'common.cancel': 'ביטול',
   'common.delete': 'מחיקה',
   'common.error': 'שגיאה',
+  'common.loadFailed': 'לא הצלחנו לטעון את הנתונים. בדקו את החיבור ונסו שוב.',
+  'common.retry': 'נסו שוב',
   'common.manual': 'ידני',
   'common.quickPick': 'בחירה מהירה',
   'common.guruPick': 'בחירת מומחה',
