@@ -42,7 +42,7 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
   draws,
 }: SumDistributionChartProps) {
   const { colors, isDark } = useTheme();
-  const { t } = useTranslation();
+  const { t, isRTL } = useTranslation();
 
   const resolved = propBuckets ?? (draws ? computeSumDistribution(draws) : []);
   const totalCount = resolved.reduce((acc, b) => acc + b.count, 0);
@@ -93,6 +93,8 @@ export const SumDistributionChart = React.memo(function SumDistributionChart({
                 style={{
                   flex: 1,
                   fontSize: 11.5,
+                  // Same alignment for Hebrew labels and numeric ranges: next to the swatch.
+                  textAlign: isRTL ? 'right' : 'left',
                   color: isTop ? colors.text : colors.textSecondary,
                   fontWeight: isTop ? '600' : '400',
                 }}
