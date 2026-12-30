@@ -9,11 +9,30 @@ const root = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 describe('push notifications announce results, not wins', () => {
-  const src = read('supabase/functions/sendNotifications/index.ts');
+  const raw = read('supabase/functions/sendNotifications/index.ts');
+  // Comments explain the removed wording, so only code is checked.
+  const src = raw.replace(/\/\/.*$/gm, '');
 
-  it('never tells users their set matched', () => {
-    expect(src).not.toMatch(/Your set matched/);
+  it('never tells users their set matched or won', () => {
+    expect(src).not.toMatch(/matched/i);
+    expect(src).not.toMatch(/\b(won|win|winner)\b/i);
     expect(src).not.toMatch(/best_match_count/);
+  });
+
+  it('sends exactly the results alert, without promising a tap action', () => {
+    expect(src).toContain(`const body = "Tonight's results are in";`);
+    expect(src).toContain(`title: 'Lotto Results'`);
+    expect(src).not.toMatch(/tap to reveal/i);
+    expect(src).not.toMatch(/screen:/);
+  });
+
+  it('fails loudly when the set-owner lookup fails', () => {
+    expect(src).toMatch(/setOwnersError/);
+    expect(src).toMatch(/if \(setOwnersError\)[\s\S]*?500/);
+  });
+
+  it('does not push for a backfilled draw older than the latest stored draw', () => {
+    expect(src).toMatch(/drawNumber < latestDraw\.draw_number/);
   });
 
   it('does not read the matches table to build notifications', () => {

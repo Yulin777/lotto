@@ -4,7 +4,7 @@
 - `precomputeAnalytics`: recomputes `analytics_cache` for all ranges from draws with `max_number = 37`.
 - `computeMatches`: matches saved sets against draws, then calls `sendNotifications`.
 - `seedHistoricalDraws`: seeds draws >= 2254 from Pais.
-- `sendNotifications`: draw-results push ("Tonight's results are in") to users with saved sets. Win wording ("Your set matched N") removed 2026-12-30 (Ivan).
+- `sendNotifications`: draw-results push ("Tonight's results are in") to users with saved sets. Win wording ("Your set matched N") removed 2026-12-30 (Ivan). No "tap to reveal"; older backfilled draws send no push; a failed set-owner lookup returns 500.
 - `validateIap`, `deleteAccount`.
 - `_shared/`: admin client, precompute runner.
 
