@@ -31,11 +31,11 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
-    const body = await readJsonObject(req);
-    if (!body) {
+    const requestBody = await readJsonObject(req);
+    if (!requestBody) {
       return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
     }
-    const { drawNumber } = body;
+    const { drawNumber } = requestBody;
     if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
