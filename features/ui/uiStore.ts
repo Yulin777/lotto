@@ -2,17 +2,11 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Appearance, Platform } from 'react-native';
-import { colorScheme as nwColorScheme } from 'nativewind';
 
 export type ColorScheme = 'light' | 'dark' | 'system';
 export type AppLanguage = 'en' | 'he';
 
 function applyColorScheme(scheme: ColorScheme) {
-  try {
-    nwColorScheme.set(scheme);
-  } catch (e) {
-    console.warn('[uiStore] nwColorScheme.set failed:', e);
-  }
   if (Platform.OS !== 'web' && typeof Appearance?.setColorScheme === 'function') {
     try {
       Appearance.setColorScheme(scheme === 'system' ? 'unspecified' : scheme);

@@ -20,7 +20,7 @@
   "jest": {
     "preset": "jest-expo",
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|nativewind|react-native-reanimated|@shopify/flash-list|standard-navigation)"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|react-native-reanimated|@shopify/flash-list|standard-navigation)"
     ],
     "setupFiles": [
       "./jest.setup.js"
@@ -57,7 +57,6 @@
     "expo-status-bar": "~58.0.6",
     "expo-web-browser": "~58.1.0",
     "lucide-react-native": "^0.577.0",
-    "nativewind": "^4.2.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -69,7 +68,6 @@
     "react-native-url-polyfill": "^3.0.0",
     "react-native-web": "^0.21.4",
     "react-native-worklets": "0.13.3",
-    "tailwindcss": "^3.4.19",
     "zustand": "^5.0.12"
   },
   "devDependencies": {

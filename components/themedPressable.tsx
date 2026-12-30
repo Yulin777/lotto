@@ -44,9 +44,9 @@ const OUTER_KEYS = new Set<string>([
 /**
  * Pressable whose visual style lives on an inner View.
  *
- * NativeWind's css-interop wraps Pressable and drops the style prop when it is
- * a function (style={({ pressed }) => ...}), which removes backgrounds,
- * padding, borders and flexDirection. Here the Pressable itself gets only a
+ * A function style prop (style={({ pressed }) => ...}) on Pressable was dropped
+ * on web by NativeWind's css-interop (removed in #59), which removed backgrounds,
+ * padding, borders and flexDirection. Kept as a safeguard: the Pressable itself gets only a
  * plain object style (sizing / flex / margins), and all visuals are applied to
  * an inner View, while pressed feedback is still supported.
  */

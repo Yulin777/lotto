@@ -15,3 +15,4 @@
 - 2026-12-30: Quick Pick uses crypto randomness (expo-crypto getRandomValues, rejection sampling) instead of Math.random (#66).
 - 2026-12-30: Edge Functions return generic error reasons and log details server-side (#44).
 - 2026-12-30: Deleted Expo template leftovers, unused reveal/analytics hooks and English-only TIME_RANGE_LABELS (#60).
+- 2026-12-30: Removed unused NativeWind/Tailwind (deps, babel/metro wiring, tailwind.config.js); styling stays inline styles from lib/theme.ts (#59).
