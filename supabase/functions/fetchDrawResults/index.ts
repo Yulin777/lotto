@@ -1,6 +1,7 @@
 import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../../lib/paisParser.ts';
 import { parseLottoYashir } from '../../../lib/lottoYashirParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
+import { shouldNotifyForDraw } from '../../../lib/notificationPolicy.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { runPrecomputeAnalytics } from '../_shared/runPrecomputeAnalytics.ts';
 
@@ -91,9 +92,11 @@ Deno.serve(async (req) => {
     }
 
     // Chain computeMatches for each new draw (it chains sendNotifications).
+    // A catch-up can insert several draws at once: only the newest one pushes,
+    // the older ones are computed silently (#108).
     for (const drawNumber of insertedDraws) {
       supabaseAdmin.functions.invoke('computeMatches', {
-        body: { drawNumber },
+        body: { drawNumber, notify: shouldNotifyForDraw(insertedDraws, drawNumber) },
       }).catch((err: unknown) =>
         console.error('[fetchDrawResults] computeMatches invoke failed:', err)
       );

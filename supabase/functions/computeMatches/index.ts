@@ -45,11 +45,14 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
-    const { drawNumber, offset = 0 } = await req.json();
+    const { drawNumber, offset = 0, notify = true } = await req.json();
 
     if (!drawNumber || typeof drawNumber !== 'number') {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
+
+    // A catch-up passes notify:false for the older draws it backfilled (#108).
+    const shouldNotify = notify !== false;
 
     // Fetch draw
     const { data: drawRow, error: drawError } = await supabaseAdmin
@@ -83,7 +86,8 @@ Deno.serve(async (req) => {
 
     if (sets.length === 0) {
       console.log(`[computeMatches] No sets at offset ${offset}, done`);
-      if (offset > 0) {
+      // Same gate as the final batch: a backfilled older draw stays silent (#108).
+      if (offset > 0 && shouldNotify) {
         const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
         fetch(notifyUrl, {
           method: 'POST',
@@ -160,14 +164,14 @@ Deno.serve(async (req) => {
           'Authorization': `Bearer ${serviceRoleKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ drawNumber, offset: offset + BATCH_SIZE }),
+        body: JSON.stringify({ drawNumber, offset: offset + BATCH_SIZE, notify: shouldNotify }),
       }).catch((err) =>
         console.error('[computeMatches] Self-invoke failed:', err)
       );
     }
 
     // Invoke sendNotifications when all batches are done
-    if (!hasMore) {
+    if (!hasMore && shouldNotify) {
       const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
       fetch(notifyUrl, {
         method: 'POST',
@@ -187,6 +191,7 @@ Deno.serve(async (req) => {
       skipped,
       computeErrors,
       hasMore,
+      notified: !hasMore && shouldNotify,
     });
   } catch (error) {
     console.error('[computeMatches] Unexpected error:', error);
