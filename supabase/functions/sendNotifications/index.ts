@@ -1,7 +1,16 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { selectAllPages } from '../_shared/selectAllPages.ts';
 
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+const USER_CHUNK = 100;
+
+interface TokenRow {
+  id: string;
+  user_id: string;
+  token: string;
+  platform: string;
+}
 
 interface PushMessage {
   to: string;
@@ -26,13 +35,20 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
 
-    // Get all users with active push tokens
-    const { data: tokens, error: tokenError } = await supabaseAdmin
-      .from('push_tokens')
-      .select('user_id, token, platform');
-
-    if (tokenError) {
-      console.error('[sendNotifications] Token fetch failed:', tokenError.message);
+    // Get all users with active push tokens (paged: see selectAllPages).
+    let tokens: TokenRow[];
+    try {
+      tokens = await selectAllPages<TokenRow>((afterId, limit) => {
+          let q = supabaseAdmin
+            .from('push_tokens')
+            .select('id, user_id, token, platform')
+            .order('id', { ascending: true })
+            .limit(limit);
+          if (afterId) q = q.gt('id', afterId);
+          return q;
+      });
+    } catch (err) {
+      console.error('[sendNotifications] Token fetch failed:', err instanceof Error ? err.message : err);
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
 
@@ -45,7 +61,7 @@ Deno.serve(async (req) => {
     const userTokens = new Map<string, string[]>();
     for (const t of tokens) {
       const existing = userTokens.get(t.user_id) ?? [];
-      existing.push(t.token);
+      if (!existing.includes(t.token)) existing.push(t.token);
       userTokens.set(t.user_id, existing);
     }
 
@@ -68,18 +84,22 @@ Deno.serve(async (req) => {
       return jsonResponse({ sent: 0, skipped: 0, reason: 'older draw' });
     }
 
-    // Get users who actually have sets
-    const { data: setOwners, error: setOwnersError } = await supabaseAdmin
-      .from('sets')
-      .select('user_id')
-      .in('user_id', Array.from(userTokens.keys()));
-
-    if (setOwnersError) {
-      console.error('[sendNotifications] Set owner lookup failed:', setOwnersError.message);
+    // Which of these users own at least one set. One RPC call per chunk of
+    // users returns distinct user ids, so the work grows with users, not with
+    // the number of sets they own, and stays far below the row cap.
+    const tokenUserIds = Array.from(userTokens.keys());
+    const usersWithSets = new Set<string>();
+    try {
+      for (let i = 0; i < tokenUserIds.length; i += USER_CHUNK) {
+        const chunk = tokenUserIds.slice(i, i + USER_CHUNK);
+        const { data, error } = await supabaseAdmin.rpc('lotto_users_with_sets', { p_user_ids: chunk });
+        if (error) throw new Error(error.message);
+        for (const row of (data ?? []) as { user_id: string }[]) usersWithSets.add(row.user_id);
+      }
+    } catch (err) {
+      console.error('[sendNotifications] Set owner fetch failed:', err instanceof Error ? err.message : err);
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
-
-    const usersWithSets = new Set((setOwners ?? []).map((r: { user_id: string }) => r.user_id));
 
     // Draw-results alert only. The win-specific wording was removed: a win is
     // too unlikely to be worth the code (Ivan, 2026-12-30). No "tap to reveal":

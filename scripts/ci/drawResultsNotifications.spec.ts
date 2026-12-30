@@ -27,8 +27,8 @@ describe('push notifications announce results, not wins', () => {
   });
 
   it('fails loudly when the set-owner lookup fails', () => {
-    expect(src).toMatch(/setOwnersError/);
-    expect(src).toMatch(/if \(setOwnersError\)[\s\S]*?500/);
+    expect(src).toMatch(/Set owner fetch failed/);
+    expect(src).toMatch(/Set owner fetch failed[\s\S]*?500/);
   });
 
   it('does not push for a backfilled draw older than the latest stored draw', () => {
