@@ -24,6 +24,10 @@ Expo / React Native (expo-router) companion app for Israeli Lotto. Personal repo
 
 Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.md`.
 
+### Archival scaffolding (not app code)
+
+`_bmad/`, `.claude/skills/` and `_bmad-output/` are the vendored BMAD agent framework and its planning output (PRD, epics, stories) from the project's start. They are kept as an archive only: nothing in `app/`, `features/`, `lib/` or `supabase/` imports them, and ESLint ignores them. Don't read them for current behavior; use this file, the folder READMEs, `docs/decisions.md` and the board instead. Skip them in searches (`--glob '!_bmad*' --glob '!.claude'`). (#62, 2026-12-30)
+
 ## Commands
 
 - `npm test` — Jest unit/component tests. `npm run typecheck` — tsc.
