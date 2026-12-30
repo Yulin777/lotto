@@ -136,15 +136,12 @@ export function useDrawDayState(
   hasSets: boolean,
   latestDrawDate: string | null | undefined,
 ): DrawDayState {
-  // Use refs to avoid stale closures in the interval/AppState callbacks
-  const hasSetsRef = useRef(hasSets);
-  const latestDrawDateRef = useRef(latestDrawDate);
-  hasSetsRef.current = hasSets;
-  latestDrawDateRef.current = latestDrawDate;
-
+  // The inputs are dependencies rather than mirrored refs, so the interval and
+  // AppState callbacks below are rebuilt when they change instead of reading a
+  // ref written during render (#97).
   const compute = useCallback(
-    () => computeDrawDayState(new Date(), hasSetsRef.current, latestDrawDateRef.current),
-    [],
+    () => computeDrawDayState(new Date(), hasSets, latestDrawDate),
+    [hasSets, latestDrawDate],
   );
 
   const [state, setState] = useState(() => compute());
