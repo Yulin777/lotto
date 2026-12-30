@@ -72,8 +72,11 @@ export default function GuruPickModal() {
   const setBulkSets = useBulkStore((s) => s.setSets);
   const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const { latestDraw, pastDraws } = useDraws();
+  const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
   const draws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
+  // Draws still loading and nothing cached: generating now would fail with
+  // "Historical draw data required" even though the draws are on their way.
+  const drawsPending = drawsLoading && draws.length === 0;
 
   useEffect(() => {
     return () => {
@@ -83,6 +86,7 @@ export default function GuruPickModal() {
 
   const handleGenerate = useCallback(() => {
     if (isGenerating || !canSmartPick) return;
+    if (drawsPending) return;
     setIsGenerating(true);
     setGeneratedSet(null);
     setDisplayedNumbers([]);
@@ -124,7 +128,7 @@ export default function GuruPickModal() {
       }, i * 50);
       timeoutIds.current.push(id);
     });
-  }, [config, draws, reduceMotion, isGenerating, canSmartPick, recordUsage]);
+  }, [config, draws, reduceMotion, isGenerating, canSmartPick, recordUsage, drawsPending]);
 
   const handleSave = useCallback(() => {
     if (!generatedSet || !canSaveSet) return;
@@ -144,6 +148,7 @@ export default function GuruPickModal() {
 
   const handleGenerate20 = useCallback(() => {
     if (isGenerating || !canSmartPick) return;
+    if (drawsPending) return;
     setIsGenerating(true);
     setGenerateError(null);
     const result = generateBulk(config, 20, draws, 6);
@@ -155,7 +160,7 @@ export default function GuruPickModal() {
     recordUsage();
     setBulkSets(result.data, config);
     router.push('/modal/bulkReview');
-  }, [config, draws, isGenerating, setBulkSets, canSmartPick, recordUsage]);
+  }, [config, draws, isGenerating, setBulkSets, canSmartPick, recordUsage, drawsPending]);
 
   return (
     <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
@@ -504,7 +509,7 @@ export default function GuruPickModal() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <ThemedPressable
               onPress={handleGenerate}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick || drawsPending}
               accessibilityRole="button"
               accessibilityLabel={t('guru.regenerateA11y')}
               style={{
@@ -547,7 +552,7 @@ export default function GuruPickModal() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <ThemedPressable
               onPress={handleGenerate}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick || drawsPending}
               accessibilityRole="button"
               accessibilityLabel={t('guru.generateA11y')}
               style={{
@@ -566,7 +571,7 @@ export default function GuruPickModal() {
             </ThemedPressable>
             <ThemedPressable
               onPress={handleGenerate20}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick || drawsPending}
               accessibilityRole="button"
               accessibilityLabel={t('guru.generate20A11y')}
               style={{
