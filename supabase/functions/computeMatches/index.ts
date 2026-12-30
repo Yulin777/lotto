@@ -33,6 +33,30 @@ function mapSetRow(row: Record<string, unknown>): SetInput & { id: string } {
   };
 }
 
+// Tell sendNotifications a draw is ready. A failed call used to be invisible
+// except in logs, so check the status and retry once. sendNotifications returns
+// an error status only when a database read failed, before any push is sent,
+// so one retry cannot double-send for that reason.
+async function notifyDrawResults(drawNumber: number, serviceRoleKey: string | undefined): Promise<void> {
+  const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(notifyUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${serviceRoleKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ drawNumber }),
+      });
+      if (res.ok) return;
+      console.error(`[computeMatches] sendNotifications returned ${res.status} (attempt ${attempt})`);
+    } catch (err) {
+      console.error(`[computeMatches] sendNotifications invoke failed (attempt ${attempt}):`, err);
+    }
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     // Auth: service role or CRON_SECRET
@@ -84,17 +108,7 @@ Deno.serve(async (req) => {
     if (sets.length === 0) {
       console.log(`[computeMatches] No sets at offset ${offset}, done`);
       if (offset > 0) {
-        const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
-        fetch(notifyUrl, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${serviceRoleKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ drawNumber }),
-        }).catch((err) =>
-          console.error('[computeMatches] sendNotifications invoke failed:', err)
-        );
+        notifyDrawResults(drawNumber, serviceRoleKey);
       }
       return jsonResponse({ processed: 0, inserted: 0, skipped: 0, hasMore: false });
     }
@@ -168,17 +182,7 @@ Deno.serve(async (req) => {
 
     // Invoke sendNotifications when all batches are done
     if (!hasMore) {
-      const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
-      fetch(notifyUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${serviceRoleKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ drawNumber }),
-      }).catch((err) =>
-        console.error('[computeMatches] sendNotifications invoke failed:', err)
-      );
+      notifyDrawResults(drawNumber, serviceRoleKey);
     }
 
     return jsonResponse({
