@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 // #43: Edge Functions compare bearer secrets in constant time (search_path part
@@ -6,21 +6,27 @@ import { join } from 'node:path';
 const root = join(__dirname, '..', '..');
 const dir = join(root, 'supabase', 'functions');
 
-function sources(): { file: string; src: string }[] {
-  return readdirSync(dir)
-    .map((name) => ({ name, p: join(dir, name, 'index.ts') }))
-    .filter(({ p }) => {
-      try { readFileSync(p); return true; } catch { return false; }
-    })
-    .map(({ name, p }) => ({ file: name, src: readFileSync(p, 'utf8') }));
+function sources(d = dir): { file: string; src: string }[] {
+  const out: { file: string; src: string }[] = [];
+  for (const name of readdirSync(d)) {
+    const p = join(d, name);
+    if (statSync(p).isDirectory()) out.push(...sources(p));
+    else if (name.endsWith('.ts')) out.push({ file: p.slice(dir.length + 1), src: readFileSync(p, 'utf8') });
+  }
+  return out;
 }
 
 describe('constant-time secret comparison (#43)', () => {
-  it('no Edge Function compares a bearer secret with === or !==', () => {
+  it('no Edge Function file, including _shared, builds a Bearer comparison outside bearerMatches', () => {
     const offenders: string[] = [];
     for (const { file, src } of sources()) {
+      if (file === '_shared/timingSafeEqual.ts') continue;
       src.split('\n').forEach((line, i) => {
-        if (/authHeader\s*[!=]==/.test(line) && /Secret|serviceRoleKey/.test(line)) {
+        // Any comparison or prefix check against a `Bearer ...` template or string.
+        if (/`Bearer \$\{/.test(line) && /[!=]==|\.startsWith\(|\.includes\(|\.endsWith\(/.test(line)) {
+          offenders.push(`${file}:${i + 1}: ${line.trim()}`);
+        }
+        if (/authHeader\s*[!=]==|[!=]==\s*authHeader/.test(line)) {
           offenders.push(`${file}:${i + 1}: ${line.trim()}`);
         }
       });
@@ -35,28 +41,19 @@ describe('constant-time secret comparison (#43)', () => {
     },
   );
 
-  it('bearerMatches accepts only the exact secret and never an unset secret (Deno)', () => {
-    const script = `
-      import { bearerMatches, timingSafeEqual } from '${join(dir, '_shared/timingSafeEqual.ts')}';
-      const assert = (c: boolean, m: string) => { if (!c) { console.error('FAIL ' + m); Deno.exit(1); } };
-      assert(await bearerMatches('Bearer s3cret-value', 's3cret-value'), 'match');
-      assert(!(await bearerMatches('Bearer s3cret-valuX', 's3cret-value')), 'wrong secret');
-      assert(!(await bearerMatches('Bearer s3cret-value ', 's3cret-value')), 'trailing space');
-      assert(!(await bearerMatches('s3cret-value', 's3cret-value')), 'missing Bearer prefix');
-      assert(!(await bearerMatches(null, 's3cret-value')), 'no header');
-      assert(!(await bearerMatches('Bearer ', '')), 'empty secret');
-      assert(!(await bearerMatches('Bearer undefined', undefined)), 'unset secret');
-      assert(await timingSafeEqual('abc', 'abc'), 'equal');
-      assert(!(await timingSafeEqual('abc', 'abcd')), 'different length');
-      console.log('ok');
-    `;
-    const { execFileSync } = require('node:child_process');
-    let deno = 'deno';
-    try { execFileSync('deno', ['--version'], { stdio: 'ignore' }); } catch { deno = 'npx --yes deno@2'; }
-    const out = execFileSync('sh', ['-c', `${deno} eval --quiet "$SCRIPT"`], {
-      env: { ...process.env, SCRIPT: script },
-      encoding: 'utf8',
-    });
-    expect(out.trim()).toBe('ok');
-  }, 60000);
+  it('bearerMatches accepts only the exact secret and never an unset secret', async () => {
+    const { bearerMatches, timingSafeEqual } = require('../../supabase/functions/_shared/timingSafeEqual');
+    expect(await bearerMatches('Bearer s3cret-value', 's3cret-value')).toBe(true);
+    expect(await bearerMatches('Bearer s3cret-valuX', 's3cret-value')).toBe(false);
+    expect(await bearerMatches('Bearer s3cret-value ', 's3cret-value')).toBe(false);
+    expect(await bearerMatches('s3cret-value', 's3cret-value')).toBe(false);
+    expect(await bearerMatches('bearer s3cret-value', 's3cret-value')).toBe(false);
+    expect(await bearerMatches('Bearer ', 's3cret-value')).toBe(false);
+    expect(await bearerMatches(null, 's3cret-value')).toBe(false);
+    expect(await bearerMatches('Bearer ', '')).toBe(false);
+    expect(await bearerMatches('Bearer undefined', undefined)).toBe(false);
+    expect(await bearerMatches('Bearer s\u00e9cret', 's\u00e9cret')).toBe(true);
+    expect(await timingSafeEqual('abc', 'abc')).toBe(true);
+    expect(await timingSafeEqual('abc', 'abcd')).toBe(false);
+  });
 });

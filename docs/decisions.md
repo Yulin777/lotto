@@ -33,3 +33,4 @@
 - 2026-12-30: Privileged Edge Functions validate inputs: whole-number drawNumber/offset, 400 for invalid JSON, 5 MB cap on relay HTML (#45).
 - 2026-12-30: Edge Function bodies are read as a stream and stopped past the cap (64 KB for JSON bodies, 5 MB for relay HTML), so a huge body is not buffered. fetchDrawResults answers 400 for a non-empty body that is not a JSON object or has a non-string html/lottoHtml. drawNumber is capped at 100,000 and offset at 10,000,000. validateIap requires a non-empty string receipt (max 20,000 chars) and platform ios or android.
 - 2026-12-30: Edge Functions compare bearer secrets in constant time (#43).
+- 2026-12-30: The Vault fallback check lotto_check_fetch_secret compares SHA-256 digests instead of plain `=` (migration 017, pgcrypto), so every bearer-secret check for #43 is constant-time.

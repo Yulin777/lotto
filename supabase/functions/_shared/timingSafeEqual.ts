@@ -2,6 +2,9 @@
 // `===` on strings stops at the first different character, so response timing
 // can leak how much of a guessed secret was right. Both values are hashed with
 // SHA-256 first (fixed 32-byte length), then every byte is compared.
+// Residual timing signals that do not leak the secret itself: returning early
+// when the header is missing or the secret is unset reveals presence, and the
+// hash takes time proportional to input length (a length bucket).
 
 async function sha256(value: string): Promise<Uint8Array> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
