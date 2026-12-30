@@ -21,6 +21,17 @@ const NATIVE_WAIT_MS = 4000;
 
 const isSignedIn = (session: Session | null | undefined) => !!session && !session.user?.is_anonymous;
 
+/**
+ * Drops the OAuth query and hash from the address bar while staying on the same
+ * path (#109). A web export served under a sub-path must not be rewritten to a
+ * root-relative literal, or the user lands outside the app.
+ */
+function scrubAuthParamsFromUrl() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  const path = window.location.pathname || '/auth/callback';
+  window.history.replaceState(null, '', path);
+}
+
 /** Latest native deep link. getLinkingURL() is updated on Android warm resumes (onNewIntent). */
 function latestNativeLinkingUrl(): string | null {
   try {
@@ -42,9 +53,7 @@ export default function AuthCallbackScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Every failure also drops code/tokens from the address bar and history (web).
   const setError = (message: string | null) => {
-    if (message && Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.history.replaceState(null, '', '/auth/callback');
-    }
+    if (message) scrubAuthParamsFromUrl();
     setErrorMessage(message);
   };
   const error = errorMessage;
@@ -62,10 +71,9 @@ export default function AuthCallbackScreen() {
     const finish = () => {
       if (cancelled) return;
       clearExistingAccountFallback();
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        // Drop tokens/code from the address bar and history.
-        window.history.replaceState(null, '', '/profile');
-      }
+      // Drop tokens/code from the address bar and history; the router owns the
+      // destination, so no path is written by hand here.
+      scrubAuthParamsFromUrl();
       router.replace('/(tabs)/profile');
     };
 
