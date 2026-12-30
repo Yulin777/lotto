@@ -27,3 +27,4 @@
 - 2026-12-30: sendNotifications pages through push tokens, matches and set owners so no user is skipped past 1,000 rows (#53).
 - 2026-12-30: sendNotifications review follow-up: pages are 500 rows and use keyset paging by id (stable under concurrent inserts), set owners come from the distinct-user RPC lotto_users_with_sets (migration 016), duplicate tokens per user are dropped, and computeMatches retries a failed sendNotifications call once.
 - 2026-12-30: Failed draws/analytics loads show an error with Try again instead of an empty screen (#41).
+- 2026-12-30: Load-error copy is neutral ("Couldn't load the data. Try again.") because a failure can be the server, not the connection. A failed jackpot fetch with no cached jackpot shows its own retry on Results, and a failed match-history fetch shows a retry on Analytics instead of hiding the chart. Cached data is still shown without a "couldn't refresh" note, so #41 is only partly done.

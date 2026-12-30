@@ -47,7 +47,7 @@ export function AnalyticsScreen() {
       setRetrying(false);
     }
   }, [refetchDraws, refetchAnalytics]);
-  const { points, hasMatches } = useMatchHistory();
+  const { points, hasMatches, isError: matchHistoryError, refetch: refetchMatchHistory } = useMatchHistory();
 
   const isLoading = drawsLoading || analyticsLoading;
 
@@ -91,11 +91,14 @@ export function AnalyticsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 18 }}
         showsVerticalScrollIndicator={false}
       >
+        {/* Outside ProGate: a locked range dims its children and blocks touches,
+            which would make the retry button unreachable. */}
+        {loadFailed && !(isProTimeRange && !isPro) ? (
+          <LoadErrorRetry onRetry={retryLoad} retrying={retrying} />
+        ) : (
         <ProGate locked={isProTimeRange && !isPro} feature={t('analytics.fullHistory')}>
           <View style={{ gap: 18 }}>
-            {loadFailed ? (
-              <LoadErrorRetry onRetry={retryLoad} retrying={retrying} />
-            ) : isLoading ? (
+            {isLoading ? (
               <HeatmapSkeleton />
             ) : (
               <FrequencyHeatmap data={analytics.frequency} onNumberPress={handleNumberPress} />
@@ -117,8 +120,17 @@ export function AnalyticsScreen() {
             )}
           </View>
         </ProGate>
+        )}
 
-        {hasMatches && <MatchHistoryChart points={points} />}
+        {hasMatches ? (
+          <MatchHistoryChart points={points} />
+        ) : matchHistoryError ? (
+          <LoadErrorRetry
+            onRetry={() => {
+              void refetchMatchHistory();
+            }}
+          />
+        ) : null}
 
         {!isLoading && !loadFailed && (
           <Text

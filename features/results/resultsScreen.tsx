@@ -22,7 +22,7 @@ import { LoadErrorRetry } from '@/components/loadErrorRetry';
 export function ResultsScreen() {
   const { colors } = useTheme();
   const { t, isRTL } = useTranslation();
-  const { jackpot: storedJackpot, drawNumber: storedJackpotDrawNumber, displayDate, isLoading: jackpotLoading, refetch: refetchJackpot } = useJackpot();
+  const { jackpot: storedJackpot, drawNumber: storedJackpotDrawNumber, displayDate, isLoading: jackpotLoading, isError: jackpotError, refetch: refetchJackpot } = useJackpot();
   const { latestDraw, pastDraws, isLoading: drawsLoading, isError: drawsError, refetch: refetchDraws } = useDraws();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -114,6 +114,15 @@ export function ResultsScreen() {
         displayDate={headerData.displayDate}
         isLoading={headerData.jackpotLoading}
       />
+
+      {jackpotError && !jackpotLoading && (
+        <LoadErrorRetry
+          message={t('results.jackpotLoadFailed')}
+          onRetry={() => {
+            void refetchJackpot();
+          }}
+        />
+      )}
 
       {headerData.drawsError && !headerData.drawsLoading && !headerData.latestDraw ? (
         <LoadErrorRetry onRetry={headerData.onRetry} retrying={headerData.refreshing} />
