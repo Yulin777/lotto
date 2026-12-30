@@ -32,6 +32,7 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 
 - `npm test` — Jest unit/component tests. `npm run typecheck` — tsc.
 - `npm run lint` — RTL rule (bans physical left/right styles unless an explained disable comment).
+- `npm run check:filesize` — the 300-line limit on app TS/TSX files: a new file over it fails, and a file in `scripts/ci/fileSizeBaseline.json` may not grow. The pre-commit hook runs the warning-only variant.
 - `npm run check:edge` — `deno check` every Supabase edge function.
 - `npx expo export --platform web --output-dir dist` — web export (needs `EXPO_PUBLIC_SUPABASE_*` from `.env`).
 - `npm run test:visual` — Playwright (visual, RTL, E2E) in the Playwright Docker image.
@@ -51,6 +52,7 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 6. RTL: use flex `gap` and logical spacing, not `marginLeft/Right`, `paddingLeft/Right`, `left`, `right`. On web, `marginStart/End` compile to physical sides.
 7. Regular-number stats use draws with `max_number = 37` (draw 1464 onward). Strong-number logic uses only draws `>= 2254`.
 8. Push to `main` only when CI is green; watch runs with `gh run watch`.
+9. **300-line limit (Ivan):** an app TS/TSX file over 300 lines is a ratchet violation, not a style preference. Split it, or lower its entry in `scripts/ci/fileSizeBaseline.json` as it shrinks.
 
 Product plan and open work: [GitHub Projects board](https://github.com/users/Yulin777/projects/1) (see the pinned "Plan overview" issue).
 

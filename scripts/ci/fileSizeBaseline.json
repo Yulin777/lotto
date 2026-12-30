@@ -1,0 +1,50 @@
+{
+  "note": "App TS/TSX files over 300 lines, with the issue that refactors each one (#105). Remove an entry when the file drops under the limit. Regenerate with node scripts/ci/checkFileSize.cjs --update.",
+  "limit": 300,
+  "files": {
+    "app/auth/callback.tsx": {
+      "lines": 302,
+      "issue": "#112"
+    },
+    "app/modal/guruPick.tsx": {
+      "lines": 593,
+      "issue": "#96"
+    },
+    "features/auth/signInScreen.tsx": {
+      "lines": 354,
+      "issue": "#67"
+    },
+    "features/profile/profileScreen.tsx": {
+      "lines": 548,
+      "issue": "#96"
+    },
+    "features/sets/buildScreen.tsx": {
+      "lines": 345,
+      "issue": "#96"
+    },
+    "features/sets/components/filterSlider.tsx": {
+      "lines": 341,
+      "issue": "#102"
+    },
+    "features/sets/components/setCard.tsx": {
+      "lines": 303,
+      "issue": "#112"
+    },
+    "features/sets/components/swipeCard.tsx": {
+      "lines": 349,
+      "issue": "#112"
+    },
+    "features/sets/filterEngine.ts": {
+      "lines": 368,
+      "issue": "#112"
+    },
+    "lib/analyticsCompute.ts": {
+      "lines": 444,
+      "issue": "#112"
+    },
+    "lib/paisParser.ts": {
+      "lines": 313,
+      "issue": "#112"
+    }
+  }
+}

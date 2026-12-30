@@ -25,6 +25,8 @@ jobs:
         run: node scripts/ci/requireTests.cjs
       - run: npm run typecheck
       - run: npm run lint
+      - name: 300-line file-size ratchet
+        run: npm run check:filesize
       - run: npx jest --ci
       - name: Type-check Supabase edge functions (Deno)
         uses: denoland/setup-deno@v2
