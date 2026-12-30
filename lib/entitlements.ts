@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { useSetStore } from '@/features/sets/setStore';
-import { useSubscriptionStore } from '@/features/subscription/subscriptionStore';
 import type { TimeRange } from '@/features/analytics/types';
 
 const FREE_SET_LIMIT = 10;
@@ -170,11 +169,12 @@ export function isDevProOverrideDisabled(): boolean {
 export function useEntitlements(): Entitlements {
   const { data: subData } = useSubscriptionStatus();
   const { data: usageData } = useSmartPickUsage();
-  const optimisticPro = useSubscriptionStore((s) => s.isPro);
   const setCount = useSetStore((s) => s.sets.length);
 
   // TODO: Remove DEV override before release
-  const isPro = (true && !isDevProOverrideDisabled()) || optimisticPro || (subData?.isPro ?? false);
+  // Pro comes from the server's subscription row, never from anything persisted
+  // on the device: a local flag could be edited to grant it (#38).
+  const isPro = (true && !isDevProOverrideDisabled()) || (subData?.isPro ?? false);
 
   return computeEntitlements(
     isPro,

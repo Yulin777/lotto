@@ -13,7 +13,7 @@ Expo / React Native (expo-router) companion app for Israeli Lotto. Personal repo
 | `features/reveal/` | Match reveal cards and match queries. |
 | `features/analytics/` | Analytics screen, range chips, widgets, number popup. |
 | `features/profile/`, `features/ui/` | Profile, language/theme toggles, `uiStore` (language, theme). |
-| `features/auth/`, `features/subscription/`, `features/notifications/` | Auth, Pro subscription state, notifications. |
+| `features/auth/`, `features/notifications/` | Auth and notifications. Pro is derived from the server in `lib/entitlements.ts`; nothing about it is stored on the device. |
 | `lib/` | Pure logic: analytics compute, draw schedule, parsers, i18n, theme, entitlements, query client, fixtures. |
 | `components/` | Shared UI: providers (query persistence), tab bar, ProGate. |
 | `locales/` | `en.ts`, `he.ts`. |
