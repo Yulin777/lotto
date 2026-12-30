@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, useState } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -13,6 +13,7 @@ import { GuruPickButton } from './components/guruPickButton';
 import { SaveButton } from './components/saveButton';
 import { ClearButton } from './components/clearButton';
 import { useSetBuilder } from './hooks/useSetBuilder';
+import { useQuickPickAnimation } from './hooks/useQuickPickAnimation';
 import { generateQuickPick } from './quickPick';
 import { useSetStore } from './setStore';
 import { useUIStore } from '../ui/uiStore';
@@ -45,8 +46,7 @@ export function BuildScreen() {
   const { canSaveSet, setCount, setLimit } = useEntitlements();
 
   const reduceMotion = useReducedMotion();
-  const isAnimating = useRef(false);
-  const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const { isAnimating, start: startQuickPickAnimation, cancel: cancelQuickPickAnimation } = useQuickPickAnimation();
   const lastAction = useRef<SetSource>('manual');
 
   const hasSeenPrompt = useUIStore((s) => s.hasSeenQuickPickPrompt);
@@ -58,14 +58,8 @@ export function BuildScreen() {
   const showNotificationPrompt = useShowNotificationPrompt();
   const [promptDismissed, setPromptDismissed] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      timeoutIds.current.forEach(clearTimeout);
-    };
-  }, []);
-
   const handleQuickPick = useCallback(() => {
-    if (isAnimating.current) return;
+    if (isAnimating) return;
 
     lastAction.current = 'quick_pick';
 
@@ -83,35 +77,28 @@ export function BuildScreen() {
 
     const { numbers, strongNumber: strong } = result.data;
 
-    isAnimating.current = true;
-    timeoutIds.current = [];
-    clear();
-
-    numbers.forEach((n, i) => {
-      const id = setTimeout(() => {
+    startQuickPickAnimation(numbers, {
+      onStart: clear,
+      onNumber: (n) => {
         toggleNumber(n);
         try {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {});
         } catch {}
-        if (i === numbers.length - 1) {
-          const finalId = setTimeout(() => {
-            selectStrong(strong);
-            isAnimating.current = false;
-          }, 50);
-          timeoutIds.current.push(finalId);
-        }
-      }, i * 50);
-      timeoutIds.current.push(id);
+      },
+      onDone: () => selectStrong(strong),
     });
-  }, [setSize, reduceMotion, hasSeenPrompt, dismissPrompt, applyQuickPick, clear, toggleNumber, selectStrong]);
-
-  const cancelQuickPickAnimation = useCallback(() => {
-    if (isAnimating.current) {
-      timeoutIds.current.forEach(clearTimeout);
-      timeoutIds.current = [];
-      isAnimating.current = false;
-    }
-  }, []);
+  }, [
+    isAnimating,
+    setSize,
+    reduceMotion,
+    hasSeenPrompt,
+    dismissPrompt,
+    applyQuickPick,
+    clear,
+    toggleNumber,
+    selectStrong,
+    startQuickPickAnimation,
+  ]);
 
   const handleManualToggle = useCallback(
     (n: number) => {
@@ -140,7 +127,7 @@ export function BuildScreen() {
   );
 
   const handleSave = useCallback(() => {
-    if (!isComplete || strongNumber === null || isAnimating.current || !canSaveSet) return;
+    if (!isComplete || strongNumber === null || isAnimating || !canSaveSet) return;
 
     addSet({
       userId: '',
@@ -163,7 +150,7 @@ export function BuildScreen() {
     if (!hasSeenGuruNudge) {
       setShowGuruNudge(true);
     }
-  }, [isComplete, strongNumber, selectedNumbers, setSize, addSet, clear, hasSeenGuruNudge, canSaveSet]);
+  }, [isComplete, strongNumber, isAnimating, selectedNumbers, setSize, addSet, clear, hasSeenGuruNudge, canSaveSet]);
 
   const handleClear = useCallback(() => {
     cancelQuickPickAnimation();
@@ -275,7 +262,7 @@ export function BuildScreen() {
         {/* Quick Pick + Guru Pick */}
         <View style={{ flexDirection: 'row', marginTop: 22, paddingHorizontal: 16, gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <QuickPickButton onQuickPick={handleQuickPick} disabled={isAnimating.current} />
+            <QuickPickButton onQuickPick={handleQuickPick} disabled={isAnimating} />
           </View>
           <View style={{ flex: 1 }}>
             <GuruPickButton />
