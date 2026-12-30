@@ -71,6 +71,9 @@ test.describe('toggle sliding highlight', () => {
         await setPreferences(page, { language, colorScheme });
         await page.goto('/profile');
         await page.waitForLoadState('networkidle');
+        // The web bundle can still be rendering after networkidle; wait until both
+        // toggles exist instead of reading an empty page.
+        await expect(page.locator('[role=radiogroup]')).toHaveCount(2);
         const groups = await page.evaluate(() =>
           [...document.querySelectorAll('[role=radiogroup]')].map((g) => {
             const indicator = [...g.children].find((c) => c.getAttribute('role') !== 'radio');
