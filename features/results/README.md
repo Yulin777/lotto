@@ -8,3 +8,4 @@ Results screen: next jackpot, latest draw, past draws, prize tiers.
 - Limit: `total_prizes` is null for draws synced from Lotto Yashir (it does not publish it); the UI hides the line when 0.
 
 - Error and retry (#41): when the draws fetch fails and nothing is cached, Results and Analytics show "Couldn't load the data" with a Try again button (`components/loadErrorRetry.tsx`) instead of "No draw results yet" or empty widgets. Cached data is still shown when a refresh fails.
+- Full history (#65): `useFullDrawHistory.ts` reads every `max_number = 37` draw in pages of 1,000 for Expert Pick. Query key `['draws', 'full-history']`.

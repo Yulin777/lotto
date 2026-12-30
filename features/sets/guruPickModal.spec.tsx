@@ -66,8 +66,8 @@ jest.mock('@/lib/entitlements', () => ({
   useRecordSmartPick: () => mockRecordUsage,
 }));
 
-jest.mock('@/features/results/useDraws', () => ({
-  useDraws: () => ({ latestDraw: null, pastDraws: [], isLoading: mockDrawsLoading }),
+jest.mock('@/features/results/useFullDrawHistory', () => ({
+  useFullDrawHistory: () => ({ draws: [], isLoading: mockDrawsLoading, isError: false }),
 }));
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));

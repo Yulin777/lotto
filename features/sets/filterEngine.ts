@@ -59,6 +59,7 @@ export function weightedSelect(
   count: number,
   random: () => number,
   coOccurrence: number[][] | null,
+  coOccurrenceDrawCount = REFERENCE_WINDOW,
 ): number[] {
   // weights is 0-indexed array of length MAX_NUMBER (weights[0] = number 1, etc.)
   const selected: number[] = [];
@@ -105,7 +106,9 @@ export function weightedSelect(
         if (w[i] <= 0) continue;
         const coCount = coOccurrence[num][i + 1];
         if (coCount > 0) {
-          w[i] *= 1 + coCount * 0.3;
+          // Scale the raw co-occurrence count to what it would be in 50 draws.
+          const scaled = coCount * Math.min(1, REFERENCE_WINDOW / coOccurrenceDrawCount);
+          w[i] *= 1 + scaled * 0.3;
         }
       }
     }
@@ -113,6 +116,11 @@ export function weightedSelect(
 
   return selected;
 }
+
+// The weight formulas below were tuned when Expert Pick saw only the latest 50
+// draws. With the full history (~2,500 draws) raw counts grow with the window,
+// so pair and overdue weights are scaled back to a 50-draw window (#65).
+const REFERENCE_WINDOW = 50;
 
 function hasDrawDependentFilter(config: FilterConfig): boolean {
   return !!(
@@ -137,12 +145,12 @@ function checkConsecutive(numbers: number[], maxConsec: number): boolean {
   return true;
 }
 
-function checkAvoidPastWinners(numbers: number[], draws: DrawResult[]): boolean {
-  const key = numbers.slice().sort((a, b) => a - b).join(',');
-  for (const draw of draws) {
-    if (draw.numbers.slice().sort((a, b) => a - b).join(',') === key) return false;
-  }
-  return true;
+function pastWinnerKeys(draws: DrawResult[]): Set<string> {
+  return new Set(draws.map((draw) => draw.numbers.slice().sort((a, b) => a - b).join(',')));
+}
+
+function checkAvoidPastWinners(numbers: number[], winners: Set<string>): boolean {
+  return !winners.has(numbers.slice().sort((a, b) => a - b).join(','));
 }
 
 function getRatioTarget(
@@ -240,7 +248,9 @@ export function generateFilteredSet(
     for (let i = 0; i < MAX_NUMBER; i++) {
       const n = i + 1;
       const drawsSince = overdue.get(n) ?? draws.length;
-      const overdueFactor = drawsSince / draws.length;
+      // Relative to a 50-draw window, capped at 1 (a number unseen for 50+
+      // draws gets the full boost), so a longer history does not shrink it.
+      const overdueFactor = Math.min(drawsSince / REFERENCE_WINDOW, 1);
       baseWeights[i] *= 1 + overdueFactor * config.overduePriority.intensity * 3;
     }
   }
@@ -290,12 +300,13 @@ export function generateFilteredSet(
 
   // Co-occurrence matrix (computed once, used during selection)
   const coOccurrence = config.pairSynergy ? computeCoOccurrence(draws) : null;
+  const winnerKeys = config.avoidPastWinners ? pastWinnerKeys(draws) : new Set<string>();
 
   // 5 & 6. Weighted selection with hard-constraint retry loop
   let lastNumbers: number[] = [];
 
   for (let attempt = 0; attempt < MAX_RETRY; attempt++) {
-    const randomPicks = weightedSelect(baseWeights, remainingSlots, random, coOccurrence);
+    const randomPicks = weightedSelect(baseWeights, remainingSlots, random, coOccurrence, draws.length);
     const numbers = [...whitelist, ...randomPicks];
 
     if (numbers.length < setSize) continue;
@@ -305,7 +316,7 @@ export function generateFilteredSet(
       checkHighLow(numbers, config, setSize) &&
       checkSumRange(numbers, config) &&
       (config.maxConsecutive === null || config.maxConsecutive === undefined || checkConsecutive(numbers, config.maxConsecutive)) &&
-      (!config.avoidPastWinners || checkAvoidPastWinners(numbers, draws))
+      (!config.avoidPastWinners || checkAvoidPastWinners(numbers, winnerKeys))
     ) {
       // 7. Sort ascending
       numbers.sort((a, b) => a - b);
