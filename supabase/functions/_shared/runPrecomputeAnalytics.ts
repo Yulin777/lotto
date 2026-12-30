@@ -7,8 +7,8 @@ import {
   type AnalyticsDrawInput,
 } from '../../../lib/analyticsCompute.ts';
 
-// Draws before 2254 (May 2011) belong to earlier lottery formats kept only as archive.
-const CURRENT_GAME_FIRST_DRAW = 2254;
+// Regular-number stats use every draw of the 6-of-37 matrix (draw 1464, 2005, onward).
+// Draws with max_number 45 or 49 come from earlier, larger matrices.
 
 interface DrawRow {
   draw_number: number;
@@ -26,8 +26,8 @@ async function fetchAllDraws(supabaseAdmin: SupabaseClient): Promise<AnalyticsDr
     const { data, error } = await supabaseAdmin
       .from('draws')
       .select('draw_number, date, numbers')
-      // Only the current game (draw 2254 onward); older archive draws use other matrices.
-      .gte('draw_number', CURRENT_GAME_FIRST_DRAW)
+      // Only 6-of-37 draws (1464 onward); older archive draws use other matrices.
+      .eq('max_number', 37)
       .order('draw_number', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
 

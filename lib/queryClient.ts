@@ -20,4 +20,4 @@ export const asyncStoragePersister = createAsyncStoragePersister({
 export const persistMaxAge = 24 * 60 * 60 * 1000; // 24 hours — matches gcTime
 
 /** Bump whenever a persisted query's data shape changes, so stale shapes are dropped on load. */
-export const persistBuster = '2026-12-29-sum-buckets';
+export const persistBuster = '2026-12-30-all-37-format-draws';

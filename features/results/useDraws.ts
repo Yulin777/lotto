@@ -21,8 +21,8 @@ export function useDraws() {
       const { data, error } = await supabase
         .from('draws')
         .select('*')
-        // Only the current game (draw 2254 onward); older archive draws use other matrices.
-        .gte('draw_number', 2254)
+        // Only 6-of-37 draws (1464 onward); older archive draws use other matrices.
+        .eq('max_number', 37)
         .order('draw_number', { ascending: false })
         .limit(50);
 
