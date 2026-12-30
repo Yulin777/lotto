@@ -135,7 +135,6 @@ Based on what the app actually stores (Supabase project tables `sets`, `push_tok
 | Saved number sets (numbers, Strong Number, set size, filters used, pin state) | Yes | Yes | App functionality | User-created |
 | Push notification token (Expo push token) | Yes, only if the user enables draw notifications | Yes | Sending draw-result notifications | Optional |
 | Usage counters (Expert Picks used per week, subscription status) | Yes | Yes | App functionality / free-tier limits | Required for limits |
-| In-app usage events (event name + small payload) | Yes, if event tracking is triggered | Yes | Analytics | — |
 | Location, contacts, photos, financial info, advertising ID | No | — | — | — |
 
 - Data is transmitted over HTTPS and stored in Supabase.
