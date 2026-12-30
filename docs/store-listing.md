@@ -126,7 +126,7 @@ Google Play: Tools (or Entertainment). App Store: Utilities (or Entertainment). 
 
 ## Data safety (Google Play) / App Privacy (App Store)
 
-Based on what the app actually stores (Supabase project tables `sets`, `push_tokens`, `usage_limits`, `subscriptions`, `events`, and Supabase Auth).
+Based on what the app actually stores (Supabase project tables `sets`, `push_tokens`, `usage_limits`, `subscriptions`, and Supabase Auth (the `events` table exists but is unused)).
 
 | Data | Collected? | Linked to user? | Purpose | Optional? |
 |---|---|---|---|---|

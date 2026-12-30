@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 // #60: Expo template leftovers and unused hooks were deleted. Keep them out.
@@ -29,14 +29,23 @@ describe('unused trackEvent stub stays removed (#61)', () => {
     expect(existsSync(join(root, 'lib/trackEvent.ts'))).toBe(false);
   });
 
-  it('nothing in the app calls trackEvent', () => {
-    const { execFileSync } = require('node:child_process');
-    let hits = '';
-    try {
-      hits = execFileSync('grep', ['-rl', 'trackEvent', 'app', 'features', 'lib', 'components'], { cwd: root, encoding: 'utf8' });
-    } catch {
-      // grep exits 1 when there are no matches
+  it('nothing calls trackEvent (walks the source files, no grep binary)', () => {
+    // Walks files with fs so the guard works without grep (e.g. Windows) and
+    // fails loudly if a directory is missing, instead of passing on an error.
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(join(root, dir))) {
+        const rel = `${dir}/${name}`;
+        if (statSync(join(root, rel)).isDirectory()) walk(rel);
+        else if (/\.(ts|tsx|js|cjs|mjs)$/.test(name) && !/noDeadCode\.spec\.ts$/.test(name)) {
+          if (/trackEvent/.test(readFileSync(join(root, rel), 'utf8'))) hits.push(rel);
+        }
+      }
+    };
+    for (const dir of ['app', 'features', 'lib', 'components', 'constants', 'supabase/functions', 'scripts']) {
+      walk(dir);
     }
-    expect(hits.trim()).toBe('');
+    expect(hits).toEqual([]);
   });
+
 });
