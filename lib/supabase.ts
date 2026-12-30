@@ -126,5 +126,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // PKCE: the callback carries a one-time code bound to a verifier stored on this
+    // device, so a crafted callback link with someone else's tokens can't sign a user in.
+    flowType: 'pkce',
   },
 });

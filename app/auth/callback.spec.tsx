@@ -139,3 +139,20 @@ test('web: a later linking URL update does not restart the callback', async () =
   await new Promise((r) => setTimeout(r, 100));
   expect(mockReplace.mock.calls.length).toBe(calls);
 });
+
+test('web: implicit-flow tokens in the callback are refused, never setSession', async () => {
+  setLocation('/auth/callback#access_token=attacker-at&refresh_token=attacker-rt');
+  render(<AuthCallbackScreen />);
+
+  expect((await screen.findAllByText('Sign-in failed. Please try again.')).length).toBeGreaterThan(0);
+  expect(supabase.auth.setSession).not.toHaveBeenCalled();
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
+test('web: a failed callback scrubs code and tokens from the address bar', async () => {
+  setLocation(`/auth/callback?error=access_denied&error_description=Nope&code=leftover`);
+  render(<AuthCallbackScreen />);
+
+  expect(await screen.findByText('Nope')).toBeTruthy();
+  expect(replaceState).toHaveBeenCalledWith(null, '', '/auth/callback');
+});

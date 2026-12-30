@@ -94,7 +94,7 @@ test('anonymous user links identity via browser and exchanges PKCE code', async 
   expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith(AUTH_URL, REDIRECT);
 });
 
-test('implicit callback with hash tokens calls setSession', async () => {
+test('implicit callback with hash tokens is refused and never calls setSession', async () => {
   WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({
     type: 'success',
     url: REDIRECT + '#access_token=at-1&refresh_token=rt-1&expires_in=3600&token_type=bearer',
@@ -103,26 +103,36 @@ test('implicit callback with hash tokens calls setSession', async () => {
   render(<SignInScreen />);
   pressGoogle();
 
-  await waitFor(() =>
-    expect(supabase.auth.setSession).toHaveBeenCalledWith({
-      access_token: 'at-1',
-      refresh_token: 'rt-1',
-    })
-  );
+  expect(await screen.findByText('Sign-in failed. Please try again.')).toBeTruthy();
+  expect(supabase.auth.setSession).not.toHaveBeenCalled();
   expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+});
+
+test('PKCE callback with a code exchanges it for a session', async () => {
+  supabase.auth.exchangeCodeForSession.mockResolvedValueOnce({ data: {}, error: null });
+  WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({
+    type: 'success',
+    url: REDIRECT + '?code=pkce-code-1',
+  });
+
+  render(<SignInScreen />);
+  pressGoogle();
+
+  await waitFor(() => expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-code-1'));
+  expect(supabase.auth.setSession).not.toHaveBeenCalled();
 });
 
 test('non-anonymous user signs in with OAuth', async () => {
   mockAuthState.isAnonymous = false;
   WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({
     type: 'success',
-    url: REDIRECT + '#access_token=at-2&refresh_token=rt-2',
+    url: REDIRECT + '?code=code-2',
   });
 
   render(<SignInScreen />);
   pressGoogle();
 
-  await waitFor(() => expect(supabase.auth.setSession).toHaveBeenCalled());
+  await waitFor(() => expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('code-2'));
   expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
     provider: 'google',
     options: { redirectTo: REDIRECT, skipBrowserRedirect: true },
@@ -154,18 +164,14 @@ test('returning user: identity already linked falls back to plain Google sign-in
     })
     .mockResolvedValueOnce({
       type: 'success',
-      url: REDIRECT + '#access_token=at-3&refresh_token=rt-3',
+      url: REDIRECT + '?code=code-3',
     });
 
   render(<SignInScreen />);
   pressGoogle();
 
-  await waitFor(() =>
-    expect(supabase.auth.setSession).toHaveBeenCalledWith({
-      access_token: 'at-3',
-      refresh_token: 'rt-3',
-    })
-  );
+  await waitFor(() => expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('code-3'));
+  expect(supabase.auth.setSession).not.toHaveBeenCalled();
   expect(supabase.auth.linkIdentity).toHaveBeenCalledTimes(1);
   expect(supabase.auth.signInWithOAuth).toHaveBeenCalledTimes(1);
   expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledTimes(2);

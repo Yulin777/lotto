@@ -39,7 +39,15 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const [error, setError] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Every failure also drops code/tokens from the address bar and history (web).
+  const setError = (message: string | null) => {
+    if (message && Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '/auth/callback');
+    }
+    setErrorMessage(message);
+  };
+  const error = errorMessage;
   // Updates when a deep link arrives while the app is running (warm resume).
   const hookUrl = Linking.useURL();
   // Web reads window.location.href directly and never gets warm-resume deep links, but
@@ -103,12 +111,9 @@ export default function AuthCallbackScreen() {
         const { error: e } = await supabase.auth.exchangeCodeForSession(params.code);
         return e ? e.message : null;
       }
-      if (params.access_token && params.refresh_token) {
-        const { error: e } = await supabase.auth.setSession({
-          access_token: params.access_token,
-          refresh_token: params.refresh_token,
-        });
-        return e ? e.message : null;
+      if (params.access_token || params.refresh_token) {
+        // Implicit-flow tokens in a callback are refused: only a PKCE code is accepted.
+        return t('auth.signInFailed');
       }
       return null;
     };

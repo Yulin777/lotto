@@ -222,14 +222,9 @@ export function SignInScreen() {
           return;
         }
 
-        if (params.access_token && params.refresh_token) {
-          // Implicit flow (supabase-js default)
-          const { error: sessionError } = await supabase.auth.setSession({
-            access_token: params.access_token,
-            refresh_token: params.refresh_token,
-          });
-          if (sessionError) setError(sessionError.message);
-          else clearExistingAccountFallback();
+        if (params.access_token || params.refresh_token) {
+          // Implicit-flow tokens in a callback are refused: only a PKCE code is accepted.
+          setError(t('auth.signInFailed'));
           return;
         }
 

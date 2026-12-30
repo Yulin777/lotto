@@ -1,0 +1,35 @@
+import { test, expect } from '@playwright/test';
+import { mockSupabase } from './fixtures/supabaseMock';
+
+// PKCE: sign-in callbacks only accept a one-time ?code=. Tokens in the URL
+// (implicit flow) must never create a session, and must be scrubbed from the URL.
+test('web: callback with implicit-flow tokens is refused and scrubbed', async ({ page }) => {
+  await mockSupabase(page);
+  const tokenCalls: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/auth/v1/')) tokenCalls.push(req.method() + ' ' + new URL(req.url()).pathname);
+  });
+  await page.goto('/auth/callback#access_token=attacker-at&refresh_token=attacker-rt&expires_in=3600&token_type=bearer');
+  await expect(page.getByText('Sign-in failed. Please try again.').first()).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+  const stored = await page.evaluate(() =>
+    Object.keys(localStorage).filter((k) => k.includes('auth-token')).map((k) => localStorage.getItem(k) ?? ''),
+  );
+  expect(stored.join('')).not.toContain('attacker');
+  expect(tokenCalls.filter((c) => c.includes('/auth/v1/user') || c.includes('/auth/v1/token'))).toEqual([]);
+});
+
+test('web: Google sign-in starts a PKCE flow (code_challenge in the authorize URL)', async ({ page }) => {
+  await mockSupabase(page);
+  let authorizeUrl = '';
+  await page.route(/auth\/v1\/authorize/, async (route) => {
+    authorizeUrl = route.request().url();
+    await route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>google</body></html>' });
+  });
+  await page.goto('/modal/signIn');
+  await page.getByLabel('Sign in with Google').click();
+  await expect.poll(() => authorizeUrl).not.toBe('');
+  const params = new URL(authorizeUrl).searchParams;
+  expect(params.get('code_challenge')).toBeTruthy();
+  expect(params.get('code_challenge_method')).toBe('s256');
+});
