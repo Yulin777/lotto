@@ -18,3 +18,5 @@
 - 2026-12-30: Removed unused NativeWind/Tailwind (deps, babel/metro wiring, tailwind.config.js); styling stays inline styles from lib/theme.ts (#59).
 - 2026-12-30: Neutral legal disclaimer in Profile (not affiliated with Mifal HaPais, entertainment only, 18+) with a privacy policy link; store listing disclaimer aligned and privacy URL filled in (#39).
 - 2026-12-30: Removed unused trackEvent stub; store listing no longer lists usage events (#61).
+- 2026-12-30: Match rows older than 1 year are deleted daily by pg_cron (migration 014, not applied until merged) (#55).
+- 2026-12-30: Matches retention runs are capped at 50,000 rows and logged to lotto_maintenance_log (#55 review).
