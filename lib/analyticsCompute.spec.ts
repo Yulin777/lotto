@@ -187,3 +187,30 @@ describe('sumDistributionShares & isSumDistributionBuckets', () => {
     expect(isSumDistributionBuckets(null)).toBe(false);
   });
 });
+
+describe('count-based ranges', () => {
+  const many: AnalyticsDrawInput[] = Array.from({ length: 120 }, (_, i) => ({
+    drawNumber: 3999 - i,
+    date: '2026-01-01',
+    numbers: i < 50 ? [19, 1, 2, 3, 4, 5] : [6, 7, 8, 9, 10, 11],
+  }));
+
+  it('takes the N newest draws regardless of date', () => {
+    expect(filterDrawsByRange(many, 'last_50_draws', NOW)).toHaveLength(50);
+    expect(filterDrawsByRange(many, 'last_100_draws', NOW)).toHaveLength(100);
+    expect(filterDrawsByRange(many, 'last_100_draws', NOW)[0].drawNumber).toBe(3999);
+    // Fewer draws available than requested: use what exists.
+    expect(filterDrawsByRange(many, 'last_500_draws', NOW)).toHaveLength(120);
+    expect(filterDrawsByRange(many, 'last_1000_draws', NOW)).toHaveLength(120);
+  });
+
+  it('computes stats over exactly that many draws', () => {
+    const s50 = computeAllRangeStats(many, 'last_50_draws', NOW);
+    const s100 = computeAllRangeStats(many, 'last_100_draws', NOW);
+    expect(s50.frequency.totalDraws).toBe(50);
+    expect(s50.frequency.frequencies[19]).toBe(50);
+    expect(s100.frequency.totalDraws).toBe(100);
+    expect(s100.frequency.frequencies[19]).toBe(50);
+    expect(s100.number_details[19].frequency).toBe(50);
+  });
+});

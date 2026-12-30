@@ -236,6 +236,10 @@ export const en = {
   'analytics.lastYear': 'Last Year',
   'analytics.last6Months': 'Last 6 Months',
   'analytics.last30Days': 'Last 30 Days',
+  'analytics.last50Draws': 'Last 50 draws',
+  'analytics.last100Draws': 'Last 100 draws',
+  'analytics.last500Draws': 'Last 500 draws',
+  'analytics.last1000Draws': 'Last 1000 draws',
   'analytics.proFeatureSuffix': ', Pro feature',
 
   // Profile / settings

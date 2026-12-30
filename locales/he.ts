@@ -237,6 +237,10 @@ export const he: Record<TranslationKey, string> = {
   'analytics.lastYear': 'השנה האחרונה',
   'analytics.last6Months': '6 חודשים אחרונים',
   'analytics.last30Days': '30 ימים אחרונים',
+  'analytics.last50Draws': '50 הגרלות אחרונות',
+  'analytics.last100Draws': '100 הגרלות אחרונות',
+  'analytics.last500Draws': '500 הגרלות אחרונות',
+  'analytics.last1000Draws': '1000 הגרלות אחרונות',
   'analytics.proFeatureSuffix': ', תכונת Pro',
 
   // Profile / settings

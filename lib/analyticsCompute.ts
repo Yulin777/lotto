@@ -1,11 +1,31 @@
-export type TimeRange = 'all_time' | 'last_year' | 'last_6_months' | 'last_30_days';
+export type TimeRange =
+  | 'all_time'
+  | 'last_year'
+  | 'last_6_months'
+  | 'last_30_days'
+  | 'last_50_draws'
+  | 'last_100_draws'
+  | 'last_500_draws'
+  | 'last_1000_draws';
 
 export const TIME_RANGES: readonly TimeRange[] = [
   'all_time',
   'last_year',
   'last_6_months',
   'last_30_days',
+  'last_50_draws',
+  'last_100_draws',
+  'last_500_draws',
+  'last_1000_draws',
 ] as const;
+
+/** Count-based ranges: the N most recent current-game draws. */
+export const COUNT_RANGE_SIZES: Partial<Record<TimeRange, number>> = {
+  last_50_draws: 50,
+  last_100_draws: 100,
+  last_500_draws: 500,
+  last_1000_draws: 1000,
+};
 
 export type StatType =
   | 'frequency'
@@ -122,18 +142,24 @@ export function getCutoffDateIso(range: TimeRange, now: Date = new Date()): stri
     case 'last_30_days':
       cutoff = new Date(Date.UTC(y, m, d - 30));
       break;
+    default:
+      // all_time and count-based ranges have no date cutoff.
+      return null;
   }
   return cutoff.toISOString().slice(0, 10);
 }
 
 /**
- * Filter draws by time range. Preserves input order (expected newest-first).
+ * Filter draws by time range, or take the N newest draws for count ranges.
+ * Preserves input order (expected newest-first).
  */
 export function filterDrawsByRange<T extends { date: string }>(
   draws: readonly T[],
   range: TimeRange,
   now: Date = new Date(),
 ): T[] {
+  const count = COUNT_RANGE_SIZES[range];
+  if (count) return draws.slice(0, count);
   const cutoffStr = getCutoffDateIso(range, now);
   if (!cutoffStr) return [...draws];
   return draws.filter((d) => d.date.slice(0, 10) >= cutoffStr);

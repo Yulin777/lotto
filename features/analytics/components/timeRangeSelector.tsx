@@ -18,16 +18,22 @@ const TIME_RANGE_KEYS: Record<TimeRange, TranslationKey> = {
   last_year: 'analytics.lastYear',
   last_6_months: 'analytics.last6Months',
   last_30_days: 'analytics.last30Days',
+  last_50_draws: 'analytics.last50Draws',
+  last_100_draws: 'analytics.last100Draws',
+  last_500_draws: 'analytics.last500Draws',
+  last_1000_draws: 'analytics.last1000Draws',
 };
 
 export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, isRTL } = useTranslation();
 
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      // Follow the app language direction so Hebrew starts from the right and scrolls left.
+      style={{ direction: isRTL ? 'rtl' : 'ltr' }}
       accessibilityRole="radiogroup"
       contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
     >
