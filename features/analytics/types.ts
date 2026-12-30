@@ -49,9 +49,9 @@ export const TIME_RANGE_LABELS: Record<TimeRange, string> = {
 
 /** Chip order: time ranges, then count ranges, with All time last, in one scrollable row. */
 export const TIME_RANGES: TimeRange[] = [
-  'last_year',
-  'last_6_months',
   'last_30_days',
+  'last_6_months',
+  'last_year',
   'last_50_draws',
   'last_100_draws',
   'last_500_draws',
