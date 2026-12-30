@@ -20,7 +20,7 @@ import { WebPullToRefresh } from './components/webPullToRefresh';
 
 export function ResultsScreen() {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, isRTL } = useTranslation();
   const { jackpot: storedJackpot, drawNumber: storedJackpotDrawNumber, displayDate, isLoading: jackpotLoading, refetch: refetchJackpot } = useJackpot();
   const { latestDraw, pastDraws, isLoading: drawsLoading, refetch: refetchDraws } = useDraws();
   const [refreshing, setRefreshing] = useState(false);
@@ -85,7 +85,7 @@ export function ResultsScreen() {
     textTransform: 'uppercase' as const,
     color: headerData.colors.textMuted,
     marginBottom: 8,
-    marginStart: 2,
+    ...(isRTL ? { marginRight: 2 } : { marginLeft: 2 }),
   };
 
   const ListHeader = useCallback(() => (

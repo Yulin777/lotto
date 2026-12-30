@@ -44,11 +44,12 @@ export function SaveButton({ onSave, disabled, isDrawDay }: SaveButtonProps) {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
+        gap: 8,
         marginHorizontal: 16,
         minHeight: 48,
       }}
     >
-      <Check size={17} color={fg} strokeWidth={2.2} style={{ marginEnd: 8 }} />
+      <Check size={17} color={fg} strokeWidth={2.2}  />
       <Text style={{ fontSize: 15, fontWeight: '600', color: fg }}>
         {label}
       </Text>

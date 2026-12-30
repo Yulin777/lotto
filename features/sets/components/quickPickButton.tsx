@@ -28,11 +28,12 @@ export function QuickPickButton({ onQuickPick, disabled }: QuickPickButtonProps)
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
+        gap: 8,
         minHeight: 46,
         opacity: disabled ? 0.4 : 1,
       }}
     >
-      <Dices size={17} color={colors.primaryText} strokeWidth={2} style={{ marginEnd: 8 }} />
+      <Dices size={17} color={colors.primaryText} strokeWidth={2}  />
       <Text style={{ fontSize: 15, fontWeight: '600', color: colors.primaryText }}>
         {t('common.quickPick')}
       </Text>

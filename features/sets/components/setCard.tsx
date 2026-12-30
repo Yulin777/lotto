@@ -262,6 +262,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
+                gap: 12,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
                 borderRadius: 10,
@@ -269,7 +270,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 minHeight: 44,
               }}
             >
-              <Pin size={17} color={colors.text} style={{ marginEnd: 12 }} />
+              <Pin size={17} color={colors.text} />
               <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
                 {set.isPinned ? t('mySets.unpin') : t('mySets.pinToTop')}
               </Text>
@@ -281,6 +282,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
+                gap: 12,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
                 borderRadius: 10,
@@ -288,7 +290,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 minHeight: 44,
               }}
             >
-              <Trash2 size={17} color={colors.danger} style={{ marginEnd: 12 }} />
+              <Trash2 size={17} color={colors.danger} />
               <Text style={{ fontSize: 15, fontWeight: '500', color: colors.danger }}>
                 {t('common.delete')}
               </Text>

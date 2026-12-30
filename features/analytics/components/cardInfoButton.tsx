@@ -19,7 +19,7 @@ export function WidgetHeader({ title, description, titleSize = 15, right }: Widg
 
   return (
     <View style={{ marginBottom: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Text
           style={{
             fontSize: titleSize,
@@ -35,11 +35,10 @@ export function WidgetHeader({ title, description, titleSize = 15, right }: Widg
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={t('analytics.showInfo')}
-          style={{ marginStart: 6 }}
         >
           <Info size={14} color={open ? colors.text : colors.textMuted} />
         </Pressable>
-        {right && <View style={{ marginStart: 'auto' }}>{right}</View>}
+        {right && <View style={{ marginInlineStart: 'auto' }}>{right}</View>}
       </View>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={toggle}>

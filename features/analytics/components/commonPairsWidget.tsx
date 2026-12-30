@@ -21,6 +21,7 @@ function PairBadge({ pair }: { pair: PairEntry }) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
+        gap: 10,
         backgroundColor: colors.surface,
         borderRadius: 14,
         borderWidth: 1,
@@ -78,7 +79,7 @@ function PairBadge({ pair }: { pair: PairEntry }) {
         </View>
       </View>
 
-      <View style={{ marginLeft: 10 }}>
+      <View>
         <Text
           style={{
             fontSize: 17,

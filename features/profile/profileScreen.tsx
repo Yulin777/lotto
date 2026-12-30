@@ -368,7 +368,7 @@ export function ProfileScreen() {
             color: colors.textMuted,
             marginTop: 28,
             marginBottom: 8,
-            marginLeft: 4,
+            ...(isRTL ? { marginRight: 4 } : { marginLeft: 4 }),
           }}
         >
           {t('profile.appearance')}
@@ -429,7 +429,7 @@ export function ProfileScreen() {
               color: colors.textMuted,
               marginTop: 24,
               marginBottom: 8,
-              marginLeft: 4,
+              ...(isRTL ? { marginRight: 4 } : { marginLeft: 4 }),
             }}
           >
             {t('profile.preferences')}
