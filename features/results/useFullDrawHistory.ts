@@ -30,21 +30,28 @@ export function useFullDrawHistory() {
     queryKey: ['draws', 'full-history'],
     // Every 6-of-37 draw (draw 1464 onward), newest first.
     queryFn: async () => {
-  const all: DrawResult[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from('draws')
-      .select('*')
+      const all: DrawResult[] = [];
+      const seen = new Set<number>();
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from('draws')
+          .select('draw_number, date, time, numbers, strong_number, total_prizes')
       // Only 6-of-37 draws (1464 onward); older archive draws use other matrices.
       .eq('max_number', 37)
       .order('draw_number', { ascending: false })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) throw error;
-    const rows = (data ?? []) as Record<string, unknown>[];
-    for (const row of rows) all.push(mapDraw(row));
-    if (rows.length < PAGE_SIZE) break;
-  }
-  return all;
+          .range(from, from + PAGE_SIZE - 1);
+        if (error) throw error;
+        const rows = (data ?? []) as Record<string, unknown>[];
+        for (const row of rows) {
+          const draw = mapDraw(row);
+          // A draw inserted while paging can shift offsets; keep each draw once.
+          if (seen.has(draw.drawNumber)) continue;
+          seen.add(draw.drawNumber);
+          all.push(draw);
+        }
+        if (rows.length < PAGE_SIZE) break;
+      }
+      return all;
     },
     staleTime: (query) => getDrawsStaleTime(query.state.data?.[0]?.date),
   });
@@ -52,5 +59,6 @@ export function useFullDrawHistory() {
     draws: query.data ?? [],
     isLoading: query.isLoading,
     isError: query.isError,
+    refetch: query.refetch,
   };
 }
