@@ -9,7 +9,8 @@ const sql = readFileSync(
 
 describe('matches retention (#55)', () => {
   it('deletes only matches older than 1 year', () => {
-    expect(sql).toMatch(/delete from public\.matches\s+where created_at < now\(\) - interval '1 year'/);
+    expect(sql).toMatch(/where old\.created_at < now\(\) - interval '1 year'/);
+    expect(sql).toContain('limit greatest(p_batch_limit, 0)');
     expect(sql).not.toMatch(/truncate|drop table/);
   });
 
@@ -20,6 +21,6 @@ describe('matches retention (#55)', () => {
   it('keeps the cleanup function private and pins search_path', () => {
     expect(sql).toContain('security definer');
     expect(sql).toContain("set search_path = ''");
-    expect(sql).toContain('revoke all on function public.lotto_delete_old_matches() from public, anon, authenticated');
+    expect(sql).toContain('revoke all on function public.lotto_delete_old_matches(integer) from public, anon, authenticated');
   });
 });
