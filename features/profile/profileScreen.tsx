@@ -300,10 +300,15 @@ export function ProfileScreen() {
                       style: 'destructive',
                       onPress: async () => {
                         try {
-                          await supabase.auth.signOut();
+                          const { error } = await supabase.auth.signOut();
+                          if (error) throw error;
                         } catch {
                           showAlert(t('common.error'), t('profile.signOutFailed'));
+                          return;
                         }
+                        // Don't leave this account's sets, filters, Pro flag or cached
+                        // queries on the device for the next (anonymous or other) session.
+                        await clearLocalUserData();
                       },
                     },
                   ],
