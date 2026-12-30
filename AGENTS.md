@@ -47,3 +47,5 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 8. Push to `main` only when CI is green; watch runs with `gh run watch`.
 
 Product plan and open work: [GitHub Projects board](https://github.com/users/Yulin777/projects/1) (see the pinned "Plan overview" issue).
+
+**Usage rule:** Before starting, estimate this task's Grok usage as Small, Medium or Large. If weekly usage is at 85% or higher, get Ivan's approval before proceeding. Every issue ends with this note; the board has a Size field (Small / Medium / Large).
