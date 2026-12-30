@@ -10,6 +10,8 @@
     "test": "jest --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --no-config-lookup --config eslint.rtl.config.js .",
+    "lint:full": "eslint .",
+    "lint:ratchet": "node scripts/ci/checkLintRatchet.cjs",
     "test:visual": "bash scripts/visual-docker.sh",
     "test:visual:update": "bash scripts/visual-docker.sh --update-snapshots",
     "test:e2e": "playwright test",
