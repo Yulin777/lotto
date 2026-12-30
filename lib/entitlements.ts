@@ -21,15 +21,6 @@ export interface Entitlements {
   gateReason: string | null;
 }
 
-/** Get current ISO week start (Monday) as YYYY-MM-DD */
-function getWeekStart(): string {
-  const now = new Date();
-  const day = now.getDay();
-  const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-  const monday = new Date(now.getFullYear(), now.getMonth(), diff);
-  return monday.toISOString().split('T')[0];
-}
-
 /** Pure computation of entitlements from resolved data. Exported for testing. */
 export function computeEntitlements(
   isPro: boolean,
@@ -102,39 +93,31 @@ function useSubscriptionStatus() {
 }
 
 function useSmartPickUsage() {
-  const weekStart = getWeekStart();
   return useQuery<{ used: number }>({
-    queryKey: ['usage', 'smartPicks', weekStart],
+    // No week in the key: the server owns the week (#84), so a cached value and
+    // the enforced cap can never be about different weeks.
+    queryKey: ['usage', 'smartPicks'],
     queryFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user?.id) return { used: 0 };
 
-      const { data, error } = await supabase
-        .from('usage_limits')
-        .select('smart_picks_used')
-        .eq('user_id', session.user.id)
-        .eq('week_start', weekStart)
-        .single();
-
-      if (error || !data) return { used: 0 };
-      return { used: data.smart_picks_used };
+      const { data, error } = await supabase.rpc('smart_picks_used');
+      if (error || data == null) return { used: 0 };
+      return { used: Number(data) };
     },
     staleTime: 1000 * 60,
   });
 }
 
-/** Record a smart pick usage for the current user and week. */
+/** Record one Expert Pick for the signed-in user in the server's current week. */
 export async function recordSmartPickUsage(): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user?.id) return;
 
-  const weekStart = getWeekStart();
-  const userId = session.user.id;
-
-  await supabase.rpc('increment_smart_picks', {
-    p_user_id: userId,
-    p_week_start: weekStart,
-  });
+  const { error } = await supabase.rpc('increment_smart_picks');
+  if (error) {
+    console.warn('[entitlements] Failed to record Expert Pick usage:', error.message);
+  }
 }
 
 /** Hook returning a function that records usage and invalidates the cache. */
