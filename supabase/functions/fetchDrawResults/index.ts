@@ -1,4 +1,5 @@
 import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../../lib/paisParser.ts';
+import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import { parseLottoYashir } from '../../../lib/lottoYashirParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
@@ -405,7 +406,7 @@ async function storeNextJackpot(html: string): Promise<Record<string, unknown>> 
 async function isAuthorized(authHeader: string | null): Promise<boolean> {
   if (!authHeader) return false;
   const cronSecret = Deno.env.get('CRON_SECRET');
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) return true;
+  if (await bearerMatches(authHeader, cronSecret)) return true;
 
   const { data, error } = await supabaseAdmin.rpc('lotto_check_fetch_secret', {
     candidate: authHeader.replace(/^Bearer\s+/i, ''),

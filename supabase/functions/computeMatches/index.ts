@@ -1,4 +1,5 @@
 import { computeMatch, type SetInput } from '../../../lib/matchEngine.ts';
+import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
@@ -64,8 +65,8 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const cronSecret = Deno.env.get('CRON_SECRET');
-    const isServiceRole = Boolean(serviceRoleKey) && authHeader === `Bearer ${serviceRoleKey}`;
-    const isCron = Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`;
+    const isServiceRole = await bearerMatches(authHeader, serviceRoleKey);
+    const isCron = await bearerMatches(authHeader, cronSecret);
     if (!isServiceRole && !isCron) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
