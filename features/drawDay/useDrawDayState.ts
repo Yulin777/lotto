@@ -98,7 +98,8 @@ function countdownState(now: Date): DrawDayState {
  *   next morning). A late backfill of an older draw never triggers it.
  * - From 22:45 on a draw day until that draw's results appear (within the same
  *   window): "Draw happening now...".
- * - Otherwise: countdown to the next 22:45 sales close.
+ * - Otherwise, on a draw day: countdown to the 22:45 sales close.
+ * - On non-draw days: hidden (phase 'inactive'), with the countdown text kept.
  */
 export function computeDrawDayState(
   now: Date,
@@ -119,7 +120,12 @@ export function computeDrawDayState(
     return { phase: 'resultsWindow', bannerText: 'Draw happening now...' };
   }
 
-  return countdownState(now);
+  // The countdown bar only shows on a draw day. On other days the banner is
+  // hidden, but the countdown text is still returned for the Home prize card.
+  const countdown = countdownState(now);
+  const il = getIsraelParts(now);
+  const todayIsDrawDay = (DRAW_DAYS as readonly number[]).includes(il.dayOfWeek);
+  return todayIsDrawDay ? countdown : { ...countdown, phase: 'inactive' };
 }
 
 /**

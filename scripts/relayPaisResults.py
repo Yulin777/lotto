@@ -8,7 +8,7 @@ Lotto page (which announces the next draw's jackpot) and posts both HTML pages
 to fetchDrawResults, which parses them, inserts any missing draws and stores the
 upcoming jackpot in next_draw.
 
-It runs twice a day, and skips Pais entirely once the jackpot for the upcoming
+It runs hourly from cron but skips Pais entirely once the jackpot for the upcoming
 draw is stored, until that draw's sales close (Tue/Sat 22:45 Israel time).
 """
 import datetime, json, sys, time, urllib.request, pathlib

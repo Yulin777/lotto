@@ -21,9 +21,9 @@ beforeEach(() => {
 });
 
 describe('computeDrawDayState', () => {
-  it('returns countdown on a non-draw day', () => {
+  it('hides the bar on a non-draw day but keeps the countdown text', () => {
     const state = computeDrawDayState(wednesdayAt(10, 0), true, '2026-04-07');
-    expect(state.phase).toBe('countdown');
+    expect(state.phase).toBe('inactive');
     // Wed 10:00 to Sat 22:45 = 84h 45m
     expect(state.bannerText).toBe('Draw in 84h 45m');
   });
@@ -71,9 +71,9 @@ describe('computeDrawDayState', () => {
     expect(state.bannerText).toBe('Draw in 46m');
   });
 
-  it('keeps results ready until 08:00 the next morning, then counts down', () => {
+  it('keeps results ready until 08:00 the next morning, then hides the bar', () => {
     expect(computeDrawDayState(wednesdayAt(7, 59), true, '2026-04-07').phase).toBe('resultsReady');
-    expect(computeDrawDayState(wednesdayAt(8, 0), true, '2026-04-07').phase).toBe('countdown');
+    expect(computeDrawDayState(wednesdayAt(8, 0), true, '2026-04-07').phase).toBe('inactive');
   });
 
   it('shows draw happening now after midnight while results are still missing', () => {
@@ -121,9 +121,9 @@ describe('banner state regression: late backfill of draws 3997/3998', () => {
     expect(state.bannerText).toBe('Draw happening now...');
   });
 
-  it('Wed Dec 30 10:00 with latest draw dated Tue -> countdown to Sat', () => {
+  it('Wed Dec 30 10:00 with latest draw dated Tue -> bar hidden, countdown text to Sat', () => {
     const state = computeDrawDayState(new Date('2026-12-30T08:00:00Z'), true, TUE_DEC_29);
-    expect(state.phase).toBe('countdown');
+    expect(state.phase).toBe('inactive');
     // Wed 10:00 to Sat Jan 2 22:45 = 84h 45m
     expect(state.bannerText).toBe('Draw in 84h 45m');
   });
