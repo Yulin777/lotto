@@ -13,6 +13,7 @@ interface PushMessage {
 }
 
 Deno.serve(async (req) => {
+  let claimedDrawNumber: number | null = null;
   try {
     // Auth: service role only
     const authHeader = req.headers.get('Authorization');
@@ -25,6 +26,22 @@ Deno.serve(async (req) => {
     if (!drawNumber || typeof drawNumber !== 'number') {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
+
+    // Claim this draw before doing anything else: the primary key on
+    // draw_number is the lock, so a replayed chain cannot notify twice (#89).
+    const { error: claimError } = await supabaseAdmin
+      .from('notification_runs')
+      .insert({ draw_number: drawNumber });
+
+    if (claimError) {
+      if (claimError.code === '23505') {
+        console.log(`[sendNotifications] draw=${drawNumber} already notified, skipping`);
+        return jsonResponse({ skipped: true, reason: 'already notified', drawNumber });
+      }
+      console.error('[sendNotifications] Claim failed:', claimError.message);
+      return jsonResponse({ error: true, reason: 'Database error' }, 500);
+    }
+    claimedDrawNumber = drawNumber;
 
     // Get all users with active push tokens
     const { data: tokens, error: tokenError } = await supabaseAdmin
@@ -152,9 +169,28 @@ Deno.serve(async (req) => {
       `[sendNotifications] draw=${drawNumber} total=${messages.length} sent=${sent} failed=${failed}`
     );
 
+    const { error: finishError } = await supabaseAdmin
+      .from('notification_runs')
+      .update({ finished_at: new Date().toISOString(), sent, failed })
+      .eq('draw_number', drawNumber);
+    if (finishError) {
+      console.error('[sendNotifications] Recording the run failed:', finishError.message);
+    }
+
     return jsonResponse({ sent, failed, total: messages.length });
   } catch (error) {
     console.error('[sendNotifications] Unexpected error:', error);
+    // Release the claim so a genuine retry can still notify; only a run that
+    // reached the end keeps it.
+    if (claimedDrawNumber !== null) {
+      const { error: releaseError } = await supabaseAdmin
+        .from('notification_runs')
+        .delete()
+        .eq('draw_number', claimedDrawNumber);
+      if (releaseError) {
+        console.error('[sendNotifications] Releasing the claim failed:', releaseError.message);
+      }
+    }
     return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });

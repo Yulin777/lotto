@@ -4,7 +4,8 @@
 - `precomputeAnalytics`: recomputes `analytics_cache` for all ranges from draws with `max_number = 37`.
 - `computeMatches`: matches saved sets against draws.
 - `seedHistoricalDraws`: seeds draws >= 2254 from Pais.
-- `sendNotifications`, `validateIap`, `deleteAccount`.
+- `sendNotifications`: claims the draw in `notification_runs` (primary key on `draw_number`) before sending, so a replayed or overlapping chain is a no-op; the claim is released if the run throws (#89, 2026-12-30).
+- `validateIap`, `deleteAccount`.
 - `_shared/`: admin client, precompute runner.
 
 Checks: `npm run check:edge` (deno check each function). Imports use `.ts` extensions.
