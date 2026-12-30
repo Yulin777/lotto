@@ -8,7 +8,7 @@ jest.mock('@/lib/supabase', () => ({
   supabase: {
     from: () => ({
       select: () => ({
-        order: () => ({ limit: () => mockOrder() }),
+        gte: () => ({ order: () => ({ limit: () => mockOrder() }) }),
       }),
     }),
   },

@@ -8,7 +8,8 @@ Lotto page (which announces the next draw's jackpot) and posts both HTML pages
 to fetchDrawResults, which parses them, inserts any missing draws and stores the
 upcoming jackpot in next_draw.
 
-It runs hourly from cron but skips Pais entirely once the jackpot for the upcoming
+It is now only a backup: the primary sync runs inside Supabase (pg_cron calls
+fetchDrawResults, which reads Lotto Yashir). Until it is removed, the box cron keeps running hourly and skips Pais entirely once the jackpot for the upcoming
 draw is stored, until that draw's sales close (Tue/Sat 22:45 Israel time).
 """
 import datetime, json, sys, time, urllib.request, pathlib

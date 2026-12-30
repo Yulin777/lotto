@@ -1,10 +1,14 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
 import {
   TIME_RANGES,
   STAT_TYPES,
   computeAllRangeStats,
   type AnalyticsDrawInput,
 } from '../../../lib/analyticsCompute.ts';
+
+// Draws before 2254 (May 2011) belong to earlier lottery formats kept only as archive.
+const CURRENT_GAME_FIRST_DRAW = 2254;
 
 interface DrawRow {
   draw_number: number;
@@ -22,6 +26,8 @@ async function fetchAllDraws(supabaseAdmin: SupabaseClient): Promise<AnalyticsDr
     const { data, error } = await supabaseAdmin
       .from('draws')
       .select('draw_number, date, numbers')
+      // Only the current game (draw 2254 onward); older archive draws use other matrices.
+      .gte('draw_number', CURRENT_GAME_FIRST_DRAW)
       .order('draw_number', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
 

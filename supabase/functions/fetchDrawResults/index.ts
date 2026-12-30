@@ -1,4 +1,5 @@
 import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../../lib/paisParser.ts';
+import { parseLottoYashir } from '../../../lib/lottoYashirParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { runPrecomputeAnalytics } from '../_shared/runPrecomputeAnalytics.ts';
@@ -34,7 +35,14 @@ Deno.serve(async (req) => {
     const lottoHtml = body && typeof body.lottoHtml === 'string' ? body.lottoHtml : null;
     const jackpot = lottoHtml ? await storeNextJackpot(lottoHtml) : undefined;
 
-    const fetched = relayHtml ? parseRelayHtml(relayHtml) : await fetchLatestDraws();
+    // Scheduled mode (pg_cron, no body): read the Lotto Yashir results page, which
+    // Supabase can reach (unlike Pais). Skip without any outbound fetch when the
+    // latest scheduled draw and the following jackpot are already stored.
+    if (!relayHtml) {
+      return await syncFromLottoYashir();
+    }
+
+    const fetched = parseRelayHtml(relayHtml);
     if (!fetched.ok) {
       console.error('[fetchDrawResults]', fetched.reason);
       return jsonResponse({ error: true, reason: fetched.reason });
@@ -114,6 +122,212 @@ Deno.serve(async (req) => {
     );
   }
 });
+
+
+const FIRST_EXTRA_DRAW = 3891; // first draw published with EXTRA digits
+const YASHIR_URL = 'https://www.lottoyashir.co.il/lotto/results';
+const IL_TZ = 'Asia/Jerusalem';
+
+/** Israel-local calendar date (YYYY-MM-DD), weekday (0=Sun) and minutes since midnight. */
+function israelNow(now: Date): { date: string; weekday: number; minutes: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: IL_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+  return {
+    date: `${get('year')}-${get('month')}-${get('day')}`,
+    weekday,
+    minutes: parseInt(get('hour'), 10) * 60 + parseInt(get('minute'), 10),
+  };
+}
+
+/**
+ * Date (Israel) of the latest draw whose sales have closed (Tue/Sat 22:45).
+ * Draws are on Tuesday (2) and Saturday (6).
+ */
+function latestClosedDrawDate(now: Date): string {
+  const il = israelNow(now);
+  const base = new Date(`${il.date}T12:00:00Z`);
+  for (let back = 0; back < 8; back++) {
+    const d = new Date(base.getTime() - back * 86_400_000);
+    const wd = d.getUTCDay();
+    if (wd !== 2 && wd !== 6) continue;
+    if (back === 0 && il.minutes < 22 * 60 + 45) continue;
+    return d.toISOString().slice(0, 10);
+  }
+  throw new Error('no draw day found');
+}
+
+async function syncFromLottoYashir(): Promise<Response> {
+  const [{ data: latestRow, error: latestError }, { data: nextRow, error: nextError }] = await Promise.all([
+    supabaseAdmin.from('draws').select('draw_number, date, extra_numbers').order('draw_number', { ascending: false }).limit(1).maybeSingle(),
+    supabaseAdmin.from('next_draw').select('draw_number, jackpot').eq('id', 1).maybeSingle(),
+  ]);
+  if (latestError || nextError) {
+    const reason = `DB read failed: ${(latestError ?? nextError)?.message}`;
+    console.error('[fetchDrawResults]', reason);
+    return jsonResponse({ error: true, reason }, 500);
+  }
+
+  const closedDate = latestClosedDrawDate(new Date());
+  const resultsStored = !!latestRow && String(latestRow.date) >= closedDate;
+  const jackpotStored = !!latestRow && !!nextRow && nextRow.draw_number === latestRow.draw_number + 1 && nextRow.jackpot != null;
+  // A draw inserted by the Pais backup relay has no EXTRA digits; fetch once to fill them.
+  const extraStored = !!latestRow && (latestRow.draw_number < FIRST_EXTRA_DRAW || latestRow.extra_numbers != null);
+  if (resultsStored && jackpotStored && extraStored) {
+    console.log(`[fetchDrawResults] Up to date (draw ${latestRow.draw_number}, next ${nextRow.draw_number} jackpot stored); skipped Lotto Yashir fetch`);
+    return jsonResponse({
+      skipped: true,
+      inserted: false,
+      drawNumber: latestRow.draw_number,
+      nextDrawNumber: nextRow.draw_number,
+      latestClosedDrawDate: closedDate,
+      source: 'lottoyashir',
+    });
+  }
+
+  const page = await fetchPage(YASHIR_URL);
+  if (!page.ok) {
+    console.error('[fetchDrawResults]', page.reason);
+    return jsonResponse({ error: true, reason: page.reason, source: 'lottoyashir' });
+  }
+  const parsed = parseLottoYashir(page.html);
+  if (!parsed.ok) {
+    console.error('[fetchDrawResults]', parsed.error.reason);
+    return jsonResponse({ error: true, reason: parsed.error.reason, source: 'lottoyashir' });
+  }
+
+  let jackpot: Record<string, unknown> | undefined;
+  if (parsed.data.next) {
+    jackpot = await storeParsedNextJackpot(parsed.data.next);
+  } else {
+    jackpot = { stored: false, reason: parsed.data.nextError ?? 'no upcoming jackpot' };
+  }
+
+  const draws = parsed.data.draws;
+  const numbers = draws.map((d) => d.drawNumber);
+  const { data: existingRows, error: existingError } = await supabaseAdmin
+    .from('draws')
+    .select('draw_number')
+    .in('draw_number', numbers);
+  if (existingError) {
+    const reason = `DB read failed: ${existingError.message}`;
+    console.error('[fetchDrawResults]', reason);
+    return jsonResponse({ error: true, reason, jackpot }, 500);
+  }
+  const existing = new Set((existingRows ?? []).map((r: { draw_number: number }) => r.draw_number));
+  const latestStored: number | null = latestRow?.draw_number ?? null;
+  // Only draws newer than the stored latest, and never one dated after the latest closed draw
+  // (guards against a partially published draw).
+  const missing = draws
+    .filter((d) => !existing.has(d.drawNumber))
+    .filter((d) => latestStored === null || d.drawNumber > latestStored)
+    .filter((d) => d.date <= closedDate)
+    .sort((a, b) => a.drawNumber - b.drawNumber);
+
+  // Contiguity with what is stored: the first new draw must directly follow the latest stored one.
+  if (missing.length > 0 && latestStored !== null && missing[0].drawNumber !== latestStored + 1) {
+    const reason = `Gap: stored latest draw ${latestStored}, oldest new draw on page ${missing[0].drawNumber}`;
+    console.error('[fetchDrawResults]', reason);
+    return jsonResponse({ error: true, reason, jackpot, source: 'lottoyashir' });
+  }
+
+  // Fill EXTRA digits and draw time on draws that were stored without them (e.g. by the Pais relay).
+  for (const d of draws) {
+    if (!existing.has(d.drawNumber)) continue;
+    if (d.extra) {
+      await supabaseAdmin.from('draws').update({ extra_numbers: d.extra }).eq('draw_number', d.drawNumber).is('extra_numbers', null);
+    }
+    if (d.time) {
+      await supabaseAdmin.from('draws').update({ time: d.time }).eq('draw_number', d.drawNumber).is('time', null);
+    }
+  }
+
+  const insertedDraws: number[] = [];
+  for (const draw of missing) {
+    const row = {
+      ...toSnakeCase(draw),
+      time: draw.time || null,
+      total_prizes: null,
+      extra_numbers: draw.extra,
+      max_number: 37,
+    };
+    const { data, error } = await supabaseAdmin
+      .from('draws')
+      .upsert(row, { onConflict: 'draw_number', ignoreDuplicates: true })
+      .select('draw_number');
+    if (error) {
+      const reason = `DB insert failed for draw ${draw.drawNumber}: ${error.message}`;
+      console.error('[fetchDrawResults]', reason);
+      return jsonResponse({ error: true, reason, insertedDraws, jackpot }, 500);
+    }
+    if (Array.isArray(data) && data.length > 0) insertedDraws.push(draw.drawNumber);
+  }
+
+  if (insertedDraws.length === 0) {
+    console.log(`[fetchDrawResults] No new draws on Lotto Yashir (latest stored ${latestStored})`);
+    return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, source: 'lottoyashir', jackpot });
+  }
+
+  for (const drawNumber of insertedDraws) {
+    supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber } }).catch((err: unknown) =>
+      console.error('[fetchDrawResults] computeMatches invoke failed:', err)
+    );
+  }
+  let analyticsRecomputed = false;
+  try {
+    await runPrecomputeAnalytics(supabaseAdmin);
+    analyticsRecomputed = true;
+  } catch (err: unknown) {
+    console.error('[fetchDrawResults] precomputeAnalytics failed:', err);
+  }
+  return jsonResponse({
+    inserted: true,
+    drawNumber: insertedDraws[insertedDraws.length - 1],
+    insertedDraws,
+    source: 'lottoyashir',
+    jackpot,
+    analyticsRecomputed,
+  });
+}
+
+/** Upsert an already parsed upcoming jackpot into next_draw (same rules as the Pais path). */
+async function storeParsedNextJackpot(next: {
+  drawNumber: number;
+  jackpot: number;
+  doubleJackpot: number | null;
+  salesClose: string | null;
+  salesCloseAt: string | null;
+}): Promise<Record<string, unknown>> {
+  const { data: current, error: readError } = await supabaseAdmin
+    .from('next_draw')
+    .select('draw_number')
+    .eq('id', 1)
+    .maybeSingle();
+  if (readError) return { stored: false, reason: `next_draw read failed: ${readError.message}` };
+  if (current && current.draw_number > next.drawNumber) {
+    return { stored: false, drawNumber: next.drawNumber, reason: `older than stored draw ${current.draw_number}` };
+  }
+  const { error } = await supabaseAdmin.from('next_draw').upsert({
+    id: 1,
+    draw_number: next.drawNumber,
+    jackpot: next.jackpot,
+    double_jackpot: next.doubleJackpot,
+    sales_close: next.salesClose,
+    sales_close_at: next.salesCloseAt,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'id' });
+  if (error) return { stored: false, reason: `next_draw upsert failed: ${error.message}` };
+  return { stored: true, drawNumber: next.drawNumber, jackpot: next.jackpot, doubleJackpot: next.doubleJackpot };
+}
 
 /**
  * Parse the upcoming jackpot from the Pais Lotto page and upsert it into the

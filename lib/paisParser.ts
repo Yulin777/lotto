@@ -1,6 +1,6 @@
-import type { DrawResult } from './types';
-import { ok, err } from './result';
-import type { Result } from './result';
+import type { DrawResult } from './types.ts';
+import { ok, err } from './result.ts';
+import type { Result } from './result.ts';
 
 export interface ParseError {
   reason: string;
