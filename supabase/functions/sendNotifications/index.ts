@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { selectAllPages } from '../_shared/selectAllPages.ts';
 import { isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
+import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
@@ -27,7 +28,7 @@ Deno.serve(async (req) => {
     // Auth: service role only
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!serviceRoleKey || authHeader !== `Bearer ${serviceRoleKey}`) {
+    if (!(await bearerMatches(authHeader, serviceRoleKey))) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
