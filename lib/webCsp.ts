@@ -5,23 +5,54 @@ import { Platform } from 'react-native';
  *
  * The web build keeps the Supabase session (including the refresh token) in
  * localStorage, which an injected script could read. The web export uses
- * expo-router's "single" output, which ignores app/+html.tsx, so the policy is
- * added to <head> when the bundle starts instead of being written into the HTML.
- * It applies to everything loaded or injected after that point.
+ * expo-router's "single" output, which ignores app/+html.tsx, so after
+ * `expo export` scripts/injectWebCsp.mjs writes this policy into dist/index.html
+ * as the first tag in <head>. That way it covers the whole document, unlike a
+ * meta tag added later by the bundle. applyWebCsp() stays as a fallback for a
+ * page that was exported without the tag.
+ *
+ * A response header from the host would be stronger still (it can also carry
+ * frame-ancestors and reporting), so #48 stays open for that.
+ * The host already sends `frame-ancestors 'self'` as a response header.
  *
  * - scripts only from this site;
- * - network calls only to this site and Supabase;
- * - no plugins, no <base> override, no form posts elsewhere.
- * Styles allow 'unsafe-inline' because the app injects its theme CSS and
- * react-native-web writes inline styles. The host already sends
- * `frame-ancestors 'self'` as a response header.
+ * - network calls only to this site and this app's Supabase project;
+ * - images only from this site, data/blob URLs and Google profile photos;
+ * - no plugins, no <base> override, no form posts.
+ * Styles allow 'unsafe-inline' because the page has an inline reset style, the
+ * app injects its theme CSS and react-native-web writes inline styles.
  */
-export const WEB_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'";
+
+/** This app's Supabase origin, or the Supabase wildcard if it is not configured. */
+export function supabaseOrigin(url: string | undefined = process.env.EXPO_PUBLIC_SUPABASE_URL): string {
+  try {
+    return url ? new URL(url).origin : 'https://*.supabase.co';
+  } catch {
+    return 'https://*.supabase.co';
+  }
+}
+
+export function buildWebCsp(origin: string = supabaseOrigin()): string {
+  return (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; " +
+    `connect-src 'self' ${origin}; object-src 'none'; base-uri 'none'; form-action 'none'`
+  );
+}
+
+export const WEB_CSP = buildWebCsp();
 
 export function applyWebCsp(): void {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-  if (document.querySelector('meta[http-equiv="Content-Security-Policy"]')) return;
+  // The dev server (Metro) uses eval and websockets that this policy blocks.
+  if (typeof __DEV__ !== 'undefined' && __DEV__) return;
+  const existing = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+  if (existing) {
+    if (existing.getAttribute('content') !== WEB_CSP && typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.warn('[webCsp] existing CSP meta differs from WEB_CSP');
+    }
+    return;
+  }
   const meta = document.createElement('meta');
   meta.httpEquiv = 'Content-Security-Policy';
   meta.content = WEB_CSP;

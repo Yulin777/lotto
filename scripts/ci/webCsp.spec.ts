@@ -8,13 +8,15 @@ const html = readFileSync(join(root, 'lib', 'webCsp.ts'), 'utf8');
 const entry = readFileSync(join(root, 'app', '_layout.tsx'), 'utf8');
 
 describe('web Content-Security-Policy (#48)', () => {
-  const csp = /export const WEB_CSP =\s*"([^"]+)"/.exec(html)?.[1] ?? '';
+  // The policy is built by buildWebCsp(); join its string pieces.
+  const tpl = /export function buildWebCsp[\s\S]*?return \(([\s\S]*?)\);\n}/.exec(html)?.[1] ?? '';
+  const csp = [...tpl.matchAll(/"([^"]*)"|`([^`]*)`/g)].map((m) => m[1] ?? m[2]).join('');
 
   it('is set on the web page', () => {
     expect(csp).not.toBe('');
   });
 
-  it('is applied first thing in the root layout', () => {
+  it('is imported first in the root layout as a fallback', () => {
     const cspImport = entry.indexOf("import '../lib/webCsp'");
     expect(cspImport).toBeGreaterThanOrEqual(0);
     const imports = [...entry.matchAll(/^import /gm)].map((m) => m.index ?? 0);
@@ -27,12 +29,34 @@ describe('web Content-Security-Policy (#48)', () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe/);
   });
 
-  it('allows network calls only to this site and Supabase', () => {
-    expect(csp).toMatch(/connect-src 'self' https:\/\/\*\.supabase\.co wss:\/\/\*\.supabase\.co(;|$)/);
+  it('allows network calls only to this site and this app Supabase project', () => {
+    expect(csp).toMatch(/connect-src 'self' \$\{origin\}(;|$)/);
+    expect(html).toMatch(/new URL\(url\)\.origin/);
   });
 
   it('blocks plugins and base-tag overrides', () => {
     expect(csp).toContain("object-src 'none'");
-    expect(csp).toContain("base-uri 'self'");
+    expect(csp).toContain("base-uri 'none'");
+  });
+});
+
+describe('exported HTML carries the CSP (#48)', () => {
+  const ci = readFileSync(join(root, '.github', 'workflows', 'ci.yml'), 'utf8');
+  const inject = readFileSync(join(root, 'scripts', 'injectWebCsp.mjs'), 'utf8');
+
+  it('injects the policy into dist/index.html after the web export in CI', () => {
+    expect(ci.indexOf('node scripts/injectWebCsp.mjs')).toBeGreaterThan(ci.indexOf('expo export --platform web'));
+  });
+
+  it('puts the policy first in head and reads it from lib/webCsp.ts', () => {
+    expect(inject).toMatch(/<head/);
+    expect(inject).toMatch(/lib', 'webCsp\.ts'/);
+  });
+
+  it('limits images to this site and Google profile photos, and blocks base and forms', () => {
+    expect(html).toContain("img-src 'self' data: blob: https://*.googleusercontent.com");
+    expect(html).toContain("base-uri 'none'");
+    expect(html).toContain("form-action 'none'");
+    expect(html).not.toContain('wss:');
   });
 });

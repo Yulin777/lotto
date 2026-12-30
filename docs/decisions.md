@@ -35,3 +35,4 @@
 - 2026-12-30: Edge Functions compare bearer secrets in constant time (#43).
 - 2026-12-30: The Vault fallback check lotto_check_fetch_secret compares SHA-256 digests instead of plain `=` (migration 017, pgcrypto), so every bearer-secret check for #43 is constant-time.
 - 2026-12-30: Web build adds a Content-Security-Policy (scripts from this site only, network only to this site and Supabase) to reduce the risk of the localStorage session being read by injected script (#48).
+- 2026-12-30: The web CSP is written into dist/index.html as the first tag in <head> after export (scripts/injectWebCsp.mjs), so it covers the whole document. connect-src is pinned to this app's Supabase origin, img-src to this site, data/blob and Google profile photos, and base-uri and form-action are 'none'. The runtime meta stays as a fallback and is skipped in dev. A host response header is still stronger, so #48 stays open. The web app is not republished by this change.
