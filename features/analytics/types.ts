@@ -47,9 +47,8 @@ export const TIME_RANGE_LABELS: Record<TimeRange, string> = {
   last_1000_draws: 'Last 1000 draws',
 };
 
-/** Chip order: time ranges, then count ranges, in one scrollable row. */
+/** Chip order: time ranges, then count ranges, with All time last, in one scrollable row. */
 export const TIME_RANGES: TimeRange[] = [
-  'all_time',
   'last_year',
   'last_6_months',
   'last_30_days',
@@ -57,6 +56,7 @@ export const TIME_RANGES: TimeRange[] = [
   'last_100_draws',
   'last_500_draws',
   'last_1000_draws',
+  'all_time',
 ];
 
 /** Pro-only time ranges (gated in Epic 9) */
