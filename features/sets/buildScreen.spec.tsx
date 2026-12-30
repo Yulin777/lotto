@@ -19,6 +19,8 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('expo-crypto', () => ({
   randomUUID: () => 'mock-uuid-' + Math.random().toString(36).slice(2),
+  // Quick Pick uses getRandomValues (#66); fill with Web Crypto like the real module.
+  getRandomValues: <T extends ArrayBufferView>(arr: T): T => globalThis.crypto.getRandomValues(arr as never) as T,
 }));
 
 jest.mock('expo-router', () => ({

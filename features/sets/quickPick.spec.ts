@@ -1,4 +1,5 @@
-import { generateQuickPick } from './quickPick';
+import * as Crypto from 'expo-crypto';
+import { generateQuickPick, secureRandomInt } from './quickPick';
 
 describe('generateQuickPick', () => {
   it('returns an ok Result', () => {
@@ -66,5 +67,45 @@ describe('generateQuickPick', () => {
         expect(numbers[j]).toBeGreaterThan(numbers[j - 1]);
       }
     }
+  });
+});
+
+describe('Quick Pick crypto randomness (#66)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('draws from expo-crypto getRandomValues and never from Math.random', () => {
+    const cryptoSpy = jest.spyOn(Crypto, 'getRandomValues');
+    const mathSpy = jest.spyOn(Math, 'random');
+    const result = generateQuickPick(6);
+    expect(result.ok).toBe(true);
+    expect(cryptoSpy).toHaveBeenCalled();
+    expect(mathSpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects values in the last partial block to avoid modulo bias', () => {
+    // max 7: limit = 2^32 - (2^32 % 7). 2^32 % 7 = 4, so limit = 2^32 - 4.
+    const limit = 0x1_0000_0000 - 4;
+    const values = [limit, limit + 3, 15]; // first two rejected, 15 accepted -> 15 % 7 = 1
+    const spy = jest.spyOn(Crypto, 'getRandomValues').mockImplementation(((arr: Uint32Array) => {
+      arr[0] = values.shift() as number;
+      return arr;
+    }) as typeof Crypto.getRandomValues);
+    expect(secureRandomInt(7)).toBe(1);
+    expect(spy).toHaveBeenCalledTimes(3);
+  });
+
+  it('maps accepted values uniformly into range', () => {
+    jest.spyOn(Crypto, 'getRandomValues').mockImplementation(((arr: Uint32Array) => {
+      arr[0] = 0xffff_ffff - 4; // largest accepted value for max 7 -> 6
+      return arr;
+    }) as typeof Crypto.getRandomValues);
+    expect(secureRandomInt(7)).toBe(6);
+  });
+
+  it('rejects an invalid bound', () => {
+    expect(() => secureRandomInt(0)).toThrow(RangeError);
+    expect(() => secureRandomInt(2.5)).toThrow(RangeError);
   });
 });
