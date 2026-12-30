@@ -28,6 +28,18 @@ describe('privileged Edge Function input validation (#45)', () => {
     expect(read('computeMatches/index.ts')).toMatch(/if \(!isNonNegativeInt\(offset\)\)/);
   });
 
+  it('fetchDrawResults answers 400 for a non-empty body that is not a JSON object or has wrong-typed html', () => {
+    const src = read('fetchDrawResults/index.ts');
+    expect(src).toMatch(/if \(parsedBody === null\)[\s\S]*?400/);
+    expect(src).toMatch(/badField\(body\.html\) \|\| badField\(body\.lottoHtml\)/);
+  });
+
+  it('validateIap requires a string receipt and ios or android', () => {
+    const src = read('validateIap/index.ts');
+    expect(src).toMatch(/typeof receipt !== 'string'/);
+    expect(src).toMatch(/platform !== 'ios' && platform !== 'android'/);
+  });
+
   it('fetchDrawResults caps the relay body size and answers 413 when too large', () => {
     const src = read('fetchDrawResults/index.ts');
     expect(src).toMatch(/readOptionalJsonObject\(req\)/);
@@ -35,40 +47,59 @@ describe('privileged Edge Function input validation (#45)', () => {
   });
 });
 
-const deno = (() => {
-  try {
-    require('node:child_process').execFileSync('deno', ['--version'], { stdio: 'ignore' });
-    return 'deno';
-  } catch {
-    return 'npx --yes deno@2';
-  }
-})();
+// The helper only uses web APIs (Request, streams, TextEncoder), so Jest runs
+// it directly in Node. No Deno download inside a unit test.
+import {
+  isPositiveInt,
+  isNonNegativeInt,
+  readJsonObject,
+  readOptionalJsonObject,
+} from '../../supabase/functions/_shared/validateInput';
 
-describe('validateInput helper behavior (Deno)', () => {
-  it('accepts whole numbers only, rejects bad JSON bodies, and caps body size', () => {
-    const script = `
-      import { isPositiveInt, isNonNegativeInt, readJsonObject, readOptionalJsonObject } from '${join(root, 'supabase/functions/_shared/validateInput.ts')}';
-      const assert = (c: boolean, m: string) => { if (!c) { console.error('FAIL ' + m); Deno.exit(1); } };
-      assert(isPositiveInt(3999), 'positive int');
-      assert(!isPositiveInt(1.5) && !isPositiveInt(-3) && !isPositiveInt(0) && !isPositiveInt('5') && !isPositiveInt(NaN), 'bad draw numbers');
-      assert(isNonNegativeInt(0) && isNonNegativeInt(100), 'offset ok');
-      assert(!isNonNegativeInt(-1) && !isNonNegativeInt(2.5), 'bad offsets');
-      const post = (body?: string, headers?: Record<string, string>) => new Request('https://x/', { method: 'POST', body, headers });
-      assert(JSON.stringify(await readJsonObject(post('{"drawNumber":5}'))) === '{"drawNumber":5}', 'json object');
-      assert(await readJsonObject(post('not json')) === null, 'bad json');
-      assert(await readJsonObject(post('[1]')) === null, 'array');
-      assert(await readJsonObject(post()) === null, 'empty');
-      assert(JSON.stringify(await readOptionalJsonObject(post())) === '{}', 'optional empty');
-      assert(await readOptionalJsonObject(post('xx')) === null, 'optional bad json');
-      assert(await readOptionalJsonObject(post('{"html":"' + 'a'.repeat(100) + '"}'), 50) === 'too_large', 'size cap');
-      assert(await readOptionalJsonObject(post('{"html":"ok"}'), 50) !== 'too_large', 'under cap');
-      console.log('ok');
-    `;
-    const { execFileSync } = require('node:child_process');
-    const out = execFileSync('sh', ['-c', `${deno} eval --quiet "$SCRIPT"`], {
-      env: { ...process.env, SCRIPT: script },
-      encoding: 'utf8',
+const post = (body?: string, headers?: Record<string, string>) =>
+  new Request('https://x/', { method: 'POST', body, headers });
+
+describe('validateInput helper behavior', () => {
+  it('accepts whole numbers within bounds only', () => {
+    expect(isPositiveInt(3999)).toBe(true);
+    for (const bad of [1.5, -3, 0, '5', NaN, 100_001, null]) expect(isPositiveInt(bad)).toBe(false);
+    expect(isNonNegativeInt(0) && isNonNegativeInt(100)).toBe(true);
+    for (const bad of [-1, 2.5, null, 10_000_001]) expect(isNonNegativeInt(bad)).toBe(false);
+  });
+
+  it('reads JSON objects and rejects bad bodies', async () => {
+    expect(await readJsonObject(post('{"drawNumber":5}'))).toEqual({ drawNumber: 5 });
+    expect(await readJsonObject(post('not json'))).toBeNull();
+    expect(await readJsonObject(post('[1]'))).toBeNull();
+    expect(await readJsonObject(post())).toBeNull();
+  });
+
+  it('caps JSON bodies even when content-length is missing', async () => {
+    const big = '{"receipt":"' + 'a'.repeat(200) + '"}';
+    expect(await readJsonObject(post(big), 50)).toBeNull();
+    expect(await readJsonObject(post('{"a":1}'), 50)).toEqual({ a: 1 });
+  });
+
+  it('stops reading a streamed body once it passes the cap', async () => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        if (pulled > 1000) controller.close();
+        else controller.enqueue(new Uint8Array(1024));
+      },
     });
-    expect(out.trim()).toBe('ok');
-  }, 60000);
+    const req = new Request('https://x/', { method: 'POST', body: stream, duplex: 'half' } as RequestInit);
+    expect(await readOptionalJsonObject(req, 5 * 1024)).toBe('too_large');
+    expect(pulled).toBeLessThan(20);
+  });
+
+  it('treats an empty or whitespace body as optional, and rejects bad JSON', async () => {
+    expect(await readOptionalJsonObject(post())).toEqual({});
+    expect(await readOptionalJsonObject(post('   '))).toEqual({});
+    expect(await readOptionalJsonObject(post('xx'))).toBeNull();
+    expect(await readOptionalJsonObject(post('[1]'))).toBeNull();
+    expect(await readOptionalJsonObject(post('{"html":"' + 'a'.repeat(100) + '"}'), 50)).toBe('too_large');
+    expect(await readOptionalJsonObject(post('{"html":"ok"}'), 50)).toEqual({ html: 'ok' });
+  });
 });

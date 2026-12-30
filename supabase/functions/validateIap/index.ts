@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
-import { readJsonObject } from '../_shared/validateInput.ts';
+import { MAX_RECEIPT_CHARS, readJsonObject } from '../_shared/validateInput.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -22,8 +22,13 @@ Deno.serve(async (req) => {
     }
     const { receipt, platform } = body;
 
-    if (!receipt || !platform) {
-      return jsonResponse({ error: true, reason: 'Missing required fields' }, 400);
+    if (
+      typeof receipt !== 'string' ||
+      receipt.trim() === '' ||
+      receipt.length > MAX_RECEIPT_CHARS ||
+      (platform !== 'ios' && platform !== 'android')
+    ) {
+      return jsonResponse({ error: true, reason: 'Missing or invalid receipt or platform' }, 400);
     }
 
     // Receipt validation is required before granting Pro.

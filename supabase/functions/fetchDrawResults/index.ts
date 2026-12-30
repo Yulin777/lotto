@@ -33,7 +33,17 @@ Deno.serve(async (req) => {
     if (parsedBody === 'too_large') {
       return jsonResponse({ error: true, reason: 'Request body too large' }, 413);
     }
-    const body = parsedBody as { html?: unknown; lottoHtml?: unknown } | null;
+    // A body that was sent but is not a JSON object, or whose html / lottoHtml
+    // is present but not a string, is a bad relay post: answer 400 instead of
+    // quietly running the scheduled sync.
+    if (parsedBody === null) {
+      return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
+    }
+    const body = parsedBody as { html?: unknown; lottoHtml?: unknown };
+    const badField = (v: unknown) => v !== undefined && v !== null && typeof v !== 'string';
+    if (badField(body.html) || badField(body.lottoHtml)) {
+      return jsonResponse({ error: true, reason: 'html and lottoHtml must be strings' }, 400);
+    }
     const relayHtml = body && typeof body.html === 'string' ? body.html : null;
     // The relay also posts the Pais Lotto page ({ lottoHtml }), which announces
     // the upcoming draw's jackpot. Stored independently of the results sync.
