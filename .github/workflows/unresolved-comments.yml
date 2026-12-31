@@ -1,0 +1,55 @@
+name: Unresolved review comments
+
+# Fails while a pull request has an unresolved review thread: a line-level
+# comment thread on the diff. General PR comments have no resolved state, so
+# they are not counted.
+#
+# Resolving a thread fires no workflow event (GitHub's pull_request_review_thread
+# webhook is not an Actions trigger), so the check re-runs on the next push,
+# review or review comment, or when re-run by hand from the Actions tab.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created, edited, deleted]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: unresolved-comments-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  unresolved-comments:
+    name: unresolved-comments
+    runs-on: ubuntu-latest
+    steps:
+      # Run the trusted copy of the gate, not the PR's: on `pull_request` a plain
+      # checkout gets the merge commit, so a PR could edit the script to exit 0
+      # and certify itself. The base is what the check is supposed to police.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fail while any review thread is unresolved
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # The trusted copy comes from the base, so a base that predates this
+          # gate has no script to run. That is only true for the pull request
+          # that introduces it; from the merge on, the base always has it.
+          if [ ! -f scripts/ci/checkUnresolvedComments.cjs ]; then
+            echo "::notice::The base branch does not carry the gate yet; it polices pull requests once this lands."
+            exit 0
+          fi
+          node scripts/ci/checkUnresolvedComments.cjs
