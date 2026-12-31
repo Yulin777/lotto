@@ -1,20 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
 import { setAnnouncedSalesClose } from '@/lib/drawSchedule';
+import { fetchNextJackpot } from './jackpotRepository';
 
-export interface NextJackpotRow {
-  jackpot: number | null;
-  doubleJackpot: number | null;
-  drawNumber: number | null;
-  salesClose: string | null;
-  /**
-   * Exact announced close instant as the ISO string the database returned (#90).
-   * Persisted query data goes through JSON, so a `Date` here would come back as a
-   * string after a restart while its type still claimed otherwise.
-   */
-  announcedCloseIso: string | null;
-}
+export type { NextJackpotRow } from './jackpotRepository';
 
 /**
  * Upcoming draw's announced jackpot, read from the public next_draw table.
@@ -25,22 +14,7 @@ export interface NextJackpotRow {
 export function useJackpot() {
   const query = useQuery({
     queryKey: ['jackpot', 'next_draw'],
-    queryFn: async (): Promise<NextJackpotRow> => {
-      const { data, error } = await supabase
-        .from('next_draw')
-        .select('draw_number, jackpot, double_jackpot, sales_close, sales_close_at')
-        .eq('id', 1)
-        .maybeSingle();
-      if (error) throw error;
-      const announcedCloseIso = (data?.sales_close_at as string | null) ?? null;
-      return {
-        jackpot: data?.jackpot != null ? Number(data.jackpot) : null,
-        doubleJackpot: data?.double_jackpot != null ? Number(data.double_jackpot) : null,
-        drawNumber: data?.draw_number != null ? Number(data.draw_number) : null,
-        salesClose: (data?.sales_close as string | null) ?? null,
-        announcedCloseIso,
-      };
-    },
+    queryFn: () => fetchNextJackpot(),
     staleTime: 5 * 60 * 1000,
     // Show the cached value instantly, but always check the server on mount
     // and when the app/tab regains focus (same as the draws list).
