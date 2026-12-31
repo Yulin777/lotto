@@ -18,6 +18,7 @@ import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemedPressable } from '@/components/themedPressable';
+import { refusalReason } from './functionRefusal';
 import { useState } from 'react';
 import { getGoogleProfile } from './googleProfile';
 
@@ -120,12 +121,19 @@ export function ProfileScreen() {
       // stops its draw alerts even if the function fails partway (#107). If the
       // delete did not land, say so rather than leaving the toggle looking on.
       const tokenRemoved = await unregisterPushNotifications();
-      const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('deleteAccount', {
-        method: 'POST',
-      });
-      if (error || !data?.deleted) {
-        throw error ?? new Error('Account deletion failed');
+      const { data, error } = await supabase.functions.invoke<{ deleted?: boolean; reason?: string }>(
+        'deleteAccount',
+        { method: 'POST' },
+      );
+      if (error) {
+        // A session open too long is refused (#46); say what to do about it.
+        if ((await refusalReason(error)) === 'Fresh sign-in required') {
+          showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'));
+          return;
+        }
+        throw error;
       }
+      if (!data?.deleted) throw new Error('Account deletion failed');
       await clearLocalUserData();
       try {
         await supabase.auth.signOut();
