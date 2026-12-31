@@ -125,10 +125,3 @@ function parseSingleDraw(html: string): Result<DrawResult, ParseError> {
   return ok({ drawNumber, date, time, numbers, strongNumber, totalPrizes });
 }
 
-/**
- * Parses the schema.org JSON-LD embedded in the Pais Lotto archive page
- * (https://www.pais.co.il/lotto/archive.aspx) into DrawResult[].
- * Used as a fallback source: showMoreResults.aspx started returning a Pais
- * server-error page, while the archive page still lists the latest draws.
- * Returns draws newest first.
- */
