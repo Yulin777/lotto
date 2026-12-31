@@ -8,13 +8,23 @@ const { readFileSync } = require('node:fs');
 
 const LABEL = 'pipeline-alert';
 
-/** The last lines of the check's output: the problems it printed, not the whole log. */
-function summarize(text, maxLines = 20) {
+/**
+ * The last lines of the check's output: the problems it printed, not the whole log.
+ *
+ * Capped in characters as well as lines, because one huge line (a stack trace, an
+ * error body) would push the issue past GitHub's 65,536-character limit and the
+ * alert would be lost exactly when it is needed. Backticks are stripped so the
+ * text cannot break out of the code fence it is posted inside.
+ */
+function summarize(text, maxLines = 20, maxChars = 4000) {
   const lines = String(text ?? '')
+    .replace(/```/g, "'''")
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
     .filter((line) => line.trim() !== '');
-  return lines.slice(-maxLines).join('\n');
+  let out = lines.slice(-maxLines).join('\n');
+  if (out.length > maxChars) out = out.slice(out.length - maxChars);
+  return out;
 }
 
 function readSummary() {
@@ -39,7 +49,13 @@ function issueTitle(date) {
  * issue otherwise. Pure, so the decision is tested without the API.
  */
 function planAlert(openIssues) {
-  const existing = openIssues.find((issue) => (issue.labels ?? []).some((label) => (label.name ?? label) === LABEL));
+  const existing = openIssues.find(
+    (issue) =>
+      // The issues endpoint also returns pull requests; a PR that happens to carry
+      // the label must not collect the alerts.
+      !issue.pull_request &&
+      (issue.labels ?? []).some((label) => (label.name ?? label) === LABEL),
+  );
   return existing ? { action: 'comment', number: existing.number } : { action: 'create' };
 }
 
@@ -83,6 +99,22 @@ async function github(path, init = {}) {
   return res.status === 204 ? null : res.json();
 }
 
+/**
+ * The label has to exist before the first create: a 422 there would fail the alert
+ * step on exactly the night it is needed.
+ */
+async function ensureLabel(repo) {
+  const res = await fetch(`https://api.github.com/repos/${repo}/labels/${LABEL}`, {
+    headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' },
+  });
+  if (res.ok) return;
+  if (res.status !== 404) throw new Error(`GitHub API label lookup returned HTTP ${res.status}`);
+  await github(`/repos/${repo}/labels`, {
+    method: 'POST',
+    body: JSON.stringify({ name: LABEL, color: 'b60205', description: 'A draw-night pipeline check failed' }),
+  });
+}
+
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY;
   const token = process.env.GITHUB_TOKEN;
@@ -106,6 +138,8 @@ async function main() {
     console.log(`Commented on issue #${plan.number}.`);
     return;
   }
+
+  await ensureLabel(repo);
 
   const issue = await github(`/repos/${repo}/issues`, {
     method: 'POST',

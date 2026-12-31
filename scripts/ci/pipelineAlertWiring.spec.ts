@@ -19,8 +19,20 @@ describe('draw-night alert wiring (#99)', () => {
     expect(workflow).toContain('HEALTH_SUMMARY_FILE: /tmp/pipeline-health.txt');
   });
 
+  test('an overlapping manual run cannot open a second issue', () => {
+    expect(workflow).toMatch(/concurrency:\s*\n\s*group: pipeline-health/);
+  });
+
   test('the alert runs only when the check failed', () => {
     expect(workflow).toMatch(/if: failure\(\)[\s\S]*raisePipelineAlert\.cjs/);
+  });
+
+  test('the snapshot migration keeps the history the response log drops', () => {
+    const snapshots = read('supabase/migrations/027_pg_net_failure_snapshots.sql');
+    expect(snapshots).toContain("'lotto-http-failure-snapshot'");
+    expect(snapshots).toMatch(/\*\/30 \* \* \* \*/);
+    expect(snapshots).toMatch(/add column if not exists value integer/);
+    expect(snapshots).toContain('lotto_http_failures_report');
   });
 
   test('the pg_net check reads the response log and stays quiet without pg_net', () => {

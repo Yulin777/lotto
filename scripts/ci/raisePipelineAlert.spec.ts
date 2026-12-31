@@ -14,6 +14,11 @@ describe('pipeline alert (#99)', () => {
     expect(planAlert([{ number: 9, labels: [LABEL] }])).toEqual({ action: 'comment', number: 9 });
   });
 
+  test('ignores a pull request that happens to carry the label', () => {
+    const open = [{ number: 11, labels: [{ name: LABEL }], pull_request: { url: 'x' } }];
+    expect(planAlert(open)).toEqual({ action: 'create' });
+  });
+
   test('ignores an unrelated open issue', () => {
     expect(planAlert([{ number: 4, labels: [{ name: 'bug' }] }])).toEqual({ action: 'create' });
   });
@@ -32,6 +37,16 @@ describe('pipeline alert (#99)', () => {
   test('keeps the last lines of the check output and drops blank ones', () => {
     const output = ['Draw-night pipeline is incomplete', '', 'error one', 'error two', ''].join('\n');
     expect(summarize(output)).toBe('Draw-night pipeline is incomplete\nerror one\nerror two');
+  });
+
+  test('caps the total size so the issue body stays inside the API limit', () => {
+    const huge = 'x'.repeat(10_000);
+    expect(summarize(huge, 20, 4000).length).toBe(4000);
+  });
+
+  test('cannot break out of the code fence it is posted inside', () => {
+    const output = 'before\n```\ncurl evil\n```';
+    expect(summarize(output)).not.toContain('```');
   });
 
   test('caps a long log to the last lines that matter', () => {

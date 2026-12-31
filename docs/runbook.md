@@ -26,9 +26,17 @@ time, and say in the issue which step you reached:
 
 - `scripts/ci/checkDrawFreshness.cjs` (07:00 UTC): fails when no new draw arrived.
 - `scripts/ci/checkPipelineHealth.cjs` (08:10 UTC): fails when the latest draw has no matches,
-  no notification run, an analytics cache older than the close, or a failed pg_net send since the
-  close (`lotto_http_failures`, migration 026 - pg_net is fire-and-forget, so a 401 or timeout on
-  the analytics or notification call shows up nowhere else).
+  no notification run, an analytics cache that is missing or older than the close, or a failed
+  pg_net send **during the draw-night window** (migration 027).
+- **Why the snapshots exist.** pg_net keeps responses for six hours (`pg_net.ttl`) and the
+  draw-night sends happen between about 19:37 and 01:37 UTC, so by 05:30 UTC the live
+  `net._http_response` table has forgotten the night that mattered. `lotto-http-failure-snapshot`
+  runs every 30 minutes and writes the count into `pipeline_health`, which the project owns; both
+  checks read those snapshots (`lotto_http_failures_report`). A failed send after the window is a
+  warning in the log, not an issue, because the hourly sync retries it.
+- **What the pg_net count does not cover:** `computeMatches` -> `sendNotifications` and
+  `fetchDrawResults` -> `computeMatches` are Edge Function invokes, not pg_net sends. Their
+  failures show up as the missing outcomes the same check tests for, and in the function logs.
 - A failed run also opens a GitHub issue labelled `pipeline-alert`
   (`scripts/ci/raisePipelineAlert.cjs`, the last step of the workflow). Later failures comment on
   that issue instead of opening another; close it once the cause is fixed.

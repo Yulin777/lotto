@@ -11,6 +11,12 @@ permissions:
   # The alert step opens or comments on one issue; nothing else needs a write.
   issues: write
 
+# A scheduled run and a manual dispatch overlapping would both see "no open issue"
+# and open one each (#199 review).
+concurrency:
+  group: pipeline-health
+  cancel-in-progress: false
+
 jobs:
   pipeline:
     runs-on: ubuntu-latest
