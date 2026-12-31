@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     if (!body) {
       return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
     }
-    const { drawNumber, offset = 0 } = body;
+    const { drawNumber, offset = 0, notify = true } = body;
 
     if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
@@ -76,6 +76,14 @@ Deno.serve(async (req) => {
     if (!isNonNegativeInt(offset)) {
       return jsonResponse({ error: true, reason: 'Invalid offset' }, 400);
     }
+    // `notify: "false"` and `notify: 0` used to notify: this endpoint validates
+    // every other field strictly, so it validates this one too (#45, #108).
+    if (notify !== undefined && typeof notify !== 'boolean') {
+      return jsonResponse({ error: true, reason: 'Invalid notify' }, 400);
+    }
+
+    // A catch-up passes notify:false for the older draws it backfilled (#108).
+    const shouldNotify = notify !== false;
 
     // Fetch draw
     const { data: drawRow, error: drawError } = await supabaseAdmin
@@ -109,7 +117,8 @@ Deno.serve(async (req) => {
 
     if (sets.length === 0) {
       console.log(`[computeMatches] No sets at offset ${offset}, done`);
-      if (offset > 0) {
+      // Same gate as the final batch: a backfilled older draw stays silent (#108).
+      if (offset > 0 && shouldNotify) {
         notifyDrawResults(drawNumber, serviceRoleKey);
       }
       return jsonResponse({ processed: 0, inserted: 0, skipped: 0, hasMore: false });
@@ -176,14 +185,14 @@ Deno.serve(async (req) => {
           'Authorization': `Bearer ${serviceRoleKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ drawNumber, offset: offset + BATCH_SIZE }),
+        body: JSON.stringify({ drawNumber, offset: offset + BATCH_SIZE, notify: shouldNotify }),
       }).catch((err) =>
         console.error('[computeMatches] Self-invoke failed:', err)
       );
     }
 
     // Invoke sendNotifications when all batches are done
-    if (!hasMore) {
+    if (!hasMore && shouldNotify) {
       notifyDrawResults(drawNumber, serviceRoleKey);
     }
 
@@ -193,6 +202,7 @@ Deno.serve(async (req) => {
       skipped,
       computeErrors,
       hasMore,
+      notifyRequested: !hasMore && shouldNotify,
     });
   } catch (error) {
     console.error('[computeMatches] Unexpected error:', error);
