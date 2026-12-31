@@ -17,6 +17,7 @@
     "check:freshness": "node scripts/ci/checkDrawFreshness.cjs",
     "check:filesize": "node scripts/ci/checkFileSize.cjs",
     "check:filesize:warn": "node scripts/ci/checkFileSize.cjs --warn",
+    "release-notes": "node scripts/release-notes.cjs",
     "prepare": "simple-git-hooks"
   },
   "jest": {
