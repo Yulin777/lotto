@@ -30,14 +30,17 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: node scripts/ci/checkChangelog.cjs
+      # Deno is installed before Jest so a test can never pull an unpinned
+      # `npx --yes deno@2` download of its own (#127).
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - run: npm run typecheck
       - run: npm run lint
       - run: npx jest --ci
       - name: Type-check Supabase edge functions (Deno)
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - run: for f in supabase/functions/*/index.ts; do echo "check $f"; deno check --quiet "$f" || exit 1; done
+        run: for f in supabase/functions/*/index.ts; do echo "check $f"; deno check --quiet "$f" || exit 1; done
 
   playwright:
     runs-on: ubuntu-latest
