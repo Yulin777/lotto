@@ -8,7 +8,8 @@ const corsHeaders = {
 
 // Tables that hold rows owned by a user. All reference auth.users(id) ON DELETE CASCADE,
 // and matches cascade from sets, so deleting the auth user removes them too.
-// We delete them explicitly first so no user data survives even if the cascade changes.
+// They are deleted explicitly afterwards as a backstop in case a table ever stops
+// cascading, which is why a failure there is logged rather than returned as an error.
 const USER_TABLES = ['push_tokens', 'sets', 'usage_limits', 'subscriptions', 'events'];
 
 Deno.serve(async (req) => {
@@ -48,19 +49,32 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // Only ever delete the authenticated caller's own rows.
-    for (const table of USER_TABLES) {
-      const { error } = await adminClient.from(table).delete().eq('user_id', user.id);
-      if (error) {
-        console.error(`[deleteAccount] Failed to delete from ${table}:`, error.message);
-        return jsonResponse({ error: true, reason: 'Failed to delete account data' }, 500);
-      }
-    }
-
+    // Delete the auth user first (#46). Every user table cascades from auth.users, so
+    // this is the step that either fully happens or does not happen at all: a failure
+    // here leaves the account intact instead of half-wiped with the user still able to
+    // sign in. The explicit row deletes below are then only a backstop for a future
+    // schema where a table stops cascading, and they must not turn a completed deletion
+    // into an error.
     const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(user.id);
     if (deleteUserError) {
       console.error('[deleteAccount] Failed to delete auth user:', deleteUserError.message);
       return jsonResponse({ error: true, reason: 'Failed to delete account' }, 500);
+    }
+
+    let leftoverTables: string[] = [];
+    for (const table of USER_TABLES) {
+      const { error } = await adminClient.from(table).delete().eq('user_id', user.id);
+      if (error) {
+        console.error(`[deleteAccount] Leftover rows in ${table}:`, error.message);
+        leftoverTables.push(table);
+      }
+    }
+
+    if (leftoverTables.length > 0) {
+      // The account is gone; this is a data-retention problem to look at, not a failure
+      // to report to the user, who can no longer sign in anyway.
+      console.error('[deleteAccount] Account deleted with leftover rows in:', leftoverTables.join(', '));
+      return jsonResponse({ deleted: true, leftoverTables });
     }
 
     return jsonResponse({ deleted: true });
