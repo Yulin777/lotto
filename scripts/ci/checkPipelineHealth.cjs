@@ -1,0 +1,119 @@
+// Draw-night pipeline health: the freshness check only notices "no new draw arrived".
+// This one verifies the *outcome* of the whole chain for the latest stored draw:
+// results stored, matches computed, notifications sent, analytics recomputed.
+// Runs against the public REST API with the anon key, like checkDrawFreshness.cjs.
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL;
+const ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+const GRACE_HOURS = Number(process.env.GRACE_HOURS || 6);
+
+const headers = () => ({ apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` });
+
+async function rest(path, extraHeaders = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { ...headers(), ...extraHeaders } });
+  if (!res.ok) throw new Error(`Supabase REST ${path} returned HTTP ${res.status}`);
+  return res;
+}
+
+/**
+ * Pure evaluation of the checks, so the workflow's decision is testable without
+ * a database. `input` is what the REST reads returned.
+ */
+function evaluatePipelineHealth(input) {
+  const { latestDraw, matchCount, analyticsComputedAt, notificationRuns, now } = input;
+  const problems = [];
+
+  if (!latestDraw) {
+    return { ok: false, problems: ['no draw is stored'], summary: 'No draw stored at all.' };
+  }
+
+  const closedAt = latestDraw.closedAt ? new Date(latestDraw.closedAt) : null;
+  const hoursSinceClose = closedAt ? (now.getTime() - closedAt.getTime()) / 3600_000 : null;
+  const pastGrace = hoursSinceClose !== null && hoursSinceClose > GRACE_HOURS;
+
+  if (pastGrace && !matchCount) {
+    problems.push(`draw ${latestDraw.drawNumber}: no matches computed ${hoursSinceClose.toFixed(1)}h after the close`);
+  }
+
+  if (pastGrace && analyticsComputedAt) {
+    const computed = new Date(analyticsComputedAt);
+    if (computed.getTime() < closedAt.getTime()) {
+      problems.push(`draw ${latestDraw.drawNumber}: analytics were last computed before the close (${analyticsComputedAt})`);
+    }
+  }
+
+  // Only checked when the notification log exists (migration 017); older projects skip it.
+  if (pastGrace && notificationRuns !== null && notificationRuns === 0) {
+    problems.push(`draw ${latestDraw.drawNumber}: no notification run recorded`);
+  }
+
+  return {
+    ok: problems.length === 0,
+    problems,
+    summary:
+      problems.length === 0
+        ? `Draw ${latestDraw.drawNumber}: ${matchCount} matches, analytics computed ${analyticsComputedAt ?? 'never'}.`
+        : problems.join('; '),
+  };
+}
+
+async function readInput(now) {
+  const draws = await (await rest('draws?select=draw_number,date&max_number=eq.37&order=draw_number.desc&limit=1')).json();
+  const latest = draws[0] ?? null;
+  if (!latest) return { latestDraw: null, matchCount: 0, analyticsComputedAt: null, notificationRuns: null, now };
+
+  const matchRes = await rest(`matches?draw_number=eq.${latest.draw_number}&select=id`, {
+    Prefer: 'count=exact',
+    Range: '0-0',
+  });
+  const matchCount = Number(matchRes.headers.get('content-range')?.split('/')[1] ?? 0);
+
+  const analytics = await (
+    await rest('analytics_cache?select=computed_at&order=computed_at.desc&limit=1')
+  ).json();
+
+  let notificationRuns = null;
+  try {
+    const runsRes = await rest(
+      `notification_runs?draw_number=eq.${latest.draw_number}&status=eq.sent&select=id`,
+      { Prefer: 'count=exact', Range: '0-0' },
+    );
+    notificationRuns = Number(runsRes.headers.get('content-range')?.split('/')[1] ?? 0);
+  } catch {
+    // The table only exists once migration 017 is applied; absence is not a failure here.
+    notificationRuns = null;
+  }
+
+  // The close of the draw date, 22:45 Israel time; the draw itself follows a few minutes later.
+  const closedAt = `${latest.date}T20:45:00.000Z`;
+
+  return {
+    latestDraw: { drawNumber: latest.draw_number, date: latest.date, closedAt },
+    matchCount,
+    analyticsComputedAt: analytics[0]?.computed_at ?? null,
+    notificationRuns,
+    now,
+  };
+}
+
+async function main() {
+  if (!SUPABASE_URL || !ANON_KEY) {
+    console.error('Missing SUPABASE_URL or SUPABASE_ANON_KEY');
+    process.exit(1);
+  }
+  const now = process.env.NOW ? new Date(process.env.NOW) : new Date();
+  const result = evaluatePipelineHealth(await readInput(now));
+  console.log(result.summary);
+  if (!result.ok) {
+    console.error('Draw-night pipeline is incomplete; see the problems above.');
+    process.exit(1);
+  }
+}
+
+if (process.argv[1] && process.argv[1].endsWith('checkPipelineHealth.cjs')) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { evaluatePipelineHealth };

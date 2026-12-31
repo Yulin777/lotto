@@ -17,3 +17,4 @@
 - 2026-12-30: Deleted Expo template leftovers, unused reveal/analytics hooks and English-only TIME_RANGE_LABELS (#60).
 - 2026-12-30: Removed unused NativeWind/Tailwind (deps, babel/metro wiring, tailwind.config.js); styling stays inline styles from lib/theme.ts (#59).
 - 2026-12-30: Neutral legal disclaimer in Profile (not affiliated with Mifal HaPais, entertainment only, 18+) with a privacy policy link; store listing disclaimer aligned and privacy URL filled in (#39).
+- 2026-12-31: Draw-night health is checked by outcome (matches, notifications, analytics), not only by draw freshness; results are recorded in `pipeline_health` and the checks run in GitHub Actions; the migration apply checklist lives in `docs/runbook.md` (#99, #128).

@@ -1,0 +1,58 @@
+import { evaluatePipelineHealth } from './checkPipelineHealth.cjs';
+
+const now = new Date('2026-12-30T08:00:00.000Z');
+const closedAt = '2026-12-29T20:45:00.000Z'; // Tuesday's close, ~11h before `now`
+
+const input = (overrides: Record<string, unknown> = {}) => ({
+  latestDraw: { drawNumber: 3999, date: '2026-12-29', closedAt },
+  matchCount: 12,
+  analyticsComputedAt: '2026-12-29T23:30:00.000Z',
+  notificationRuns: 1,
+  now,
+  ...overrides,
+});
+
+describe('evaluatePipelineHealth', () => {
+  test('passes when the whole chain ran for the latest draw', () => {
+    const result = evaluatePipelineHealth(input());
+    expect(result.ok).toBe(true);
+    expect(result.problems).toEqual([]);
+  });
+
+  test('fails when no draw is stored', () => {
+    const result = evaluatePipelineHealth(input({ latestDraw: null }));
+    expect(result.ok).toBe(false);
+    expect(result.problems).toEqual(['no draw is stored']);
+  });
+
+  test('fails when matches were never computed for the latest draw', () => {
+    const result = evaluatePipelineHealth(input({ matchCount: 0 }));
+    expect(result.ok).toBe(false);
+    expect(result.problems[0]).toContain('no matches computed');
+  });
+
+  test('fails when the analytics cache predates the close', () => {
+    const result = evaluatePipelineHealth(input({ analyticsComputedAt: '2026-12-28T10:00:00.000Z' }));
+    expect(result.ok).toBe(false);
+    expect(result.problems[0]).toContain('analytics were last computed before the close');
+  });
+
+  test('fails when no notification run was recorded for the draw', () => {
+    const result = evaluatePipelineHealth(input({ notificationRuns: 0 }));
+    expect(result.ok).toBe(false);
+    expect(result.problems[0]).toContain('no notification run recorded');
+  });
+
+  test('skips the notification check when the table does not exist yet', () => {
+    const result = evaluatePipelineHealth(input({ notificationRuns: null }));
+    expect(result.ok).toBe(true);
+  });
+
+  test('does not complain before the grace window has passed', () => {
+    const justClosed = new Date('2026-12-29T22:00:00.000Z');
+    const result = evaluatePipelineHealth(
+      input({ now: justClosed, matchCount: 0, analyticsComputedAt: '2026-12-29T20:00:00.000Z', notificationRuns: 0 }),
+    );
+    expect(result.ok).toBe(true);
+  });
+});
