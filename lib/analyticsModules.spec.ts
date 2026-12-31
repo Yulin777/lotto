@@ -1,20 +1,20 @@
 import * as entry from './analyticsCompute';
 import { computeFrequency, computePercentiles } from './analyticsFrequency';
-import { computeSumBuckets } from './analyticsSums';
+import { computeSumDistribution } from './analyticsSums';
 import type { AnalyticsDrawInput } from './analyticsTypes';
 
 // The split is a move, not a rewrite: the entry point keeps handing out the same
 // functions, and a tiny sample still produces the same numbers (#112).
 const draws: AnalyticsDrawInput[] = [
-  { drawNumber: 1, date: '2026-01-01', numbers: [1, 2, 3, 4, 5, 6], strongNumber: 7, maxNumber: 37 },
-  { drawNumber: 2, date: '2026-01-02', numbers: [1, 2, 3, 4, 5, 7], strongNumber: 7, maxNumber: 37 },
+  { drawNumber: 1, date: '2026-01-01', numbers: [1, 2, 3, 4, 5, 6] },
+  { drawNumber: 2, date: '2026-01-02', numbers: [1, 2, 3, 4, 5, 7] },
 ];
 
 describe('analyticsCompute split (#112)', () => {
   it('re-exports the family modules from the entry point', () => {
     expect(entry.computeFrequency).toBe(computeFrequency);
     expect(entry.computePercentiles).toBe(computePercentiles);
-    expect(entry.computeSumBuckets).toBe(computeSumBuckets);
+    expect(entry.computeSumDistribution).toBe(computeSumDistribution);
   });
 
   it('counts a number that appears in both draws twice', () => {
