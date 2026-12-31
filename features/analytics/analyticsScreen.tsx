@@ -19,6 +19,7 @@ import { useEntitlements } from '@/lib/entitlements';
 import { PRO_TIME_RANGES } from './types';
 import type { TimeRange } from './types';
 import { useTheme } from '@/lib/theme';
+import { formatCacheDate } from '@/lib/analyticsCache';
 
 export function AnalyticsScreen() {
   const { colors } = useTheme();
@@ -47,6 +48,9 @@ export function AnalyticsScreen() {
 
   const selectedDetail =
     selectedNumber !== null ? (analytics.numberDetails[selectedNumber] ?? null) : null;
+
+  // Surfaces a stale precomputed cache, which otherwise looks the same as a fresh one (#100).
+  const cacheDate = formatCacheDate(analytics.computedAt);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
@@ -102,16 +106,31 @@ export function AnalyticsScreen() {
         {hasMatches && <MatchHistoryChart points={points} />}
 
         {!isLoading && (
-          <Text
-            style={{
-              fontSize: 12,
-              color: colors.textMuted,
-              textAlign: 'center',
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            {t('analytics.basedOn', { count: analytics.frequency.totalDraws })}
-          </Text>
+          <View style={{ gap: 2 }}>
+            <Text
+              style={{
+                fontSize: 12,
+                color: colors.textMuted,
+                textAlign: 'center',
+                fontVariant: ['tabular-nums'],
+              }}
+            >
+              {t('analytics.basedOn', { count: analytics.frequency.totalDraws })}
+            </Text>
+            {cacheDate !== null && (
+              <Text
+                testID="analytics-cache-updated"
+                style={{
+                  fontSize: 11,
+                  color: colors.textMuted,
+                  textAlign: 'center',
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {t('analytics.cacheUpdated', { date: cacheDate })}
+              </Text>
+            )}
+          </View>
         )}
       </ScrollView>
 

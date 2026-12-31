@@ -187,6 +187,7 @@ export const en = {
   // Analytics
   'analytics.title': 'Analytics',
   'analytics.basedOn': 'Based on {{count}} draws',
+  'analytics.cacheUpdated': 'Stats computed {{date}}',
   'analytics.fullHistory': 'Full analytics history',
   'analytics.heatmap': 'Frequency Heatmap',
   'analytics.heatmapDesc':

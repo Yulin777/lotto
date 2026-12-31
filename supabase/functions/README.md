@@ -1,5 +1,6 @@
 # supabase/functions
 
+- `precomputeAnalytics`: recomputes every `analytics_cache` row from the stored draws. Scheduled daily by pg_cron (`018`); `fetchDrawResults` also runs it after a new draw and retries once.
 - `fetchDrawResults`: sync. Primary source Lotto Yashir (`syncFromLottoYashir`), scheduled by pg_cron (hourly, plus draw nights). If the request body has `html`, it parses Pais relay HTML (dormant fallback; Pais blocks Supabase and GitHub networks). Stores EXTRA, draw time, `max_number`, and `next_draw` (jackpot, sales close).
 - `precomputeAnalytics`: recomputes `analytics_cache` for all ranges from draws with `max_number = 37`.
 - `computeMatches`: matches saved sets against draws.

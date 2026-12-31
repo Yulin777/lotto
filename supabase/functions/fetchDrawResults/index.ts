@@ -2,7 +2,7 @@ import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../.
 import { parseLottoYashir } from '../../../lib/lottoYashirParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
-import { runPrecomputeAnalytics } from '../_shared/runPrecomputeAnalytics.ts';
+import { runPrecomputeAnalyticsWithRetry } from '../_shared/runPrecomputeAnalytics.ts';
 
 // Primary source: the Pais results fragment the parser was built for.
 const PAIS_RESULTS_URL =
@@ -98,21 +98,12 @@ Deno.serve(async (req) => {
         console.error('[fetchDrawResults] computeMatches invoke failed:', err)
       );
     }
-    let analyticsRecomputed = false;
-    try {
-      await runPrecomputeAnalytics(supabaseAdmin);
-      analyticsRecomputed = true;
-    } catch (err: unknown) {
-      console.error('[fetchDrawResults] precomputeAnalytics failed:', err);
-    }
-
-    return jsonResponse({
+    return await respondWithAnalytics({
       inserted: true,
       drawNumber: insertedDraws[insertedDraws.length - 1],
       insertedDraws,
       source: fetched.source,
       jackpot,
-      analyticsRecomputed,
     });
   } catch (error) {
     console.error('[fetchDrawResults] Unexpected error:', error);
@@ -283,20 +274,12 @@ async function syncFromLottoYashir(): Promise<Response> {
       console.error('[fetchDrawResults] computeMatches invoke failed:', err)
     );
   }
-  let analyticsRecomputed = false;
-  try {
-    await runPrecomputeAnalytics(supabaseAdmin);
-    analyticsRecomputed = true;
-  } catch (err: unknown) {
-    console.error('[fetchDrawResults] precomputeAnalytics failed:', err);
-  }
-  return jsonResponse({
+  return await respondWithAnalytics({
     inserted: true,
     drawNumber: insertedDraws[insertedDraws.length - 1],
     insertedDraws,
     source: 'lottoyashir',
     jackpot,
-    analyticsRecomputed,
   });
 }
 
@@ -468,6 +451,29 @@ function toSnakeCase(draw: DrawResult) {
     strong_number: draw.strongNumber,
     total_prizes: draw.totalPrizes,
   };
+}
+
+/**
+ * The draws are stored at this point, so the only open question is the stats cache.
+ * A failure is reported as a failed run (500) with `analyticsRecomputed: false` so the
+ * cron job's run history and any alerting on it see it, instead of a 200 that hides a
+ * stale Analytics screen (#100). Re-running fetchDrawResults is safe: the draw is
+ * already there and the daily precomputeAnalytics job repairs the cache regardless.
+ */
+async function respondWithAnalytics(body: Record<string, unknown>) {
+  const analytics = await runPrecomputeAnalyticsWithRetry(supabaseAdmin);
+  if (analytics.ok) {
+    return jsonResponse({ ...body, analyticsRecomputed: true });
+  }
+  return jsonResponse(
+    {
+      ...body,
+      analyticsRecomputed: false,
+      analyticsError: analytics.error,
+      analyticsAttempts: analytics.attempts,
+    },
+    500,
+  );
 }
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {

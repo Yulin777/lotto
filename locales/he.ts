@@ -188,6 +188,7 @@ export const he: Record<TranslationKey, string> = {
   // Analytics
   'analytics.title': 'סטטיסטיקה',
   'analytics.basedOn': 'מבוסס על {{count}} הגרלות',
+  'analytics.cacheUpdated': 'הנתונים חושבו ב-{{date}}',
   'analytics.fullHistory': 'היסטוריית סטטיסטיקה מלאה',
   'analytics.heatmap': 'מפת חום של שכיחות',
   'analytics.heatmapDesc':
