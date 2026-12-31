@@ -25,10 +25,6 @@
     "lib/analyticsCompute.ts": {
       "lines": 444,
       "issue": "#112"
-    },
-    "lib/paisParser.ts": {
-      "lines": 313,
-      "issue": "#112"
     }
   }
 }

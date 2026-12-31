@@ -19,7 +19,7 @@ Expo / React Native (expo-router) companion app for Israeli Lotto. Personal repo
 | `locales/` | `en.ts`, `he.ts`. |
 | `supabase/functions/` | Edge functions; `supabase/migrations/` SQL. |
 | `e2e/` | Playwright visual, RTL and flow tests; `e2e/screenshots/` baselines. |
-| `scripts/ci/` | CI checks (test-required, draw freshness). |
+| `scripts/ci/` | CI checks (test-required, draw freshness, unresolved review threads). |
 | `docs/decisions.md` | Frozen dated decision log (up to 2026-12-31). |
 | `docs/decisions/` | One file per decision since 2026-12-31. |
 | `changelog/` | Per-PR changelog fragments; `CHANGELOG.md` is built from them at release. |
