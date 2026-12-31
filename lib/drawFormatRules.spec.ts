@@ -33,7 +33,11 @@ describe('draw format rules on the full archive (draws 1035-3999)', () => {
   });
 
   it('every analytics and results query of draws filters max_number = 37', () => {
-    for (const file of ['supabase/functions/_shared/runPrecomputeAnalytics.ts', 'features/results/useDraws.ts']) {
+    for (const file of [
+      'supabase/functions/_shared/runPrecomputeAnalytics.ts',
+      // Both draws queries moved here (#57).
+      'features/results/drawsRepository.ts',
+    ]) {
       expect(read(file)).toMatch(/\.eq\(\s*'max_number',\s*37\s*\)/);
     }
   });
