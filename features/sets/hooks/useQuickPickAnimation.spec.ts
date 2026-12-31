@@ -88,4 +88,57 @@ describe('useQuickPickAnimation (#97)', () => {
     expect(onDone).not.toHaveBeenCalled();
     expect(result.current.isAnimating).toBe(false);
   });
+
+  it('is usable again after the effect re-runs without an unmount (#97)', () => {
+    // StrictMode's double invoke in dev, and Fast Refresh, re-run the effect
+    // without unmounting. Clearing the timers without resetting the flag left
+    // the hook stuck in "running" and Quick Pick disabled for good.
+    const first = renderHook(() => useQuickPickAnimation());
+    act(() => {
+      first.result.current.start([1, 2], { onNumber: () => {}, onDone: () => {} });
+    });
+    expect(first.result.current.isAnimating).toBe(true);
+
+    first.rerender(undefined);
+    first.unmount();
+
+    const second = renderHook(() => useQuickPickAnimation());
+    let started = false;
+    act(() => {
+      started = second.result.current.start([1, 2], { onNumber: () => {}, onDone: () => {} });
+    });
+    expect(started).toBe(true);
+  });
+
+  it('refuses to start with nothing to reveal instead of wedging', () => {
+    const { result } = renderHook(() => useQuickPickAnimation());
+
+    let started = true;
+    act(() => {
+      started = result.current.start([], { onNumber: () => {}, onDone: () => {} });
+    });
+
+    expect(started).toBe(false);
+    expect(result.current.isAnimating).toBe(false);
+    expect(result.current.canStart()).toBe(true);
+  });
+
+  it('clears the running flag when the caller throws before any timer is set', () => {
+    const { result } = renderHook(() => useQuickPickAnimation());
+
+    expect(() => {
+      act(() => {
+        result.current.start([5], {
+          onStart: () => {
+            throw new Error('boom');
+          },
+          onNumber: () => {},
+          onDone: () => {},
+        });
+      });
+    }).toThrow('boom');
+
+    expect(result.current.isAnimating).toBe(false);
+    expect(result.current.canStart()).toBe(true);
+  });
 });

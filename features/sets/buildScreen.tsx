@@ -43,7 +43,12 @@ export function BuildScreen() {
   const { canSaveSet, setCount, setLimit } = useEntitlements();
 
   const reduceMotion = useReducedMotion();
-  const { isAnimating, start: startQuickPickAnimation, cancel: cancelQuickPickAnimation } = useQuickPickAnimation();
+  const {
+    isAnimating,
+    start: startQuickPickAnimation,
+    cancel: cancelQuickPickAnimation,
+    canStart: canStartQuickPick,
+  } = useQuickPickAnimation();
   const lastAction = useRef<SetSource>('manual');
 
   const hasSeenPrompt = useUIStore((s) => s.hasSeenQuickPickPrompt);
@@ -56,7 +61,9 @@ export function BuildScreen() {
   const [promptDismissed, setPromptDismissed] = useState(false);
 
   const handleQuickPick = useCallback(() => {
-    if (isAnimating) return;
+    // The ref, not the state: two taps in the same tick both pass a state check,
+    // and the second one would generate a set the reveal never shows (#97).
+    if (!canStartQuickPick()) return;
 
     lastAction.current = 'quick_pick';
 
@@ -85,7 +92,7 @@ export function BuildScreen() {
       onDone: () => selectStrong(strong),
     });
   }, [
-    isAnimating,
+    canStartQuickPick,
     setSize,
     reduceMotion,
     hasSeenPrompt,
