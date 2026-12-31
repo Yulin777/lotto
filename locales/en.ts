@@ -362,6 +362,15 @@ export const en = {
   'notifications.enableA11y': 'Enable notifications',
   'sets.pinFailed': 'Could not update the pin',
   'sets.deleteFailed': 'Could not delete the set',
+  'profile.whatsNew': "What's new",
+  'profile.whatsNewA11y': 'Read the release notes for the latest version',
+  'whatsNew.title': "What's new",
+  'whatsNew.version': 'Released {{date}}',
+  'whatsNew.empty': 'No release notes yet.',
+  'whatsNew.category.new': 'New',
+  'whatsNew.category.improved': 'Improved',
+  'whatsNew.category.fixed': 'Fixed',
+  'whatsNew.category.security': 'Security',
 } as const;
 
 export type TranslationKey = keyof typeof en;

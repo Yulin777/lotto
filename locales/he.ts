@@ -360,4 +360,13 @@ export const he: Record<TranslationKey, string> = {
   'notifications.enableA11y': 'הפעלת התראות',
   'sets.pinFailed': 'לא הצלחנו לעדכן את ההצמדה',
   'sets.deleteFailed': 'לא הצלחנו למחוק את הסט',
+  'profile.whatsNew': 'מה חדש',
+  'profile.whatsNewA11y': 'קריאת העדכונים בגרסה האחרונה',
+  'whatsNew.title': 'מה חדש',
+  'whatsNew.version': 'פורסם ב־{{date}}',
+  'whatsNew.empty': 'אין עדיין עדכונים.',
+  'whatsNew.category.new': 'חדש',
+  'whatsNew.category.improved': 'שופר',
+  'whatsNew.category.fixed': 'תוקן',
+  'whatsNew.category.security': 'אבטחה',
 };

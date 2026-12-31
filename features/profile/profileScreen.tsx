@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, Image, ScrollView, Pressable, Switch, ActivityIndicator, Platform, Linking } from 'react-native';
+import { View, Text, Image, ScrollView, Switch, ActivityIndicator, Platform } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -14,6 +14,7 @@ import { useUIStore } from '@/features/ui/uiStore';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import { ThemedPressable } from '@/components/themedPressable';
 import { getGoogleProfile } from './googleProfile';
+import { AboutSection } from './aboutSection';
 import { useAccountActions } from './useAccountActions';
 
 const version = Constants.expoConfig?.version ?? '0.0.0';
@@ -406,42 +407,7 @@ export function ProfileScreen() {
             </>
         )}
 
-        {/* Legal disclaimer (#39): neutral; deliberately no "past draws don't affect odds" sentence. */}
-        <View
-          testID="profile-disclaimer"
-          style={{
-            marginTop: 24,
-            borderRadius: 14,
-            backgroundColor: colors.surfaceSecondary,
-            borderWidth: 1,
-            borderColor: colors.border,
-            padding: 14,
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 12,
-              lineHeight: 18,
-              color: colors.textMuted,
-              textAlign: 'center',
-            }}
-            accessibilityLabel={t('profile.disclaimerA11y')}
-          >
-            {t('profile.disclaimer')}
-          </Text>
-          <Pressable
-            onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
-            accessibilityRole="link"
-            accessibilityLabel={t('profile.privacyPolicy')}
-            hitSlop={8}
-          >
-            <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary, textDecorationLine: 'underline' }}>
-              {t('profile.privacyPolicy')}
-            </Text>
-          </Pressable>
-        </View>
+        <AboutSection />
 
         {/* App Version */}
         <View style={{ marginTop: 20, alignItems: 'center' }}>
