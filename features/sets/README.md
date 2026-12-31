@@ -9,4 +9,5 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 - My Sets shows saved sets and match results via `features/reveal`.
 
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
+- Set cards: `components/setCard.tsx` keeps the card body, the context menu and the reveal delegation; the source badge, pin marker and date live in `setCardHeader.tsx` (2026-12-31, #112).
 - Bulk review cards: `components/swipeCard.tsx` composes `useSwipeCardAnimation` (`swipeCardGesture.ts`, pan + collapse), `SwipeCardHeader` and `SwipeCardNumbers` (2026-12-31, #112).
