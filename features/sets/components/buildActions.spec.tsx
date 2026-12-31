@@ -9,6 +9,7 @@ describe('BuildActions (#96)', () => {
     quickPickDisabled: false,
     onSave: jest.fn(),
     saveDisabled: false,
+    showLimitGate: false,
     isDrawDay: false,
     setCount: 1,
     setLimit: 3,
