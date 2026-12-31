@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const mockGetPermissionsAsync = jest.fn();
 const mockRequestPermissionsAsync = jest.fn();
@@ -7,6 +8,7 @@ const mockGetSession = jest.fn();
 const mockUpsert = jest.fn();
 const mockDeleteEq = jest.fn();
 
+let mockDeleteResult: { data?: unknown; error: Error | null } = { data: [{ id: 'row-1' }], error: null };
 let mockIsDevice = true;
 let mockExecutionEnvironment = 'standalone';
 let mockProjectId: string | undefined = 'proj-123';
@@ -47,9 +49,19 @@ jest.mock('@/lib/supabase', () => ({
     },
     from: () => ({
       upsert: (...args: any[]) => mockUpsert(...args),
-      delete: () => ({
-        eq: (...args: any[]) => mockDeleteEq(...args),
-      }),
+      delete: () => {
+        // Records each filter and resolves like the real PostgREST builder.
+        const builder = {
+          eq: (...args: any[]) => {
+            mockDeleteEq(...args);
+            return builder;
+          },
+          // The real call selects the deleted rows to prove the row is gone.
+          select: () => builder,
+          then: (resolve: any, reject: any) => Promise.resolve(mockDeleteResult).then(resolve, reject),
+        };
+        return builder;
+      },
     }),
   },
 }));
@@ -63,8 +75,10 @@ import {
 describe('notificationService', () => {
   const originalOS = Platform.OS;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
+    await AsyncStorage.clear();
+    mockDeleteResult = { data: [{ id: 'row-1' }], error: null };
     mockIsDevice = true;
     mockExecutionEnvironment = 'standalone';
     mockProjectId = 'proj-123';
@@ -126,13 +140,24 @@ describe('notificationService', () => {
     warnSpy.mockRestore();
   });
 
-  it('deletes user push tokens on unregister and swallows transient errors', async () => {
-    await unregisterPushNotifications();
-    expect(mockDeleteEq).toHaveBeenCalledWith('user_id', 'user-1');
+  it("deletes only this device's push token on unregister (#107)", async () => {
+    mockGetExpoPushTokenAsync.mockResolvedValue({ data: 'ExponentPushToken[abc]' });
 
+    await expect(unregisterPushNotifications()).resolves.toBe(true);
+
+    expect(mockDeleteEq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(mockDeleteEq).toHaveBeenCalledWith('token', 'ExponentPushToken[abc]');
+  });
+
+  it('reports a failed delete instead of throwing, and swallows transient errors', async () => {
+    mockGetExpoPushTokenAsync.mockResolvedValue({ data: 'ExponentPushToken[abc]' });
+    mockDeleteResult = { data: null, error: new Error('rejected by RLS') };
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(unregisterPushNotifications()).resolves.toBe(false);
+
     mockGetSession.mockRejectedValueOnce(new Error('Offline'));
-    await expect(unregisterPushNotifications()).resolves.toBeUndefined();
+    await expect(unregisterPushNotifications()).resolves.toBe(false);
     warnSpy.mockRestore();
   });
 
