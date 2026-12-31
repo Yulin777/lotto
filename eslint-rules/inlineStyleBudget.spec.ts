@@ -1,0 +1,55 @@
+import { Linter } from 'eslint';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const rule = require('./inlineStyleBudget');
+
+const linter = new Linter({ configType: 'flat' });
+const config = [
+  {
+    files: ['**/*.tsx'],
+    plugins: { lotto: { rules: { 'inline-style-budget': rule } } },
+    linterOptions: { noInlineConfig: true },
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+    rules: { 'lotto/inline-style-budget': 'error' as const },
+  },
+];
+const lint = (code: string) =>
+  linter.verify(code, config as any, 'a.tsx').filter((m) => m.ruleId === 'lotto/inline-style-budget');
+
+const props = (n: number) =>
+  Array.from({ length: n }, (_, i) => `p${i}: ${i}`).join(', ');
+
+describe('lotto/inline-style-budget', () => {
+  it('allows an inline style at the budget', () => {
+    expect(lint(`const A = () => <View style={{ ${props(4)} }} />;`)).toHaveLength(0);
+  });
+
+  it('flags a literal over the budget', () => {
+    expect(lint(`const A = () => <View style={{ ${props(5)} }} />`)).toHaveLength(1);
+  });
+
+  it('counts the array form, the idiomatic way to write RN styles', () => {
+    expect(lint(`const A = () => <View style={[styles.card, { ${props(9)} }]} />`)).toHaveLength(1);
+  });
+
+  it('counts both branches of a ternary', () => {
+    expect(lint(`const A = ({on}) => <View style={on ? { ${props(6)} } : { ${props(1)} }} />`)).toHaveLength(1);
+  });
+
+  it('counts the right side of a && expression', () => {
+    expect(lint(`const A = ({on}) => <View style={on && { ${props(6)} }} />`)).toHaveLength(1);
+  });
+
+  it('counts the style props that are not called style', () => {
+    expect(lint(`const A = () => <ScrollView contentContainerStyle={{ ${props(7)} }} />`)).toHaveLength(1);
+    expect(lint(`const A = () => <Text textStyle={{ ${props(7)} }} />`)).toHaveLength(1);
+  });
+
+  it('leaves a non-style prop alone', () => {
+    expect(lint(`const A = () => <View title={{ ${props(9)} }} />`)).toHaveLength(0);
+  });
+
+  it('cannot see the size of a reference, so it does not guess', () => {
+    expect(lint('const A = ({s}) => <View style={s} />;')).toHaveLength(0);
+    expect(lint('const A = () => <View style={styles.card} />;')).toHaveLength(0);
+  });
+});
