@@ -9,6 +9,8 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 - My Sets shows saved sets and match results via `features/reveal`.
 
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
+- Quick Pick (`quickPick.ts`) fills the grid using crypto randomness (`expo-crypto` `getRandomValues` with rejection sampling, `secureRandomInt`; #66, 2026-12-30); the user saves with Save Set / "Lock In Before Draw" (draw days). The reveal timing and its running flag live in `hooks/useQuickPickAnimation.ts`: the flag is state so the button renders disabled while the numbers land, with a ref kept only as the synchronous re-entry guard (#97, 2026-12-30).
+- Expert Pick (`app/modal/guruPick.tsx`, `filterEngine.ts`): needs at least one active filter. "Avoid Past Winners" rejects exact past winning combinations from the latest 50 draws.
 - Expert Pick generation state lives in `useGuruGeneration.ts` (one set with a number-by-number reveal, or twenty for the bulk review), including the localized engine errors; the modal keeps the filter cards and the buttons (2026-12-31, #96).
 - The ten Expert Pick filter cards render from `components/guruFilterCards.tsx`, which holds the single `config` subscription; the modal no longer selects eleven store slices (2026-12-31, #96).
 - Network writes for sets live in `setRepository.ts` (`insertSetRemote`, `updatePinRemote`, `deleteSetRemote`), which return a result instead of logging inside the store; `setStore.ts` is local state plus the tombstone list (2026-12-31, #103).
