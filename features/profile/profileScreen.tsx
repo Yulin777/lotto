@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View, Text, Image, ScrollView, Switch, ActivityIndicator, Platform } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -5,47 +6,21 @@ import { useRouter } from 'expo-router';
 import { User, Bell, LogOut, Trash2, ChevronRight } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { useAuth } from '@/features/auth';
-import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { ThemeToggle } from './themeToggle';
 import { LanguageToggle } from './languageToggle';
 import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
-import { useSetStore } from '@/features/sets/setStore';
-import { useFilterStore } from '@/features/sets/filterStore';
-import { useBulkStore } from '@/features/sets/bulkStore';
-import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemedPressable } from '@/components/themedPressable';
-import { useState } from 'react';
 import { getGoogleProfile } from './googleProfile';
 import { AboutSection } from './aboutSection';
-
-/** Wipe all locally stored user data (saved sets, filters, Pro flag, query cache). */
-async function clearLocalUserData() {
-  useSetStore.setState({ sets: [], pendingDeletes: [] });
-  // The device's push token names an account that is no longer here; leaving it
-  // behind lets a stale token outlive the account and be preferred later (#107).
-  try {
-    await AsyncStorage.removeItem('lotto.pushToken');
-  } catch {
-    // Best effort: the token row is already gone server-side.
-  }
-  useFilterStore.getState().resetFilters();
-  useBulkStore.getState().clear();
-  queryClient.clear();
-  try {
-    await asyncStoragePersister.removeClient();
-  } catch {
-    // Persisted cache removal is best-effort.
-  }
-}
+import { useAccountActions } from './useAccountActions';
 
 const version = Constants.expoConfig?.version ?? '0.0.0';
 
 /** Published bilingual privacy policy and terms site (public since 2026-12-22). */
-export { PRIVACY_POLICY_URL } from './legal';
+export const PRIVACY_POLICY_URL = 'https://lotto-legal.apps.grok.bot/privacy';
 
 
 function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
@@ -108,66 +83,13 @@ export function ProfileScreen() {
   const router = useRouter();
   const notificationsEnabled = useUIStore((s) => s.notificationsEnabled);
   const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
   const profile = getGoogleProfile(!isLoading && !isAnonymous ? user : null);
   // Web infers text direction from its content; native follows the root layout direction.
   const identityTextAlign =
     Platform.OS === 'web' ? (isRTL ? ('right' as const) : ('left' as const)) : undefined;
 
-  const performDeleteAccount = async () => {
-    setIsDeletingAccount(true);
-    try {
-      // The function deletes push_tokens too, but clearing this device's row first
-      // stops its draw alerts even if the function fails partway (#107). If the
-      // delete did not land, say so rather than leaving the toggle looking on.
-      const tokenRemoved = await unregisterPushNotifications();
-      const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('deleteAccount', {
-        method: 'POST',
-      });
-      if (error || !data?.deleted) {
-        throw error ?? new Error('Account deletion failed');
-      }
-      await clearLocalUserData();
-      try {
-        await supabase.auth.signOut();
-      } catch {
-        // The server account is already gone; a stale local session will fail on next use.
-      }
-      if (!tokenRemoved) {
-        // The account is gone; the row may not be. The function deletes the
-        // user's tokens, so this is a warning, not a failure.
-        console.warn('[profile] This device push token may have outlived the deleted account.');
-      }
-      showAlert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
-    } catch {
-      showAlert(t('common.error'), t('profile.deleteAccountFailed'));
-    } finally {
-      setIsDeletingAccount(false);
-    }
-  };
-
-  const confirmDeleteAccount = () => {
-    // Step 1: explain what will be deleted.
-    showAlert(t('profile.deleteAccount'), t('profile.deleteAccountBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('profile.deleteAccountContinue'),
-        style: 'destructive',
-        // Step 2: final confirmation.
-        onPress: () =>
-          showAlert(t('profile.deleteAccountConfirmTitle'), t('profile.deleteAccountConfirmBody'), [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-              text: t('profile.deleteAccountConfirm'),
-              style: 'destructive',
-              onPress: () => {
-                void performDeleteAccount();
-              },
-            },
-          ]),
-      },
-    ]);
-  };
+  const { isDeletingAccount, confirmDeleteAccount, confirmSignOut } = useAccountActions();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
@@ -308,45 +230,7 @@ export function ProfileScreen() {
 
           {!isAnonymous && !isLoading && user && (
             <ThemedPressable
-              onPress={() => {
-                showAlert(
-                  t('profile.signOut'),
-                  t('profile.signOutBody'),
-                  [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    {
-                      text: t('profile.signOut'),
-                      style: 'destructive',
-                      onPress: async () => {
-                        // This device's push token is scoped to the current session, so
-                        // remove it before signOut() clears that session (#107).
-                        const tokenRemoved = await unregisterPushNotifications();
-                        const { error } = await supabase.auth.signOut();
-                        let offline = false;
-                        if (error) {
-                          // The server could not be reached (or refused). Drop this
-                          // device's session instead of trapping the user in the
-                          // account, but only wipe the device if that worked: if the
-                          // local sign-out failed too, the session is still live and
-                          // its data must stay (#107).
-                          const local = await supabase.auth.signOut({ scope: 'local' });
-                          offline = !local.error;
-                          if (!offline) {
-                            showAlert(t('common.error'), t('profile.signOutFailed'));
-                            return;
-                          }
-                        }
-                        // Don't leave this account's sets, filters, Pro flag or cached
-                        // queries on the device for the next (anonymous or other) session.
-                        await clearLocalUserData();
-                        if (offline || !tokenRemoved) {
-                          showAlert(t('common.error'), t('profile.signOutOffline'));
-                        }
-                      },
-                    },
-                  ],
-                );
-              }}
+              onPress={confirmSignOut}
               accessibilityLabel={t('profile.signOutA11y')}
               accessibilityRole="button"
               style={{

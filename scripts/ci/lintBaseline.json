@@ -69,7 +69,6 @@
     "features/sets/filterEngine.spec.ts @typescript-eslint/no-unused-vars": 1,
     "features/sets/mySetsScreen.spec.tsx @typescript-eslint/no-require-imports": 1,
     "features/sets/useGuruGeneration.spec.ts @typescript-eslint/no-unused-vars": 1,
-    "features/sets/useSyncSets.ts react-hooks/refs": 1,
     "features/sets/useSyncSets.ts react-hooks/set-state-in-effect": 1,
     "lib/drawSchedule.spec.ts @typescript-eslint/no-unused-vars": 1,
     "lib/entitlements.spec.ts import/first": 1,

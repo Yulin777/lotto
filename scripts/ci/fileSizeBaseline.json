@@ -15,16 +15,8 @@
       "issue": "#67"
     },
     "features/profile/profileScreen.tsx": {
-      "lines": 577,
+      "lines": 427,
       "issue": "#96"
-    },
-    "features/sets/filterEngine.ts": {
-      "lines": 379,
-      "issue": "#112"
-    },
-    "lib/analyticsCompute.ts": {
-      "lines": 444,
-      "issue": "#112"
     }
   }
 }
