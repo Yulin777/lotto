@@ -18,15 +18,26 @@ security definer
 stable
 set search_path = public
 as $$
+declare
+  since timestamptz;
 begin
   if to_regclass('net._http_response') is null then
     return null;
   end if;
 
+  -- The caller is anon (the GitHub check), so the window is clamped: pg_net keeps
+  -- responses for 6 hours by default, so nothing older than that can be counted
+  -- anyway, and an unbounded timestamp would let anyone force a full table scan.
+  -- A null p_since counts nothing rather than everything.
+  if p_since is null then
+    return 0;
+  end if;
+  since := greatest(p_since, now() - interval '6 hours');
+
   return (
     select count(*)::integer
     from net._http_response
-    where created_at >= p_since
+    where created >= since
       and (
         status_code is null
         or status_code < 200
@@ -99,16 +110,26 @@ begin
 
   -- A failed send in the draw-night window means the chain broke between the
   -- scheduler and the function, whatever the tables still say (#99).
-  http_failures := public.lotto_http_failures(closed_at);
-  insert into pipeline_health (check_name, status, detail)
-  values (
-    'http_sends',
-    case when http_failures is null or http_failures = 0 then 'ok' else 'fail' end,
-    case
-      when http_failures is null then 'pg_net responses are not readable (extension missing)'
-      else format('%s failed pg_net responses since the close', http_failures)
-    end
-  );
+  --
+  -- The call is guarded: an error inside lotto_http_failures (a schema change, a
+  -- renamed column) must not roll back the rows above. 023 designed this function so
+  -- a bad night records 'fail' rows rather than vanishing, and an unguarded call here
+  -- would undo that for every check, not just this one.
+  begin
+    http_failures := public.lotto_http_failures(closed_at);
+    insert into pipeline_health (check_name, status, detail)
+    values (
+      'http_sends',
+      case when http_failures is null or http_failures = 0 then 'ok' else 'fail' end,
+      case
+        when http_failures is null then 'pg_net responses are not readable (extension missing)'
+        else format('%s failed pg_net responses since the close', http_failures)
+      end
+    );
+  exception when others then
+    insert into pipeline_health (check_name, status, detail)
+    values ('http_sends', 'fail', format('the pg_net check itself failed: %s', sqlerrm));
+  end;
 end;
 $$;
 
