@@ -29,19 +29,19 @@ export const changelogReleases: ChangelogRelease[] = [
         "entries": [
           {
             "en": "Web version of the app, with Google sign-in in the browser.",
-            "he": ""
+            "he": "גרסת ווב של האפליקציה, עם התחברות Google בדפדפן."
           },
           {
             "en": "Ticket-style prize card on Home, shown on draw days, and the upcoming jackpot in the top banner.",
-            "he": ""
+            "he": "כרטיס פרסים בסגנון כרטיס לוטו במסך הבית, שמוצג בימי הגרלה, והזכייה הצפויה בבאנר העליון."
           },
           {
             "en": "Analytics: new Last 50, 100, 500 and 1000 draw ranges, and stats now cover every draw since the game moved to 37 numbers.",
-            "he": ""
+            "he": "סטטיסטיקות: טווחים חדשים של 50, 100, 500 ו-1000 ההגרלות האחרונות, והנתונים מכסים כעת כל הגרלה מאז המעבר ל-37 מספרים."
           },
           {
             "en": "Tap a saved set or a review card to see which Expert Pick filters were used.",
-            "he": ""
+            "he": "הקישו על סט שמור או על כרטיס סקירה כדי לראות אילו מסננים של הבחירה החכמה שימשו."
           }
         ]
       },
@@ -50,27 +50,27 @@ export const changelogReleases: ChangelogRelease[] = [
         "entries": [
           {
             "en": "New name, מספר חזק, and a new app icon.",
-            "he": ""
+            "he": "שם חדש, מספר חזק, ואייקון אפליקציה חדש."
           },
           {
             "en": "Expert Pick uses the full draw history, and waits until the draws are loaded before generating.",
-            "he": ""
+            "he": "הבחירה החכמה משתמשת בכל היסטוריית ההגרלות, וממתינה לטעינת ההגרלות לפני היצירה."
           },
           {
             "en": "Sets saved on this device are added to your account when you sign in with Google.",
-            "he": ""
+            "he": "סטים שנשמרו במכשיר הזה מתווספים לחשבון כשמתחברים עם Google."
           },
           {
             "en": "Signing out clears your sets from the device.",
-            "he": ""
+            "he": "התנתקות מוחקת את הסטים מהמכשיר."
           },
           {
             "en": "Draw-results notifications simply say the results are in.",
-            "he": ""
+            "he": "התראות תוצאות ההגרלה פשוט מודיעות שהתוצאות התפרסמו."
           },
           {
             "en": "A short note in Profile: the app is not affiliated with Mifal HaPais, is for entertainment only, and is for ages 18+.",
-            "he": ""
+            "he": "הערה קצרה בפרופיל: האפליקציה אינה קשורה למפעל הפיס, מיועדת לבידור בלבד ולגילאי 18+."
           }
         ]
       },
@@ -79,23 +79,23 @@ export const changelogReleases: ChangelogRelease[] = [
         "entries": [
           {
             "en": "Google sign-in on the web and on Android now signs returning users into their existing account.",
-            "he": ""
+            "he": "התחברות Google בווב ובאנדרואיד מחזירה משתמשים קיימים לחשבון שלהם."
           },
           {
             "en": "The draw-day countdown ends at sales close, 22:45.",
-            "he": ""
+            "he": "הספירה לאחור ביום ההגרלה מסתיימת בשעת סגירת המכירה, 22:45."
           },
           {
             "en": "The top banner no longer says results arrived days after a late update.",
-            "he": ""
+            "he": "הבאנר העליון כבר לא מציג שהתוצאות הגיעו ימים אחרי עדכון מאוחר."
           },
           {
             "en": "Web layout and scrolling fixes, including swipe cards in bulk review.",
-            "he": ""
+            "he": "תיקוני פריסה וגלילה בווב, כולל כרטיסי החלקה בסקירה מרובה."
           },
           {
             "en": "If results or statistics fail to load, you see a message with a Try again button.",
-            "he": ""
+            "he": "אם התוצאות או הסטטיסטיקות לא נטענות, מוצגת הודעה עם כפתור נסו שוב."
           }
         ]
       },
@@ -104,7 +104,7 @@ export const changelogReleases: ChangelogRelease[] = [
         "entries": [
           {
             "en": "Safer sign-in, and extra protection for your signed-in session on the web.",
-            "he": ""
+            "he": "התחברות בטוחה יותר, והגנה נוספת על החיבור שלכם בווב."
           }
         ]
       }
