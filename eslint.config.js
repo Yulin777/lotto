@@ -38,4 +38,24 @@ module.exports = defineConfig([
     files: ['supabase/functions/**/*.ts'],
     rules: { 'import/no-unresolved': 'off' },
   },
+  {
+    // Reanimated worklets (#95). These two files are gesture and slider code whose
+    // bodies run on the UI thread: `'worklet'` functions and the callbacks they pass
+    // to gesture handlers write shared values and mutate refs by design, which is the
+    // only way Reanimated's model works. The compiler's immutability and refs rules
+    // read those writes as render-phase mutations because they cannot see the worklet
+    // boundary, so they are off for exactly these files and no others.
+    //
+    // An inline `eslint-disable` is not an option here: `linterOptions.noInlineConfig`
+    // is on for the app, so a disable comment in a source file does nothing and only
+    // shows up as an unused directive.
+    files: [
+      'features/sets/components/customSlider.tsx',
+      'features/sets/components/swipeCardGesture.ts',
+    ],
+    rules: {
+      'react-hooks/immutability': 'off',
+      'react-hooks/refs': 'off',
+    },
+  },
 ]);
