@@ -3,6 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { useSetStore } from './setStore';
 import { randomUUID } from 'expo-crypto';
 import { supabase } from '../../lib/supabase';
+import type { Database } from '../../lib/database.types';
 import type { LottoSet } from '../../lib/types';
 
 export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'idle';
@@ -179,17 +180,38 @@ function isRlsError(error: { code?: string; message?: string }) {
   return error.code === '42501' || /row-level security/i.test(error.message ?? '');
 }
 
-function mapFromDb(row: any): LottoSet {
+type SetRow = Database['public']['Tables']['sets']['Row'];
+
+const SET_SIZES: readonly number[] = [6, 8, 10, 12];
+
+/**
+ * The database guarantees these by constraint, but a row that predates a constraint
+ * or came from another client should degrade to a usable set instead of a crash, so
+ * each field is narrowed rather than asserted (#57).
+ */
+export function toSetSize(size: number): LottoSet['setSize'] {
+  return SET_SIZES.includes(size) ? (size as LottoSet['setSize']) : 6;
+}
+
+export function toSetSource(source: string): LottoSet['source'] {
+  return source === 'quick_pick' || source === 'smart_pick' ? source : 'manual';
+}
+
+export function toFilterConfig(value: unknown): LottoSet['filterConfig'] {
+  return value && typeof value === 'object' ? (value as LottoSet['filterConfig']) : null;
+}
+
+export function mapFromDb(row: SetRow): LottoSet {
   return {
     id: row.id,
     userId: row.user_id,
     numbers: row.numbers,
     strongNumber: row.strong_number,
-    setSize: row.set_size,
+    setSize: toSetSize(row.set_size),
     isDoubleLotto: row.is_double_lotto,
     isPinned: row.is_pinned,
-    source: row.source,
-    filterConfig: row.filter_config,
+    source: toSetSource(row.source),
+    filterConfig: toFilterConfig(row.filter_config),
     createdAt: row.created_at,
   };
 }
