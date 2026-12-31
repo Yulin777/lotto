@@ -2,6 +2,7 @@ import React from 'react';
 import { render } from '@testing-library/react-native';
 import { PrizeCard, easeOutCubic } from './prizeCard';
 import { useUIStore } from '@/features/ui/uiStore';
+import { MAX_FONT_SCALE } from '@/lib/textScale';
 
 let mockJackpot = {
   jackpot: 5_000_000 as number | null,
@@ -78,6 +79,17 @@ describe('PrizeCard', () => {
     jest.setSystemTime(new Date('2026-12-30T10:00:00Z'));
     const { queryByTestId } = render(<PrizeCard />);
     expect(queryByTestId('prize-card')).toBeNull();
+  });
+
+  it('caps the OS font scale on its fixed layout (#92 review)', () => {
+    const screen = render(<PrizeCard />);
+    // The card is a fixed-height ticket: every text on it has to stop growing at
+    // the same point the number grid does, or the amount clips.
+    for (const testID of ['prize-card-amount', 'prize-card-label', 'prize-card-double']) {
+      const node = screen.queryByTestId(testID);
+      if (node) expect(node.props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE);
+    }
+    expect(screen.getByTestId('prize-card-amount').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE);
   });
 });
 
