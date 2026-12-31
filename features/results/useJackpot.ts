@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { setAnnouncedSalesClose } from '@/lib/drawSchedule';
@@ -33,11 +33,6 @@ export function useJackpot() {
         .maybeSingle();
       if (error) throw error;
       const announcedCloseIso = (data?.sales_close_at as string | null) ?? null;
-      const parsed = announcedCloseIso ? new Date(announcedCloseIso) : null;
-      const announcedClose = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
-      // The countdown, the results window and every query's staleTime read this
-      // through lib/drawSchedule, so one fetch moves all of them (#90).
-      setAnnouncedSalesClose(announcedClose);
       return {
         jackpot: data?.jackpot != null ? Number(data.jackpot) : null,
         doubleJackpot: data?.double_jackpot != null ? Number(data.double_jackpot) : null,
@@ -52,6 +47,17 @@ export function useJackpot() {
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
   });
+
+  // Publish from an effect rather than from the fetch, so it also happens when
+  // the data came out of the persisted cache on a cold start: a restored
+  // `next_draw` used to leave the schedule on the hardcoded 22:45 until a
+  // refetch came back (#90 review).
+  const announcedCloseIso = query.data?.announcedCloseIso;
+  useEffect(() => {
+    if (announcedCloseIso === undefined) return;
+    const parsed = announcedCloseIso ? new Date(announcedCloseIso) : null;
+    setAnnouncedSalesClose(parsed && !Number.isNaN(parsed.getTime()) ? parsed : null);
+  }, [announcedCloseIso]);
 
   const announcedClose = useMemo(() => {
     const iso = query.data?.announcedCloseIso;
