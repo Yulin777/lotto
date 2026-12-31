@@ -20,13 +20,15 @@ Expo / React Native (expo-router) companion app for Israeli Lotto. Personal repo
 | `supabase/functions/` | Edge functions; `supabase/migrations/` SQL. |
 | `e2e/` | Playwright visual, RTL and flow tests; `e2e/screenshots/` baselines. |
 | `scripts/ci/` | CI checks (test-required, draw freshness). |
-| `docs/decisions.md` | Dated decision log. |
+| `docs/decisions.md` | Frozen dated decision log (up to 2026-12-31). |
+| `docs/decisions/` | One file per decision since 2026-12-31. |
+| `changelog/` | Per-PR changelog fragments; `CHANGELOG.md` is built from them at release. |
 
 Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.md`.
 
 ### Archival scaffolding (not app code)
 
-`_bmad/`, `.claude/skills/` and `_bmad-output/` are the vendored BMAD agent framework and its planning output (PRD, epics, stories) from the project's start. They are kept as an archive only: nothing in `app/`, `features/`, `lib/` or `supabase/` imports them, and ESLint ignores them. Don't read them for current behavior; use this file, the folder READMEs, `docs/decisions.md` and the board instead. Skip them in searches (`--glob '!_bmad*' --glob '!.claude'`). (#62, 2026-12-30)
+`_bmad/`, `.claude/skills/` and `_bmad-output/` are the vendored BMAD agent framework and its planning output (PRD, epics, stories) from the project's start. They are kept as an archive only: nothing in `app/`, `features/`, `lib/` or `supabase/` imports them, and ESLint ignores them. Don't read them for current behavior; use this file, the folder READMEs, `docs/decisions.md`, `docs/decisions/` and the board instead. Skip them in searches (`--glob '!_bmad*' --glob '!.claude'`). (#62, 2026-12-30)
 
 ## Commands
 
@@ -45,13 +47,15 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 - **PR review over 100 lines (Ivan, 2026-12-30):** any change over 100 lines (added + deleted, excluding lockfiles, generated files and screenshot baselines) goes on a branch as a pull request. Ivan reviews and approves it before merge to `main`. Do not merge it yourself. Smaller changes may go straight to `main`.
 
 1. Every commit with a feature, feature change, bug fix, layout change, or any logic, data or UI change must include a test that locks it in. CI fails otherwise unless the commit message has `[no-test] <reason>`.
-2. Update the nearby `README.md` and `docs/decisions.md` in the same commit as the change.
+2. Update the nearby `README.md` in the same commit as the change. Record decisions in a new `docs/decisions/<date>-<slug>.md`; `docs/decisions.md` is frozen.
 3. Never commit `.env`.
 4. Keep the `isPro` dev override in `lib/entitlements.ts` (`true && !isDevProOverrideDisabled()`). Tests turn it off with `?devPro=0` or `EXPO_PUBLIC_DISABLE_DEV_PRO=1`.
 5. Bump `persistBuster` in `lib/queryClient.ts` when a persisted query key or shape changes, and refresh `lib/fixtures/persistedShape.json` (`node scripts/persistedShape.cjs --print`).
 6. RTL: use flex `gap` and logical spacing, not `marginLeft/Right`, `paddingLeft/Right`, `left`, `right`. On web, `marginStart/End` compile to physical sides.
 7. Regular-number stats use draws with `max_number = 37` (draw 1464 onward). Strong-number logic uses only draws `>= 2254`.
 8. Push to `main` only when CI is green; watch runs with `gh run watch`.
+9. Changelog: a PR that changes something users notice adds `changelog/unreleased/<pr-or-slug>.md` (see `changelog/README.md`); otherwise put `[no-changelog]` in a commit or the PR title. CI enforces this on PRs.
+10. Never edit `CHANGELOG.md` or `docs/decisions.md` directly; CI fails unless the commit or PR title has `[release]`. At release time run `npm run release-notes` and commit with `[release]`.
 
 Product plan and open work: [GitHub Projects board](https://github.com/users/Yulin777/projects/1) (see the pinned "Plan overview" issue).
 
