@@ -54,12 +54,6 @@ export async function mockSupabase(page: Page, opts: MockOptions = {}) {
 }
 
 /**
- * Put a signed-in session in the client's storage, so queries that need a user
- * (the subscription row that decides Pro) run instead of returning early.
- * The token is never checked by a server: every Supabase call is routed to a
- * fixture above.
- */
-/**
  * The storage key supabase-js derives from the project URL: `sb-<ref>-auth-token`,
  * where the ref is the first label of the host. Hardcoding `sb-placeholder-...` only
  * worked while every build used the placeholder host: with a real SUPABASE_URL in the
@@ -79,6 +73,12 @@ export function authStorageKey(url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '')
   return `sb-${ref}-auth-token`;
 }
 
+/**
+ * Put a signed-in session in the client's storage, so queries that need a user
+ * (the subscription row that decides Pro) run instead of returning early.
+ * The token is never checked by a server: every Supabase call is routed to a
+ * fixture above.
+ */
 export async function signInForTests(page: Page, userId = '00000000-0000-4000-8000-000000000001') {
   const storageKey = authStorageKey();
   await page.addInitScript(([id, key]) => {
