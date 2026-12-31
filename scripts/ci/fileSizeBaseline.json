@@ -7,7 +7,7 @@
       "issue": "#112"
     },
     "app/modal/guruPick.tsx": {
-      "lines": 392,
+      "lines": 389,
       "issue": "#96"
     },
     "features/auth/signInScreen.tsx": {
