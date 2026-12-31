@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const sql = readFileSync(
-  join(__dirname, '..', '..', 'supabase', 'migrations', '015_matches_latest_view.sql'),
+  join(__dirname, '..', '..', 'supabase', 'migrations', '020_matches_latest_view.sql'),
   'utf8',
 ).toLowerCase();
 
