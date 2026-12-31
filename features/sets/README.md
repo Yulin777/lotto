@@ -10,3 +10,4 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
 - Filter sliders: `Slider` (one thumb) and `RangeSlider` (min/max pair) compose the shared `CustomSlider` gesture core in `components/customSlider.tsx`; neither takes a mode flag (2026-12-31).
+- Bulk review cards: `components/swipeCard.tsx` composes `useSwipeCardAnimation` (`swipeCardGesture.ts`, pan + collapse), `SwipeCardHeader` and `SwipeCardNumbers` (2026-12-31, #112).
