@@ -18,7 +18,7 @@ import { generateFilteredSet, generateBulk } from '@/features/sets/filterEngine'
 import { useSetStore } from '@/features/sets/setStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
-import { useDraws } from '@/features/results/useDraws';
+import { useFullDrawHistory } from '@/features/results/useFullDrawHistory';
 import type { FilteredSet } from '@/features/sets/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -73,8 +73,10 @@ export default function GuruPickModal() {
   const setBulkSets = useBulkStore((s) => s.setSets);
   const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const { latestDraw, pastDraws } = useDraws();
-  const draws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
+  const { draws, isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useFullDrawHistory();
+  // Draw-dependent filters cannot run without history. Say whether it is still
+  // loading or failed, instead of the generic "Historical draw data required" (#65).
+  const historyBlocked = draws.length === 0 && (historyLoading || historyError);
 
   useEffect(() => {
     return () => {
@@ -84,6 +86,7 @@ export default function GuruPickModal() {
 
   const handleGenerate = useCallback(() => {
     if (isGenerating || !canSmartPick) return;
+    if (historyBlocked) return;
     setIsGenerating(true);
     setGeneratedSet(null);
     setDisplayedNumbers([]);
@@ -125,7 +128,7 @@ export default function GuruPickModal() {
       }, i * 50);
       timeoutIds.current.push(id);
     });
-  }, [config, draws, reduceMotion, isGenerating, canSmartPick, recordUsage]);
+  }, [config, draws, reduceMotion, isGenerating, canSmartPick, recordUsage, historyBlocked]);
 
   const handleSave = useCallback(() => {
     if (!generatedSet || !canSaveSet) return;
@@ -145,6 +148,7 @@ export default function GuruPickModal() {
 
   const handleGenerate20 = useCallback(() => {
     if (isGenerating || !canSmartPick) return;
+    if (historyBlocked) return;
     setIsGenerating(true);
     setGenerateError(null);
     const result = generateBulk(config, 20, draws, 6);
@@ -156,7 +160,7 @@ export default function GuruPickModal() {
     recordUsage();
     setBulkSets(result.data, config);
     router.push('/modal/bulkReview');
-  }, [config, draws, isGenerating, setBulkSets, canSmartPick, recordUsage]);
+  }, [config, draws, isGenerating, setBulkSets, canSmartPick, recordUsage, historyBlocked]);
 
   return (
     <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
@@ -399,6 +403,32 @@ export default function GuruPickModal() {
         </FilterCard>
       </ScrollView>
 
+      {/* Draw history still loading or failed */}
+      {draws.length === 0 && historyLoading && (
+        <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+          <Text style={{ color: colors.textSecondary, fontSize: 13, textAlign: 'center' }}>
+            {t('guru.historyLoading')}
+          </Text>
+        </View>
+      )}
+      {draws.length === 0 && historyError && !historyLoading && (
+        <View style={{ paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', gap: 6 }}>
+          <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 13, textAlign: 'center' }}>
+            {t('guru.historyFailed')}
+          </Text>
+          <ThemedPressable
+            onPress={() => {
+              void refetchHistory();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('guru.retry')}
+            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}
+          >
+            <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '600' }}>{t('guru.retry')}</Text>
+          </ThemedPressable>
+        </View>
+      )}
+
       {/* Error Message */}
       {generateError && (
         <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
@@ -504,7 +534,7 @@ export default function GuruPickModal() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <ThemedPressable
               onPress={handleGenerate}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick || historyBlocked}
               accessibilityRole="button"
               accessibilityLabel={t('guru.regenerateA11y')}
               style={{
@@ -547,7 +577,7 @@ export default function GuruPickModal() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <ThemedPressable
               onPress={handleGenerate}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick || historyBlocked}
               accessibilityRole="button"
               accessibilityLabel={t('guru.generateA11y')}
               style={{
@@ -566,7 +596,7 @@ export default function GuruPickModal() {
             </ThemedPressable>
             <ThemedPressable
               onPress={handleGenerate20}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick || historyBlocked}
               accessibilityRole="button"
               accessibilityLabel={t('guru.generate20A11y')}
               style={{

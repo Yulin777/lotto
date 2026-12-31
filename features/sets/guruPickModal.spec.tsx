@@ -8,6 +8,7 @@ import { useBulkStore } from '@/features/sets/bulkStore';
 const mockBack = jest.fn();
 const mockPush = jest.fn();
 const mockRecordUsage = jest.fn();
+let mockDrawsLoading = false;
 let mockEntitlements = {
   canSmartPick: true,
   gateReason: null as string | null,
@@ -65,8 +66,8 @@ jest.mock('@/lib/entitlements', () => ({
   useRecordSmartPick: () => mockRecordUsage,
 }));
 
-jest.mock('@/features/results/useDraws', () => ({
-  useDraws: () => ({ latestDraw: null, pastDraws: [] }),
+jest.mock('@/features/results/useFullDrawHistory', () => ({
+  useFullDrawHistory: () => ({ draws: [], isLoading: mockDrawsLoading, isError: false }),
 }));
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
@@ -107,6 +108,18 @@ describe('GuruPickModal', () => {
     fireEvent.press(getByLabelText('Generate set with filters'));
     expect(mockRecordUsage).not.toHaveBeenCalled();
     expect(getByText(/Historical draw data required/i)).toBeTruthy();
+  });
+
+  it('does not generate while the draws are still loading', () => {
+    mockDrawsLoading = true;
+    useFilterStore.getState().setFrequencyBias({ enabled: true, value: 0.5 });
+    const { getByLabelText, queryByText } = render(<GuruPickModal />);
+    expect(getByLabelText('Generate set with filters').props.accessibilityState?.disabled).toBe(true);
+    expect(getByLabelText('Generate 20 sets').props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(getByLabelText('Generate set with filters'));
+    expect(queryByText(/Historical draw data required/i)).toBeNull();
+    expect(mockRecordUsage).not.toHaveBeenCalled();
+    mockDrawsLoading = false;
   });
 
   it('generates a set, records usage, and saves to setStore', () => {
