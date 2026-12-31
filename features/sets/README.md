@@ -4,7 +4,7 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 
 - `buildScreen.tsx`: number grid (1–37, forced LTR), strong number (1–7), sum hint (`sumRangeHint.ts`, shown for 6-number sets once all 6 are picked), prize card on top.
 - Quick Pick (`quickPick.ts`) fills the grid using crypto randomness (`expo-crypto` `getRandomValues` with rejection sampling, `secureRandomInt`; #66, 2026-12-30); the user saves with Save Set / "Lock In Before Draw" (draw days).
-- Expert Pick (`app/modal/guruPick.tsx`, `filterEngine.ts`): needs at least one active filter. "Avoid Past Winners" rejects exact past winning combinations from the latest 50 draws.
+- Expert Pick (`app/modal/guruPick.tsx`, `filterEngine.ts`): needs at least one active filter. `filterEngine.ts` keeps the generation loop and re-exports `filterStats.ts` (frequencies, overdue, co-occurrence, weighted select) and `filterPredicates.ts` (the acceptance rules), split out 2026-12-31 (#112). "Avoid Past Winners" rejects exact past winning combinations from the latest 50 draws.
 - Sets are stored locally in `setStore.ts` (`sets-storage`) and synced to Supabase by `useSyncSets.ts`.
 - My Sets shows saved sets and match results via `features/reveal`.
 

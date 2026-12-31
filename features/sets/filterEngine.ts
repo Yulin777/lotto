@@ -2,179 +2,25 @@ import { Result, ok, err } from '../../lib/result';
 import type { DrawResult } from '../../lib/types';
 import type { FilterConfig, FilteredSet, FilterError } from './types';
 import { getActiveFilterCount } from './types';
-
-type ValidSetSize = 6 | 8 | 10 | 12;
+import { MAX_NUMBER, computeCoOccurrence, computeFrequencies, computeOverdue, weightedSelect } from './filterStats';
+import {
+  hasDrawDependentFilter,
+  checkConsecutive,
+  checkAvoidPastWinners,
+  checkOddEven,
+  checkHighLow,
+  checkSumRange,
+  type ValidSetSize,
+} from './filterPredicates';
 
 export const PRIMES = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]);
 
-const MAX_NUMBER = 37;
 const MAX_STRONG = 7;
 const MAX_RETRY = 100;
 
-// --- Helpers ---
-
-export function computeFrequencies(draws: DrawResult[]): Map<number, number> {
-  const freq = new Map<number, number>();
-  for (let n = 1; n <= MAX_NUMBER; n++) freq.set(n, 0);
-  for (const draw of draws) {
-    for (const n of draw.numbers) {
-      freq.set(n, (freq.get(n) ?? 0) + 1);
-    }
-  }
-  return freq;
-}
-
-export function computeOverdue(draws: DrawResult[]): Map<number, number> {
-  // draws[0] is most recent. Returns draws since last appearance for each number.
-  const overdue = new Map<number, number>();
-  for (let n = 1; n <= MAX_NUMBER; n++) overdue.set(n, draws.length); // default: never seen
-
-  for (let i = 0; i < draws.length; i++) {
-    for (const n of draws[i].numbers) {
-      if (overdue.get(n) === draws.length) {
-        overdue.set(n, i); // i = draws since last appearance
-      }
-    }
-  }
-  return overdue;
-}
-
-export function computeCoOccurrence(draws: DrawResult[]): number[][] {
-  // 38x38 matrix (1-indexed, index 0 unused)
-  const matrix: number[][] = Array.from({ length: 38 }, () => new Array(38).fill(0));
-  for (const draw of draws) {
-    const nums = draw.numbers;
-    for (let i = 0; i < nums.length; i++) {
-      for (let j = i + 1; j < nums.length; j++) {
-        matrix[nums[i]][nums[j]]++;
-        matrix[nums[j]][nums[i]]++;
-      }
-    }
-  }
-  return matrix;
-}
-
-export function weightedSelect(
-  weights: number[],
-  count: number,
-  random: () => number,
-  coOccurrence: number[][] | null,
-): number[] {
-  // weights is 0-indexed array of length MAX_NUMBER (weights[0] = number 1, etc.)
-  const selected: number[] = [];
-  const w = weights.slice();
-
-  for (let round = 0; round < count; round++) {
-    let totalWeight = 0;
-    for (let i = 0; i < MAX_NUMBER; i++) {
-      if (w[i] > 0) totalWeight += w[i];
-    }
-
-    if (totalWeight <= 0) break;
-
-    let r = random() * totalWeight;
-    let pick = -1;
-    for (let i = 0; i < MAX_NUMBER; i++) {
-      if (w[i] <= 0) continue;
-      r -= w[i];
-      if (r <= 0) {
-        pick = i;
-        break;
-      }
-    }
-
-    // Fallback for floating-point edge cases
-    if (pick === -1) {
-      for (let i = MAX_NUMBER - 1; i >= 0; i--) {
-        if (w[i] > 0) {
-          pick = i;
-          break;
-        }
-      }
-    }
-
-    if (pick === -1) break;
-
-    const num = pick + 1; // convert to 1-indexed
-    selected.push(num);
-    w[pick] = 0; // remove from pool
-
-    // Apply pair synergy boost after each selection
-    if (coOccurrence) {
-      for (let i = 0; i < MAX_NUMBER; i++) {
-        if (w[i] <= 0) continue;
-        const coCount = coOccurrence[num][i + 1];
-        if (coCount > 0) {
-          w[i] *= 1 + coCount * 0.3;
-        }
-      }
-    }
-  }
-
-  return selected;
-}
-
-function hasDrawDependentFilter(config: FilterConfig): boolean {
-  return !!(
-    config.frequencyBias?.enabled ||
-    config.overduePriority?.enabled ||
-    config.pairSynergy ||
-    config.avoidPastWinners
-  );
-}
-
-function checkConsecutive(numbers: number[], maxConsec: number): boolean {
-  const sorted = numbers.slice().sort((a, b) => a - b);
-  let streak = 1;
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i] === sorted[i - 1] + 1) {
-      streak++;
-      if (streak > maxConsec) return false;
-    } else {
-      streak = 1;
-    }
-  }
-  return true;
-}
-
-function checkAvoidPastWinners(numbers: number[], draws: DrawResult[]): boolean {
-  const key = numbers.slice().sort((a, b) => a - b).join(',');
-  for (const draw of draws) {
-    if (draw.numbers.slice().sort((a, b) => a - b).join(',') === key) return false;
-  }
-  return true;
-}
-
-function getRatioTarget(
-  ratio: '3:3' | '4:2',
-  setSize: ValidSetSize,
-): number {
-  if (ratio === '3:3') {
-    return Math.round(setSize / 2);
-  }
-  // '4:2' scaled proportionally
-  return Math.round((setSize * 2) / 3);
-}
-
-function checkOddEven(numbers: number[], config: FilterConfig, setSize: ValidSetSize): boolean {
-  if (config.oddEvenRatio === null || config.oddEvenRatio === 'auto') return true;
-  const oddCount = numbers.filter((n) => n % 2 === 1).length;
-  const target = getRatioTarget(config.oddEvenRatio, setSize);
-  return oddCount === target;
-}
-
-function checkHighLow(numbers: number[], config: FilterConfig, setSize: ValidSetSize): boolean {
-  if (config.highLowBalance === null || config.highLowBalance === 'auto') return true;
-  const lowCount = numbers.filter((n) => n <= 18).length;
-  const target = getRatioTarget(config.highLowBalance, setSize);
-  return lowCount === target;
-}
-
-function checkSumRange(numbers: number[], config: FilterConfig): boolean {
-  if (!config.sumRange?.enabled) return true;
-  const sum = numbers.reduce((a, b) => a + b, 0);
-  return sum >= config.sumRange.min && sum <= config.sumRange.max;
-}
+// Draw statistics and acceptance rules live in filterStats.ts and filterPredicates.ts;
+// re-exported here so existing imports from the engine keep working (#112).
+export { computeFrequencies, computeOverdue, computeCoOccurrence, weightedSelect, MAX_NUMBER } from './filterStats';
 
 // --- Main ---
 
