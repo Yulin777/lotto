@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import type { LottoSet } from '../../lib/types';
-import { supabase } from '../../lib/supabase';
+import { insertSetRemote } from './setRepository';
 
 interface SetState {
   sets: LottoSet[];
@@ -15,61 +15,6 @@ interface SetState {
   clearPendingDelete: (id: string) => void;
   mergeSets: (newSets: LottoSet[]) => void;
   reassignSet: (oldId: string, newId: string, newUserId: string) => void;
-}
-
-async function insertToSupabase(lottoSet: LottoSet) {
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id ?? lottoSet.userId;
-    if (!userId) {
-      console.warn('[setStore] Supabase insert skipped: no authenticated user');
-      return;
-    }
-    const { error } = await supabase.from('sets').insert({
-      id: lottoSet.id,
-      user_id: userId,
-      numbers: lottoSet.numbers,
-      strong_number: lottoSet.strongNumber,
-      set_size: lottoSet.setSize,
-      is_double_lotto: lottoSet.isDoubleLotto,
-      is_pinned: lottoSet.isPinned,
-      source: lottoSet.source,
-      filter_config: lottoSet.filterConfig,
-      created_at: lottoSet.createdAt,
-    });
-    if (error) console.warn('[setStore] Supabase insert failed:', error.message);
-    else useSetStore.getState().reassignSet(lottoSet.id, lottoSet.id, userId);
-  } catch (e) {
-    console.warn('[setStore] Supabase insert failed:', e);
-  }
-}
-
-export async function updatePinInSupabase(id: string, isPinned: boolean) {
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user?.id) {
-      console.warn('[setStore] Supabase pin update skipped: no authenticated user');
-      return;
-    }
-    const { error } = await supabase.from('sets').update({ is_pinned: isPinned }).eq('id', id);
-    if (error) console.warn('[setStore] Supabase pin update failed:', error.message);
-  } catch (e) {
-    console.warn('[setStore] Supabase pin update failed:', e);
-  }
-}
-
-export async function deleteFromSupabase(id: string) {
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user?.id) {
-      console.warn('[setStore] Supabase delete skipped: no authenticated user');
-      return;
-    }
-    const { error } = await supabase.from('sets').delete().eq('id', id);
-    if (error) console.warn('[setStore] Supabase delete failed:', error.message);
-  } catch (e) {
-    console.warn('[setStore] Supabase delete failed:', e);
-  }
 }
 
 export const useSetStore = create<SetState>()(
@@ -84,7 +29,11 @@ export const useSetStore = create<SetState>()(
           createdAt: new Date().toISOString(),
         };
         set((s) => ({ sets: [...s.sets, lottoSet] }));
-        insertToSupabase(lottoSet);
+        void insertSetRemote(lottoSet).then((result) => {
+          // The row now belongs to the signed-in user; a failed write leaves the set local,
+          // which the sync engine picks up on the next run (#103).
+          if (result.ok) useSetStore.getState().reassignSet(lottoSet.id, lottoSet.id, result.userId);
+        });
       },
       removeSet: (id) =>
         set((s) => ({

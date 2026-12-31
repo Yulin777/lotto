@@ -9,3 +9,4 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 - My Sets shows saved sets and match results via `features/reveal`.
 
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
+- Network writes for sets live in `setRepository.ts` (`insertSetRemote`, `updatePinRemote`, `deleteSetRemote`), which return a result instead of logging inside the store; `setStore.ts` is local state plus the tombstone list (2026-12-31, #103).
