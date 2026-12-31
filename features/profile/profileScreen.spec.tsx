@@ -4,6 +4,7 @@ import { Alert, Linking, Platform, StyleSheet } from 'react-native';
 import { User as UserIcon } from 'lucide-react-native';
 
 import { ProfileScreen } from './profileScreen';
+import { unregisterPushNotifications } from '@/features/notifications';
 import { en } from '@/locales/en';
 import { he } from '@/locales/he';
 
@@ -304,6 +305,34 @@ describe('ProfileScreen', () => {
 
     const { getByText } = render(<ProfileScreen />);
     expect(getByText('Sign Out')).toBeTruthy();
+  });
+
+  it('removes this device push token before signing out', async () => {
+    mockUseAuth.mockReturnValue({
+      user: { id: 'user-1', email: 'test@example.com', is_anonymous: false },
+      isLoading: false,
+      isAnonymous: false,
+      session: null,
+    });
+    const order: string[] = [];
+    (unregisterPushNotifications as jest.Mock).mockImplementation(async () => {
+      order.push('unregister');
+    });
+    mockSignOut.mockImplementation(async () => {
+      order.push('signOut');
+      return { error: null };
+    });
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { getAllByText } = render(<ProfileScreen />);
+    fireEvent.press(getAllByText('Sign Out')[0]);
+    const calls = alertSpy.mock.calls;
+    const buttons = (calls[calls.length - 1]?.[2] ?? []) as { text?: string; onPress?: () => void }[];
+    const confirm = buttons.find((b) => b.text === 'Sign Out');
+    await act(async () => {
+      confirm?.onPress?.();
+    });
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+    expect(order).toEqual(['unregister', 'signOut']);
   });
 
   describe('Delete Account', () => {

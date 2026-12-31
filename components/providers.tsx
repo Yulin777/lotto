@@ -26,8 +26,15 @@ export function Providers({ children }: { children: ReactNode }) {
         persister: asyncStoragePersister,
         maxAge: persistMaxAge,
         buster: persistBuster,
-        // Account state stays in memory only (#63).
-        dehydrateOptions: { shouldDehydrateQuery: (query) => shouldPersistQuery(query.queryKey) },
+        dehydrateOptions: {
+          // Account state stays in memory only (#63), and the full draw history
+          // (~2,500 rows) is only used by Expert Pick and refetches cheaply, so
+          // neither is written to AsyncStorage (#65).
+          shouldDehydrateQuery: (query) =>
+            query.state.status === 'success' &&
+            shouldPersistQuery(query.queryKey) &&
+            !(query.queryKey[0] === 'draws' && query.queryKey[1] === 'full-history'),
+        },
       }}
     >
       <AuthProvider>{children}</AuthProvider>
