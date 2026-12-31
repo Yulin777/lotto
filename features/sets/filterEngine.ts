@@ -2,7 +2,7 @@ import { Result, ok, err } from '../../lib/result';
 import type { DrawResult } from '../../lib/types';
 import type { FilterConfig, FilteredSet, FilterError } from './types';
 import { getActiveFilterCount } from './types';
-import { MAX_NUMBER, computeCoOccurrence, computeFrequencies, computeOverdue, weightedSelect } from './filterStats';
+import { MAX_NUMBER, REFERENCE_WINDOW, computeCoOccurrence, computeFrequencies, computeOverdue, weightedSelect } from './filterStats';
 import {
   hasDrawDependentFilter,
   checkConsecutive,
@@ -86,7 +86,9 @@ export function generateFilteredSet(
     for (let i = 0; i < MAX_NUMBER; i++) {
       const n = i + 1;
       const drawsSince = overdue.get(n) ?? draws.length;
-      const overdueFactor = drawsSince / draws.length;
+      // Relative to a 50-draw window, capped at 1 (a number unseen for 50+
+      // draws gets the full boost), so a longer history does not shrink it.
+      const overdueFactor = Math.min(drawsSince / REFERENCE_WINDOW, 1);
       baseWeights[i] *= 1 + overdueFactor * config.overduePriority.intensity * 3;
     }
   }
@@ -136,12 +138,13 @@ export function generateFilteredSet(
 
   // Co-occurrence matrix (computed once, used during selection)
   const coOccurrence = config.pairSynergy ? computeCoOccurrence(draws) : null;
+  const winnerKeys = config.avoidPastWinners ? pastWinnerKeys(draws) : new Set<string>();
 
   // 5 & 6. Weighted selection with hard-constraint retry loop
   let lastNumbers: number[] = [];
 
   for (let attempt = 0; attempt < MAX_RETRY; attempt++) {
-    const randomPicks = weightedSelect(baseWeights, remainingSlots, random, coOccurrence);
+    const randomPicks = weightedSelect(baseWeights, remainingSlots, random, coOccurrence, draws.length);
     const numbers = [...whitelist, ...randomPicks];
 
     if (numbers.length < setSize) continue;
@@ -151,7 +154,7 @@ export function generateFilteredSet(
       checkHighLow(numbers, config, setSize) &&
       checkSumRange(numbers, config) &&
       (config.maxConsecutive === null || config.maxConsecutive === undefined || checkConsecutive(numbers, config.maxConsecutive)) &&
-      (!config.avoidPastWinners || checkAvoidPastWinners(numbers, draws))
+      (!config.avoidPastWinners || checkAvoidPastWinners(numbers, winnerKeys))
     ) {
       // 7. Sort ascending
       numbers.sort((a, b) => a - b);

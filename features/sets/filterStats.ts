@@ -4,6 +4,8 @@ import type { DrawResult } from '../../lib/types';
 
 export const MAX_NUMBER = 37;
 
+export const REFERENCE_WINDOW = 50;
+
 export function computeFrequencies(draws: DrawResult[]): Map<number, number> {
   const freq = new Map<number, number>();
   for (let n = 1; n <= MAX_NUMBER; n++) freq.set(n, 0);
@@ -50,6 +52,7 @@ export function weightedSelect(
   count: number,
   random: () => number,
   coOccurrence: number[][] | null,
+  coOccurrenceDrawCount = REFERENCE_WINDOW,
 ): number[] {
   // weights is 0-indexed array of length MAX_NUMBER (weights[0] = number 1, etc.)
   const selected: number[] = [];
@@ -96,7 +99,9 @@ export function weightedSelect(
         if (w[i] <= 0) continue;
         const coCount = coOccurrence[num][i + 1];
         if (coCount > 0) {
-          w[i] *= 1 + coCount * 0.3;
+          // Scale the raw co-occurrence count to what it would be in 50 draws.
+          const scaled = coCount * Math.min(1, REFERENCE_WINDOW / coOccurrenceDrawCount);
+          w[i] *= 1 + scaled * 0.3;
         }
       }
     }
