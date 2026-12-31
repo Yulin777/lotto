@@ -61,9 +61,12 @@ describe('changelogData', () => {
 });
 
 describe('changelogData review fixes (#158)', () => {
-  it('fails loudly on an unknown category heading instead of dropping its bullets', () => {
-    const markdown = '## 2027-01-05\n\n### Improvments\n- a typo nobody notices\n';
-    expect(() => parseChangelog(markdown)).toThrow(/unknown category heading "Improvments"/);
+  it('refuses a release heading that is not a real date', () => {
+    // "## Unreleased" would otherwise sort above every dated release and render as
+    // the newest one in the app (#175 review).
+    expect(() => parseChangelog('## Unreleased\n\n### New\n- x\n')).toThrow(/does not start with a YYYY-MM-DD date/);
+    expect(() => parseChangelog('## 2027-13-99\n\n### New\n- x\n')).toThrow(/is not a real date/);
+    expect(() => parseChangelog('## 2027-02-30\n\n### New\n- x\n')).toThrow(/is not a real date/);
   });
 
   it('returns releases newest first whatever order the file is in', () => {

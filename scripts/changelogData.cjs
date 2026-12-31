@@ -26,7 +26,19 @@ function parseChangelog(markdown) {
     if (head) {
       const text = head[1].trim();
       const date = /^(\d{4}-\d{2}-\d{2})/.exec(text);
-      release = { date: date ? date[1] : text, note: date ? text.slice(date[1].length).trim() : '', groups: [] };
+      // A release heading must start with a real date. Accepting any text let a
+      // conventional "## Unreleased" section sort above every dated release and
+      // render as the newest one in the app (#175 review). Fail like the category
+      // check does, rather than ship a wrong "latest".
+      if (!date) {
+        throw new Error(
+          `CHANGELOG.md: release heading "${text}" does not start with a YYYY-MM-DD date`,
+        );
+      }
+      if (!isRealDate(date[1])) {
+        throw new Error(`CHANGELOG.md: release heading "${text}" is not a real date`);
+      }
+      release = { date: date[1], note: text.slice(date[1].length).trim(), groups: [] };
       releases.push(release);
       group = null;
       continue;
@@ -61,6 +73,12 @@ function parseChangelog(markdown) {
   // Newest first, so "the latest release" is the newest date rather than whatever
   // order the file happens to be in (#158 review).
   return releases.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+/** A date that exists in the calendar, not just one shaped like a date. */
+function isRealDate(value) {
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function moduleSource(releases) {

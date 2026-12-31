@@ -26,3 +26,24 @@ CREATE POLICY "Read free ranges, and Pro ranges as a subscriber"
 
 -- The owner (and any role with BYPASSRLS) would otherwise read everything.
 ALTER TABLE public.analytics_cache FORCE ROW LEVEL SECURITY;
+
+-- Policies are ORed, so any *other* permissive SELECT policy on this table puts the
+-- gate back. The drops above are by name, which cannot see drift, so say it out loud
+-- at apply time instead of assuming there is none (#36 review).
+DO $$
+DECLARE
+  strays text;
+BEGIN
+  SELECT string_agg(polname, ', ') INTO strays
+  FROM pg_policy p
+  JOIN pg_class c ON c.oid = p.polrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relname = 'analytics_cache'
+    AND p.polcmd = 'r'
+    AND polname <> 'Read free ranges, and Pro ranges as a subscriber';
+
+  IF strays IS NOT NULL THEN
+    RAISE WARNING 'analytics_cache still has permissive SELECT policies (%): they are ORed with the Pro gate and open the ranges it closes', strays;
+  END IF;
+END $$;
