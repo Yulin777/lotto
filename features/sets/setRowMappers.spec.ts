@@ -52,8 +52,34 @@ describe('toFilterConfig (#57)', () => {
     ['a bias that is not an object', { overduePriority: true }],
     ['a sum range missing its maximum', { sumRange: { enabled: true, min: 90 } }],
     ['a maxConsecutive that is not a number', { maxConsecutive: '2' }],
+    // Domain, not just type: a config the engine cannot run is not a valid config.
+    ['a sum range whose minimum is above its maximum', { sumRange: { enabled: true, min: 200, max: 50 } }],
+    ['a negative overdue intensity', { overduePriority: { enabled: true, intensity: -5 } }],
+    ['an out-of-range frequency strength', { frequencyBias: { enabled: true, value: 1e9 } }],
+    ['a maxConsecutive that is not a whole number', { maxConsecutive: 2.5 }],
+    ['a negative maxConsecutive', { maxConsecutive: -1 }],
+    ['a number on both lists', { whitelist: [7], blacklist: [7] }],
   ])('returns null for %s', (_name, config) => {
     expect(toFilterConfig(config)).toBeNull();
+  });
+
+  it('treats an explicit null as unset, like a missing field', () => {
+    // An older client writing nulls for unset fields should not lose its whole config.
+    expect(toFilterConfig({ primeBias: null, whitelist: null, avoidPastWinners: true })).toEqual({
+      ...DEFAULT_FILTER_CONFIG,
+      avoidPastWinners: true,
+    });
+  });
+
+  it('reads an empty object as the default config', () => {
+    expect(toFilterConfig({})).toEqual(DEFAULT_FILTER_CONFIG);
+  });
+
+  it('dedupes a list and copies it instead of aliasing the row', () => {
+    const stored = [3, 3, 7];
+    const config = toFilterConfig({ whitelist: stored });
+    expect(config?.whitelist).toEqual([3, 7]);
+    expect(config?.whitelist).not.toBe(stored);
   });
 
   it('keeps a disabled bias as a bias, not as null', () => {
@@ -93,8 +119,24 @@ describe('set row narrowing', () => {
     });
   });
 
-  it('turns an unreadable stored config into no filters', () => {
+  it('turns an unreadable stored config into no filters, and says so once', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(mapFromDb({ ...row, filter_config: { primeBias: 'yes' } }).filterConfig).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('set-1');
+    warn.mockRestore();
+  });
+
+  it('does not warn for a set that simply has no filters', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(mapFromDb({ ...row, filter_config: null }).filterConfig).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('keeps the set when its numbers are not an array', () => {
+    const mapped = mapFromDb({ ...row, numbers: null as unknown as number[] });
+    expect(mapped.numbers).toEqual([]);
   });
 
   it('keeps every set size the app can save, and falls back for the rest', () => {
