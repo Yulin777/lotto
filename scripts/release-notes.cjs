@@ -86,9 +86,14 @@ function releaseNotes(dir, { date, dryRun = false } = {}) {
   const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '# Changelog\n';
   const next = insertSection(current, changelogSection(fragments, date));
   if (!dryRun) {
+    // Parse the new file before touching anything: the parser throws on a heading it
+    // cannot read, and writing CHANGELOG.md first would leave a half-applied release
+    // with the fragments still in place (#175 review).
+    const changelogData = require('./changelogData.cjs');
+    changelogData.parseChangelog(next);
     fs.writeFileSync(file, next);
     // Keep the app's copy of the notes in step with CHANGELOG.md (#158).
-    require('./changelogData.cjs').writeModule(dir);
+    changelogData.writeModule(dir);
     for (const f of fragments) fs.unlinkSync(path.join(dir, 'changelog', 'unreleased', f.name));
   }
   return { fragments, changelog: next, en: playNotes(fragments, 'en'), he: playNotes(fragments, 'he') };
