@@ -110,6 +110,21 @@ test('an offline pin keeps the local change instead of reverting it', async () =
   expect(alertSpy).not.toHaveBeenCalled();
 });
 
+test('an offline delete keeps the tombstone instead of resurrecting the set', async () => {
+  mockDeleteSetRemote.mockResolvedValue({ ok: false, reason: 'offline', message: 'network request failed' });
+  const alertSpy = jest.spyOn(Alert, 'alert');
+  const { result } = renderHook(() => useDeleteSet(), { wrapper });
+
+  act(() => result.current.mutate(set()));
+
+  await waitFor(() => expect(mockDeleteSetRemote).toHaveBeenCalledWith('set-1'));
+  // The sync engine owns the write from here: the set stays gone locally and the
+  // tombstone travels with it, so a delete works without a network (#101 review).
+  expect(useSetStore.getState().sets).toHaveLength(0);
+  expect(useSetStore.getState().pendingDeletes).toEqual(['set-1']);
+  expect(alertSpy).not.toHaveBeenCalled();
+});
+
 test('two quick pins each land on the value the user asked for', async () => {
   mockUpdatePinRemote.mockResolvedValue({ ok: false, reason: 'failed', message: 'denied' });
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
