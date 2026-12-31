@@ -1,4 +1,5 @@
 import { parseLottoResults } from '../../../lib/paisParser.ts';
+import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 
@@ -15,7 +16,7 @@ Deno.serve(async (req) => {
     // Auth check
     const authHeader = req.headers.get('Authorization');
     const cronSecret = Deno.env.get('CRON_SECRET');
-    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    if (!(await bearerMatches(authHeader, cronSecret))) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
