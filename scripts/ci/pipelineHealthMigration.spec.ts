@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const read = (...parts: string[]) => readFileSync(join(__dirname, '..', '..', ...parts), 'utf8');
 
-const migration = read('supabase', 'migrations', '019_pipeline_health.sql');
+const migration = read('supabase', 'migrations', '023_pipeline_health.sql');
 const workflow = read('.github', 'workflows', 'pipeline-health.yml');
 const runbook = read('docs', 'runbook.md');
 
