@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const read = (...parts: string[]) => readFileSync(join(__dirname, '..', '..', ...parts), 'utf8');
 
-const migration = read('supabase', 'migrations', '017_notification_runs.sql');
+const migration = read('supabase', 'migrations', '018_notification_runs.sql');
 const sql = migration.toLowerCase();
 const fn = read('supabase', 'functions', 'sendNotifications', 'index.ts');
 
@@ -28,7 +28,17 @@ describe('one notification run per draw (#89)', () => {
 
   it('records the run when it finishes and releases the claim when it throws', () => {
     expect(fn).toMatch(/\.update\(\{ finished_at: new Date\(\)\.toISOString\(\), sent, failed \}\)/);
-    expect(fn).toMatch(/if \(claimedDrawNumber !== null\)/);
-    expect(fn).toMatch(/\.delete\(\)\s*\n\s*\.eq\('draw_number', claimedDrawNumber\)/);
+    expect(fn).toMatch(/if \(claimedDrawNumber === null\) return;/);
+    expect(fn).toMatch(/\.delete\(\)\s*\n\s*\.eq\('draw_number', drawToRelease\)/);
+    expect(fn).toMatch(/Unexpected error:[\s\S]{0,120}await releaseClaim\(\);/);
+  });
+
+  it('gives the claim back when a run fails before sending', () => {
+    const releases = fn.match(/await releaseClaim\(\);/g) ?? [];
+    // catch block plus the three database-error paths after the claim
+    expect(releases.length).toBeGreaterThanOrEqual(4);
+    expect(fn).toMatch(/Token fetch failed:[\s\S]{0,160}await releaseClaim\(\);/);
+    expect(fn).toMatch(/Latest draw lookup failed:[\s\S]{0,160}await releaseClaim\(\);/);
+    expect(fn).toMatch(/Set owner fetch failed:[\s\S]{0,160}await releaseClaim\(\);/);
   });
 });

@@ -1,7 +1,18 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { selectAllPages } from '../_shared/selectAllPages.ts';
+import { isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
+import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+const USER_CHUNK = 100;
+
+interface TokenRow {
+  id: string;
+  user_id: string;
+  token: string;
+  platform: string;
+}
 
 interface PushMessage {
   to: string;
@@ -14,16 +25,35 @@ interface PushMessage {
 
 Deno.serve(async (req) => {
   let claimedDrawNumber: number | null = null;
+
+  // Give the claim back when a run stops before sending anything, so a genuine
+  // retry can still notify; only a run that reached the end keeps it (#89).
+  const releaseClaim = async () => {
+    if (claimedDrawNumber === null) return;
+    const drawToRelease = claimedDrawNumber;
+    claimedDrawNumber = null;
+    const { error: releaseError } = await supabaseAdmin
+      .from('notification_runs')
+      .delete()
+      .eq('draw_number', drawToRelease);
+    if (releaseError) {
+      console.error('[sendNotifications] Releasing the claim failed:', releaseError.message);
+    }
+  };
   try {
     // Auth: service role only
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!serviceRoleKey || authHeader !== `Bearer ${serviceRoleKey}`) {
+    if (!(await bearerMatches(authHeader, serviceRoleKey))) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
-    const { drawNumber } = await req.json();
-    if (!drawNumber || typeof drawNumber !== 'number') {
+    const requestBody = await readJsonObject(req);
+    if (!requestBody) {
+      return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
+    }
+    const { drawNumber } = requestBody;
+    if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
 
@@ -43,13 +73,21 @@ Deno.serve(async (req) => {
     }
     claimedDrawNumber = drawNumber;
 
-    // Get all users with active push tokens
-    const { data: tokens, error: tokenError } = await supabaseAdmin
-      .from('push_tokens')
-      .select('user_id, token, platform');
-
-    if (tokenError) {
-      console.error('[sendNotifications] Token fetch failed:', tokenError.message);
+    // Get all users with active push tokens (paged: see selectAllPages).
+    let tokens: TokenRow[];
+    try {
+      tokens = await selectAllPages<TokenRow>((afterId, limit) => {
+          let q = supabaseAdmin
+            .from('push_tokens')
+            .select('id, user_id, token, platform')
+            .order('id', { ascending: true })
+            .limit(limit);
+          if (afterId) q = q.gt('id', afterId);
+          return q;
+      });
+    } catch (err) {
+      console.error('[sendNotifications] Token fetch failed:', err instanceof Error ? err.message : err);
+      await releaseClaim();
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
 
@@ -62,56 +100,64 @@ Deno.serve(async (req) => {
     const userTokens = new Map<string, string[]>();
     for (const t of tokens) {
       const existing = userTokens.get(t.user_id) ?? [];
-      existing.push(t.token);
+      if (!existing.includes(t.token)) existing.push(t.token);
       userTokens.set(t.user_id, existing);
     }
 
-    // Fetch matches for this draw joined with sets to get user_id
-    const { data: matchData, error: matchError } = await supabaseAdmin
-      .from('matches')
-      .select('best_match_count, strong_matched, sets!inner(user_id)')
-      .eq('draw_number', drawNumber);
+    // A catch-up sync inserts several missing draws and computes matches for
+    // each one, and every compute chains this function. Only the newest stored
+    // draw sends the "Tonight's results are in" alert, so older backfilled
+    // draws are computed silently instead of sending one push each.
+    const { data: latestDraw, error: latestError } = await supabaseAdmin
+      .from('draws')
+      .select('draw_number')
+      .order('draw_number', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latestError) {
+      console.error('[sendNotifications] Latest draw lookup failed:', latestError.message);
+      await releaseClaim();
+      return jsonResponse({ error: true, reason: 'Database error' }, 500);
+    }
+    if (latestDraw && drawNumber < latestDraw.draw_number) {
+      console.log(`[sendNotifications] draw=${drawNumber} is older than latest ${latestDraw.draw_number}; no push`);
+      return jsonResponse({ sent: 0, skipped: 0, reason: 'older draw' });
+    }
 
-    if (matchError) {
-      console.error('[sendNotifications] Match fetch failed:', matchError.message);
+    // Which of these users own at least one set. One RPC call per chunk of
+    // users returns distinct user ids, so the work grows with users, not with
+    // the number of sets they own, and stays far below the row cap.
+    const tokenUserIds = Array.from(userTokens.keys());
+    const usersWithSets = new Set<string>();
+    try {
+      for (let i = 0; i < tokenUserIds.length; i += USER_CHUNK) {
+        const chunk = tokenUserIds.slice(i, i + USER_CHUNK);
+        const { data, error } = await supabaseAdmin.rpc('lotto_users_with_sets', { p_user_ids: chunk });
+        if (error) throw new Error(error.message);
+        for (const row of (data ?? []) as { user_id: string }[]) usersWithSets.add(row.user_id);
+      }
+    } catch (err) {
+      console.error('[sendNotifications] Set owner fetch failed:', err instanceof Error ? err.message : err);
+      await releaseClaim();
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
 
-    // Compute best match per user
-    const bestMatch = new Map<string, number>();
-    for (const m of matchData ?? []) {
-      const userId = (m.sets as unknown as { user_id: string }).user_id;
-      const count = m.best_match_count as number;
-      const current = bestMatch.get(userId) ?? 0;
-      if (count > current) {
-        bestMatch.set(userId, count);
-      }
-    }
-
-    // Get users who actually have sets
-    const { data: setOwners } = await supabaseAdmin
-      .from('sets')
-      .select('user_id')
-      .in('user_id', Array.from(userTokens.keys()));
-
-    const usersWithSets = new Set((setOwners ?? []).map((r: { user_id: string }) => r.user_id));
+    // Draw-results alert only. The win-specific wording was removed: a win is
+    // too unlikely to be worth the code (Ivan, 2026-12-30). No "tap to reveal":
+    // tapping a notification does not open a specific screen.
+    const body = "Tonight's results are in";
 
     // Build notification messages (only for users who have sets)
     const messages: PushMessage[] = [];
     for (const [userId, pushTokens] of userTokens) {
       if (!usersWithSets.has(userId)) continue;
 
-      const matchCount = bestMatch.get(userId) ?? 0;
-      const body = matchCount > 0
-        ? `Your set matched ${matchCount} — tap to reveal`
-        : "Tonight's results are in — tap to reveal";
-
       for (const token of pushTokens) {
         messages.push({
           to: token,
           title: 'Lotto Results',
           body,
-          data: { screen: 'my-sets', drawNumber },
+          data: { drawNumber },
           sound: 'default',
           channelId: 'draw-results',
         });
@@ -180,17 +226,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ sent, failed, total: messages.length });
   } catch (error) {
     console.error('[sendNotifications] Unexpected error:', error);
-    // Release the claim so a genuine retry can still notify; only a run that
-    // reached the end keeps it.
-    if (claimedDrawNumber !== null) {
-      const { error: releaseError } = await supabaseAdmin
-        .from('notification_runs')
-        .delete()
-        .eq('draw_number', claimedDrawNumber);
-      if (releaseError) {
-        console.error('[sendNotifications] Releasing the claim failed:', releaseError.message);
-      }
-    }
+    await releaseClaim();
     return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });
