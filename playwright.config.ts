@@ -17,6 +17,22 @@ export default defineConfig({
   },
   use: {
     baseURL: 'http://localhost:4173',
+    // The app starts in Hebrew (#72). Every spec below asserts English copy unless it
+    // asks for Hebrew explicitly, so pin the saved choice for every context.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://localhost:4173',
+          localStorage: [
+            {
+              name: 'ui-storage',
+              value: JSON.stringify({ state: { language: 'en', colorScheme: 'system' }, version: 0 }),
+            },
+          ],
+        },
+      ],
+    },
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 1,
     timezoneId: 'Asia/Jerusalem',
