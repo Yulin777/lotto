@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- the module under test is CommonJS (.cjs), so it is required rather than imported */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
