@@ -2,7 +2,8 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 // The gate is a CommonJS script; load it the way a CommonJS caller would.
-const { LIMIT, isCheckedFile, findViolations, currentSizes } = createRequire(__filename)('./checkFileSize.cjs');
+const { LIMIT, isCheckedFile, findViolations, findBaselineProblems, currentSizes } =
+  createRequire(__filename)('./checkFileSize.cjs');
 
 describe('300-line file-size ratchet (#105)', () => {
   it('checks app TS/TSX files and skips specs, tests and generated fixtures', () => {
@@ -58,7 +59,42 @@ describe('the ratchet cannot pass blind (#105)', () => {
     expect(stale).toEqual([{ path: 'app/old.tsx', was: 420, issue: '#67' }]);
   });
 
-  it('throws when a checked directory is missing instead of checking nothing', () => {
-    expect(() => currentSizes(join(__dirname, 'fixtures-that-do-not-exist'))).toThrow();
+  it('throws ENOENT when a checked directory is missing instead of checking nothing', () => {
+    // Assert the specific error: a bare toThrow() passed on TypeError when
+    // currentSizes was not exported, so the spec could not fail (#105).
+    expect(typeof currentSizes).toBe('function');
+    let caught: NodeJS.ErrnoException | undefined;
+    try {
+      currentSizes(join(__dirname, 'fixtures-that-do-not-exist'));
+    } catch (error) {
+      caught = error as NodeJS.ErrnoException;
+    }
+    expect(caught?.code).toBe('ENOENT');
+  });
+
+  it('rejects a baseline whose limit was raised to weaken the gate', () => {
+    const problems = findBaselineProblems({ limit: LIMIT + 100, files: {} });
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(`code LIMIT is ${LIMIT}`);
+  });
+
+  it('rejects baseline entries without a real issue link', () => {
+    const problems = findBaselineProblems({
+      limit: LIMIT,
+      files: {
+        'app/a.tsx': { lines: 400, issue: 'TODO: link the refactor issue' },
+        'app/b.tsx': { lines: 400 },
+        'app/c.tsx': { lines: 400, issue: '#112' },
+      },
+    });
+
+    expect(problems).toHaveLength(2);
+  });
+
+  it('accepts a baseline at the code limit with linked entries', () => {
+    expect(
+      findBaselineProblems({ limit: LIMIT, files: { 'app/c.tsx': { lines: 400, issue: '#112' } } }),
+    ).toEqual([]);
   });
 });

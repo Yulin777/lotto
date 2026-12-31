@@ -144,7 +144,10 @@ export function useSyncSets() {
     }
   }, []);
   const syncRef = useRef(sync);
-  syncRef.current = sync;
+  // Latest-ref update in an effect, not during render (#95 purity).
+  useEffect(() => {
+    syncRef.current = sync;
+  }, [sync]);
 
   // Re-sync when the signed-in user changes (e.g. anonymous -> existing Google account)
   useEffect(() => {
