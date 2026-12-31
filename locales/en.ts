@@ -281,6 +281,9 @@ export const en = {
     'Are you sure? Your account, saved sets and all related data will be deleted forever.',
   'profile.deleteAccountConfirm': 'Delete permanently',
   'profile.deleteAccountFailed': 'Could not delete your account. Please try again.',
+  'profile.deleteAccountFreshSignInTitle': 'Sign in again to delete',
+  'profile.deleteAccountFreshSignInBody':
+    'Deleting an account needs a recent sign-in. Sign in again, then delete the account from this screen.',
   'profile.deleteAccountDoneTitle': 'Account deleted',
   'profile.deleteAccountDoneBody': 'Your account and all your data have been deleted.',
   'profile.appearance': 'Appearance',

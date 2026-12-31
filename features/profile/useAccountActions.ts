@@ -8,6 +8,7 @@ import { useBulkStore } from '@/features/sets/bulkStore';
 import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { unregisterPushNotifications } from '@/features/notifications';
+import { refusalReason } from './functionRefusal';
 
 /**
  * Wipe all locally stored user data (saved sets, filters, query cache). Pro is server-derived (#122); nothing about it is stored on the device.
@@ -54,9 +55,16 @@ export function useAccountActions() {
       const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('deleteAccount', {
         method: 'POST',
       });
-      if (error || !data?.deleted) {
-        throw error ?? new Error('Account deletion failed');
+      if (error) {
+        // A session open too long is refused (#46); say what to do about it
+        // instead of a generic failure.
+        if ((await refusalReason(error)) === 'Fresh sign-in required') {
+          showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'));
+          return;
+        }
+        throw error;
       }
+      if (!data?.deleted) throw new Error('Account deletion failed');
       await clearLocalUserData();
       try {
         await supabase.auth.signOut();

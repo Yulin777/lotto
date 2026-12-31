@@ -424,6 +424,24 @@ describe('ProfileScreen', () => {
       );
     });
 
+    it('asks for a fresh sign-in when the server refuses a stale session', async () => {
+      mockUseAuth.mockReturnValue(signedIn);
+      const refusal = new Error('unauthorized');
+      (refusal as unknown as { context: { json: () => Promise<{ reason: string }> } }).context = {
+        json: async () => ({ reason: 'Fresh sign-in required' }),
+      };
+      mockInvoke.mockResolvedValue({ data: null, error: refusal });
+      const { getByLabelText } = render(<ProfileScreen />);
+      fireEvent.press(getByLabelText('Delete your account and all your data'));
+      pressButton(0, 'Continue');
+      pressButton(1, 'Delete permanently');
+
+      await waitFor(() =>
+        expect(alertSpy.mock.calls.some((c) => c[0] === 'Sign in again to delete')).toBe(true),
+      );
+      expect(mockSignOut).not.toHaveBeenCalled();
+    });
+
     it('shows an error and keeps local data when deletion fails', async () => {
       mockUseAuth.mockReturnValue(signedIn);
       mockInvoke.mockResolvedValue({ data: null, error: new Error('boom') });

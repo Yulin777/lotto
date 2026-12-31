@@ -280,6 +280,9 @@ export const he: Record<TranslationKey, string> = {
     'האם אתם בטוחים? החשבון, הסטים השמורים וכל הנתונים הקשורים יימחקו לתמיד.',
   'profile.deleteAccountConfirm': 'מחיקה לצמיתות',
   'profile.deleteAccountFailed': 'לא הצלחנו למחוק את החשבון. נסו שוב.',
+  'profile.deleteAccountFreshSignInTitle': 'התחברו מחדש כדי למחוק',
+  'profile.deleteAccountFreshSignInBody':
+    'מחיקת חשבון דורשת התחברות אחרונה. התחברו מחדש ואז מחקו את החשבון מהמסך הזה.',
   'profile.deleteAccountDoneTitle': 'החשבון נמחק',
   'profile.deleteAccountDoneBody': 'החשבון וכל הנתונים שלך נמחקו.',
   'profile.appearance': 'מראה',
