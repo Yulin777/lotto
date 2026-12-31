@@ -66,3 +66,45 @@ describe('announced sales close (#90)', () => {
     expect(getStaleTime(TUESDAY_2100)).toBe(105 * 60 * 1000);
   });
 });
+
+describe('an announced close only moves its own draw (#90)', () => {
+  // 2026-12-30 is a Wednesday, between Tuesday's and Saturday's draws.
+  const WEDNESDAY_1200 = new Date('2026-12-30T10:00:00.000Z'); // 12:00 Israel
+  const SATURDAY_2230 = new Date('2027-01-02T20:30:00.000Z'); // Sat 22:30 Israel
+
+  it('follows the announced close for the upcoming draw on a non-draw day', () => {
+    expect(getNextDrawTime(WEDNESDAY_1200, SATURDAY_2230).toISOString()).toBe(
+      SATURDAY_2230.toISOString(),
+    );
+  });
+
+  it('never skips tonight draw because the announcement points at the next one', () => {
+    // Tuesday 21:00 with a stale `next_draw` row that already points at Saturday.
+    const tonight = getNextDrawTime(TUESDAY_2100, SATURDAY_2230);
+    expect(tonight.toISOString()).toBe('2026-12-29T20:45:00.000Z'); // 22:45 Israel
+  });
+
+  it('ignores an announcement that is not on a draw day', () => {
+    const wednesday = new Date('2026-12-30T20:30:00.000Z'); // Wed 22:30 Israel
+    expect(getNextDrawTime(WEDNESDAY_1200, wednesday).toISOString()).toBe(
+      '2027-01-02T20:45:00.000Z',
+    );
+  });
+
+  it('ignores an announcement more than a week out', () => {
+    const far = new Date('2027-01-16T20:30:00.000Z'); // Sat, two weeks out
+    expect(getNextDrawTime(WEDNESDAY_1200, far).toISOString()).toBe(
+      '2027-01-02T20:45:00.000Z',
+    );
+  });
+
+  it('keeps the post-midnight half of a late window', () => {
+    // Sat 2027-01-02 closes at 23:50, so the window runs to 00:35 on Sunday.
+    const lateClose = new Date('2027-01-02T21:50:00.000Z'); // 23:50 Israel
+    const sundayNight = new Date('2027-01-02T22:20:00.000Z'); // 00:20 Israel, Sunday
+    expect(isResultsWindow(sundayNight, lateClose)).toBe(true);
+    expect(getNextDrawTime(sundayNight, lateClose).toISOString()).toBe(
+      '2027-01-05T20:45:00.000Z',
+    );
+  });
+});

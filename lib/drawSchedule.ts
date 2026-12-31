@@ -43,16 +43,41 @@ export function getAnnouncedSalesClose(): Date | null {
  */
 const ANNOUNCED_CLOSE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
+/**
+ * How far ahead an announcement may move the schedule. Pais publishes the close
+ * for the next draw, which is at most a few days out; anything beyond that is
+ * stale or wrong data, and honouring it would skip a draw (#90).
+ */
+const ANNOUNCED_CLOSE_MAX_AHEAD_MS = 7 * 24 * 60 * 60 * 1000;
+
 function readAnnouncedClose(announced?: Date | null): Date | null {
   const candidate = announced === undefined ? _announcedSalesClose : announced;
   if (!candidate || Number.isNaN(candidate.getTime())) return null;
   return candidate;
 }
 
-/** The close still ahead of `now`, or null so callers fall back to 22:45. */
+/**
+ * Whether a close falls on a draw day, so it can move that draw's schedule.
+ *
+ * Pais closes on the draw day itself, or just after midnight when a holiday
+ * shifts it, so a close in the small hours belongs to the draw whose day has
+ * just ended. Any other date is not this schedule's close (#90).
+ */
+function closeBelongsToDrawDay(close: Date): boolean {
+  const il = getIsraelTime(close);
+  if ((DRAW_DAYS as readonly number[]).includes(il.dayOfWeek)) return true;
+  if (il.hours >= 2) return false;
+  const previousDay = getIsraelTime(new Date(close.getTime() - 24 * 60 * 60 * 1000));
+  return (DRAW_DAYS as readonly number[]).includes(previousDay.dayOfWeek);
+}
+
+/** The close still ahead of `now` and belonging to a draw day, else null. */
 function futureClose(now: Date, announced?: Date | null): Date | null {
   const close = readAnnouncedClose(announced);
-  if (!close || close.getTime() <= now.getTime()) return null;
+  if (!close) return null;
+  if (close.getTime() <= now.getTime()) return null;
+  if (close.getTime() - now.getTime() > ANNOUNCED_CLOSE_MAX_AHEAD_MS) return null;
+  if (!closeBelongsToDrawDay(close)) return null;
   return close;
 }
 
@@ -64,7 +89,12 @@ function windowClose(now: Date, announced?: Date | null): Date | null {
   const close = readAnnouncedClose(announced);
   if (!close) return null;
   if (now.getTime() - close.getTime() > ANNOUNCED_CLOSE_MAX_AGE_MS) return null;
+  if (!closeBelongsToDrawDay(close)) return null;
   return close;
+}
+
+function sameIsraelDate(a: IsraelTime, b: IsraelTime): boolean {
+  return a.year === b.year && a.month === b.month && a.day === b.day;
 }
 
 function getAdjustedNow(): Date {
@@ -135,13 +165,16 @@ export function isDrawDay(now?: Date): boolean {
 
 export function isResultsWindow(now?: Date, announcedClose?: Date | null): boolean {
   const d = now ?? getAdjustedNow();
-  if (!isDrawDay(d)) return false;
 
+  // An announced close owns its own window, so a close that runs past midnight
+  // keeps the part of the window that falls on the next day (#90).
   const close = windowClose(d, announcedClose);
   if (close) {
     const grace = RESULTS_GRACE_MINUTES * 60 * 1000;
     return d.getTime() >= close.getTime() - grace && d.getTime() <= close.getTime() + grace;
   }
+
+  if (!isDrawDay(d)) return false;
 
   const il = getIsraelTime(d);
   const totalMinutes = il.hours * 60 + il.minutes;
@@ -153,17 +186,22 @@ export function isResultsWindow(now?: Date, announcedClose?: Date | null): boole
 export function getNextDrawTime(now?: Date, announcedClose?: Date | null): Date {
   const d = now ?? getAdjustedNow();
   const il = getIsraelTime(d);
+  const close = futureClose(d, announcedClose);
 
-  // Today is a draw day and the close is still ahead: use the announced instant
-  // when there is one, else 22:45.
+  // Tonight's draw is still ahead. Only an announcement for tonight may move it:
+  // an announcement that already points at the next draw day must not skip this
+  // one, which is what a stale or early `next_draw` row would otherwise do (#90).
   if ((DRAW_DAYS as readonly number[]).includes(il.dayOfWeek)) {
-    const close = futureClose(d, announcedClose);
-    if (close) return close;
     const totalMinutes = il.hours * 60 + il.minutes;
     if (totalMinutes < DRAW_TIME_HOUR * 60 + DRAW_TIME_MINUTE) {
+      if (close && sameIsraelDate(getIsraelTime(close), il)) return close;
       return makeIsraelDate(il.year, il.month, il.day, DRAW_TIME_HOUR, DRAW_TIME_MINUTE);
     }
   }
+
+  // Any other day: the announced close for the upcoming draw day is the next
+  // draw, so the countdown and every staleTime follow it (#90).
+  if (close) return close;
 
   // Find next draw day
   let daysAhead = 1;
@@ -194,7 +232,7 @@ export function isResultStale(drawDate: string, now?: Date): boolean {
   // Find the next draw time after the draw date
   // Add a day to the draw date to skip past it (draw already happened)
   const dayAfterDraw = new Date(drawDateObj.getTime() + 24 * 60 * 60 * 1000);
-  const nextDrawAfter = getNextDrawTime(dayAfterDraw);
+  const nextDrawAfter = getNextDrawTime(dayAfterDraw, null);
   // If that next draw time is in the past, the result is stale
   return nextDrawAfter.getTime() < d.getTime();
 }
