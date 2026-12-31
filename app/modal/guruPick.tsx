@@ -12,15 +12,12 @@ import { getActiveFilterCount } from '@/features/sets/types';
 import { useSetStore } from '@/features/sets/setStore';
 import { useGuruGeneration } from '@/features/sets/useGuruGeneration';
 import { useBulkStore } from '@/features/sets/bulkStore';
-import { useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
+import { FREE_SET_LIMIT, FREE_SMART_PICKS_PER_WEEK, useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
 import { useFullDrawHistory } from '@/features/results/useFullDrawHistory';
 import type { FilterConfig, FilteredSet } from '@/features/sets/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
-
-const FREE_SET_LIMIT = 10;
-const FREE_SMART_PICKS_PER_WEEK = 3;
 
 export default function GuruPickModal() {
   const { colors } = useTheme();
