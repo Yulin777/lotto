@@ -10,3 +10,4 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
 - Network writes for sets live in `setRepository.ts` (`insertSetRemote`, `updatePinRemote`, `deleteSetRemote`), which return a result instead of logging inside the store; `setStore.ts` is local state plus the tombstone list (2026-12-31, #103).
+- Bulk review cards: `components/swipeCard.tsx` composes `useSwipeCardAnimation` (`swipeCardGesture.ts`, pan + collapse), `SwipeCardHeader` and `SwipeCardNumbers` (2026-12-31, #112).
