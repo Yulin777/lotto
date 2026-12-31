@@ -1,8 +1,14 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render as rtlRender, fireEvent } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MySetsScreen } from './mySetsScreen';
 import { useSetStore } from './setStore';
 import type { LottoSet } from '../../lib/types';
+
+// The screen's pin and delete writes are mutations, so it needs a query client (#101).
+const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+const render = (ui: React.ReactElement) =>
+  rtlRender(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
