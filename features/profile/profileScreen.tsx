@@ -20,7 +20,7 @@ import { useAccountActions } from './useAccountActions';
 const version = Constants.expoConfig?.version ?? '0.0.0';
 
 /** Published bilingual privacy policy and terms site (public since 2026-12-22). */
-export const PRIVACY_POLICY_URL = 'https://lotto-legal.apps.grok.bot/privacy';
+export { PRIVACY_POLICY_URL } from './legal';
 
 
 function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
