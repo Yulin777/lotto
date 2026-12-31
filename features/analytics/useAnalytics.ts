@@ -32,10 +32,20 @@ const isSumBuckets = isSumDistributionBuckets;
 
 /**
  * Single source of truth for all Analytics widgets for the selected time range.
- * Reads all precomputed stat types from Supabase `analytics_cache` in one query,
- * falling back to the identical pure computation on local draws if cache is unavailable.
+ * Reads all precomputed stat types from Supabase `analytics_cache` in one query.
+ *
+ * `allowLocalFallback` decides what happens when the cache has nothing for this range.
+ * A Pro user keeps the identical pure computation on local draws, so their screen works
+ * offline. A free user does not: the Pro ranges are computed server-side and served from
+ * the gated cache (migration 025), and computing them here from the public `draws` table
+ * would be the client-side gate this was meant to replace (#36). It is a gate on this
+ * app's path, not on the data: `draws` is public, so anyone can compute a range by hand.
  */
-export function useRangeAnalytics(draws: DrawResult[], timeRange: TimeRange) {
+export function useRangeAnalytics(
+  draws: DrawResult[],
+  timeRange: TimeRange,
+  { allowLocalFallback = true }: { allowLocalFallback?: boolean } = {},
+) {
   const query = useQuery<Record<string, AnalyticsCacheRow> | null>({
     queryKey: ['analytics-range', 2, timeRange],
     queryFn: async () => {
@@ -68,8 +78,23 @@ export function useRangeAnalytics(draws: DrawResult[], timeRange: TimeRange) {
     };
   }, [draws, timeRange]);
 
+  /** What a free user sees for a Pro range: the shape, with nothing in it. */
+  const empty = useMemo<RangeAnalyticsData>(
+    () => ({
+      frequency: { ...fallback.stats.frequency, totalDraws: 0 },
+      overdue: [],
+      oddEven: fallback.stats.odd_even,
+      sumDistribution: [],
+      commonPairs: [],
+      numberDetails: {},
+      computedAt: null,
+    }),
+    [fallback.stats],
+  );
+
   const data: RangeAnalyticsData = useMemo(() => {
     const cached = query.data;
+    if (!cached && !allowLocalFallback) return empty;
     if (!cached) {
       return {
         frequency: fallback.stats.frequency,
@@ -86,34 +111,34 @@ export function useRangeAnalytics(draws: DrawResult[], timeRange: TimeRange) {
     const frequency =
       freqRaw && typeof freqRaw === 'object'
         ? (freqRaw as FrequencyData)
-        : fallback.stats.frequency;
+        : allowLocalFallback ? fallback.stats.frequency : empty.frequency;
 
     const overdueRaw = cached.overdue?.data;
     const overdue = Array.isArray(overdueRaw)
       ? normalizeOverdueEntries(overdueRaw, fallback.filtered)
-      : fallback.overdue;
+      : allowLocalFallback ? fallback.overdue : empty.overdue;
 
     const oddEvenRaw = cached.odd_even?.data;
     const oddEven =
       oddEvenRaw && typeof oddEvenRaw === 'object'
         ? (oddEvenRaw as OddEvenData)
-        : fallback.stats.odd_even;
+        : allowLocalFallback ? fallback.stats.odd_even : empty.oddEven;
 
     const sumRaw = cached.sum_distribution?.data;
     const sumDistribution = isSumBuckets(sumRaw)
       ? sumRaw
-      : fallback.stats.sum_distribution;
+      : allowLocalFallback ? fallback.stats.sum_distribution : empty.sumDistribution;
 
     const pairsRaw = cached.common_pairs?.data;
     const commonPairs = Array.isArray(pairsRaw)
       ? (pairsRaw as PairEntry[])
-      : fallback.stats.common_pairs;
+      : allowLocalFallback ? fallback.stats.common_pairs : empty.commonPairs;
 
     const detailsRaw = cached.number_details?.data;
     const numberDetails =
       detailsRaw && typeof detailsRaw === 'object'
         ? (detailsRaw as NumberDetailsMap)
-        : fallback.stats.number_details;
+        : allowLocalFallback ? fallback.stats.number_details : empty.numberDetails;
 
     return {
       frequency,
@@ -124,7 +149,7 @@ export function useRangeAnalytics(draws: DrawResult[], timeRange: TimeRange) {
       numberDetails,
       computedAt: cached.frequency?.computed_at ?? null,
     };
-  }, [query.data, fallback]);
+  }, [query.data, fallback, allowLocalFallback, empty]);
 
   return {
     data,

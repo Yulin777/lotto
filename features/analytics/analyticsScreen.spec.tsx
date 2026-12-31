@@ -140,13 +140,13 @@ test('displays draw count', () => {
 
 test('defaults to last_6_months and updates useRangeAnalytics on range change', () => {
   render(<AnalyticsScreen />);
-  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'last_6_months');
+  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'last_6_months', { allowLocalFallback: expect.any(Boolean) });
 
   fireEvent.press(screen.getByText('All Time'));
-  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'all_time');
+  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'all_time', { allowLocalFallback: expect.any(Boolean) });
 
   fireEvent.press(screen.getByText('Last 30 Days'));
-  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'last_30_days');
+  expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'last_30_days', { allowLocalFallback: expect.any(Boolean) });
 });
 
 test('renders overdue widget with top 4 numbers', () => {
