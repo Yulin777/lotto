@@ -71,11 +71,7 @@ function useCountUp(target: number, reduceMotion: boolean): number {
   return value;
 }
 
-/**
- * The count-up's current value, formatted like every other amount on the screen.
- * It used to have its own copy of the rule, which drifted from the shared formatter
- * (#72 review); the only thing added here is the starting 0.
- */
+/** The count-up's value: the shared format, plus the starting 0 it animates from (#72 review). */
 function formatCount(amount: number, language: AppLanguage): string {
   return amount <= 0 ? `0 ₪` : formatJackpotFull(amount, language);
 }
