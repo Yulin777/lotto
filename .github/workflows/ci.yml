@@ -67,7 +67,7 @@ jobs:
   playwright:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.57.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

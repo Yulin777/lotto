@@ -4,7 +4,7 @@
 # regenerate baselines.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-IMAGE="mcr.microsoft.com/playwright:v1.57.0-noble"
+IMAGE="mcr.microsoft.com/playwright:v1.66.1-noble"
 DOCKER="docker"
 if ! docker info >/dev/null 2>&1; then DOCKER="sudo docker"; fi
 npx expo export --platform web --output-dir dist

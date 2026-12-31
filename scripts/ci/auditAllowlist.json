@@ -8,27 +8,6 @@
         "GHSA-4x5r-pxfx-6jf8"
       ]
     },
-    "@xmldom/xmldom": {
-      "severity": "high",
-      "why": "Reached only through Expo config tooling at build time, never in the app bundle.",
-      "advisories": [
-        "GHSA-27p8-2357-5qqv",
-        "GHSA-2v35-w6hq-6mfw",
-        "GHSA-4w3w-2rp5-g8jm",
-        "GHSA-6gmq-8vp8-gcm6",
-        "GHSA-6h8r-xr42-gp59",
-        "GHSA-8344-3jmq-59r6",
-        "GHSA-93r5-fhx6-vmg9",
-        "GHSA-965w-775f-mr7g",
-        "GHSA-c7q8-3ch8-vqpv",
-        "GHSA-f6ww-3ggp-fr8h",
-        "GHSA-j759-j44w-7fr8",
-        "GHSA-w2rr-34g9-rvrj",
-        "GHSA-wh4c-j3r5-mjhp",
-        "GHSA-x4fp-j954-r2f4",
-        "GHSA-x6wf-f3px-wcqx"
-      ]
-    },
     "cross-spawn": {
       "severity": "critical",
       "why": "Expo CLI / Metro spawns local processes; the advisory is Windows argument injection into commands the repo itself writes.",
@@ -65,26 +44,6 @@
       "advisories": [
         "GHSA-c859-jr93-m5j4",
         "GHSA-g3hv-75wg-m249"
-      ]
-    },
-    "node-forge": {
-      "severity": "high",
-      "why": "Expo/Metro TLS helpers used at build time, not in the app bundle.",
-      "advisories": [
-        "GHSA-2c5r-wgj8-9fr5",
-        "GHSA-4f24-j528-49r3",
-        "GHSA-54mv-5qqw-jjmg",
-        "GHSA-6jp5-wpxx-g65c",
-        "GHSA-7v6x-962f-pq9p",
-        "GHSA-8vcw-c7rf-mfwq",
-        "GHSA-9qhm-wq3j-j774",
-        "GHSA-cr65-7wx4-q5vw",
-        "GHSA-gf9w-p28v-g2cc",
-        "GHSA-j9p8-jr9h-jf4f",
-        "GHSA-q5xr-2c22-5qfr",
-        "GHSA-v27q-xm59-5w47",
-        "GHSA-w9q8-q27m-pgqx",
-        "GHSA-wh4r-fjr5-fj52"
       ]
     },
     "picomatch": {
