@@ -96,6 +96,7 @@ export function NumberDetailPopup({
         accessibilityRole="button"
       >
         <Pressable
+          accessible={false} // inner sheet: taps must not reach the backdrop
           style={{
             backgroundColor: colors.surface,
             borderRadius: 18,

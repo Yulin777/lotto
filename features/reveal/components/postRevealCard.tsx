@@ -132,6 +132,7 @@ export function PostRevealCard({ set, match }: PostRevealCardProps) {
         </View>
 
         <ThemedPressable
+          accessibilityLabel={ctaLabel}
           testID="post-reveal-cta"
           onPress={() => router.navigate('/(tabs)')}
           accessibilityRole="button"

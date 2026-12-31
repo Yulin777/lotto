@@ -16,11 +16,13 @@ export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfi
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
       <Pressable
+        accessible={false} // backdrop: dismiss-only
         testID="delete-sheet-backdrop"
         style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}
         onPress={onCancel}
       >
         <Pressable
+          accessible={false} // inner sheet: taps must not reach the backdrop
           onPress={() => {}}
           style={{
             backgroundColor: colors.surface,
@@ -55,6 +57,7 @@ export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfi
             {t('mySets.deleteBody')}
           </Text>
           <ThemedPressable
+            accessibilityLabel={t('common.delete')}
             accessibilityRole="button"
             onPress={onConfirm}
             style={{
@@ -72,6 +75,7 @@ export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfi
             </Text>
           </ThemedPressable>
           <ThemedPressable
+            accessibilityLabel={t('common.cancel')}
             accessibilityRole="button"
             onPress={onCancel}
             style={{

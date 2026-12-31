@@ -43,6 +43,7 @@ export function WidgetHeader({ title, description, titleSize = 15, right }: Widg
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={toggle}>
         <Pressable
+          accessible={false} // backdrop: dismiss-only
           style={{
             flex: 1,
             backgroundColor: colors.overlay,
