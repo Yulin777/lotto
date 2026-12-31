@@ -2,13 +2,11 @@ import { useSyncExternalStore } from 'react';
 
 const ISRAEL_TIMEZONE = 'Asia/Jerusalem';
 const DRAW_DAYS = [2, 6] as const; // Tuesday, Saturday
-// Pais closes Lotto sales at 22:45 Israel time (https://www.pais.co.il/, next-draw
-// startDate); the draw itself follows a few minutes later.
+// Pais closes Lotto sales at 22:45 Israel time (pais.co.il, next-draw startDate); the draw follows.
 const DRAW_TIME_HOUR = 22;
 const DRAW_TIME_MINUTE = 45;
-// The results window is the close plus or minus this grace: 22:00-23:30 around
-// a 22:45 close. When Pais announces a different close (#90) the window moves
-// with it instead of staying on those clock hours.
+// The results window is the close plus or minus this grace: 22:00-23:30 around a
+// 22:45 close, and it moves with an announced close (#90) instead of those hours.
 const RESULTS_GRACE_MINUTES = 45;
 const RESULTS_WINDOW_START = 22; // 22:00
 const RESULTS_WINDOW_END_HOUR = 23;
@@ -30,10 +28,9 @@ export function getServerTimeOffset(): number {
  * Pais moves the close on some draws; the countdown, the results window and the
  * query staleTime follow it instead of the hardcoded 22:45 (#90).
  */
-// A second announcement can arrive while the app is running (a refetch, a
-// foreground sync). Without a subscription the screens that already rendered
-// kept the schedule they were built with until their own timer fired, so the
-// close is published to listeners too (#90 review).
+// A second announcement can arrive while the app runs (a refetch, a foreground
+// sync), so the close is published to listeners; screens that already rendered
+// would otherwise keep the schedule they were built with (#90 review).
 const _announcedCloseListeners = new Set<() => void>();
 
 export function setAnnouncedSalesClose(at: Date | null): void {

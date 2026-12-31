@@ -34,6 +34,8 @@ jobs:
       - run: npm run lint
       - name: Full ESLint config (ratchet)
         run: npm run lint:ratchet
+      - name: 300-line file-size ratchet
+        run: npm run check:filesize
       - name: Dependency advisories (allowlist ratchet)
         run: npm run check:audit
       - run: npx jest --ci
