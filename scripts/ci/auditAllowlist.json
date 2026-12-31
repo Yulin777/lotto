@@ -1,0 +1,128 @@
+{
+  "note": "Known `npm audit --omit=dev` advisories (#94). CI fails on anything not listed here. Regenerate with node scripts/ci/checkAudit.cjs --update.",
+  "packages": {
+    "@babel/core": {
+      "severity": "low",
+      "why": "Build-time only; the advisory needs a crafted sourceMappingURL in a file the repo itself builds.",
+      "advisories": [
+        "GHSA-4x5r-pxfx-6jf8"
+      ]
+    },
+    "@xmldom/xmldom": {
+      "severity": "high",
+      "why": "Reached only through Expo config tooling at build time, never in the app bundle.",
+      "advisories": [
+        "GHSA-27p8-2357-5qqv",
+        "GHSA-2v35-w6hq-6mfw",
+        "GHSA-4w3w-2rp5-g8jm",
+        "GHSA-6gmq-8vp8-gcm6",
+        "GHSA-6h8r-xr42-gp59",
+        "GHSA-8344-3jmq-59r6",
+        "GHSA-93r5-fhx6-vmg9",
+        "GHSA-965w-775f-mr7g",
+        "GHSA-c7q8-3ch8-vqpv",
+        "GHSA-f6ww-3ggp-fr8h",
+        "GHSA-j759-j44w-7fr8",
+        "GHSA-w2rr-34g9-rvrj",
+        "GHSA-wh4c-j3r5-mjhp",
+        "GHSA-x4fp-j954-r2f4",
+        "GHSA-x6wf-f3px-wcqx"
+      ]
+    },
+    "cross-spawn": {
+      "severity": "critical",
+      "why": "Expo CLI / Metro spawns local processes; the advisory is Windows argument injection into commands the repo itself writes.",
+      "advisories": [
+        "GHSA-ghv9-86vm-4v8m",
+        "GHSA-m6qr-m48x-3xhh",
+        "GHSA-w3gc-668g-rf8f"
+      ]
+    },
+    "css-what": {
+      "severity": "moderate",
+      "why": "Reached through react-native-svg CSS selector parsing, fed SVG the app renders itself rather than remote input.",
+      "advisories": [
+        "GHSA-2xp8-p559-r942",
+        "GHSA-4x64-245j-54h4",
+        "GHSA-9j36-46c5-8qff"
+      ]
+    },
+    "domutils": {
+      "severity": "high",
+      "why": "Same react-native-svg chain as css-what; no remote documents are parsed.",
+      "advisories": [
+        "GHSA-42h4-gpjh-8xhf",
+        "GHSA-5pwf-qwq7-cwxj",
+        "GHSA-67qx-9g9r-35qr",
+        "GHSA-f3vc-4w2g-4762",
+        "GHSA-pvqx-4ghw-x6gp",
+        "GHSA-qx47-vpjg-465w"
+      ]
+    },
+    "minimatch": {
+      "severity": "moderate",
+      "why": "Expo config tooling at build time.",
+      "advisories": [
+        "GHSA-c859-jr93-m5j4",
+        "GHSA-g3hv-75wg-m249"
+      ]
+    },
+    "node-forge": {
+      "severity": "high",
+      "why": "Expo/Metro TLS helpers used at build time, not in the app bundle.",
+      "advisories": [
+        "GHSA-2c5r-wgj8-9fr5",
+        "GHSA-4f24-j528-49r3",
+        "GHSA-54mv-5qqw-jjmg",
+        "GHSA-6jp5-wpxx-g65c",
+        "GHSA-7v6x-962f-pq9p",
+        "GHSA-8vcw-c7rf-mfwq",
+        "GHSA-9qhm-wq3j-j774",
+        "GHSA-cr65-7wx4-q5vw",
+        "GHSA-gf9w-p28v-g2cc",
+        "GHSA-j9p8-jr9h-jf4f",
+        "GHSA-q5xr-2c22-5qfr",
+        "GHSA-v27q-xm59-5w47",
+        "GHSA-w9q8-q27m-pgqx",
+        "GHSA-wh4r-fjr5-fj52"
+      ]
+    },
+    "picomatch": {
+      "severity": "high",
+      "why": "Glob matching inside the build toolchain.",
+      "advisories": [
+        "GHSA-3v7f-55p6-f55p",
+        "GHSA-c2c7-rcm5-vvqj"
+      ]
+    },
+    "semver": {
+      "severity": "moderate",
+      "why": "Build toolchain.",
+      "advisories": [
+        "GHSA-rfgr-cjwv-66j6"
+      ]
+    },
+    "shell-quote": {
+      "severity": "critical",
+      "why": "Expo CLI shell quoting at build time.",
+      "advisories": [
+        "GHSA-395f-4hp3-45gv",
+        "GHSA-w7jw-789q-3m8p"
+      ]
+    },
+    "terser": {
+      "severity": "moderate",
+      "why": "Minifier at build time; the advisory concerns source maps of input the repo controls.",
+      "advisories": [
+        "GHSA-6jpm-p5cq-9q44"
+      ]
+    },
+    "ua-parser-js": {
+      "severity": "moderate",
+      "why": "Reached through Expo dev tooling, not the shipped bundle.",
+      "advisories": [
+        "GHSA-xmcr-vgrj-vxj8"
+      ]
+    }
+  }
+}

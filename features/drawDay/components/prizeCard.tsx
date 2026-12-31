@@ -151,7 +151,7 @@ function PrizeAmount({ amount, reduceMotion }: PrizeAmountProps) {
           pointerEvents="none"
           testID="prize-card-shimmer"
           style={[
-            // eslint-disable-next-line lotto/no-physical-direction -- shimmer band starts at the physical left and sweeps across; decorative
+            // rtl-allow -- shimmer band starts at the physical left and sweeps across; decorative
             { position: 'absolute', top: -20, bottom: -20, left: 0, width: band },
             shimmerStyle,
           ]}
@@ -263,9 +263,9 @@ export function PrizeCard() {
             borderColor: dash,
           }}
         />
-        {/* eslint-disable-next-line lotto/no-physical-direction -- ticket notches sit on the physical left and right edges of the card */}
+        {/* rtl-allow -- ticket notches sit on the physical left and right edges of the card */}
         <View style={[notch, { left: -NOTCH / 2 - 1 }]} />
-        {/* eslint-disable-next-line lotto/no-physical-direction -- ticket notches sit on the physical left and right edges of the card */}
+        {/* rtl-allow -- ticket notches sit on the physical left and right edges of the card */}
         <View style={[notch, { right: -NOTCH / 2 - 1 }]} />
       </View>
 

@@ -1,4 +1,5 @@
 import { computeMatch, type SetInput } from '../../../lib/matchEngine.ts';
+import { percentileValue } from '../../../lib/percentile.ts';
 import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
@@ -6,15 +7,7 @@ import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/vali
 
 const BATCH_SIZE = 100;
 
-const PERCENTILES: Record<string, number> = {
-  '0': 0, '1': 43, '2': 82, '3': 97, '4': 99.8, '5': 99.99, '6': 99.9999,
-  '0s': 14, '1s': 50, '2s': 86, '3s': 98, '4s': 99.9, '5s': 99.999, '6s': 100,
-};
-
-function getPercentile(matchCount: number, strongMatched: boolean): number {
-  return PERCENTILES[`${matchCount}${strongMatched ? 's' : ''}`] ?? 0;
-}
-
+// The percentile table lives in lib/percentile.ts, shared with the reveal cards (#87).
 function mapDrawRow(row: Record<string, unknown>): DrawResult {
   return {
     drawNumber: row.draw_number as number,
@@ -151,7 +144,7 @@ Deno.serve(async (req) => {
         strong_matched: match.strongMatched,
         best_match_count: match.bestMatchCount,
         best_combination: match.bestCombination,
-        percentile: getPercentile(match.bestMatchCount, match.strongMatched),
+        percentile: percentileValue(match.bestMatchCount, match.strongMatched),
         revealed: false,
       });
     }

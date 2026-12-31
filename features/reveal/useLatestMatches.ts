@@ -19,6 +19,9 @@ function mapMatch(row: Record<string, unknown>): Match {
   };
 }
 
+/** Sets per request. PostgREST takes the ids in the URL, so the list is chunked. */
+const SET_ID_CHUNK = 100;
+
 /**
  * Batch-fetches the most recent match for each set (revealed or not).
  * Returns a map of setId → most recent Match.
@@ -31,17 +34,30 @@ export function useLatestMatches(setIds: string[]) {
     queryFn: async () => {
       if (setIds.length === 0) return [];
 
-      // Fetch at most 1 match per set. We over-fetch slightly (limit = N * 2)
-      // to account for multiple matches per set, then dedup client-side.
-      const { data, error } = await supabase
-        .from('matches')
-        .select('*')
-        .in('set_id', setIds)
-        .order('draw_number', { ascending: false })
-        .limit(setIds.length * 2);
-
-      if (error) throw error;
-      return (data ?? []).map(mapMatch);
+      // matches_latest returns exactly one row per set (its latest draw), so
+      // there is no window to size and no client-side dedup: a set that was
+      // skipped for the latest draw still shows the match it does have (#91).
+      // The chunks go out together: a 250-set account would otherwise wait for
+      // three round-trips, and one failing chunk would throw away the two that
+      // succeeded and re-fetch all three on retry (#91).
+      const chunks: string[][] = [];
+      for (let i = 0; i < setIds.length; i += SET_ID_CHUNK) {
+        chunks.push(setIds.slice(i, i + SET_ID_CHUNK));
+      }
+      const responses = await Promise.all(
+        chunks.map((chunk) =>
+          supabase
+            .from('matches_latest')
+            .select('*')
+            .in('set_id', chunk),
+        ),
+      );
+      const rows: Record<string, unknown>[] = [];
+      for (const { data, error } of responses) {
+        if (error) throw error;
+        rows.push(...(data ?? []));
+      }
+      return rows.map(mapMatch);
     },
     staleTime: getStaleTime(),
     enabled: setIds.length > 0,
