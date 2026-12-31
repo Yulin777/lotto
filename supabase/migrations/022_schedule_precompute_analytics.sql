@@ -25,5 +25,14 @@ declare
     );
   $cmd$;
 begin
+  -- Without the secret the Authorization header is NULL, every run 401s, and
+  -- pg_cron's net.http_post is fire-and-forget: nothing would surface it. Fail
+  -- at apply time instead (#100 review).
+  if not exists (
+    select 1 from vault.decrypted_secrets where name = 'lotto_fetch_draw_results'
+  ) then
+    raise exception 'vault secret lotto_fetch_draw_results is missing; the analytics schedule would 401 every day';
+  end if;
+
   perform cron.schedule('lotto-precompute-analytics-daily', '17 3 * * *', cmd);
 end $$;
