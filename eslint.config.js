@@ -18,4 +18,22 @@ module.exports = defineConfig([
     files: ['**/*.spec.{ts,tsx}', '**/*.test.{ts,tsx}'],
     rules: { 'lotto/no-physical-direction': 'off' },
   },
+  {
+    // CI scripts are CommonJS Node programs run by the workflow, not by the app.
+    files: ['scripts/**/*.cjs'],
+    languageOptions: {
+      globals: { __dirname: 'readonly', __filename: 'readonly', require: 'readonly', module: 'readonly', process: 'readonly', console: 'readonly' },
+    },
+  },
+  {
+    // Jest setup runs in the test environment; its globals are not Node ones.
+    files: ['jest.setup.js'],
+    languageOptions: { globals: { jest: 'readonly', require: 'readonly', module: 'readonly' } },
+  },
+  {
+    // Edge functions are Deno: they import https://esm.sh/... URLs, which the
+    // Node resolver behind import/no-unresolved cannot follow.
+    files: ['supabase/functions/**/*.ts'],
+    rules: { 'import/no-unresolved': 'off' },
+  },
 ]);
