@@ -42,6 +42,7 @@ export function useGuruGeneration({
   onBulkReady,
 }: GuruGenerationOptions) {
   const [generatedSet, setGeneratedSet] = useState<FilteredSet | null>(null);
+  const [generatedConfig, setGeneratedConfig] = useState<FilterConfig | null>(null);
   const [displayedNumbers, setDisplayedNumbers] = useState<number[]>([]);
   const [displayedStrong, setDisplayedStrong] = useState<number | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -64,6 +65,7 @@ export function useGuruGeneration({
       if (isGenerating || !canGenerate) return;
       setIsGenerating(true);
       setGeneratedSet(null);
+      setGeneratedConfig(null);
       setDisplayedNumbers([]);
       setDisplayedStrong(null);
 
@@ -80,6 +82,10 @@ export function useGuruGeneration({
 
       const set = result.data;
       setGeneratedSet(set);
+      // Remember the config that produced this set: the user can change the
+      // filters after generating, and the saved set must keep the config it was
+      // generated with, not whatever is selected when they press save (#96).
+      setGeneratedConfig(config);
 
       if (reduceMotion) {
         setDisplayedNumbers(set.numbers);
@@ -127,12 +133,8 @@ export function useGuruGeneration({
 
   const save = useCallback(() => {
     if (!generatedSet) return;
-    onSave(generatedSet, config);
-  }, [generatedSet, config, onSave]);
-
-  const dismiss = useCallback(() => {
-    clearTimeouts();
-  }, []);
+    onSave(generatedSet, generatedConfig ?? config);
+  }, [generatedSet, generatedConfig, config, onSave]);
 
   return {
     generatedSet,
@@ -143,6 +145,5 @@ export function useGuruGeneration({
     generate,
     generateBulkSets,
     save,
-    dismiss,
   };
 }
