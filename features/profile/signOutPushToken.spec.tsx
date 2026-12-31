@@ -51,18 +51,24 @@ jest.mock('@/lib/supabase', () => ({
           const filters: [string, string][] = [];
           const run = async () => {
             mockCalls.push('delete');
-            if (mockDeleteError) return { error: mockDeleteError };
+            if (mockDeleteError) return { data: null, error: mockDeleteError };
+            const removed: { id: string }[] = [];
             for (let i = mockPushTokens.length - 1; i >= 0; i--) {
               const row = mockPushTokens[i] as unknown as Record<string, string>;
-              if (filters.every(([column, value]) => row[column] === value)) mockPushTokens.splice(i, 1);
+              if (filters.every(([column, value]) => row[column] === value)) {
+                removed.push({ id: `row-${i}` });
+                mockPushTokens.splice(i, 1);
+              }
             }
-            return { error: null };
+            return { data: removed, error: null };
           };
           const builder = {
             eq: (column: string, value: string) => {
               filters.push([column, value]);
               return builder;
             },
+            // The real call selects the deleted rows to prove the row is gone.
+            select: () => builder,
             then: (onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
               run().then(onFulfilled, onRejected),
           };

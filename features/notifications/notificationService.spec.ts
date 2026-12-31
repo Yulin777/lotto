@@ -8,7 +8,7 @@ const mockGetSession = jest.fn();
 const mockUpsert = jest.fn();
 const mockDeleteEq = jest.fn();
 
-let mockDeleteResult: { error: Error | null } = { error: null };
+let mockDeleteResult: { data?: unknown; error: Error | null } = { data: [{ id: 'row-1' }], error: null };
 let mockIsDevice = true;
 let mockExecutionEnvironment = 'standalone';
 let mockProjectId: string | undefined = 'proj-123';
@@ -56,6 +56,8 @@ jest.mock('@/lib/supabase', () => ({
             mockDeleteEq(...args);
             return builder;
           },
+          // The real call selects the deleted rows to prove the row is gone.
+          select: () => builder,
           then: (resolve: any, reject: any) => Promise.resolve(mockDeleteResult).then(resolve, reject),
         };
         return builder;
@@ -76,7 +78,7 @@ describe('notificationService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     await AsyncStorage.clear();
-    mockDeleteResult = { error: null };
+    mockDeleteResult = { data: [{ id: 'row-1' }], error: null };
     mockIsDevice = true;
     mockExecutionEnvironment = 'standalone';
     mockProjectId = 'proj-123';
@@ -149,7 +151,7 @@ describe('notificationService', () => {
 
   it('reports a failed delete instead of throwing, and swallows transient errors', async () => {
     mockGetExpoPushTokenAsync.mockResolvedValue({ data: 'ExponentPushToken[abc]' });
-    mockDeleteResult = { error: new Error('rejected by RLS') };
+    mockDeleteResult = { data: null, error: new Error('rejected by RLS') };
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(unregisterPushNotifications()).resolves.toBe(false);

@@ -264,6 +264,8 @@ export const he: Record<TranslationKey, string> = {
     'התנתקות תנתק את נתוני הענן שלכם. הסטים המקומיים יישמרו אך לא יסונכרנו עד שתתחברו שוב.',
   'profile.signOutOffline':
     'התנתקתם במכשיר הזה, אך לא הצלחנו להגיע לשרת. ייתכן שהתראות ההגרלה של החשבון הזה ימשיכו להגיע לכאן.',
+  'profile.signOutFailed':
+    'לא הצלחנו להתנתק. בדקו את החיבור ונסו שוב; לא נמחק דבר מהמכשיר.',
   'profile.signOutA11y': 'התנתקות',
   'profile.deleteAccount': 'מחיקת חשבון',
   'profile.deleteAccountA11y': 'מחיקת החשבון וכל הנתונים שלך',

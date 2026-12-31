@@ -263,6 +263,8 @@ export const en = {
     "Signing out will disconnect your cloud data. Your local sets will be kept but won't sync until you sign in again.",
   'profile.signOutOffline':
     "Signed out on this device, but the server could not be reached. This account's draw alerts may keep arriving here.",
+  'profile.signOutFailed':
+    "Could not sign out. Check your connection and try again; nothing was removed from this device.",
   'profile.signOutA11y': 'Sign out',
   'profile.deleteAccount': 'Delete Account',
   'profile.deleteAccountA11y': 'Delete your account and all your data',

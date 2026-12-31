@@ -109,22 +109,35 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
 export async function unregisterPushNotifications(): Promise<boolean> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user?.id) return true;
+    const remembered = await rememberedDeviceToken();
+    // No session means the row cannot be named at all, so nothing was deleted.
+    // Reporting success here is what leaves the old account's alerts arriving on
+    // a signed-out device (#107).
+    if (!session?.user?.id) return remembered === null;
 
     // Installs that registered before the token was remembered fall back to the
     // token this device would register now; without one there is no row to name.
-    const token = (await rememberedDeviceToken()) ?? (await currentDeviceToken());
-    if (!token) return true;
+    const token = remembered ?? (await currentDeviceToken());
+    if (!token) return false;
 
-    const { error } = await supabase
+    // `select()` returns the deleted rows: a delete that matched nothing is not
+    // an error, so the row count is the only way to know it is gone.
+    const { data, error } = await supabase
       .from('push_tokens')
       .delete()
       .eq('user_id', session.user.id)
-      .eq('token', token);
+      .eq('token', token)
+      .select('id');
     if (error) {
       console.warn('[notifications] Failed to remove push token:', error.message);
       return false;
     }
+    if (!data || data.length === 0) {
+      console.warn('[notifications] No push token row matched this device; it may already be gone.');
+      return false;
+    }
+    // This device no longer has an account here, so it should not keep naming it.
+    await AsyncStorage.removeItem(DEVICE_TOKEN_KEY).catch(() => {});
     return true;
   } catch (err) {
     console.warn('[notifications] Failed to remove push token:', err);
