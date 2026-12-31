@@ -173,6 +173,7 @@ export const en = {
   'reveal.buildNewSet': 'Build a New Set',
   'reveal.tapToReveal': 'Tap to reveal',
   'reveal.tapHint': 'Tap to reveal match results',
+  'reveal.revealA11y': 'Reveal results, best match {{count}} numbers',
   'reveal.strongMatchA11y': 'Strong number, match!',
   'reveal.strongMissA11y': 'Strong number, miss',
   'reveal.jackpot': '6/6 + Strong - Jackpot!',

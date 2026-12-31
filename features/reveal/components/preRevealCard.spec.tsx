@@ -90,3 +90,12 @@ describe('PreRevealCard', () => {
     expect(getAllByText('?').length).toBe(7);
   });
 });
+
+test('the whole card is one labelled button, not just a hint', () => {
+  const { getByLabelText } = render(
+    <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={jest.fn()} />,
+  );
+
+  const card = getByLabelText(/Reveal results, best match/);
+  expect(card.props.accessibilityRole).toBe('button');
+});
