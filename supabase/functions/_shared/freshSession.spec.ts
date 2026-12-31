@@ -1,46 +1,40 @@
-import { checkSessionFreshness, issuedAtFromToken } from './freshSession';
-
-// A JWT is three base64url parts; only the payload matters here, because the
-// caller verifies the signature and this only reads `iat` (#46).
-const tokenWithIat = (iat: number | string | null) => {
-  const payload = btoa(JSON.stringify(iat === null ? { sub: 'user-1' } : { sub: 'user-1', iat }));
-  return `header.${payload.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.signature`;
-};
+import { checkSignInFreshness } from './freshSession';
 
 const NOW = 1_800_000_000;
+const iso = (secondsAgo: number) => new Date((NOW - secondsAgo) * 1000).toISOString();
 
-describe('fresh session check for account deletion (#46)', () => {
-  it('reads the issued-at claim from the token payload', () => {
-    expect(issuedAtFromToken(tokenWithIat(NOW - 30))).toBe(NOW - 30);
+describe('fresh sign-in check for account deletion (#46)', () => {
+  it('accepts a sign-in inside the window', () => {
+    expect(checkSignInFreshness(iso(60), NOW)).toEqual({ fresh: true, signedInAt: NOW - 60 });
   });
 
-  it('accepts a token minted inside the window', () => {
-    expect(checkSessionFreshness(tokenWithIat(NOW - 60), NOW)).toEqual({ fresh: true, issuedAt: NOW - 60 });
+  it('accepts a sign-in exactly at the edge of the window', () => {
+    expect(checkSignInFreshness(iso(300), NOW).fresh).toBe(true);
   });
 
-  it('accepts a token minted exactly at the edge of the window', () => {
-    expect(checkSessionFreshness(tokenWithIat(NOW - 300), NOW).fresh).toBe(true);
+  it('rejects a session whose sign-in was an hour ago', () => {
+    expect(checkSignInFreshness(iso(3600), NOW)).toMatchObject({ fresh: false, reason: 'stale' });
   });
 
-  it('rejects a session that has been open for an hour', () => {
-    const result = checkSessionFreshness(tokenWithIat(NOW - 3600), NOW);
-    expect(result.fresh).toBe(false);
-    expect(result).toMatchObject({ reason: 'stale', issuedAt: NOW - 3600 });
+  // The reason this reads last_sign_in_at and not the token: a refresh mints a
+  // new token for a session that was signed in days ago, and the session is
+  // still not evidence that the owner is at the keyboard.
+  it('rejects a session that was refreshed recently but signed in long ago', () => {
+    const refreshedOldSession = iso(3 * 24 * 3600);
+    expect(checkSignInFreshness(refreshedOldSession, NOW)).toMatchObject({ fresh: false, reason: 'stale' });
   });
 
-  it('rejects a token with no issued-at claim', () => {
-    expect(checkSessionFreshness(tokenWithIat(null), NOW)).toEqual({ fresh: false, reason: 'malformed' });
+  it('rejects a user with no recorded sign-in', () => {
+    expect(checkSignInFreshness(null, NOW)).toEqual({ fresh: false, reason: 'missing' });
+    expect(checkSignInFreshness(undefined, NOW)).toEqual({ fresh: false, reason: 'missing' });
+    expect(checkSignInFreshness('not-a-date', NOW)).toEqual({ fresh: false, reason: 'missing' });
   });
 
-  it('rejects a token that is not a JWT', () => {
-    expect(checkSessionFreshness('not-a-token', NOW)).toEqual({ fresh: false, reason: 'malformed' });
-  });
-
-  it('does not reject a token whose clock is slightly ahead of ours', () => {
-    expect(checkSessionFreshness(tokenWithIat(NOW + 5), NOW).fresh).toBe(true);
+  it('does not reject a sign-in whose clock is slightly ahead of ours', () => {
+    expect(checkSignInFreshness(iso(-5), NOW).fresh).toBe(true);
   });
 
   it('honours a shorter window when one is passed', () => {
-    expect(checkSessionFreshness(tokenWithIat(NOW - 90), NOW, 60).fresh).toBe(false);
+    expect(checkSignInFreshness(iso(90), NOW, 60).fresh).toBe(false);
   });
 });
