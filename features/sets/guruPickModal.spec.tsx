@@ -102,6 +102,18 @@ describe('GuruPickModal', () => {
     expect(getByLabelText('Generate 20 sets').props.accessibilityState?.disabled).toBe(true);
   });
 
+  it('takes the free limits from the shared entitlement constants', () => {
+    // The module is mocked above, so read the real constants the screen imports.
+    const { FREE_SET_LIMIT, FREE_SMART_PICKS_PER_WEEK } = jest.requireActual('@/lib/entitlements');
+    expect(FREE_SET_LIMIT).toBe(10);
+    expect(FREE_SMART_PICKS_PER_WEEK).toBe(3);
+
+    mockEntitlements = { ...mockEntitlements, canSaveSet: false, setCount: FREE_SET_LIMIT };
+    const { getAllByText } = render(<GuruPickModal />);
+
+    expect(getAllByText(new RegExp(`${FREE_SET_LIMIT}`)).length).toBeGreaterThan(0);
+  });
+
   it('renders the shared filter catalogue instead of its own copy of the cards', () => {
     const { UNSAFE_getAllByType } = render(<GuruPickModal />);
 
