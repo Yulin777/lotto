@@ -25,7 +25,7 @@
     "features/drawDay/components/prizeCard.tsx": 4,
     "features/notifications/notificationPrompt.tsx": 3,
     "features/profile/languageToggle.tsx": 3,
-    "features/profile/profileScreen.tsx": 14,
+    "features/profile/profileScreen.tsx": 13,
     "features/profile/themeToggle.tsx": 3,
     "features/results/components/confettiBurst.tsx": 2,
     "features/results/components/drawCard.tsx": 4,
