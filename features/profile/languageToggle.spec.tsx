@@ -46,4 +46,42 @@ describe('LanguageToggle', () => {
     fireEvent.press(getByLabelText('العربية'));
     expect(useUIStore.getState().language).toBe('ar');
   });
+
+  it('gives the sheet its own direction, because the modal renders outside the RTL root (#72 review)', () => {
+    useUIStore.setState({ language: 'he' });
+    const { getByTestId, getAllByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    const sheet = getAllByLabelText('שפה').find((node) => node.props.accessibilityRole === 'radiogroup');
+    expect(sheet).toBeTruthy();
+    const style = Array.isArray(sheet!.props.style)
+      ? Object.assign({}, ...sheet!.props.style)
+      : sheet!.props.style;
+    expect(style.direction).toBe('rtl');
+  });
+
+  it('names the radiogroup and gives the backdrop a labelled way out (#72 review)', () => {
+    const { getByTestId, getByLabelText, getAllByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    // The group is a real node in the tree, not a role on an accessible={false} pressable.
+    const group = getAllByLabelText('Language').find((node) => node.props.accessibilityRole === 'radiogroup');
+    expect(group).toBeTruthy();
+    const backdrop = getByLabelText('Cancel');
+    expect(backdrop.props.accessibilityRole).toBe('button');
+    fireEvent.press(backdrop);
+    expect(useUIStore.getState().language).toBe('en');
+  });
+
+  it('announces whether the list is open', () => {
+    const { getByTestId } = render(<LanguageToggle />);
+    expect(getByTestId('language-select').props.accessibilityState).toMatchObject({ expanded: false });
+    fireEvent.press(getByTestId('language-select'));
+    expect(getByTestId('language-select').props.accessibilityState).toMatchObject({ expanded: true });
+  });
+
+  it('reads each language name with its own pronunciation rules', () => {
+    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    expect(getByLabelText('Русский').props.accessibilityLanguage).toBe('ru');
+    expect(getByLabelText('العربية').props.accessibilityLanguage).toBe('ar');
+  });
 });

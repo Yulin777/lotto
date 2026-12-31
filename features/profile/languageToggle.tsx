@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, Modal, Pressable } from 'react-native';
+import { Text, Modal, Pressable, View } from 'react-native';
 import { ChevronDown } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
@@ -22,7 +22,7 @@ const OPTIONS = SUPPORTED_LANGUAGES.map((value) => ({ value, label: LANGUAGE_NAM
  */
 export function LanguageToggle() {
   const { colors } = useTheme();
-  const { language, setLanguage, t } = useTranslation();
+  const { language, setLanguage, t, isRTL } = useTranslation();
   const [open, setOpen] = useState(false);
   const current = LANGUAGE_NAMES[language];
 
@@ -40,6 +40,7 @@ export function LanguageToggle() {
         accessibilityRole="button"
         accessibilityLabel={t('language.selectorA11y')}
         accessibilityValue={{ text: current }}
+        accessibilityState={{ expanded: open }}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -58,9 +59,13 @@ export function LanguageToggle() {
       </ThemedPressable>
 
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        {/* The backdrop is the labelled way out: the sheet renders in a portal at the
+            root, outside the app's RTL shell, and a VoiceOver user who opens it needs a
+            control that says what it does (#72 review). */}
         <Pressable
-          accessible={false} // backdrop: dismiss-only
           onPress={() => setOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
           style={{
             flex: 1,
             backgroundColor: colors.overlay,
@@ -68,12 +73,13 @@ export function LanguageToggle() {
             paddingHorizontal: 32,
           }}
         >
-          <Pressable
-            accessible={false} // inner sheet: taps must not reach the backdrop
-            onPress={() => {}}
-            accessibilityRole="radiogroup"
-            accessibilityLabel={t('language.selectorA11y')}
+          {/* The modal escapes app/_layout.tsx's `direction: rtl`, so the sheet sets
+              its own direction or Hebrew and Arabic labels sit left-aligned in an
+              LTR sheet (#72 review). */}
+          <View
+            accessibilityViewIsModal
             style={{
+              direction: isRTL ? 'rtl' : 'ltr',
               borderRadius: 16,
               backgroundColor: colors.surface,
               borderWidth: 1,
@@ -81,38 +87,48 @@ export function LanguageToggle() {
               padding: 6,
             }}
           >
-            {OPTIONS.map((option) => {
-              const selected = option.value === language;
-              return (
-                <ThemedPressable
-                  key={option.value}
-                  testID={`language-option-${option.value}`}
-                  onPress={() => choose(option.value)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  accessibilityLabel={option.label}
-                  style={{
-                    minHeight: 44,
-                    justifyContent: 'center',
-                    paddingHorizontal: 12,
-                    borderRadius: 10,
-                    backgroundColor: selected ? colors.surfaceSecondary : 'transparent',
-                  }}
-                >
-                  <Text
+            <Pressable
+              accessible={false} // taps inside the sheet must not reach the backdrop
+              onPress={() => {}}
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t('language.selectorA11y')}
+              style={{ direction: isRTL ? 'rtl' : 'ltr' }}
+            >
+              {OPTIONS.map((option) => {
+                const selected = option.value === language;
+                return (
+                  <ThemedPressable
+                    key={option.value}
+                    testID={`language-option-${option.value}`}
+                    onPress={() => choose(option.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    accessibilityLabel={option.label}
+                    // Read the name with the rules of its own language, not the
+                    // reader's: "Русский" in an English voice is unintelligible.
+                    accessibilityLanguage={option.value}
                     style={{
-                      fontSize: 15,
-                      fontWeight: selected ? '700' : '500',
-                      color: selected ? colors.text : colors.textSecondary,
-                      textAlign: 'left',
+                      minHeight: 44,
+                      justifyContent: 'center',
+                      paddingHorizontal: 12,
+                      borderRadius: 10,
+                      backgroundColor: selected ? colors.surfaceSecondary : 'transparent',
                     }}
                   >
-                    {option.label}
-                  </Text>
-                </ThemedPressable>
-              );
-            })}
-          </Pressable>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: selected ? '700' : '500',
+                        color: selected ? colors.text : colors.textSecondary,
+                      }}
+                    >
+                      {option.label}
+                    </Text>
+                  </ThemedPressable>
+                );
+              })}
+            </Pressable>
+          </View>
         </Pressable>
       </Modal>
     </>
