@@ -1,5 +1,5 @@
 {
-  "buster": "2026-12-31-announced-close-iso",
+  "buster": "2026-12-31-account-state-not-persisted",
   "shape": [
     "features/analytics/useAnalytics.ts ['analytics-range', 2, timeRange] select=stat_type, data, computed_at",
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",
@@ -11,7 +11,6 @@
     "lib/entitlements.ts ['usage', 'smartPicks', weekStart] select=smart_picks_used",
     "features/sets/filterStore.ts filter-storage version=0",
     "features/sets/setStore.ts sets-storage version=0",
-    "features/subscription/subscriptionStore.ts subscription-storage version=0",
     "features/ui/uiStore.ts ui-storage version=0",
     "draws mapped: date,draw_number,numbers,numbers,strong_number,time,total_prizes"
   ]
