@@ -4,7 +4,7 @@ import '../global.css';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '@react-navigation/native';
@@ -13,6 +13,7 @@ import { Providers } from '@/components/providers';
 import { PersistentTabBar } from '@/components/persistentTabBar';
 import { useTheme, getNavigationTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
+import { useUIStore } from '@/features/ui/uiStore';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -157,6 +158,16 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
+  // The language lives in persisted storage, which rehydrates asynchronously. Without
+  // waiting for it, the first frame renders in the default (Hebrew, right to left) and
+  // then flips to the saved language: a full-screen mirror on every cold start for
+  // anyone whose choice is not Hebrew (#72 review).
+  const [hydrated, setHydrated] = useState(() => useUIStore.persist.hasHydrated());
+  useEffect(() => {
+    // Already hydrated between the first render and this effect: nothing to wait for.
+    if (useUIStore.persist.hasHydrated()) return;
+    return useUIStore.persist.onFinishHydration(() => setHydrated(true));
+  }, []);
 
   useEffect(() => {
     if (error) throw error;
@@ -166,7 +177,7 @@ export default function RootLayout() {
     if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
 
-  if (!loaded) return null;
+  if (!loaded || !hydrated) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

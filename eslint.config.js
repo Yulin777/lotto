@@ -27,8 +27,10 @@ module.exports = defineConfig([
   },
   {
     // Jest setup runs in the test environment; its globals are not Node ones.
-    files: ['jest.setup.js'],
-    languageOptions: { globals: { jest: 'readonly', require: 'readonly', module: 'readonly' } },
+    files: ['jest.setup.js', 'jest.setupAfterEnv.js'],
+    languageOptions: {
+      globals: { jest: 'readonly', require: 'readonly', module: 'readonly', beforeEach: 'readonly', describe: 'readonly', it: 'readonly', expect: 'readonly' },
+    },
   },
   {
     // Edge functions are Deno: they import https://esm.sh/... URLs, which the
