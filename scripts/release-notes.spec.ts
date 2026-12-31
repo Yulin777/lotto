@@ -36,6 +36,21 @@ describe('release-notes script', () => {
     expect(r.he).toContain('• A prize card on Home.');
   });
 
+  it('writes the Hebrew line into CHANGELOG.md and refreshes the app data (#158)', () => {
+    const dir = setup({
+      'a-new.md': frag('new', 'A What\'s new row in Profile.', 'כפתור "מה חדש" בפרופיל.'),
+      'b-new.md': frag('new', 'English only line.'),
+    });
+    releaseNotes(dir, { date: '2027-01-05' });
+    const text = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
+    expect(text).toContain('- A What\'s new row in Profile.\n  - he: כפתור "מה חדש" בפרופיל.');
+    // No Hebrew line for an entry that has none.
+    expect(text).toContain('- English only line.\n');
+    const data = readFileSync(join(dir, 'lib', 'generated', 'changelogData.ts'), 'utf8');
+    expect(data).toContain('"date": "2027-01-05"');
+    expect(data).toContain('כפתור \\"מה חדש\\" בפרופיל.');
+  });
+
   it('dry run changes nothing', () => {
     const dir = setup({ 'a.md': frag('improved', 'Faster.') });
     releaseNotes(dir, { date: '2027-01-05', dryRun: true });

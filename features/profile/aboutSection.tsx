@@ -1,0 +1,86 @@
+import { View, Text, Pressable, Linking } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ChevronRight, Sparkles } from 'lucide-react-native';
+import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
+import { ThemedPressable } from '@/components/themedPressable';
+import { PRIVACY_POLICY_URL } from './legal';
+
+/**
+ * The bottom of Profile: a What's new row (#158) and the legal disclaimer
+ * (#39). Extracted from profileScreen.tsx, which is at its file-size baseline.
+ */
+export function AboutSection() {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const router = useRouter();
+
+  return (
+    <View>
+      <ThemedPressable
+        onPress={() => router.push('/modal/whatsNew')}
+        accessibilityRole="button"
+        accessibilityLabel={t('profile.whatsNewA11y')}
+        testID="profile-whats-new"
+        style={{
+          marginTop: 24,
+          borderRadius: 14,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.border,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Sparkles size={17} color={colors.textSecondary} strokeWidth={1.8} />
+          <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
+            {t('profile.whatsNew')}
+          </Text>
+        </View>
+        <ChevronRight size={17} color={colors.textMuted} strokeWidth={1.8} />
+      </ThemedPressable>
+
+      {/* Legal disclaimer (#39): neutral; deliberately no "past draws don't affect odds" sentence. */}
+      <View
+        testID="profile-disclaimer"
+        style={{
+          marginTop: 24,
+          borderRadius: 14,
+          backgroundColor: colors.surfaceSecondary,
+          borderWidth: 1,
+          borderColor: colors.border,
+          padding: 14,
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 12,
+            lineHeight: 18,
+            color: colors.textMuted,
+            textAlign: 'center',
+          }}
+          accessibilityLabel={t('profile.disclaimerA11y')}
+        >
+          {t('profile.disclaimer')}
+        </Text>
+        <Pressable
+          onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+          accessibilityRole="link"
+          accessibilityLabel={t('profile.privacyPolicy')}
+          hitSlop={8}
+        >
+          <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSecondary, textDecorationLine: 'underline' }}>
+            {t('profile.privacyPolicy')}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}

@@ -49,8 +49,17 @@ function grouped(fragments, lang) {
 
 function changelogSection(fragments, date) {
   const parts = ['## ' + date, ''];
-  for (const g of grouped(fragments, 'en')) {
-    parts.push('### ' + HEADINGS.en[g.category], ...g.lines.map((l) => '- ' + l), '');
+  for (const category of CATEGORIES) {
+    const items = fragments.filter((f) => f.category === category);
+    if (items.length === 0) continue;
+    parts.push('### ' + HEADINGS.en[category]);
+    for (const f of items) {
+      parts.push('- ' + (f.en || f.he));
+      // Hebrew goes into CHANGELOG.md too, so the in-app What's new screen can
+      // show the notes in Hebrew (#158). It sits under the line it translates.
+      if (f.en && f.he) parts.push('  - he: ' + f.he);
+    }
+    parts.push('');
   }
   return parts.join('\n');
 }
@@ -78,6 +87,8 @@ function releaseNotes(dir, { date, dryRun = false } = {}) {
   const next = insertSection(current, changelogSection(fragments, date));
   if (!dryRun) {
     fs.writeFileSync(file, next);
+    // Keep the app's copy of the notes in step with CHANGELOG.md (#158).
+    require('./changelogData.cjs').writeModule(dir);
     for (const f of fragments) fs.unlinkSync(path.join(dir, 'changelog', 'unreleased', f.name));
   }
   return { fragments, changelog: next, en: playNotes(fragments, 'en'), he: playNotes(fragments, 'he') };
