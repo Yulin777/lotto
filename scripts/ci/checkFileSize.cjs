@@ -8,6 +8,13 @@
 // `node scripts/ci/checkFileSize.cjs`          fail on a new or grown file
 // `node scripts/ci/checkFileSize.cjs --warn`   report only (pre-commit hook)
 // `node scripts/ci/checkFileSize.cjs --update` rewrite the baseline
+//
+// The gate fails closed (#105 follow-up): a baseline whose `limit` differs
+// from LIMIT, an entry without a real issue link, a stale entry, or a file
+// that shrank without its entry being lowered all fail, not just print.
+// Print-only leaks let the baseline drift until it stops meaning anything.
+// Checked scope is app/features/lib/components TS/TSX; constants/, scripts/,
+// supabase/, e2e/ and .js/.jsx are deliberately exempt (documented, #105).
 
 const { readFileSync, readdirSync, statSync, writeFileSync } = require('node:fs');
 const { join, relative } = require('node:path');
@@ -82,6 +89,24 @@ function findViolations(baselineFiles, sizes, limit = LIMIT) {
   };
 }
 
+/**
+ * Baseline integrity problems. Pure. The limit in code is authoritative:
+ * raising `limit` in the JSON must not weaken the gate, and every entry
+ * needs a real issue link (a TODO placeholder is not one).
+ */
+function findBaselineProblems(baseline) {
+  const problems = [];
+  if (baseline.limit !== LIMIT) {
+    problems.push(`baseline limit is ${baseline.limit}, code LIMIT is ${LIMIT}; the JSON cannot change the limit`);
+  }
+  for (const [relPath, entry] of Object.entries(baseline.files ?? {})) {
+    if (!/^#\d+$/.test(entry.issue ?? '')) {
+      problems.push(`${relPath} has no issue link (got ${JSON.stringify(entry.issue)}); link the refactor issue`);
+    }
+  }
+  return problems;
+}
+
 function main() {
   const sizes = currentSizes();
 
@@ -102,22 +127,25 @@ function main() {
 
   const warnOnly = process.argv.includes('--warn');
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
-  const { newFiles, grown, shrank, stale } = findViolations(baseline.files, sizes, baseline.limit ?? LIMIT);
+  const problems = findBaselineProblems(baseline);
+  const { newFiles, grown, shrank, stale } = findViolations(baseline.files, sizes, LIMIT);
 
+  for (const problem of problems) console.error(`baseline: ${problem}`);
   for (const { path, was, issue } of stale) {
-    console.log(`gone: ${path} is in the baseline (${was} lines) but no longer exists; drop its entry (${issue})`);
+    console.error(`gone: ${path} is in the baseline (${was} lines) but no longer exists; drop its entry (${issue})`);
   }
   for (const { path, was, now, issue } of shrank) {
-    console.log(`smaller: ${path} ${was} -> ${now} lines${now <= LIMIT ? ` (under the limit; drop its entry, ${issue})` : ''}`);
+    console.error(`smaller: ${path} ${was} -> ${now} lines; lower${now <= LIMIT ? ' or drop' : ''} its baseline entry (${issue})`);
   }
   for (const { path, lines } of newFiles) {
-    console.error(`over ${baseline.limit ?? LIMIT} lines and not allowlisted: ${path} (${lines})`);
+    console.error(`over ${LIMIT} lines and not allowlisted: ${path} (${lines})`);
   }
   for (const { path, was, now } of grown) {
     console.error(`grew past its allowlisted size: ${path} (${was} -> ${now})`);
   }
 
-  if (newFiles.length === 0 && grown.length === 0) {
+  const failures = problems.length + stale.length + shrank.length + newFiles.length + grown.length;
+  if (failures === 0) {
     console.log(`File sizes within the ratchet: ${Object.keys(baseline.files).length} allowlisted files.`);
     return;
   }
@@ -125,10 +153,10 @@ function main() {
     console.log('Not failing: the pre-commit hook only warns. CI fails on this.');
     return;
   }
-  console.error(`Split the file (limit ${baseline.limit ?? LIMIT} lines), or lower the baseline entry as it shrinks.`);
+  console.error(`Split the file (limit ${LIMIT} lines), or run --update and link each entry to its refactor issue.`);
   process.exit(1);
 }
 
 if (require.main === module) main();
 
-module.exports = { LIMIT, isCheckedFile, findViolations };
+module.exports = { LIMIT, isCheckedFile, findViolations, findBaselineProblems, currentSizes };
