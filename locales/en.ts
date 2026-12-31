@@ -353,6 +353,8 @@ export const en = {
   'notifications.laterA11y': 'Maybe later',
   'notifications.enable': 'Enable',
   'notifications.enableA11y': 'Enable notifications',
+  'sets.pinFailed': 'Could not update the pin',
+  'sets.deleteFailed': 'Could not delete the set',
 } as const;
 
 export type TranslationKey = keyof typeof en;

@@ -12,11 +12,11 @@ import type { LottoSet } from '@/lib/types';
  */
 export type SetWriteResult =
   | { ok: true; userId: string }
-  | { ok: false; reason: 'no-session' | 'failed'; message: string };
+  | { ok: false; reason: 'no-session' | 'offline' | 'failed'; message: string };
 
 const NO_SESSION = 'no authenticated user';
 
-function failure(reason: 'no-session' | 'failed', message: string, what: string): SetWriteResult {
+function failure(reason: 'no-session' | 'offline' | 'failed', message: string, what: string): SetWriteResult {
   console.warn(`[setRepository] ${what} failed:`, message);
   return { ok: false, reason, message };
 }
@@ -57,7 +57,9 @@ export async function updatePinRemote(id: string, isPinned: boolean): Promise<Se
     if (error) return failure('failed', error.message, 'pin update');
     return { ok: true, userId };
   } catch (e) {
-    return failure('failed', e instanceof Error ? e.message : String(e), 'pin update');
+    // A thrown error is the transport failing, not the database rejecting the
+    // write, so the local change stands and the sync engine pushes it later (#101).
+    return failure('offline', e instanceof Error ? e.message : String(e), 'pin update');
   }
 }
 
@@ -71,6 +73,6 @@ export async function deleteSetRemote(id: string): Promise<SetWriteResult> {
     if (error) return failure('failed', error.message, 'delete');
     return { ok: true, userId };
   } catch (e) {
-    return failure('failed', e instanceof Error ? e.message : String(e), 'delete');
+    return failure('offline', e instanceof Error ? e.message : String(e), 'delete');
   }
 }

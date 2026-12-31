@@ -351,4 +351,6 @@ export const he: Record<TranslationKey, string> = {
   'notifications.laterA11y': 'אולי אחר כך',
   'notifications.enable': 'הפעלה',
   'notifications.enableA11y': 'הפעלת התראות',
+  'sets.pinFailed': 'לא הצלחנו לעדכן את ההצמדה',
+  'sets.deleteFailed': 'לא הצלחנו למחוק את הסט',
 };
