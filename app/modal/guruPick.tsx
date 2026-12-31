@@ -1,4 +1,4 @@
-import { useCallback, useState, useRef, useEffect } from 'react';
+import { useCallback } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -6,52 +6,27 @@ import { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { X, Sparkles } from 'lucide-react-native';
 import { useFilterStore } from '@/features/sets/filterStore';
-import { FilterCard } from '@/features/sets/components/filterCard';
-import { FilterSlider } from '@/features/sets/components/filterSlider';
-import { FilterToggle } from '@/features/sets/components/filterToggle';
-import { FilterPreset } from '@/features/sets/components/filterPreset';
-import { NumberPicker } from '@/features/sets/components/numberPicker';
 import { StarCounter } from '@/features/sets/components/starCounter';
+import { GuruFilterCards } from '@/features/sets/components/guruFilterCards';
 import { getActiveFilterCount } from '@/features/sets/types';
-import { generateFilteredSet, generateBulk } from '@/features/sets/filterEngine';
 import { useSetStore } from '@/features/sets/setStore';
+import { useGuruGeneration } from '@/features/sets/useGuruGeneration';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
 import { useFullDrawHistory } from '@/features/results/useFullDrawHistory';
-import type { FilteredSet } from '@/features/sets/types';
+import type { FilterConfig, FilteredSet } from '@/features/sets/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
-import type { FilterError } from '@/features/sets/types';
-import type { TranslateFn } from '@/lib/i18n';
 
 const FREE_SET_LIMIT = 10;
 const FREE_SMART_PICKS_PER_WEEK = 3;
-
-/** Translate filter engine errors (engine messages stay English for logic/tests). */
-function localizeFilterError(error: FilterError, t: TranslateFn): string {
-  if (error.code === 'NO_DRAWS') return t('guru.errorNoDraws');
-  const wl = error.message.match(/Whitelist has (\d+) numbers but set size is (\d+)/);
-  if (wl) return t('guru.errorWhitelist', { count: Number(wl[1]), size: Number(wl[2]) });
-  if (error.message.startsWith('Too many numbers blacklisted')) return t('guru.errorBlacklist');
-  return t('guru.errorGeneration');
-}
 
 export default function GuruPickModal() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const config = useFilterStore((s) => s.config);
-  const setFrequencyBias = useFilterStore((s) => s.setFrequencyBias);
-  const setOverduePriority = useFilterStore((s) => s.setOverduePriority);
-  const setPairSynergy = useFilterStore((s) => s.setPairSynergy);
-  const setOddEvenRatio = useFilterStore((s) => s.setOddEvenRatio);
-  const setHighLowBalance = useFilterStore((s) => s.setHighLowBalance);
-  const setSumRange = useFilterStore((s) => s.setSumRange);
-  const setPrimeBias = useFilterStore((s) => s.setPrimeBias);
-  const setWhitelist = useFilterStore((s) => s.setWhitelist);
-  const setBlacklist = useFilterStore((s) => s.setBlacklist);
-  const setMaxConsecutive = useFilterStore((s) => s.setMaxConsecutive);
-  const setAvoidPastWinners = useFilterStore((s) => s.setAvoidPastWinners);
+  const activeCount = getActiveFilterCount(config);
 
   const { canSmartPick, gateReason, canSaveSet, setCount, setLimit, smartPicksUsed } = useEntitlements();
   const localizedGate = !gateReason
@@ -60,106 +35,64 @@ export default function GuruPickModal() {
       ? t('guru.gateSetsSaved', { count: setCount, limit: FREE_SET_LIMIT })
       : t('guru.gatePicksUsed', { used: smartPicksUsed ?? FREE_SMART_PICKS_PER_WEEK, limit: FREE_SMART_PICKS_PER_WEEK });
   const recordUsage = useRecordSmartPick();
-  const activeCount = getActiveFilterCount(config);
 
-  const [generatedSet, setGeneratedSet] = useState<FilteredSet | null>(null);
-  const [displayedNumbers, setDisplayedNumbers] = useState<number[]>([]);
-  const [displayedStrong, setDisplayedStrong] = useState<number | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generateError, setGenerateError] = useState<string | null>(null);
-  const reduceMotion = useReducedMotion();
   const addSet = useSetStore((s) => s.addSet);
   const setBulkSets = useBulkStore((s) => s.setSets);
-  const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const reduceMotion = useReducedMotion();
 
   const { draws, isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useFullDrawHistory();
   // Draw-dependent filters cannot run without history. Say whether it is still
   // loading or failed, instead of the generic "Historical draw data required" (#65).
   const historyBlocked = draws.length === 0 && (historyLoading || historyError);
 
-  useEffect(() => {
-    return () => {
-      timeoutIds.current.forEach(clearTimeout);
-    };
-  }, []);
+  const handleSave = useCallback(
+    (set: FilteredSet, savedConfig: FilterConfig) => {
+      if (!canSaveSet) return;
+      addSet({
+        userId: '',
+        numbers: set.numbers,
+        strongNumber: set.strongNumber,
+        setSize: set.numbers.length as 6 | 8 | 10 | 12,
+        isDoubleLotto: false,
+        isPinned: false,
+        source: 'smart_pick',
+        filterConfig: savedConfig,
+      });
+      try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)?.catch?.(() => {}); } catch {}
+      router.back();
+    },
+    [addSet, canSaveSet],
+  );
 
-  const handleGenerate = useCallback(() => {
-    if (isGenerating || !canSmartPick) return;
-    if (historyBlocked) return;
-    setIsGenerating(true);
-    setGeneratedSet(null);
-    setDisplayedNumbers([]);
-    setDisplayedStrong(null);
+  const handleBulkReady = useCallback(
+    (sets: FilteredSet[], bulkConfig: typeof config) => {
+      setBulkSets(sets, bulkConfig);
+      router.push('/modal/bulkReview');
+    },
+    [setBulkSets],
+  );
 
-    timeoutIds.current.forEach(clearTimeout);
-    timeoutIds.current = [];
+  const {
+    generatedSet,
+    displayedNumbers,
+    displayedStrong,
+    isGenerating,
+    generateError,
+    generate,
+    generateBulkSets,
+    save,
+  } = useGuruGeneration({
+    config,
+    draws,
+    reduceMotion,
+    canGenerate: canSmartPick && !historyBlocked,
+    recordUsage,
+    onSave: handleSave,
+    onBulkReady: handleBulkReady,
+  });
 
-    setGenerateError(null);
-    const result = generateFilteredSet(config, 6, draws);
-    if (!result.ok) {
-      setGenerateError(localizeFilterError(result.error, t));
-      setIsGenerating(false);
-      return;
-    }
-    recordUsage();
-
-    const set = result.data;
-    setGeneratedSet(set);
-
-    if (reduceMotion) {
-      setDisplayedNumbers(set.numbers);
-      setDisplayedStrong(set.strongNumber);
-      setIsGenerating(false);
-      return;
-    }
-
-    set.numbers.forEach((n, i) => {
-      const id = setTimeout(() => {
-        setDisplayedNumbers((prev) => [...prev, n]);
-        try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
-        if (i === set.numbers.length - 1) {
-          const finalId = setTimeout(() => {
-            setDisplayedStrong(set.strongNumber);
-            setIsGenerating(false);
-          }, 50);
-          timeoutIds.current.push(finalId);
-        }
-      }, i * 50);
-      timeoutIds.current.push(id);
-    });
-  }, [config, draws, reduceMotion, isGenerating, canSmartPick, recordUsage, historyBlocked]);
-
-  const handleSave = useCallback(() => {
-    if (!generatedSet || !canSaveSet) return;
-    addSet({
-      userId: '',
-      numbers: generatedSet.numbers,
-      strongNumber: generatedSet.strongNumber,
-      setSize: generatedSet.numbers.length as 6 | 8 | 10 | 12,
-      isDoubleLotto: false,
-      isPinned: false,
-      source: 'smart_pick',
-      filterConfig: config,
-    });
-    try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)?.catch?.(() => {}); } catch {}
-    router.back();
-  }, [generatedSet, config, addSet, canSaveSet]);
-
-  const handleGenerate20 = useCallback(() => {
-    if (isGenerating || !canSmartPick) return;
-    if (historyBlocked) return;
-    setIsGenerating(true);
-    setGenerateError(null);
-    const result = generateBulk(config, 20, draws, 6);
-    setIsGenerating(false);
-    if (!result.ok) {
-      setGenerateError(localizeFilterError(result.error, t));
-      return;
-    }
-    recordUsage();
-    setBulkSets(result.data, config);
-    router.push('/modal/bulkReview');
-  }, [config, draws, isGenerating, setBulkSets, canSmartPick, recordUsage, historyBlocked]);
+  const handleGenerate = useCallback(() => generate(t), [generate, t]);
+  const handleGenerate20 = useCallback(() => generateBulkSets(t), [generateBulkSets, t]);
 
   return (
     <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
@@ -236,171 +169,7 @@ export default function GuruPickModal() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, paddingTop: 4, gap: 10 }}
         showsVerticalScrollIndicator={false}
       >
-        <FilterCard
-          name={t('guru.hotCold')}
-          description={t('guru.hotColdDesc')}
-          isActive={!!config.frequencyBias?.enabled}
-        >
-          <FilterSlider
-            enabled={config.frequencyBias?.enabled ?? false}
-            onToggle={(on) =>
-              setFrequencyBias(on ? { enabled: true, value: config.frequencyBias?.value ?? 0 } : null)
-            }
-            label={t('guru.hotCold')}
-            value={config.frequencyBias?.value ?? 0}
-            onValueChange={(v) => setFrequencyBias({ enabled: true, value: v })}
-            minimumValue={-1}
-            maximumValue={1}
-            step={0.1}
-            minLabel={t('guru.cold')}
-            maxLabel={t('guru.hot')}
-          />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.overdue')}
-          description={t('guru.overdueDesc')}
-          isActive={!!config.overduePriority?.enabled}
-        >
-          <FilterSlider
-            enabled={config.overduePriority?.enabled ?? false}
-            onToggle={(on) =>
-              setOverduePriority(on ? { enabled: true, intensity: config.overduePriority?.intensity ?? 0.5 } : null)
-            }
-            label={t('guru.overdue')}
-            value={config.overduePriority?.intensity ?? 0.5}
-            onValueChange={(v) => setOverduePriority({ enabled: true, intensity: v })}
-            minimumValue={0}
-            maximumValue={1}
-            step={0.1}
-            minLabel={t('guru.low')}
-            maxLabel={t('guru.high')}
-          />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.commonPairs')}
-          description={t('guru.commonPairsDesc')}
-          isActive={config.pairSynergy}
-        >
-          <FilterToggle value={config.pairSynergy} onToggle={setPairSynergy} label={t('guru.commonPairs')} />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.oddEven')}
-          description={t('guru.oddEvenDesc')}
-          isActive={config.oddEvenRatio !== null}
-        >
-          <FilterPreset
-            value={config.oddEvenRatio}
-            onSelect={(v) => setOddEvenRatio(v as 'auto' | '3:3' | '4:2' | null)}
-            options={[
-              { value: 'auto', label: t('guru.auto') },
-              { value: '3:3', label: '3:3' },
-              { value: '4:2', label: '4:2' },
-            ]}
-            label={t('guru.oddEvenRatio')}
-          />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.highLow')}
-          description={t('guru.highLowDesc')}
-          isActive={config.highLowBalance !== null}
-        >
-          <FilterPreset
-            value={config.highLowBalance}
-            onSelect={(v) => setHighLowBalance(v as 'auto' | '3:3' | '4:2' | null)}
-            options={[
-              { value: 'auto', label: t('guru.auto') },
-              { value: '3:3', label: '3:3' },
-              { value: '4:2', label: '4:2' },
-            ]}
-            label={t('guru.highLowBalance')}
-          />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.sumRange')}
-          description={t('guru.sumRangeDesc')}
-          isActive={!!config.sumRange?.enabled}
-        >
-          <FilterSlider
-            enabled={config.sumRange?.enabled ?? false}
-            onToggle={(on) =>
-              setSumRange(on ? { enabled: true, min: config.sumRange?.min ?? 100, max: config.sumRange?.max ?? 130 } : null)
-            }
-            label={t('guru.sumRange')}
-            isDual
-            minValue={config.sumRange?.min ?? 100}
-            maxValue={config.sumRange?.max ?? 130}
-            onMinChange={(v) =>
-              setSumRange({ enabled: true, min: v, max: Math.max(v, config.sumRange?.max ?? 130) })
-            }
-            onMaxChange={(v) =>
-              setSumRange({ enabled: true, min: Math.min(v, config.sumRange?.min ?? 100), max: v })
-            }
-            dualMin={50}
-            dualMax={200}
-          />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.primeBias')}
-          description={t('guru.primeBiasDesc')}
-          isActive={config.primeBias}
-        >
-          <FilterToggle value={config.primeBias} onToggle={setPrimeBias} label={t('guru.primeBias')} />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.mustHave')}
-          description={t('guru.mustHaveDesc')}
-          isActive={(config.whitelist?.length ?? 0) > 0}
-        >
-          <NumberPicker
-            selected={config.whitelist ?? []}
-            onChange={setWhitelist}
-            disabled={config.blacklist ?? []}
-            maxSelectable={5}
-          />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.mustNotHave')}
-          description={t('guru.mustNotHaveDesc')}
-          isActive={(config.blacklist?.length ?? 0) > 0}
-        >
-          <NumberPicker
-            selected={config.blacklist ?? []}
-            onChange={setBlacklist}
-            disabled={config.whitelist ?? []}
-          />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.sequential')}
-          description={t('guru.sequentialDesc')}
-          isActive={config.maxConsecutive !== null && config.maxConsecutive !== undefined}
-        >
-          <FilterPreset
-            value={config.maxConsecutive !== null && config.maxConsecutive !== undefined ? String(config.maxConsecutive) : null}
-            onSelect={(v) => setMaxConsecutive(v ? Number(v) : null)}
-            options={[
-              { value: '2', label: t('guru.max2') },
-              { value: '3', label: t('guru.max3') },
-            ]}
-            label={t('guru.maxConsecutive')}
-          />
-        </FilterCard>
-
-        <FilterCard
-          name={t('guru.avoidPastWinners')}
-          description={t('guru.avoidPastWinnersDesc')}
-          isActive={config.avoidPastWinners}
-        >
-          <FilterToggle value={config.avoidPastWinners} onToggle={setAvoidPastWinners} label={t('guru.avoidPastWinners')} />
-        </FilterCard>
+        <GuruFilterCards />
       </ScrollView>
 
       {/* Draw history still loading or failed */}
@@ -554,7 +323,7 @@ export default function GuruPickModal() {
               </Text>
             </ThemedPressable>
             <ThemedPressable
-              onPress={handleSave}
+              onPress={save}
               disabled={!canSaveSet}
               accessibilityRole="button"
               accessibilityLabel={t('guru.saveGeneratedA11y')}
