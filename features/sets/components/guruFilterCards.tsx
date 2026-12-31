@@ -1,7 +1,8 @@
 import { View } from 'react-native';
 import { useFilterStore } from '../filterStore';
 import { FilterCard } from './filterCard';
-import { FilterSlider } from './filterSlider';
+import { Slider } from './slider';
+import { RangeSlider } from './rangeSlider';
 import { FilterToggle } from './filterToggle';
 import { FilterPreset } from './filterPreset';
 import { NumberPicker } from './numberPicker';
@@ -38,7 +39,7 @@ export function GuruFilterCards() {
     description={t('guru.hotColdDesc')}
     isActive={!!config.frequencyBias?.enabled}
   >
-    <FilterSlider
+    <Slider
       enabled={config.frequencyBias?.enabled ?? false}
       onToggle={(on) =>
         setFrequencyBias(on ? { enabled: true, value: config.frequencyBias?.value ?? 0 } : null)
@@ -59,7 +60,7 @@ export function GuruFilterCards() {
     description={t('guru.overdueDesc')}
     isActive={!!config.overduePriority?.enabled}
   >
-    <FilterSlider
+    <Slider
       enabled={config.overduePriority?.enabled ?? false}
       onToggle={(on) =>
         setOverduePriority(on ? { enabled: true, intensity: config.overduePriority?.intensity ?? 0.5 } : null)
@@ -122,23 +123,19 @@ export function GuruFilterCards() {
     description={t('guru.sumRangeDesc')}
     isActive={!!config.sumRange?.enabled}
   >
-    <FilterSlider
+    <RangeSlider
       enabled={config.sumRange?.enabled ?? false}
       onToggle={(on) =>
         setSumRange(on ? { enabled: true, min: config.sumRange?.min ?? 100, max: config.sumRange?.max ?? 130 } : null)
       }
       label={t('guru.sumRange')}
-      isDual
       minValue={config.sumRange?.min ?? 100}
       maxValue={config.sumRange?.max ?? 130}
-      onMinChange={(v) =>
-        setSumRange({ enabled: true, min: v, max: Math.max(v, config.sumRange?.max ?? 130) })
-      }
-      onMaxChange={(v) =>
-        setSumRange({ enabled: true, min: Math.min(v, config.sumRange?.min ?? 100), max: v })
-      }
-      dualMin={50}
-      dualMax={200}
+      // RangeSlider clamps each thumb against the other, so the pair cannot cross.
+      onMinChange={(v) => setSumRange({ enabled: true, min: v, max: config.sumRange?.max ?? 130 })}
+      onMaxChange={(v) => setSumRange({ enabled: true, min: config.sumRange?.min ?? 100, max: v })}
+      min={50}
+      max={200}
     />
   </FilterCard>
 
