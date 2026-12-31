@@ -4,6 +4,8 @@ import { render, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { DrawResult } from '@/lib/types';
 
+import { useRangeAnalytics } from './useAnalytics';
+
 // #36: the Pro ranges are computed server-side and served from the gated cache. A free
 // user must not get them by falling back to the local computation over public draws.
 const mockEq = jest.fn();
@@ -12,8 +14,6 @@ jest.mock('@/lib/supabase', () => ({
     from: () => ({ select: () => ({ eq: (...args: unknown[]) => mockEq(...args) }) }),
   },
 }));
-
-import { useRangeAnalytics } from './useAnalytics';
 
 const draws: DrawResult[] = Array.from({ length: 12 }, (_, i) => ({
   drawNumber: 3900 + i,
