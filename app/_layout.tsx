@@ -1,3 +1,5 @@
+// Adds the web Content-Security-Policy as early as possible (#48).
+import '../lib/webCsp';
 import '../global.css';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';

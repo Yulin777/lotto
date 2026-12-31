@@ -1,6 +1,8 @@
 import { computeMatch, type SetInput } from '../../../lib/matchEngine.ts';
+import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
 
 const BATCH_SIZE = 100;
 
@@ -33,22 +35,53 @@ function mapSetRow(row: Record<string, unknown>): SetInput & { id: string } {
   };
 }
 
+// Tell sendNotifications a draw is ready. A failed call used to be invisible
+// except in logs, so check the status and retry once. sendNotifications returns
+// an error status only when a database read failed, before any push is sent,
+// so one retry cannot double-send for that reason.
+async function notifyDrawResults(drawNumber: number, serviceRoleKey: string | undefined): Promise<void> {
+  const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(notifyUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${serviceRoleKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ drawNumber }),
+      });
+      if (res.ok) return;
+      console.error(`[computeMatches] sendNotifications returned ${res.status} (attempt ${attempt})`);
+    } catch (err) {
+      console.error(`[computeMatches] sendNotifications invoke failed (attempt ${attempt}):`, err);
+    }
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     // Auth: service role or CRON_SECRET
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const cronSecret = Deno.env.get('CRON_SECRET');
-    const isServiceRole = Boolean(serviceRoleKey) && authHeader === `Bearer ${serviceRoleKey}`;
-    const isCron = Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`;
+    const isServiceRole = await bearerMatches(authHeader, serviceRoleKey);
+    const isCron = await bearerMatches(authHeader, cronSecret);
     if (!isServiceRole && !isCron) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
-    const { drawNumber, offset = 0, notify = true } = await req.json();
+    const body = await readJsonObject(req);
+    if (!body) {
+      return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
+    }
+    const { drawNumber, offset = 0, notify = true } = body;
 
-    if (!drawNumber || typeof drawNumber !== 'number') {
+    if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
+    }
+    if (!isNonNegativeInt(offset)) {
+      return jsonResponse({ error: true, reason: 'Invalid offset' }, 400);
     }
 
     // A catch-up passes notify:false for the older draws it backfilled (#108).
@@ -88,17 +121,7 @@ Deno.serve(async (req) => {
       console.log(`[computeMatches] No sets at offset ${offset}, done`);
       // Same gate as the final batch: a backfilled older draw stays silent (#108).
       if (offset > 0 && shouldNotify) {
-        const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
-        fetch(notifyUrl, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${serviceRoleKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ drawNumber }),
-        }).catch((err) =>
-          console.error('[computeMatches] sendNotifications invoke failed:', err)
-        );
+        notifyDrawResults(drawNumber, serviceRoleKey);
       }
       return jsonResponse({ processed: 0, inserted: 0, skipped: 0, hasMore: false });
     }
@@ -172,17 +195,7 @@ Deno.serve(async (req) => {
 
     // Invoke sendNotifications when all batches are done
     if (!hasMore && shouldNotify) {
-      const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
-      fetch(notifyUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${serviceRoleKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ drawNumber }),
-      }).catch((err) =>
-        console.error('[computeMatches] sendNotifications invoke failed:', err)
-      );
+      notifyDrawResults(drawNumber, serviceRoleKey);
     }
 
     return jsonResponse({
