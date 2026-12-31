@@ -481,11 +481,14 @@ async function respondWithAnalytics(body: Record<string, unknown>) {
   if (analytics.ok) {
     return jsonResponse({ ...body, analyticsRecomputed: true });
   }
+  // The detail goes to the logs: the response follows the same generic-errors
+  // contract as every other path here, even for the scheduler (#44, #100).
+  console.error('[fetchDrawResults] Analytics recompute failed:', analytics.error);
   return jsonResponse(
     {
       ...body,
       analyticsRecomputed: false,
-      analyticsError: analytics.error,
+      analyticsReason: 'Analytics recompute failed',
       analyticsAttempts: analytics.attempts,
     },
     500,
