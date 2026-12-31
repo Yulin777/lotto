@@ -19,13 +19,14 @@ import { useEntitlements } from '@/lib/entitlements';
 import { PRO_TIME_RANGES } from './types';
 import type { TimeRange } from './types';
 import { useTheme } from '@/lib/theme';
+import { FetchErrorState } from '@/features/results/components/fetchErrorState';
 
 export function AnalyticsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [timeRange, setTimeRange] = useState<TimeRange>('last_6_months');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
-  const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
+  const { latestDraw, pastDraws, isLoading: drawsLoading, isError: drawsError, refetch: refetchDraws } = useDraws();
 
   const allDraws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
 
@@ -78,6 +79,8 @@ export function AnalyticsScreen() {
           <View style={{ gap: 18 }}>
             {isLoading ? (
               <HeatmapSkeleton />
+            ) : drawsError && analytics.frequency.totalDraws === 0 ? (
+              <FetchErrorState onRetry={() => { void refetchDraws(); }} what={t('analytics.title')} />
             ) : (
               <FrequencyHeatmap data={analytics.frequency} onNumberPress={handleNumberPress} />
             )}

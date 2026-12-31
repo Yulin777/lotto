@@ -9,6 +9,8 @@ let mockDraws = {
   latestDraw: null as any,
   pastDraws: [] as any[],
   isLoading: true,
+  isError: false,
+  error: null as unknown,
   refetch: mockRefetchDraws,
 };
 
@@ -124,4 +126,28 @@ describe('ResultsScreen', () => {
       expect(UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false);
     });
   });
+});
+
+test('offers a retry instead of "no results" when the draws fetch failed', () => {
+  mockDraws = {
+    latestDraw: null,
+    pastDraws: [],
+    isLoading: false,
+    isError: true,
+    error: new Error('offline'),
+    refetch: mockRefetchDraws,
+  };
+  mockJackpot = { ...mockJackpot, isLoading: false };
+
+  const { getByTestId, getByLabelText, queryByText } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ResultsScreen />
+    </QueryClientProvider>,
+  );
+
+  expect(getByTestId('fetch-error-state')).toBeTruthy();
+  expect(queryByText('No draw results yet')).toBeNull();
+
+  fireEvent.press(getByLabelText('Try again'));
+  expect(mockRefetchDraws).toHaveBeenCalled();
 });

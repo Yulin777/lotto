@@ -17,12 +17,13 @@ import { PrizeTierTable } from './components/prizeTierTable';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { WebPullToRefresh } from './components/webPullToRefresh';
+import { FetchErrorState } from './components/fetchErrorState';
 
 export function ResultsScreen() {
   const { colors } = useTheme();
   const { t, isRTL } = useTranslation();
   const { jackpot: storedJackpot, drawNumber: storedJackpotDrawNumber, displayDate, isLoading: jackpotLoading, refetch: refetchJackpot } = useJackpot();
-  const { latestDraw, pastDraws, isLoading: drawsLoading, refetch: refetchDraws } = useDraws();
+  const { latestDraw, pastDraws, isLoading: drawsLoading, isError: drawsError, refetch: refetchDraws } = useDraws();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -73,10 +74,11 @@ export function ResultsScreen() {
     latestDraw,
     pastDrawsCount: pastDraws.length,
     isLoading,
+    drawsError,
     colors,
     showPlaceholder,
     showDrop,
-  }), [jackpot, jackpotDrawNumber, displayDate, jackpotLoading, latestDraw, pastDraws.length, isLoading, colors, showPlaceholder, showDrop]);
+  }), [jackpot, jackpotDrawNumber, displayDate, jackpotLoading, latestDraw, pastDraws.length, isLoading, drawsError, colors, showPlaceholder, showDrop]);
 
   const sectionLabelStyle = {
     fontSize: 12,
@@ -135,6 +137,8 @@ export function ResultsScreen() {
             <Text style={[sectionLabelStyle, { marginTop: 8 }]}>{t('results.pastDraws')}</Text>
           )}
         </View>
+      ) : headerData.drawsError ? (
+        <FetchErrorState onRetry={() => { void refetchDraws(); }} what={t('results.title')} />
       ) : (
         <View style={{ alignItems: 'center', paddingVertical: 32 }}>
           <Text style={{ fontSize: 15, color: headerData.colors.textSecondary }}>
@@ -143,7 +147,7 @@ export function ResultsScreen() {
         </View>
       )}
     </View>
-  ), [headerData, t]);
+  ), [headerData, t, refetchDraws]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>

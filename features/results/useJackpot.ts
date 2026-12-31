@@ -44,6 +44,7 @@ export function useJackpot() {
     drawNumber: query.data?.drawNumber ?? null,
     displayDate: query.data?.salesClose ?? null,
     isLoading: query.isLoading,
+    isError: query.isError,
     refetch: query.refetch,
   };
 }

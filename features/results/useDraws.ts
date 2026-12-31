@@ -42,6 +42,8 @@ export function useDraws() {
     latestDraw: draws.length > 0 ? draws[0] : null,
     pastDraws: draws.slice(1),
     isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
     refetch: query.refetch,
   };
 }
