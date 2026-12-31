@@ -53,6 +53,8 @@ export function useJackpot() {
     displayDate: query.data?.salesClose ?? null,
     announcedClose: query.data?.announcedClose ?? null,
     isLoading: query.isLoading,
+    // True when the jackpot fetch failed and no cached jackpot is available (#41).
+    isError: query.isError && query.data === undefined,
     refetch: query.refetch,
   };
 }
