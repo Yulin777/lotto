@@ -33,7 +33,8 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 ## Commands
 
 - `npm test` — Jest unit/component tests. `npm run typecheck` — tsc.
-- `npm run lint` — RTL rule (bans physical left/right styles unless an explained disable comment).
+- `npm run lint` — RTL rule (bans physical left/right styles unless an explained disable comment). Fast pre-commit gate.
+- `npm run lint:full` — the whole `eslint.config.js` ruleset. CI runs it through `npm run lint:ratchet`, which fails when the count in `scripts/ci/lintBaseline.json` grows; lower that baseline with `node scripts/ci/checkLintRatchet.cjs --update` whenever the check reports fixes.
 - `npm run check:filesize` — the 300-line limit on app TS/TSX files: a new file over it fails, and a file in `scripts/ci/fileSizeBaseline.json` may not grow. The pre-commit hook runs the warning-only variant.
 - `npm run check:edge` — `deno check` every Supabase edge function.
 - `npx expo export --platform web --output-dir dist` — web export (needs `EXPO_PUBLIC_SUPABASE_*` from `.env`).
