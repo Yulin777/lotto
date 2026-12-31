@@ -33,6 +33,7 @@ jest.mock('react-native-reanimated', () => {
       back: () => (v) => v,
     },
     useReducedMotion: () => false,
+    interpolateColor: (_v, _input, output) => output[0],
     createAnimatedComponent: (component) => component,
   };
 });

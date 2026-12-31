@@ -34,6 +34,7 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 
 - `npm test` — Jest unit/component tests. `npm run typecheck` — tsc.
 - `npm run lint` — RTL rule (bans physical left/right styles unless an explained disable comment).
+- `npm run check:audit` — `npm audit --omit=dev` against `scripts/ci/auditAllowlist.json`; a new advisory fails, a fixed one is printed for removal.
 - `npm run check:edge` — `deno check` every Supabase edge function.
 - `npx expo export --platform web --output-dir dist` — web export (needs `EXPO_PUBLIC_SUPABASE_*` from `.env`).
 - `npm run test:visual` — Playwright (visual, RTL, E2E) in the Playwright Docker image.
