@@ -1,5 +1,5 @@
 {
-  "buster": "2026-12-30-server-only-pro",
+  "buster": "2026-12-31-account-state-not-persisted",
   "shape": [
     "features/analytics/useAnalytics.ts ['analytics-range', 2, timeRange] select=stat_type, data, computed_at",
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",

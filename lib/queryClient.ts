@@ -20,4 +20,20 @@ export const asyncStoragePersister = createAsyncStoragePersister({
 export const persistMaxAge = 24 * 60 * 60 * 1000; // 24 hours — matches gcTime
 
 /** Bump whenever a persisted query's data shape changes, so stale shapes are dropped on load. */
-export const persistBuster = '2026-12-30-server-only-pro';
+export const persistBuster = '2026-12-31-account-state-not-persisted';
+
+/**
+ * Query scopes that must not be written to disk (#63).
+ *
+ * `subscription` and `usage` are account state: a cached Pro status or Expert
+ * Pick count would be trusted offline, and Pro must come from the server (#38).
+ * Match rows stay persisted: they are the user's own data, they make My Sets
+ * usable offline, and they are cleared on sign-out.
+ */
+export const NOT_PERSISTED_QUERY_SCOPES = ['subscription', 'usage'] as const;
+
+/** Whether a query may be dehydrated into the persisted cache. */
+export function shouldPersistQuery(queryKey: readonly unknown[]): boolean {
+  const scope = queryKey[0];
+  return !(typeof scope === 'string' && (NOT_PERSISTED_QUERY_SCOPES as readonly string[]).includes(scope));
+}
