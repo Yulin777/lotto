@@ -30,4 +30,7 @@ select distinct on (set_id)
 comment on view public.matches_latest is
   'Latest match per set, one row per set (#91). Inherits the caller''s RLS through security_invoker.';
 
+-- Say what the surface is, rather than relying on the RLS behind the view:
+-- anon has no business reading it even if `matches` RLS changes later.
+revoke all on public.matches_latest from anon, public;
 grant select on public.matches_latest to authenticated;

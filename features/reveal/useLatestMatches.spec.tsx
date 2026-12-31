@@ -4,16 +4,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 type Row = Record<string, unknown>;
 
-const mockCalls: { table: string; ids: string[] }[] = [];
+const mockCalls: { table: string; column: string; ids: string[] }[] = [];
 let mockRows: (ids: string[]) => Row[] = () => [];
+let mockErrorFor: (ids: string[]) => Error | null = () => null;
 
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table: string) => ({
       select: () => ({
-        in: (_column: string, ids: string[]) => {
-          mockCalls.push({ table, ids });
-          return Promise.resolve({ data: mockRows(ids), error: null });
+        in: (column: string, ids: string[]) => {
+          mockCalls.push({ table, column, ids });
+          const error = mockErrorFor(ids);
+          return Promise.resolve({ data: error ? null : mockRows(ids), error });
         },
       }),
     }),
@@ -46,6 +48,7 @@ const renderLatest = (setIds: string[]) => {
 beforeEach(() => {
   mockCalls.length = 0;
   mockRows = () => [];
+  mockErrorFor = () => null;
 });
 
 describe('useLatestMatches (#91)', () => {
@@ -56,6 +59,8 @@ describe('useLatestMatches (#91)', () => {
 
     await waitFor(() => expect(result.current.matchesBySet.size).toBe(2));
     expect(mockCalls[0].table).toBe('matches_latest');
+    // A wrong column name would silently return nothing in production.
+    expect(mockCalls[0].column).toBe('set_id');
     expect(result.current.matchesBySet.get('a')?.drawNumber).toBe(4001);
   });
 
@@ -85,6 +90,19 @@ describe('useLatestMatches (#91)', () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(mockCalls).toEqual([]);
+    expect(result.current.matchesBySet.size).toBe(0);
+  });
+});
+
+describe('useLatestMatches error handling (#91)', () => {
+  it('throws when a chunk fails instead of returning a partial map', async () => {
+    mockRows = (ids) => ids.map((id) => row(id, 4001));
+    mockErrorFor = (ids) => (ids.includes('c') ? new Error('chunk failed') : null);
+
+    const { result } = renderLatest(['a', 'b', 'c']);
+
+    // The map stays empty rather than showing the two chunks that succeeded.
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.matchesBySet.size).toBe(0);
   });
 });

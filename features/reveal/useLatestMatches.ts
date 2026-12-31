@@ -37,13 +37,23 @@ export function useLatestMatches(setIds: string[]) {
       // matches_latest returns exactly one row per set (its latest draw), so
       // there is no window to size and no client-side dedup: a set that was
       // skipped for the latest draw still shows the match it does have (#91).
-      const rows: Record<string, unknown>[] = [];
+      // The chunks go out together: a 250-set account would otherwise wait for
+      // three round-trips, and one failing chunk would throw away the two that
+      // succeeded and re-fetch all three on retry (#91).
+      const chunks: string[][] = [];
       for (let i = 0; i < setIds.length; i += SET_ID_CHUNK) {
-        const { data, error } = await supabase
-          .from('matches_latest')
-          .select('*')
-          .in('set_id', setIds.slice(i, i + SET_ID_CHUNK));
-
+        chunks.push(setIds.slice(i, i + SET_ID_CHUNK));
+      }
+      const responses = await Promise.all(
+        chunks.map((chunk) =>
+          supabase
+            .from('matches_latest')
+            .select('*')
+            .in('set_id', chunk),
+        ),
+      );
+      const rows: Record<string, unknown>[] = [];
+      for (const { data, error } of responses) {
         if (error) throw error;
         rows.push(...(data ?? []));
       }
