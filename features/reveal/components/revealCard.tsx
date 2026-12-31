@@ -13,6 +13,7 @@ import type { LottoSet, Match } from '@/lib/types';
 import { getPercentileText } from '../percentileLookup';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { MAX_FONT_SCALE } from '@/lib/textScale';
 
 const T = {
   EXPAND: 300,
@@ -161,6 +162,7 @@ export function RevealCard({ set, match, onComplete }: RevealCardProps) {
             ]}
           >
             <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={{
                 fontWeight: '600',
                 fontSize: 13,
@@ -175,6 +177,7 @@ export function RevealCard({ set, match, onComplete }: RevealCardProps) {
 
         <Animated.View style={[summaryAnimStyle, { marginTop: 14, alignItems: 'center' }]}>
           <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
             testID="reveal-summary"
             style={{
               fontSize: 17,
@@ -248,6 +251,7 @@ const NumberBall = memo(function NumberBall({
       ]}
     >
       <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
         style={{
           fontWeight: '600',
           fontSize: 13,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { NumberCell } from './numberCell';
+import { MAX_FONT_SCALE } from '@/lib/textScale';
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -17,6 +18,15 @@ describe('NumberCell', () => {
   it('renders the number value', () => {
     const { getByText } = render(<NumberCell value={17} />);
     expect(getByText('17')).toBeTruthy();
+  });
+
+  // At the 200% OS text size the fixed 37-cell grid clips, so the cell caps the
+  // scale instead of growing without limit (#92).
+  it('caps the OS font scale', () => {
+    const { getByText } = render(<NumberCell value={7} />);
+
+    expect(getByText('7').props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE);
+    expect(MAX_FONT_SCALE).toBeLessThan(2);
   });
 
   it('has correct accessibility label when unselected', () => {
