@@ -21,8 +21,6 @@ export function MySetsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const sets = useSetStore((s) => s.sets);
-  const togglePin = useSetStore((s) => s.togglePin);
-  const removeSet = useSetStore((s) => s.removeSet);
   const { status: syncStatus } = useSyncSets();
 
   const setIds = useMemo(() => sets.map((s) => s.id), [sets]);
