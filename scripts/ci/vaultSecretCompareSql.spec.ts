@@ -3,10 +3,11 @@ import { join } from 'node:path';
 
 // #43 behavioral test: runs migration 017 on a throwaway Postgres with a stub
 // Vault table and checks which candidates the secret check accepts.
-const { connect, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
 const migration = readFileSync(join(__dirname, '..', '..', 'supabase', 'migrations', '017_constant_time_vault_secret.sql'), 'utf8');
 
-const conn = connect();
+// Throws in CI when no database is available, instead of skipping (#127).
+const conn = requireConnection();
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[vaultSecretCompareSql] no Postgres available; behavioral SQL test skipped');
 

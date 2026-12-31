@@ -9,6 +9,22 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # The behavioral SQL specs (#55, #127) run against a real Postgres here; without
+    # one they skip, which is the silent pass this job used to have.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      LOTTO_SQL_TEST_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
         with:
