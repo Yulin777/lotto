@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { useNow } from '@/lib/useNow';
 import { formatJackpotFull, selectUpcomingJackpot } from '@/lib/jackpotFormat';
 import { useJackpot } from '@/features/results/useJackpot';
 import { useDraws } from '@/features/results/useDraws';
@@ -151,7 +152,7 @@ function PrizeAmount({ amount, reduceMotion }: PrizeAmountProps) {
           pointerEvents="none"
           testID="prize-card-shimmer"
           style={[
-            // eslint-disable-next-line lotto/no-physical-direction -- shimmer band starts at the physical left and sweeps across; decorative
+            // rtl-allow -- shimmer band starts at the physical left and sweeps across; decorative
             { position: 'absolute', top: -20, bottom: -20, left: 0, width: band },
             shimmerStyle,
           ]}
@@ -180,6 +181,7 @@ export function PrizeCard() {
   const { latestDraw } = useDraws();
   const { jackpot, doubleJackpot, drawNumber } = useJackpot();
   const { phase, bannerText } = useDrawDayState(hasSets, latestDraw?.date ?? null);
+  const now = useNow();
 
   const upcoming = selectUpcomingJackpot(
     { jackpot, doubleJackpot, drawNumber },
@@ -187,7 +189,7 @@ export function PrizeCard() {
   );
   // Like the top bar, the prize card only shows on draw days.
   // Never present a closed draw as the upcoming prize when its results are missing.
-  if (!upcoming || phase === 'inactive' || isLatestDrawMissingAfterWindow(new Date(), latestDraw?.date ?? null)) {
+  if (!upcoming || phase === 'inactive' || isLatestDrawMissingAfterWindow(now, latestDraw?.date ?? null)) {
     return null;
   }
 
@@ -263,9 +265,9 @@ export function PrizeCard() {
             borderColor: dash,
           }}
         />
-        {/* eslint-disable-next-line lotto/no-physical-direction -- ticket notches sit on the physical left and right edges of the card */}
+        {/* rtl-allow -- ticket notches sit on the physical left and right edges of the card */}
         <View style={[notch, { left: -NOTCH / 2 - 1 }]} />
-        {/* eslint-disable-next-line lotto/no-physical-direction -- ticket notches sit on the physical left and right edges of the card */}
+        {/* rtl-allow -- ticket notches sit on the physical left and right edges of the card */}
         <View style={[notch, { right: -NOTCH / 2 - 1 }]} />
       </View>
 
