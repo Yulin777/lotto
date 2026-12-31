@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { showAlert } from '@/lib/alert';
 import { useTranslation } from '@/lib/i18n';
@@ -25,21 +26,37 @@ function useMutationError() {
 }
 
 export function useTogglePin() {
-  const togglePin = useSetStore((s) => s.togglePin);
+  const setPinned = useSetStore((s) => s.setPinned);
   const reportError = useMutationError();
+  // Pins on the same set can overlap when the user taps quickly. Count them and
+  // remember the value before the burst, so the last failure restores that value
+  // instead of flipping to whatever the other tap left behind (#101).
+  const inFlight = useRef<Record<string, number>>({});
+  const beforeBurst = useRef<Record<string, boolean>>({});
 
   return useMutation({
     mutationFn: async ({ id, isPinned }: { id: string; isPinned: boolean }) => {
       const result = await updatePinRemote(id, isPinned);
+      // 'offline' and 'no-session' keep the local change: the sync engine owns it
+      // from here, so a pin still works without a network (#101).
       if (!result.ok && result.reason === 'failed') throw new Error(result.message);
       return result;
     },
-    onMutate: ({ id }) => {
-      togglePin(id);
+    onMutate: ({ id, isPinned }) => {
+      const running = inFlight.current[id] ?? 0;
+      if (running === 0) {
+        beforeBurst.current[id] =
+          useSetStore.getState().sets.find((item) => item.id === id)?.isPinned ?? false;
+      }
+      inFlight.current[id] = running + 1;
+      setPinned(id, isPinned);
+    },
+    onSuccess: (_result, { id }) => {
+      inFlight.current[id] = Math.max(0, (inFlight.current[id] ?? 1) - 1);
     },
     onError: (_error, { id }) => {
-      // Put the pin back; the local state never diverges from what the user sees.
-      togglePin(id);
+      inFlight.current[id] = Math.max(0, (inFlight.current[id] ?? 1) - 1);
+      if ((inFlight.current[id] ?? 0) === 0) setPinned(id, beforeBurst.current[id] ?? false);
       reportError('pin');
     },
   });

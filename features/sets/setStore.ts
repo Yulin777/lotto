@@ -11,6 +11,7 @@ interface SetState {
   addSet: (set: Omit<LottoSet, 'id' | 'createdAt'>) => void;
   removeSet: (id: string) => void;
   togglePin: (id: string) => void;
+  setPinned: (id: string, isPinned: boolean) => void;
   addPendingDelete: (id: string) => void;
   clearPendingDelete: (id: string) => void;
   mergeSets: (newSets: LottoSet[]) => void;
@@ -39,6 +40,10 @@ export const useSetStore = create<SetState>()(
         set((s) => ({
           sets: s.sets.filter((item) => item.id !== id),
           pendingDeletes: [...s.pendingDeletes, id],
+        })),
+      setPinned: (id, isPinned) =>
+        set((s) => ({
+          sets: s.sets.map((item) => (item.id === id ? { ...item, isPinned } : item)),
         })),
       togglePin: (id) =>
         set((s) => ({

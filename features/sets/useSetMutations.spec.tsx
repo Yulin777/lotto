@@ -97,3 +97,31 @@ test('a failed delete restores the set and drops the tombstone', async () => {
   expect(useSetStore.getState().pendingDeletes).toEqual([]);
   expect(alertSpy.mock.calls[0][1]).toBe('Could not delete the set');
 });
+
+test('an offline pin keeps the local change instead of reverting it', async () => {
+  mockUpdatePinRemote.mockResolvedValue({ ok: false, reason: 'offline', message: 'network request failed' });
+  const alertSpy = jest.spyOn(Alert, 'alert');
+  const { result } = renderHook(() => useTogglePin(), { wrapper });
+
+  act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
+
+  await waitFor(() => expect(mockUpdatePinRemote).toHaveBeenCalled());
+  expect(useSetStore.getState().sets[0].isPinned).toBe(true);
+  expect(alertSpy).not.toHaveBeenCalled();
+});
+
+test('two quick pins each land on the value the user asked for', async () => {
+  mockUpdatePinRemote.mockResolvedValue({ ok: false, reason: 'failed', message: 'denied' });
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const { result } = renderHook(() => useTogglePin(), { wrapper });
+
+  act(() => {
+    result.current.mutate({ id: 'set-1', isPinned: true });
+    result.current.mutate({ id: 'set-1', isPinned: false });
+  });
+
+  await waitFor(() => expect(mockUpdatePinRemote).toHaveBeenCalledTimes(2));
+  // Each failure restores the value that call started from, so the second
+  // call's rollback cannot flip the first call's result.
+  expect(useSetStore.getState().sets[0].isPinned).toBe(false);
+});
