@@ -49,8 +49,17 @@ function runAudit() {
   }
 }
 
+/** npm can exit with a JSON error payload and no report; that must not pass. */
+function assertUsableReport(audit) {
+  if (!audit || typeof audit !== 'object' || audit.error || !audit.metadata) {
+    const detail = audit && audit.error ? JSON.stringify(audit.error).slice(0, 300) : 'no metadata in the report';
+    throw new Error(`npm audit did not return a report (${detail}). The gate fails closed; re-run when the registry is reachable.`);
+  }
+}
+
 function main() {
   const audit = JSON.parse(runAudit());
+  assertUsableReport(audit);
   const advisories = collectAdvisories(audit);
   const allowlist = JSON.parse(readFileSync(allowlistPath, 'utf8'));
 
@@ -97,4 +106,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { collectAdvisories, compareAllowlist };
+module.exports = { assertUsableReport, collectAdvisories, compareAllowlist };

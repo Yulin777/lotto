@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 
 // The gate is a CommonJS script; load it the way a CommonJS caller would.
-const { collectAdvisories, compareAllowlist } = createRequire(__filename)('./checkAudit.cjs');
+const { assertUsableReport, collectAdvisories, compareAllowlist } = createRequire(__filename)('./checkAudit.cjs');
 
 const audit = {
   vulnerabilities: {
@@ -70,5 +70,17 @@ describe('npm audit allowlist (#94)', () => {
     const { stale } = compareAllowlist(allowlist, collectAdvisories(audit));
 
     expect(stale).toEqual(['GHSA-c2c7-rcm5-vvqj']);
+  });
+
+  test('fails closed when npm audit returns an error payload instead of a report', () => {
+    expect(() => assertUsableReport({ error: { code: 'ENETUNREACH', summary: 'registry unreachable' } })).toThrow(/did not return a report/);
+  });
+
+  test('fails closed when the report has no metadata', () => {
+    expect(() => assertUsableReport({ vulnerabilities: {} })).toThrow(/did not return a report/);
+  });
+
+  test('accepts a real report', () => {
+    expect(() => assertUsableReport({ metadata: { vulnerabilities: { total: 0 } }, vulnerabilities: {} })).not.toThrow();
   });
 });
