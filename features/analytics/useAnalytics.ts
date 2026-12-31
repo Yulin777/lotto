@@ -78,18 +78,22 @@ export function useRangeAnalytics(
     };
   }, [draws, timeRange]);
 
-  /** What a free user sees for a Pro range: the shape, with nothing in it. */
+  /**
+   * What a free user sees for a Pro range: the shape, with nothing in it. Built from
+   * constants, not from `fallback`: an "empty" result that still carried the locally
+   * computed frequencies would be the same numbers by another name (#36 review).
+   */
   const empty = useMemo<RangeAnalyticsData>(
     () => ({
-      frequency: { ...fallback.stats.frequency, totalDraws: 0 },
+      frequency: { frequencies: {}, totalDraws: 0 },
       overdue: [],
-      oddEven: fallback.stats.odd_even,
+      oddEven: { oddPercent: 0, evenPercent: 0, totalDraws: 0 },
       sumDistribution: [],
       commonPairs: [],
       numberDetails: {},
       computedAt: null,
     }),
-    [fallback.stats],
+    [],
   );
 
   const data: RangeAnalyticsData = useMemo(() => {

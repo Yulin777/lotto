@@ -26,7 +26,17 @@ const draws: DrawResult[] = Array.from({ length: 12 }, (_, i) => ({
 
 function Probe({ allow }: { allow: boolean }) {
   const { data } = useRangeAnalytics(draws, 'all_time' as never, { allowLocalFallback: allow });
-  return <Text>{`draws=${data.frequency.totalDraws} pairs=${data.commonPairs.length}`}</Text>;
+  return (
+    <Text>
+      {`draws=${data.frequency.totalDraws} pairs=${data.commonPairs.length} freq=${Object.keys(data.frequency.frequencies).length}`}
+    </Text>
+  );
+}
+
+/** What the screen passes for a free user on a free range: fallback allowed. */
+function FreeRangeProbe() {
+  const { data } = useRangeAnalytics(draws, 'last_30_days' as never, { allowLocalFallback: true });
+  return <Text>{`draws=${data.frequency.totalDraws}`}</Text>;
 }
 
 function renderProbe(allow: boolean) {
@@ -44,7 +54,7 @@ describe('Pro ranges are not computed on the client for a free user (#36)', () =
     // Pro rows out rather than erroring.
     mockEq.mockResolvedValue({ data: [], error: null });
     const { getByText } = renderProbe(false);
-    await waitFor(() => expect(getByText('draws=0 pairs=0')).toBeTruthy());
+    await waitFor(() => expect(getByText('draws=0 pairs=0 freq=0')).toBeTruthy());
   });
 
   it('still computes locally for a Pro user, so their screen works offline', async () => {
@@ -53,18 +63,36 @@ describe('Pro ranges are not computed on the client for a free user (#36)', () =
     await waitFor(() => expect(getByText(/draws=12/)).toBeTruthy());
   });
 
+  it('keeps the offline fallback for a free user on a free range (#36 review)', async () => {
+    mockEq.mockResolvedValue({ data: [], error: null });
+    const { getByText } = render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <FreeRangeProbe />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(getByText(/draws=12/)).toBeTruthy());
+  });
+
+  it('an empty result carries no computed numbers at all', async () => {
+    mockEq.mockResolvedValue({ data: [], error: null });
+    const { getByText } = renderProbe(false);
+    await waitFor(() => expect(getByText('draws=0 pairs=0 freq=0')).toBeTruthy());
+    // The frequencies map is empty too, not a copy of the local computation.
+    expect(getByText(/freq=/)).toBeTruthy();
+  });
+
   it('uses the cache when the server has it', async () => {
     mockEq.mockResolvedValue({
       data: [
         {
           stat_type: 'frequency',
           computed_at: '2026-12-31T00:00:00.000Z',
-          data: { totalDraws: 2965, numbers: [], pairs: [] },
+          data: { totalDraws: 2965, frequencies: { 7: 400 } },
         },
       ],
       error: null,
     });
     const { getByText } = renderProbe(false);
-    await waitFor(() => expect(getByText('draws=2965 pairs=0')).toBeTruthy());
+    await waitFor(() => expect(getByText(/draws=2965 pairs=0/)).toBeTruthy());
   });
 });
