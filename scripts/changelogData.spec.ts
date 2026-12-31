@@ -77,3 +77,20 @@ describe('changelogData review fixes (#158)', () => {
     ]);
   });
 });
+
+describe('every release is in both languages (#72)', () => {
+  it('has a Hebrew line for every English entry in the committed changelog', () => {
+    const releases = parseChangelog(readFileSync(join(__dirname, '..', 'CHANGELOG.md'), 'utf8'));
+    const missing: string[] = [];
+    for (const release of releases) {
+      for (const group of release.groups) {
+        for (const entry of group.entries) {
+          if (!entry.he || entry.he.trim() === '') missing.push(`${release.date}: ${entry.en}`);
+        }
+      }
+    }
+    // The 2026-12-31 section was backfilled by hand (#72). A new release generated
+    // from a fragment that carries only `en:` lands here.
+    expect(missing).toEqual([]);
+  });
+});
