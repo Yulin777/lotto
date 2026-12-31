@@ -1,4 +1,6 @@
-const { summarizeThreads, describeThread, formatFailure } = require('./checkUnresolvedComments.cjs');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { summarizeThreads, describeThread, formatFailure, fetchReviewThreads } = require('./checkUnresolvedComments.cjs');
 
 const thread = (over: Record<string, unknown> = {}) => ({
   isResolved: false,
@@ -65,5 +67,46 @@ describe('unresolved review comments check', () => {
     expect(report).toContain('Unresolved review threads: 2');
     expect(report).toContain('lib/a.ts:12');
     expect(report).toContain('app/b.tsx:3');
+  });
+});
+
+describe('the gate cannot certify itself (#114)', () => {
+  const workflow = readFileSync(
+    join(__dirname, '..', '..', '.github', 'workflows', 'unresolved-comments.yml'),
+    'utf8',
+  );
+
+  it('runs the base branch copy of the script, not the pull request copy', () => {
+    expect(workflow).toMatch(/ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
+    expect(workflow).toMatch(/persist-credentials: false/);
+  });
+
+  it('fails instead of passing when the API answers with an error status', async () => {
+    const fetchImpl = async () => ({ ok: false, status: 502, json: async () => ({}) });
+    await expect(
+      fetchReviewThreads({ token: 't', owner: 'o', name: 'n', number: 1, fetchImpl }),
+    ).rejects.toThrow(/502/);
+  });
+
+  it('fails rather than truncating when the thread pages run out of budget', async () => {
+    const fetchImpl = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: {
+          repository: {
+            pullRequest: {
+              reviewThreads: {
+                nodes: [],
+                pageInfo: { hasNextPage: true, endCursor: 'cursor' },
+              },
+            },
+          },
+        },
+      }),
+    });
+    await expect(
+      fetchReviewThreads({ token: 't', owner: 'o', name: 'n', number: 1, fetchImpl }),
+    ).rejects.toThrow(/truncating/);
   });
 });

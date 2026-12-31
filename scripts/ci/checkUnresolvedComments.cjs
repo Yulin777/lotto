@@ -75,6 +75,9 @@ async function fetchReviewThreads({ token, owner, name, number, query = QUERY, f
       },
       body: JSON.stringify({ query, variables: { owner, name, number, after } }),
     });
+    if (!response.ok) {
+      throw new Error(`GitHub API answered ${response.status} for the review-thread query.`);
+    }
     const payload = await response.json();
     if (payload.errors && payload.errors.length > 0) {
       throw new Error(`GitHub GraphQL: ${payload.errors.map((error) => error.message).join('; ')}`);
@@ -87,6 +90,10 @@ async function fetchReviewThreads({ token, owner, name, number, query = QUERY, f
     threads.push(...connection.nodes);
     if (!connection.pageInfo.hasNextPage) break;
     after = connection.pageInfo.endCursor;
+    if (page === 49) {
+      // Truncating here would pass any unresolved thread past the cap.
+      throw new Error('More review-thread pages than this check will read; failing rather than truncating.');
+    }
   }
   return threads;
 }
@@ -94,6 +101,12 @@ async function fetchReviewThreads({ token, owner, name, number, query = QUERY, f
 async function main() {
   const number = Number(process.env.PR_NUMBER);
   if (!number) {
+    // In CI this is always set; a missing value means the workflow is broken, and
+    // reporting success would disable the gate silently (#114).
+    if (process.env.CI) {
+      console.error('PR_NUMBER is missing or not a number; refusing to report success.');
+      return 1;
+    }
     console.log('No PR_NUMBER in the environment; nothing to check.');
     return 0;
   }
