@@ -131,15 +131,6 @@
       "advisories": [
         "GHSA-xmcr-vgrj-vxj8"
       ]
-    },
-    "ws": {
-      "severity": "high",
-      "why": "Dev-server websocket client, not part of the shipped bundle.",
-      "advisories": [
-        "GHSA-37g9-w4hg-h9qr",
-        "GHSA-58qx-3vcg-4xpx",
-        "GHSA-96hv-2xvq-fx4p"
-      ]
     }
   }
 }
