@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import GuruPickModal from '@/app/modal/guruPick';
+import { GuruFilterCards } from '@/features/sets/components/guruFilterCards';
 import { useFilterStore } from '@/features/sets/filterStore';
 import { useSetStore } from '@/features/sets/setStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
@@ -99,6 +100,12 @@ describe('GuruPickModal', () => {
     const { getByLabelText } = render(<GuruPickModal />);
     expect(getByLabelText('Generate set with filters').props.accessibilityState?.disabled).toBe(true);
     expect(getByLabelText('Generate 20 sets').props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('renders the shared filter catalogue instead of its own copy of the cards', () => {
+    const { UNSAFE_getAllByType } = render(<GuruPickModal />);
+
+    expect(UNSAFE_getAllByType(GuruFilterCards)).toHaveLength(1);
   });
 
   it('shows an error without recording usage when a draw-dependent filter runs without draws', () => {
