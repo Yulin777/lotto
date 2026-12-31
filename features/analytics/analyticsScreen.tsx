@@ -19,18 +19,35 @@ import { useEntitlements } from '@/lib/entitlements';
 import { PRO_TIME_RANGES } from './types';
 import type { TimeRange } from './types';
 import { useTheme } from '@/lib/theme';
+import { LoadErrorRetry } from '@/components/loadErrorRetry';
 
 export function AnalyticsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [timeRange, setTimeRange] = useState<TimeRange>('last_6_months');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
-  const { latestDraw, pastDraws, isLoading: drawsLoading } = useDraws();
+  const { latestDraw, pastDraws, isLoading: drawsLoading, isError: drawsError, refetch: refetchDraws } = useDraws();
 
   const allDraws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
 
-  const { data: analytics, isLoading: analyticsLoading } = useRangeAnalytics(allDraws, timeRange);
-  const { points, hasMatches } = useMatchHistory();
+  const {
+    data: analytics,
+    isLoading: analyticsLoading,
+    isError: analyticsError,
+    refetch: refetchAnalytics,
+  } = useRangeAnalytics(allDraws, timeRange);
+  const [retrying, setRetrying] = useState(false);
+  // Stats failed to load and there are no local draws to compute them from (#41).
+  const loadFailed = !drawsLoading && !analyticsLoading && analytics.frequency.totalDraws === 0 && (drawsError || analyticsError);
+  const retryLoad = useCallback(async () => {
+    setRetrying(true);
+    try {
+      await Promise.all([refetchDraws(), refetchAnalytics()]);
+    } finally {
+      setRetrying(false);
+    }
+  }, [refetchDraws, refetchAnalytics]);
+  const { points, hasMatches, isError: matchHistoryError, refetch: refetchMatchHistory } = useMatchHistory();
 
   const isLoading = drawsLoading || analyticsLoading;
 
@@ -74,6 +91,11 @@ export function AnalyticsScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 18 }}
         showsVerticalScrollIndicator={false}
       >
+        {/* Outside ProGate: a locked range dims its children and blocks touches,
+            which would make the retry button unreachable. */}
+        {loadFailed && !(isProTimeRange && !isPro) ? (
+          <LoadErrorRetry onRetry={retryLoad} retrying={retrying} />
+        ) : (
         <ProGate locked={isProTimeRange && !isPro} feature={t('analytics.fullHistory')}>
           <View style={{ gap: 18 }}>
             {isLoading ? (
@@ -98,10 +120,19 @@ export function AnalyticsScreen() {
             )}
           </View>
         </ProGate>
+        )}
 
-        {hasMatches && <MatchHistoryChart points={points} />}
+        {hasMatches ? (
+          <MatchHistoryChart points={points} />
+        ) : matchHistoryError ? (
+          <LoadErrorRetry
+            onRetry={() => {
+              void refetchMatchHistory();
+            }}
+          />
+        ) : null}
 
-        {!isLoading && (
+        {!isLoading && !loadFailed && (
           <Text
             style={{
               fontSize: 12,
