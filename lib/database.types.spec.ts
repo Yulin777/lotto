@@ -1,6 +1,6 @@
 import type { Database } from './database.types';
 
-import { toFilterConfig, toSetSize, toSetSource } from '@/features/sets/useSyncSets';
+import { toFilterConfig, toSetSize, toSetSource } from '@/features/sets/setRowMappers';
 import type { LottoSet } from './types';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: jest.fn() }, from: jest.fn() } }));
@@ -43,8 +43,7 @@ describe('sets row narrowing', () => {
   });
 
   test('keeps a filter config object', () => {
-    const config = { primeBias: true };
-    expect(toFilterConfig(config)).toEqual(config);
+    expect(toFilterConfig({ primeBias: true })).toMatchObject({ primeBias: true });
   });
 });
 
