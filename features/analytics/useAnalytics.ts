@@ -129,5 +129,7 @@ export function useRangeAnalytics(draws: DrawResult[], timeRange: TimeRange) {
   return {
     data,
     isLoading: query.isLoading && draws.length === 0,
+    isError: query.isError,
+    refetch: query.refetch,
   };
 }
