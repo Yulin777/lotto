@@ -1,4 +1,4 @@
-import { snapWorklet, formatValue } from './filterSlider';
+import { snapWorklet, formatValue } from './customSlider';
 
 describe('filterSlider snapWorklet & formatValue', () => {
   it('clamps raw values to [min, max]', () => {
