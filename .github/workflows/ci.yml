@@ -89,6 +89,10 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       - run: npx playwright test
+        env:
+          # The fixture derives the auth storage key from this, so it has to match the
+          # URL the bundle above was exported with.
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
