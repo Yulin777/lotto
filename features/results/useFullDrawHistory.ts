@@ -2,20 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { getDrawsStaleTime } from '@/lib/drawSchedule';
 import type { DrawResult } from '@/lib/types';
+import { mapDraw } from './drawMappers';
 
 // PostgREST returns at most 1,000 rows per request, so the full history is read in pages.
 const PAGE_SIZE = 1000;
-
-function mapDraw(row: Record<string, unknown>): DrawResult {
-  return {
-    drawNumber: (row.draw_number as number) ?? 0,
-    date: (row.date as string) ?? '',
-    time: (row.time as string) ?? '',
-    numbers: Array.isArray(row.numbers) ? row.numbers : [],
-    strongNumber: (row.strong_number as number) ?? 0,
-    totalPrizes: (row.total_prizes as number) ?? 0,
-  };
-}
 
 /**
  * Full draw history for Expert Pick (#65). `useDraws` stops at the latest 50
@@ -41,7 +31,7 @@ export function useFullDrawHistory() {
       .order('draw_number', { ascending: false })
           .range(from, from + PAGE_SIZE - 1);
         if (error) throw error;
-        const rows = (data ?? []) as Record<string, unknown>[];
+        const rows = data ?? [];
         for (const row of rows) {
           const draw = mapDraw(row);
           // A draw inserted while paging can shift offsets; keep each draw once.
