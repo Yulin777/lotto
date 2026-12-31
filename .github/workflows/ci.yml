@@ -58,6 +58,11 @@ jobs:
         run: npm run lint:ratchet
       - name: 300-line file-size ratchet
         run: npm run check:filesize
+      # Inline styles are the design-system migration's debt (#106); the ratchet
+      # only pays down. It ran locally and in the pre-commit hook but not here,
+      # so a PR could grow past the budget with nothing stopping it (#180).
+      - name: Inline-style budget (ratchet)
+        run: npm run lint:styles
       - name: Dependency advisories (allowlist ratchet)
         run: npm run check:audit
       # A screen-reader user needs a label on every control; the screens are too
