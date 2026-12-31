@@ -146,6 +146,10 @@ Deno.serve(async (req) => {
 
     if (!tokens || tokens.length === 0) {
       console.log('[sendNotifications] No push tokens found');
+      // Finish the claim before returning: leaving it open strands it until the
+      // takeover window, and a later run for the same draw finds a holder that
+      // already gave up (#136, review 186-1).
+      await finishClaim(0, 0);
       return jsonResponse({ sent: 0, skipped: 0 });
     }
 
@@ -257,7 +261,11 @@ Deno.serve(async (req) => {
 
       const response = send.value;
       if (send.attempts > 1) {
-        console.log(`[sendNotifications] batch sent after ${send.attempts} attempt(s)`);
+        // A retried batch is only "sent" when an attempt actually succeeded; during
+        // an Expo outage every attempt can fail, and the log must not say otherwise
+        // while someone is reading it to find out what happened.
+        const outcome = response && response.ok ? 'succeeded' : 'still failed';
+        console.log(`[sendNotifications] batch ${outcome} after ${send.attempts} attempt(s)`);
       }
       try {
         if (response) {

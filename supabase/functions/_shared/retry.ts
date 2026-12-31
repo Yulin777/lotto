@@ -1,14 +1,20 @@
 /**
  * Retry a fetch-shaped call that failed in a way worth trying again (#136).
  *
- * A batch of push messages that never reached Expo is safe to resend: Expo did
- * not accept it, so nobody received it twice. A 4xx answer is not retried - the
- * request itself is wrong, and repeating it only burns the run's time budget.
+ * A 429 or a 5xx is a definite refusal, so resending it cannot duplicate a push.
+ * A thrown fetch is not: the request may have reached Expo and been accepted with
+ * the response lost, and a 5xx can be generated after acceptance. Retrying those
+ * can deliver a batch twice, and that is the accepted trade - a duplicate "results
+ * are in" is better than a lost one. Do not build on a no-duplicates guarantee,
+ * because there is none.
+ *
+ * A 4xx answer is not retried: the request itself is wrong, and repeating it only
+ * burns the run's time budget.
  */
 export interface RetryOptions {
   /** Total attempts, including the first. Default 3. */
   attempts?: number;
-  /** Delay before the second attempt; doubled for each further one. Default 250ms. */
+  /** Delay before the second attempt, multiplied by the attempt number (linear). Default 250ms. */
   backoffMs?: number;
   /** Injected for tests, so no real sleeping. */
   sleep?: (ms: number) => Promise<void>;
