@@ -57,7 +57,7 @@ export function PreRevealCard({ set, match, onReveal }: PreRevealCardProps) {
       testID="pre-reveal-card"
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel={t('reveal.revealA11y', { count: match.bestMatchCount })}
+      accessibilityLabel={t('reveal.revealA11y')}
       accessibilityHint={t('reveal.tapHint')}
     >
       <View

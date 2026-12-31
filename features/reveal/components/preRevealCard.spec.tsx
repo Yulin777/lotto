@@ -96,6 +96,18 @@ test('the whole card is one labelled button, not just a hint', () => {
     <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={jest.fn()} />,
   );
 
-  const card = getByLabelText(/Reveal results, best match/);
+  const card = getByLabelText(/Reveal results/);
   expect(card.props.accessibilityRole).toBe('button');
+});
+
+test('the label does not announce the result before the reveal', () => {
+  // A screen reader reads the label as soon as the card is focused, so a count
+  // in it spoils the set the card exists to hide (#92 review).
+  const { getByTestId } = render(
+    <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={jest.fn()} />,
+  );
+
+  const card = getByTestId('pre-reveal-card');
+  expect(card.props.accessibilityLabel).toBe('Reveal results');
+  expect(String(card.props.accessibilityLabel)).not.toMatch(/\d/);
 });
