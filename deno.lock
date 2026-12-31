@@ -12,7 +12,7 @@
         "npm:@playwright/test@^1.57.0",
         "npm:@react-native-async-storage/async-storage@2.2.0",
         "npm:@react-native/jest-preset@~0.88.2",
-        "npm:@react-navigation/native@^7.1.33",
+        "npm:@react-navigation/native@^7.5.5",
         "npm:@shopify/flash-list@~2.3.2",
         "npm:@supabase/supabase-js@^2.99.2",
         "npm:@tanstack/query-async-storage-persister@^5.96.2",
@@ -55,7 +55,12 @@
         "npm:simple-git-hooks@^2.14.0",
         "npm:typescript@~6.0.3",
         "npm:zustand@^5.0.12"
-      ]
+      ],
+      "overrides": {
+        "@supabase/realtime-js": {
+          "ws": "^8.23.4"
+        }
+      }
     }
   }
 }

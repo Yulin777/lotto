@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockSupabase, setPreferences, draws } from './fixtures/supabaseMock';
+import { mockSupabase, setPreferences, signInForTests, draws } from './fixtures/supabaseMock';
 
 async function savedSets(page: Page) {
   return page.evaluate(() => {
@@ -169,16 +169,22 @@ test('language and theme survive a reload', async ({ page }) => {
   expect(dark).toBe(bg);
 });
 
+// Pro comes from the subscription row on the server (#38), so this signs in and
+// answers that row rather than flipping a device flag.
 test('Pro gating locks Pro chips and ranges when Pro is off, and unlocks when on', async ({ page }) => {
-  await mockSupabase(page);
+  await signInForTests(page);
   await setPreferences(page, { language: 'en', colorScheme: 'light' });
-  await page.goto('/analytics?devPro=0');
+
+  await mockSupabase(page, { proSubscription: false });
+  await page.goto('/analytics');
   const proChip = page.getByRole('radio', { name: 'All Time, Pro feature' });
   await expect(proChip).toBeVisible();
   await proChip.click();
   await expect(page.getByRole('button', { name: 'Upgrade to Pro for Full analytics history' })).toBeVisible();
 
-  await page.goto('/analytics?devPro=1');
+  await page.unroute(/supabase\.co/);
+  await mockSupabase(page, { proSubscription: true });
+  await page.goto('/analytics');
   await page.getByRole('radio', { name: 'All Time, Pro feature' }).click();
   await expect(page.getByText(/Based on 2,?536 draws|Based on \d+ draws/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Upgrade to Pro for Full analytics history' })).toHaveCount(0);

@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { useSetStore } from '@/features/sets/setStore';
-import { useSubscriptionStore } from '@/features/subscription/subscriptionStore';
 import type { TimeRange } from '@/features/analytics/types';
 
 const FREE_SET_LIMIT = 10;
@@ -19,15 +18,6 @@ export interface Entitlements {
   setLimit: number;
   allowedTimeRanges: TimeRange[];
   gateReason: string | null;
-}
-
-/** Get current ISO week start (Monday) as YYYY-MM-DD */
-function getWeekStart(): string {
-  const now = new Date();
-  const day = now.getDay();
-  const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-  const monday = new Date(now.getFullYear(), now.getMonth(), diff);
-  return monday.toISOString().split('T')[0];
 }
 
 /** Pure computation of entitlements from resolved data. Exported for testing. */
@@ -102,39 +92,31 @@ function useSubscriptionStatus() {
 }
 
 function useSmartPickUsage() {
-  const weekStart = getWeekStart();
   return useQuery<{ used: number }>({
-    queryKey: ['usage', 'smartPicks', weekStart],
+    // No week in the key: the server owns the week (#84), so a cached value and
+    // the enforced cap can never be about different weeks.
+    queryKey: ['usage', 'smartPicks'],
     queryFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user?.id) return { used: 0 };
 
-      const { data, error } = await supabase
-        .from('usage_limits')
-        .select('smart_picks_used')
-        .eq('user_id', session.user.id)
-        .eq('week_start', weekStart)
-        .single();
-
-      if (error || !data) return { used: 0 };
-      return { used: data.smart_picks_used };
+      const { data, error } = await supabase.rpc('smart_picks_used');
+      if (error || data == null) return { used: 0 };
+      return { used: Number(data) };
     },
     staleTime: 1000 * 60,
   });
 }
 
-/** Record a smart pick usage for the current user and week. */
+/** Record one Expert Pick for the signed-in user in the server's current week. */
 export async function recordSmartPickUsage(): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user?.id) return;
 
-  const weekStart = getWeekStart();
-  const userId = session.user.id;
-
-  await supabase.rpc('increment_smart_picks', {
-    p_user_id: userId,
-    p_week_start: weekStart,
-  });
+  const { error } = await supabase.rpc('increment_smart_picks');
+  if (error) {
+    console.warn('[entitlements] Failed to record Expert Pick usage:', error.message);
+  }
 }
 
 /** Hook returning a function that records usage and invalidates the cache. */
@@ -170,11 +152,17 @@ export function isDevProOverrideDisabled(): boolean {
 export function useEntitlements(): Entitlements {
   const { data: subData } = useSubscriptionStatus();
   const { data: usageData } = useSmartPickUsage();
-  const optimisticPro = useSubscriptionStore((s) => s.isPro);
   const setCount = useSetStore((s) => s.sets.length);
 
-  // TODO: Remove DEV override before release
-  const isPro = (true && !isDevProOverrideDisabled()) || optimisticPro || (subData?.isPro ?? false);
+  // Pro comes from the server's subscription row, never from anything persisted
+  // on the device: a local flag could be edited to grant it (#38).
+  //
+  // The dev override is for development builds only. It used to be on in every
+  // build, which meant a release build granted Pro to everyone and never read
+  // the server row at all; a device could also set it. `__DEV__` is false in a
+  // release bundle, so a shipped app always answers from the subscription.
+  const devProOverride = __DEV__ && !isDevProOverrideDisabled();
+  const isPro = devProOverride || (subData?.isPro ?? false);
 
   return computeEntitlements(
     isPro,

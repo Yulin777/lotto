@@ -7,7 +7,8 @@ import { SetCard } from './components/setCard';
 import { EmptyState } from './components/emptyState';
 import { DeleteConfirmSheet } from './components/deleteConfirmSheet';
 import { SyncIndicator } from './components/syncIndicator';
-import { useSetStore, updatePinInSupabase } from './setStore';
+import { useSetStore } from './setStore';
+import { useDeleteSet, useTogglePin } from './useSetMutations';
 import { useSyncSets } from './useSyncSets';
 import { useLatestMatches } from '../reveal/useLatestMatches';
 import { RevealCard } from '../reveal/components/revealCard';
@@ -20,8 +21,6 @@ export function MySetsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const sets = useSetStore((s) => s.sets);
-  const togglePin = useSetStore((s) => s.togglePin);
-  const removeSet = useSetStore((s) => s.removeSet);
   const { status: syncStatus } = useSyncSets();
 
   const setIds = useMemo(() => sets.map((s) => s.id), [sets]);
@@ -39,16 +38,17 @@ export function MySetsScreen() {
     [sets],
   );
 
+  const togglePinMutation = useTogglePin();
+  const deleteSetMutation = useDeleteSet();
+
   const handleTogglePin = useCallback(
     (id: string) => {
       const currentSet = sets.find((s) => s.id === id);
-      togglePin(id);
+      if (!currentSet) return;
       try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
-      if (currentSet) {
-        updatePinInSupabase(id, !currentSet.isPinned);
-      }
+      togglePinMutation.mutate({ id, isPinned: !currentSet.isPinned });
     },
-    [sets, togglePin],
+    [sets, togglePinMutation],
   );
 
   const handleRequestDelete = useCallback((id: string) => {
@@ -60,10 +60,11 @@ export function MySetsScreen() {
     if (activeReveal?.setId === deleteTargetId) {
       setActiveReveal(null);
     }
-    removeSet(deleteTargetId);
+    const target = sets.find((s) => s.id === deleteTargetId);
+    if (target) deleteSetMutation.mutate(target);
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)?.catch?.(() => {}); } catch {}
     setDeleteTargetId(null);
-  }, [deleteTargetId, removeSet, activeReveal]);
+  }, [deleteTargetId, sets, deleteSetMutation, activeReveal]);
 
   const handleCancelDelete = useCallback(() => {
     setDeleteTargetId(null);
