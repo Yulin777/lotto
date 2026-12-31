@@ -1,5 +1,5 @@
-import { ok, err, type Result } from './result';
-import type { DrawResult, MatchResult } from './types';
+import { ok, err, type Result } from './result.ts';
+import type { DrawResult, MatchResult } from './types.ts';
 
 export interface SetInput {
   numbers: number[];
