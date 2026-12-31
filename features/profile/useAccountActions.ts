@@ -7,6 +7,7 @@ import { useFilterStore } from '@/features/sets/filterStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { useSubscriptionStore } from '@/features/subscription/subscriptionStore';
 import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
+import { unregisterPushNotifications } from '@/features/notifications';
 
 /**
  * Wipe all locally stored user data (saved sets, filters, Pro flag, query cache).
@@ -82,6 +83,9 @@ export function useAccountActions() {
 
   const signOut = async () => {
     try {
+      // Remove this device's push token while the session still exists, so the
+      // account that leaves stops getting draw alerts on this device.
+      await unregisterPushNotifications();
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
     } catch {
