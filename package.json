@@ -21,7 +21,9 @@
     "check:filesize:warn": "node scripts/ci/checkFileSize.cjs --warn",
     "check:audit": "node scripts/ci/checkAudit.cjs",
     "release-notes": "node scripts/release-notes.cjs",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "lint:styles": "node scripts/ci/checkInlineStyles.cjs",
+    "lint:styles:warn": "node scripts/ci/checkInlineStyles.cjs --warn"
   },
   "jest": {
     "preset": "jest-expo",
@@ -92,7 +94,7 @@
   },
   "private": true,
   "simple-git-hooks": {
-    "pre-commit": "npm run typecheck && npm run lint && npm run check:filesize:warn && npm test -- --silent"
+    "pre-commit": "npm run typecheck && npm run lint && npm run check:filesize:warn && npm run lint:styles:warn && npm test -- --silent"
   },
   "overrides": {
     "@supabase/realtime-js": {

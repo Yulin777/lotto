@@ -11,6 +11,7 @@ import { useJackpot } from '@/features/results/useJackpot';
 import { selectUpcomingJackpot } from '@/lib/jackpotFormat';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
+import { useNow } from '@/lib/useNow';
 
 export default function TabLayout() {
   const { colors, isDark } = useTheme();
@@ -23,6 +24,7 @@ export default function TabLayout() {
   // The banner decides "results are in" from the latest draw's date and the
   // draw schedule, not from cache freshness (a late backfill is not new).
   const { phase, bannerText } = useDrawDayState(hasSets, latestDraw?.date ?? null);
+  const now = useNow();
   const { jackpot, doubleJackpot, drawNumber: jackpotDrawNumber } = useJackpot();
   // Only show a jackpot announced for a draw that has not happened yet.
   const upcoming = selectUpcomingJackpot(
@@ -30,7 +32,7 @@ export default function TabLayout() {
     latestDraw?.drawNumber ?? null,
   );
   // Never show the jackpot of a draw that already closed while its results are missing.
-  const jackpotIsPastDraw = isLatestDrawMissingAfterWindow(new Date(), latestDraw?.date ?? null);
+  const jackpotIsPastDraw = isLatestDrawMissingAfterWindow(now, latestDraw?.date ?? null);
   const bannerJackpot =
     upcoming && !jackpotIsPastDraw ? { jackpot: upcoming.jackpot, doubleJackpot: upcoming.doubleJackpot } : null;
 
