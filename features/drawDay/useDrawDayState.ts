@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
-import { getNextDrawTime } from '@/lib/drawSchedule';
+import { getNextDrawTime, useAnnouncedSalesClose } from '@/lib/drawSchedule';
 
 export type DrawDayPhase = 'inactive' | 'countdown' | 'resultsWindow' | 'resultsReady';
 
@@ -136,18 +136,19 @@ export function useDrawDayState(
   hasSets: boolean,
   latestDrawDate: string | null | undefined,
 ): DrawDayState {
-  // Use refs to avoid stale closures in the interval/AppState callbacks
-  const hasSetsRef = useRef(hasSets);
-  const latestDrawDateRef = useRef(latestDrawDate);
-  hasSetsRef.current = hasSets;
-  latestDrawDateRef.current = latestDrawDate;
-
+  // The inputs are dependencies rather than mirrored refs, so the interval and
+  // AppState callbacks below are rebuilt when they change instead of reading a
+  // ref written during render (#97).
   const compute = useCallback(
-    () => computeDrawDayState(new Date(), hasSetsRef.current, latestDrawDateRef.current),
-    [],
+    () => computeDrawDayState(new Date(), hasSets, latestDrawDate),
+    [hasSets, latestDrawDate],
   );
 
   const [state, setState] = useState(() => compute());
+
+  // A new announced close changes the countdown immediately instead of waiting
+  // for the next minute tick (#90 review).
+  const announcedClose = useAnnouncedSalesClose();
 
   useEffect(() => {
     // Re-compute when inputs change
@@ -155,7 +156,7 @@ export function useDrawDayState(
       const next = compute();
       return prev.phase === next.phase && prev.bannerText === next.bannerText ? prev : next;
     });
-  }, [hasSets, latestDrawDate, compute]);
+  }, [hasSets, latestDrawDate, compute, announcedClose]);
 
   useEffect(() => {
     // Update every minute

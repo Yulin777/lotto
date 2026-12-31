@@ -63,6 +63,10 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
                   <Pressable
                     onPress={() => onNumberPress?.(n)}
                     accessibilityRole="button"
+                    accessibilityLabel={t('analytics.heatmapCellA11y', {
+                      number: n,
+                      count: data.frequencies[n] ?? 0,
+                    })}
                     style={{ alignItems: 'center', justifyContent: 'center' }}
                   >
                     <HeatmapCell
@@ -70,6 +74,7 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
                       frequency={data.frequencies[n] ?? 0}
                       percentile={percentiles.get(n) ?? 0}
                       totalDraws={data.totalDraws}
+                      labelledByParent
                     />
                   </Pressable>
                 </View>

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { View, Text, RefreshControl, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -55,16 +55,19 @@ export function ResultsScreen() {
   const stale = latestDraw ? isResultStale(latestDraw.date, now) : false;
   const showPlaceholder = drawDay && (!latestDraw || stale);
 
-  const droppingRef = useRef<number | null>(null);
+  // The drop plays once per new draw. This used to write a ref and call
+  // setLastDropDrawNumber() during render; it is an effect keyed on the draw
+  // number now (#97).
+  const [dropDrawNumber, setDropDrawNumber] = useState<number | null>(null);
 
-  const shouldAnimateDrop = !!latestDraw && latestDraw.drawNumber !== lastDropDrawNumber;
-
-  if (shouldAnimateDrop && latestDraw && droppingRef.current !== latestDraw.drawNumber) {
-    droppingRef.current = latestDraw.drawNumber;
+  useEffect(() => {
+    if (!latestDraw) return;
+    if (latestDraw.drawNumber === lastDropDrawNumber) return;
+    setDropDrawNumber(latestDraw.drawNumber);
     setLastDropDrawNumber(latestDraw.drawNumber);
-  }
+  }, [latestDraw, lastDropDrawNumber, setLastDropDrawNumber]);
 
-  const showDrop = droppingRef.current === latestDraw?.drawNumber;
+  const showDrop = !!latestDraw && dropDrawNumber === latestDraw.drawNumber;
 
   const headerData = useMemo(() => ({
     jackpot,
@@ -90,7 +93,7 @@ export function ResultsScreen() {
     textTransform: 'uppercase' as const,
     color: headerData.colors.textMuted,
     marginBottom: 8,
-    // eslint-disable-next-line lotto/no-physical-direction -- RTL-aware: picks the physical side that is the text start
+    // rtl-allow -- RTL-aware: picks the physical side that is the text start
     ...(isRTL ? { marginRight: 2 } : { marginLeft: 2 }),
   };
 

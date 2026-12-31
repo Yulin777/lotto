@@ -1,4 +1,4 @@
-import { getDrawsStaleTime, getStaleTime } from './drawSchedule';
+import { getDrawsStaleTime, getStaleTime, isResultsWindow } from './drawSchedule';
 
 // Israel is UTC+2 in winter. Draws: Tuesday and Saturday at 22:45 Israel time.
 // Saturday Dec 19, 2026 draw -> next draw Tue Dec 22 22:45 IST = 20:45Z.
@@ -29,5 +29,25 @@ describe('getDrawsStaleTime', () => {
     expect(getDrawsStaleTime('2026-12-19', before)).toBe(
       new Date('2026-12-22T20:45:00Z').getTime() - before.getTime(),
     );
+  });
+});
+
+describe('the draws list follows the announced close (#90 review)', () => {
+  // Saturday Dec 19 2026, 23:00 Israel: the draw has just closed and next_draw
+  // already announces Tuesday's close, three days out.
+  const sat2300 = new Date('2026-12-19T21:00:00Z');
+  const tuesdayClose = new Date('2026-12-22T20:45:00Z');
+
+  it('keeps the results window of the draw that just closed', () => {
+    expect(isResultsWindow(sat2300, tuesdayClose)).toBe(true);
+  });
+
+  it('goes stale at the announced close, not the hardcoded one', () => {
+    const monday = new Date('2026-12-21T10:00:00Z');
+    const announced = getDrawsStaleTime('2026-12-19', monday, tuesdayClose);
+    expect(announced).toBe(tuesdayClose.getTime() - monday.getTime());
+    // An announcement that moves the close earlier shortens the cache with it.
+    const earlier = new Date('2026-12-22T19:45:00Z');
+    expect(getDrawsStaleTime('2026-12-19', monday, earlier)).toBe(earlier.getTime() - monday.getTime());
   });
 });
