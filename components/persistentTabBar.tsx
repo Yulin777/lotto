@@ -15,6 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { isDrawDay } from '@/lib/drawSchedule';
+import { useNow } from '@/lib/useNow';
 
 const tabs: readonly { name: string; titleKey: TranslationKey; icon: typeof Bookmark | null; route: string }[] = [
   { name: 'my-sets', titleKey: 'tabs.mySets', icon: Bookmark, route: '/(tabs)/my-sets' },
@@ -120,7 +121,7 @@ export function PersistentTabBar() {
   const { t } = useTranslation();
   const active = resolveActive(pathname);
   const { bottom } = useSafeAreaInsets();
-  const drawDay = isDrawDay(new Date());
+  const drawDay = isDrawDay(useNow());
 
   const handlePress = (route: string) => {
     Haptics.selectionAsync().catch(() => {});
