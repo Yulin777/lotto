@@ -39,6 +39,18 @@ function compareAllowlist(allowlist, advisories) {
   return { unexpected, stale };
 }
 
+/**
+ * Allowlist entries with no reason. A regenerated allowlist carries an empty
+ * `why` for every new advisory, so the gate stays red until a person explains
+ * the acceptance instead of leaving a TODO behind (#94 review).
+ */
+function unexplainedPackages(allowlist) {
+  return Object.entries(allowlist.packages ?? {})
+    .filter(([, entry]) => !String(entry.why ?? '').trim() || /^todo\b/i.test(String(entry.why).trim()))
+    .map(([packageName]) => packageName)
+    .sort();
+}
+
 function runAudit() {
   try {
     return execFileSync('npm', ['audit', '--omit=dev', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
@@ -70,7 +82,9 @@ function main() {
       const existing = allowlist.packages?.[packageName];
       packages[packageName] = packages[packageName] ?? {
         severity: existing?.severity || severity,
-        why: existing?.why ?? 'TODO: say why this advisory is accepted',
+        // No placeholder: an entry without a reason fails the check below, so a
+        // regenerated allowlist cannot pass until someone says why (#94 review).
+        why: existing?.why ?? '',
         advisories: existing?.advisories?.filter((known) => advisories.some((a) => a.id === known)) ?? [],
       };
       const entry = packages[packageName];
@@ -84,6 +98,14 @@ function main() {
     );
     console.log(`Allowlist updated: ${advisories.length} advisories in ${Object.keys(packages).length} packages.`);
     return;
+  }
+
+  const unexplained = unexplainedPackages(allowlist);
+  if (unexplained.length > 0) {
+    console.error('These allowlist entries do not say why the advisory is accepted:');
+    for (const packageName of unexplained) console.error(`  ${packageName}`);
+    console.error('Write the reason in scripts/ci/auditAllowlist.json; a placeholder is not enough.');
+    process.exit(1);
   }
 
   const { unexpected, stale } = compareAllowlist(allowlist, advisories);
@@ -106,4 +128,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { assertUsableReport, collectAdvisories, compareAllowlist };
+module.exports = { assertUsableReport, collectAdvisories, compareAllowlist, unexplainedPackages };

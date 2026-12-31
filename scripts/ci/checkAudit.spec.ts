@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 
 // The gate is a CommonJS script; load it the way a CommonJS caller would.
-const { assertUsableReport, collectAdvisories, compareAllowlist } = createRequire(__filename)('./checkAudit.cjs');
+const { assertUsableReport, collectAdvisories, compareAllowlist, unexplainedPackages } = createRequire(__filename)('./checkAudit.cjs');
 
 const audit = {
   vulnerabilities: {
@@ -82,5 +82,19 @@ describe('npm audit allowlist (#94)', () => {
 
   test('accepts a real report', () => {
     expect(() => assertUsableReport({ metadata: { vulnerabilities: { total: 0 } }, vulnerabilities: {} })).not.toThrow();
+  });
+});
+
+describe('every accepted advisory carries its reason (#94 review)', () => {
+  it('flags an entry with no reason and one left as a TODO', () => {
+    const allowlist = {
+      packages: {
+        'no-reason': { severity: 'low', why: '', advisories: ['GHSA-aaaa-aaaa-aaaa'] },
+        'still-a-todo': { severity: 'high', why: 'TODO: say why this advisory is accepted', advisories: ['GHSA-bbbb-bbbb-bbbb'] },
+        explained: { severity: 'moderate', why: 'Build tooling only.', advisories: ['GHSA-cccc-cccc-cccc'] },
+      },
+    };
+
+    expect(unexplainedPackages(allowlist)).toEqual(['no-reason', 'still-a-todo']);
   });
 });

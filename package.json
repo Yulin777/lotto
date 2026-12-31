@@ -91,6 +91,8 @@
     "pre-commit": "npm run typecheck && npm run lint && npm test -- --silent"
   },
   "overrides": {
-    "ws": "^8.23.4"
+    "@supabase/realtime-js": {
+      "ws": "^8.23.4"
+    }
   }
 }
