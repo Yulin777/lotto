@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Pressable, Text } from 'react-native';
+import { MAX_FONT_SCALE } from '@/lib/textScale';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -124,6 +125,7 @@ export function NumberCell({
         ]}
       >
         <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={{
             fontSize: size > 40 ? 15 : 14,
             fontWeight: selected ? '600' : '500',

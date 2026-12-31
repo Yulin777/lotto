@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
+import { MAX_FONT_SCALE } from '@/lib/textScale';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { isDrawDay } from '@/lib/drawSchedule';
 
@@ -170,6 +171,7 @@ export function PersistentTabBar() {
           >
             <Icon size={19} color={color} strokeWidth={isActive ? 2.1 : 1.7} />
             <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={[
                 styles.label,
                 {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
 import { RevealCard } from './revealCard';
+import { MAX_FONT_SCALE } from '@/lib/textScale';
 import type { LottoSet, Match } from '../../../lib/types';
 
 jest.mock('expo-haptics', () => ({
@@ -127,4 +128,16 @@ describe('RevealCard', () => {
     // fireComplete should be called in cleanup
     expect(onComplete).toHaveBeenCalledWith('set-1', 'match-1');
   });
+});
+
+// The reveal card is a fixed layout with tabular numbers; it caps the OS scale
+// so a 200% setting cannot push the numbers out of their row (#92).
+it('caps the OS font scale on the numbers', () => {
+  const { UNSAFE_root } = render(
+    <RevealCard set={mockSet} match={mockMatch} onComplete={jest.fn()} />,
+  );
+
+  const texts = UNSAFE_root.findAll((n) => (n.type as unknown as string) === 'Text');
+  const capped = texts.filter((n) => n.props.maxFontSizeMultiplier === MAX_FONT_SCALE);
+  expect(capped.length).toBeGreaterThan(0);
 });
