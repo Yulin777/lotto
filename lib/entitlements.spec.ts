@@ -1,12 +1,16 @@
+const mockGetSession = jest.fn();
+const mockRpc = jest.fn();
 jest.mock('./supabase', () => ({
   supabase: {
-    auth: { getSession: jest.fn() },
+    auth: { getSession: () => mockGetSession() },
     from: jest.fn(() => ({ select: jest.fn() })),
+    rpc: (...args: unknown[]) => mockRpc(...args),
   },
 }));
 
 import {
   computeEntitlements,
+  recordSmartPickUsage,
   FREE_SET_LIMIT,
   FREE_SMART_PICKS_PER_WEEK,
   FREE_TIME_RANGES,
@@ -108,5 +112,29 @@ describe('computeEntitlements', () => {
       const e = computeEntitlements(true, 0, 42);
       expect(e.setCount).toBe(42);
     });
+  });
+});
+
+describe('recordSmartPickUsage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('sends no week and no user id: the server derives both (#84)', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'user-1' } } } });
+    mockRpc.mockResolvedValue({ data: 1, error: null });
+
+    await recordSmartPickUsage();
+
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc.mock.calls[0]).toEqual(['increment_smart_picks']);
+  });
+
+  it('does nothing when nobody is signed in', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+
+    await recordSmartPickUsage();
+
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });
