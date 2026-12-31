@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View, Text, Image, ScrollView, Pressable, Switch, ActivityIndicator, Platform, Linking } from 'react-native';
 import { showAlert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,22 +19,8 @@ import { useSubscriptionStore } from '@/features/subscription/subscriptionStore'
 import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import { ThemedPressable } from '@/components/themedPressable';
-import { useState } from 'react';
 import { getGoogleProfile } from './googleProfile';
-
-/** Wipe all locally stored user data (saved sets, filters, Pro flag, query cache). */
-async function clearLocalUserData() {
-  useSetStore.setState({ sets: [], pendingDeletes: [] });
-  useFilterStore.getState().resetFilters();
-  useBulkStore.getState().clear();
-  useSubscriptionStore.getState().setPro(false);
-  queryClient.clear();
-  try {
-    await asyncStoragePersister.removeClient();
-  } catch {
-    // Persisted cache removal is best-effort.
-  }
-}
+import { useAccountActions } from './useAccountActions';
 
 const version = Constants.expoConfig?.version ?? '0.0.0';
 
@@ -101,57 +88,13 @@ export function ProfileScreen() {
   const router = useRouter();
   const notificationsEnabled = useUIStore((s) => s.notificationsEnabled);
   const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
   const profile = getGoogleProfile(!isLoading && !isAnonymous ? user : null);
   // Web infers text direction from its content; native follows the root layout direction.
   const identityTextAlign =
     Platform.OS === 'web' ? (isRTL ? ('right' as const) : ('left' as const)) : undefined;
 
-  const performDeleteAccount = async () => {
-    setIsDeletingAccount(true);
-    try {
-      const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('deleteAccount', {
-        method: 'POST',
-      });
-      if (error || !data?.deleted) {
-        throw error ?? new Error('Account deletion failed');
-      }
-      await clearLocalUserData();
-      try {
-        await supabase.auth.signOut();
-      } catch {
-        // The server account is already gone; a stale local session will fail on next use.
-      }
-      showAlert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
-    } catch {
-      showAlert(t('common.error'), t('profile.deleteAccountFailed'));
-    } finally {
-      setIsDeletingAccount(false);
-    }
-  };
-
-  const confirmDeleteAccount = () => {
-    // Step 1: explain what will be deleted.
-    showAlert(t('profile.deleteAccount'), t('profile.deleteAccountBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('profile.deleteAccountContinue'),
-        style: 'destructive',
-        // Step 2: final confirmation.
-        onPress: () =>
-          showAlert(t('profile.deleteAccountConfirmTitle'), t('profile.deleteAccountConfirmBody'), [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-              text: t('profile.deleteAccountConfirm'),
-              style: 'destructive',
-              onPress: () => {
-                void performDeleteAccount();
-              },
-            },
-          ]),
-      },
-    ]);
-  };
+  const { isDeletingAccount, confirmDeleteAccount, confirmSignOut } = useAccountActions();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
@@ -292,31 +235,7 @@ export function ProfileScreen() {
 
           {!isAnonymous && !isLoading && user && (
             <ThemedPressable
-              onPress={() => {
-                showAlert(
-                  t('profile.signOut'),
-                  t('profile.signOutBody'),
-                  [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    {
-                      text: t('profile.signOut'),
-                      style: 'destructive',
-                      onPress: async () => {
-                        try {
-                          const { error } = await supabase.auth.signOut();
-                          if (error) throw error;
-                        } catch {
-                          showAlert(t('common.error'), t('profile.signOutFailed'));
-                          return;
-                        }
-                        // Don't leave this account's sets, filters, Pro flag or cached
-                        // queries on the device for the next (anonymous or other) session.
-                        await clearLocalUserData();
-                      },
-                    },
-                  ],
-                );
-              }}
+              onPress={confirmSignOut}
               accessibilityLabel={t('profile.signOutA11y')}
               accessibilityRole="button"
               style={{
