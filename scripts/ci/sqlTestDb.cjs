@@ -1,0 +1,47 @@
+// Local/behavioral SQL tests: runs migration SQL against a throwaway Postgres.
+// Uses LOTTO_SQL_TEST_URL if set; otherwise starts a temporary cluster with the
+// local PostgreSQL binaries (installed on the box). Returns null when neither is
+// available (e.g. GitHub CI), and callers skip with a clear message.
+const { execFileSync, spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const BIN = '/usr/lib/postgresql/17/bin';
+let started = null;
+
+function has(cmd) {
+  return spawnSync('sh', ['-c', `command -v ${cmd}`], { stdio: 'ignore' }).status === 0;
+}
+
+function startTempCluster() {
+  if (!fs.existsSync(path.join(BIN, 'initdb'))) return null;
+  const dir = fs.mkdtempSync('/tmp/lotto-pg-');
+  const port = 55000 + Math.floor(Math.random() * 900);
+  execFileSync(path.join(BIN, 'initdb'), ['-D', dir, '-U', 'postgres', '-A', 'trust'], { stdio: 'ignore' });
+  execFileSync(path.join(BIN, 'pg_ctl'), ['-D', dir, '-o', `-p ${port} -k /tmp -c listen_addresses=''`, '-l', path.join(dir, 'log'), '-w', 'start'], { stdio: 'ignore' });
+  started = dir;
+  return { host: '/tmp', port: String(port) };
+}
+
+function connect() {
+  if (!has('psql')) return null;
+  if (process.env.LOTTO_SQL_TEST_URL) return { url: process.env.LOTTO_SQL_TEST_URL };
+  return startTempCluster();
+}
+
+function stop() {
+  if (started) {
+    spawnSync(path.join(BIN, 'pg_ctl'), ['-D', started, '-m', 'immediate', 'stop'], { stdio: 'ignore' });
+    fs.rmSync(started, { recursive: true, force: true });
+    started = null;
+  }
+}
+
+function psql(conn, sql, db = 'postgres') {
+  const args = conn.url ? [conn.url] : ['-h', conn.host, '-p', conn.port, '-U', 'postgres'];
+  const r = spawnSync('psql', [...args, '-d', db, '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-A', '-t'], { input: sql, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`psql failed: ${r.stderr}\n${r.stdout}`);
+  return r.stdout.trim();
+}
+
+module.exports = { connect, stop, psql };

@@ -44,6 +44,8 @@ export function useJackpot() {
     drawNumber: query.data?.drawNumber ?? null,
     displayDate: query.data?.salesClose ?? null,
     isLoading: query.isLoading,
+    // True when the jackpot fetch failed and no cached jackpot is available (#41).
+    isError: query.isError && query.data === undefined,
     refetch: query.refetch,
   };
 }
