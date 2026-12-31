@@ -8,6 +8,7 @@ import type { TranslationKey } from './en';
 export const ru: Record<TranslationKey, string> = {
   // Tabs
   'tabs.mySets': 'Мои наборы',
+  'mySets.setA11y': 'Сохранённый набор: {{numbers}}',
   'tabs.results': 'Результаты',
   'tabs.build': 'Собрать',
   'tabs.analytics': 'Статистика',

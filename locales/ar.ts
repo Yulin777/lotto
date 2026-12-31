@@ -7,6 +7,7 @@ import type { TranslationKey } from './en';
 export const ar: Record<TranslationKey, string> = {
   // Tabs
   'tabs.mySets': 'مجموعاتي',
+  'mySets.setA11y': 'مجموعة محفوظة: {{numbers}}',
   'tabs.results': 'النتائج',
   'tabs.build': 'إنشاء',
   'tabs.analytics': 'الإحصاءات',
