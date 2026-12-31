@@ -27,6 +27,11 @@ interface PushMessage {
 
 Deno.serve(async (req) => {
   let claimedDrawNumber: number | null = null;
+  // What this run has actually put on the wire. The catch below needs it: a run
+  // that sent some batches must not release the claim, or the retry sends the
+  // same push again to the users who already got it (#89).
+  let sentTotal = 0;
+  let failedTotal = 0;
 
   // Give the claim back when a run stops before sending anything, so a genuine
   // retry can still notify; only a run that reached the end keeps it (#89).
@@ -41,6 +46,21 @@ Deno.serve(async (req) => {
     if (releaseError) {
       console.error('[sendNotifications] Releasing the claim failed:', releaseError.message);
     }
+  };
+
+  // Close the run without releasing it: used when the draw is deliberately not
+  // announced, and when a run dies after some batches were already sent.
+  const finishClaim = async (sent: number, failed: number) => {
+    if (claimedDrawNumber === null) return true;
+    const { error: finishError } = await supabaseAdmin
+      .from('notification_runs')
+      .update({ finished_at: new Date().toISOString(), sent, failed })
+      .eq('draw_number', claimedDrawNumber);
+    if (finishError) {
+      console.error('[sendNotifications] Recording the run failed:', finishError.message);
+      return false;
+    }
+    return true;
   };
   try {
     // Auth: service role only
@@ -153,6 +173,9 @@ Deno.serve(async (req) => {
     }
     if (latestDraw && drawNumber < latestDraw.draw_number) {
       console.log(`[sendNotifications] draw=${drawNumber} is older than latest ${latestDraw.draw_number}; no push`);
+      // Close the claim rather than leaving an open row: an unfinished run looks
+      // like a crashed one to the health check and blocks a later re-send (#89).
+      await finishClaim(0, 0);
       return jsonResponse({ sent: 0, skipped: 0, reason: 'older draw' });
     }
 
@@ -199,6 +222,8 @@ Deno.serve(async (req) => {
     // Send in batches to respect Expo Push API limits
     let sent = 0;
     let failed = 0;
+    sentTotal = 0;
+    failedTotal = 0;
 
     for (let i = 0; i < messages.length; i += BATCH_SIZE) {
       const batch = messages.slice(i, i + BATCH_SIZE);
@@ -243,22 +268,33 @@ Deno.serve(async (req) => {
       }
     }
 
+    sentTotal = sent;
+    failedTotal = failed;
     console.log(
       `[sendNotifications] draw=${drawNumber} total=${messages.length} sent=${sent} failed=${failed}`
     );
 
-    const { error: finishError } = await supabaseAdmin
-      .from('notification_runs')
-      .update({ finished_at: new Date().toISOString(), sent, failed })
-      .eq('draw_number', drawNumber);
-    if (finishError) {
-      console.error('[sendNotifications] Recording the run failed:', finishError.message);
+    // Nothing reached Expo and there was someone to reach: this draw would be
+    // lost forever if the claim stayed, because every later run would skip it.
+    // Release it and fail, so the caller's retry can try again (#89).
+    if (sent === 0 && failed > 0) {
+      console.error(`[sendNotifications] draw=${drawNumber} sent nothing to ${failed} token(s); releasing the claim`);
+      await releaseClaim();
+      return jsonResponse({ error: true, reason: 'No notification could be sent', failed }, 500);
     }
 
-    return jsonResponse({ sent, failed, total: messages.length });
+    const recorded = await finishClaim(sent, failed);
+
+    return jsonResponse({ sent, failed, total: messages.length, recorded });
   } catch (error) {
     console.error('[sendNotifications] Unexpected error:', error);
-    await releaseClaim();
+    if (sentTotal > 0) {
+      // Part of the draw is already on its way; releasing here would let the
+      // retry send it a second time to the users who got it (#89).
+      await finishClaim(sentTotal, failedTotal);
+    } else {
+      await releaseClaim();
+    }
     return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });

@@ -30,7 +30,7 @@ describe('one notification run per draw (#89)', () => {
     expect(fn).toMatch(/\.update\(\{ finished_at: new Date\(\)\.toISOString\(\), sent, failed \}\)/);
     expect(fn).toMatch(/if \(claimedDrawNumber === null\) return;/);
     expect(fn).toMatch(/\.delete\(\)\s*\n\s*\.eq\('draw_number', drawToRelease\)/);
-    expect(fn).toMatch(/Unexpected error:[\s\S]{0,120}await releaseClaim\(\);/);
+    expect(fn).toMatch(/Unexpected error:[\s\S]{0,400}else \{\s*await releaseClaim\(\);/);
   });
 
   it('gives the claim back when a run fails before sending', () => {
@@ -40,6 +40,24 @@ describe('one notification run per draw (#89)', () => {
     expect(fn).toMatch(/Token fetch failed:[\s\S]{0,160}await releaseClaim\(\);/);
     expect(fn).toMatch(/Latest draw lookup failed:[\s\S]{0,160}await releaseClaim\(\);/);
     expect(fn).toMatch(/Set owner fetch failed:[\s\S]{0,160}await releaseClaim\(\);/);
+  });
+
+  it('releases the claim when Expo accepted nothing, so the retry can send', () => {
+    // A total Expo failure used to finish the run and keep the claim, which lost
+    // that draw's alert for good (#89).
+    expect(fn).toMatch(/if \(sent === 0 && failed > 0\) \{[\s\S]{0,400}await releaseClaim\(\);/);
+    expect(fn).toMatch(/No notification could be sent/);
+  });
+
+  it('keeps the claim when part of the draw was already sent', () => {
+    // Releasing after a partial send would make the caller's retry push the same
+    // alert again to everyone who already received it (#89).
+    expect(fn).toMatch(/if \(sentTotal > 0\) \{[\s\S]{0,200}await finishClaim\(sentTotal, failedTotal\);/);
+    expect(fn).toMatch(/sentTotal = sent;/);
+  });
+
+  it('closes the claim when an older draw is skipped instead of stranding it', () => {
+    expect(fn).toMatch(/no push`\);\s*\/\/[\s\S]{0,300}await finishClaim\(0, 0\);/);
   });
 
   it('takes over a claim that a killed run left behind', () => {
