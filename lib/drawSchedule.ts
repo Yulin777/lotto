@@ -4,11 +4,16 @@ const DRAW_DAYS = [2, 6] as const; // Tuesday, Saturday
 // startDate); the draw itself follows a few minutes later.
 const DRAW_TIME_HOUR = 22;
 const DRAW_TIME_MINUTE = 45;
+// The results window is the close plus or minus this grace: 22:00-23:30 around
+// a 22:45 close. When Pais announces a different close (#90) the window moves
+// with it instead of staying on those clock hours.
+const RESULTS_GRACE_MINUTES = 45;
 const RESULTS_WINDOW_START = 22; // 22:00
 const RESULTS_WINDOW_END_HOUR = 23;
 const RESULTS_WINDOW_END_MINUTE = 30; // 23:30
 
 let _serverTimeOffset = 0;
+let _announcedSalesClose: Date | null = null;
 
 export function setServerTimeOffset(offsetMs: number): void {
   _serverTimeOffset = offsetMs;
@@ -16,6 +21,50 @@ export function setServerTimeOffset(offsetMs: number): void {
 
 export function getServerTimeOffset(): number {
   return _serverTimeOffset;
+}
+
+/**
+ * The announced sales close of the upcoming draw (`next_draw.sales_close_at`).
+ * Pais moves the close on some draws; the countdown, the results window and the
+ * query staleTime follow it instead of the hardcoded 22:45 (#90).
+ */
+export function setAnnouncedSalesClose(at: Date | null): void {
+  _announcedSalesClose = at && !Number.isNaN(at.getTime()) ? at : null;
+}
+
+export function getAnnouncedSalesClose(): Date | null {
+  return _announcedSalesClose;
+}
+
+/**
+ * An announcement older than this is data from a draw that already finished, so
+ * it stops moving the schedule. It is deliberately long: the window has to stay
+ * anchored to the close for the rest of the evening after the close passes.
+ */
+const ANNOUNCED_CLOSE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+function readAnnouncedClose(announced?: Date | null): Date | null {
+  const candidate = announced === undefined ? _announcedSalesClose : announced;
+  if (!candidate || Number.isNaN(candidate.getTime())) return null;
+  return candidate;
+}
+
+/** The close still ahead of `now`, or null so callers fall back to 22:45. */
+function futureClose(now: Date, announced?: Date | null): Date | null {
+  const close = readAnnouncedClose(announced);
+  if (!close || close.getTime() <= now.getTime()) return null;
+  return close;
+}
+
+/**
+ * The close that anchors the results window at `now`: the announced instant
+ * while it is recent, whether it is still ahead or just passed, else null.
+ */
+function windowClose(now: Date, announced?: Date | null): Date | null {
+  const close = readAnnouncedClose(announced);
+  if (!close) return null;
+  if (now.getTime() - close.getTime() > ANNOUNCED_CLOSE_MAX_AGE_MS) return null;
+  return close;
 }
 
 function getAdjustedNow(): Date {
@@ -84,9 +133,16 @@ export function isDrawDay(now?: Date): boolean {
   return (DRAW_DAYS as readonly number[]).includes(il.dayOfWeek);
 }
 
-export function isResultsWindow(now?: Date): boolean {
+export function isResultsWindow(now?: Date, announcedClose?: Date | null): boolean {
   const d = now ?? getAdjustedNow();
   if (!isDrawDay(d)) return false;
+
+  const close = windowClose(d, announcedClose);
+  if (close) {
+    const grace = RESULTS_GRACE_MINUTES * 60 * 1000;
+    return d.getTime() >= close.getTime() - grace && d.getTime() <= close.getTime() + grace;
+  }
+
   const il = getIsraelTime(d);
   const totalMinutes = il.hours * 60 + il.minutes;
   const windowStart = RESULTS_WINDOW_START * 60;
@@ -94,12 +150,15 @@ export function isResultsWindow(now?: Date): boolean {
   return totalMinutes >= windowStart && totalMinutes <= windowEnd;
 }
 
-export function getNextDrawTime(now?: Date): Date {
+export function getNextDrawTime(now?: Date, announcedClose?: Date | null): Date {
   const d = now ?? getAdjustedNow();
   const il = getIsraelTime(d);
 
-  // If today is a draw day and before draw time, return today at 22:45
+  // Today is a draw day and the close is still ahead: use the announced instant
+  // when there is one, else 22:45.
   if ((DRAW_DAYS as readonly number[]).includes(il.dayOfWeek)) {
+    const close = futureClose(d, announcedClose);
+    if (close) return close;
     const totalMinutes = il.hours * 60 + il.minutes;
     if (totalMinutes < DRAW_TIME_HOUR * 60 + DRAW_TIME_MINUTE) {
       return makeIsraelDate(il.year, il.month, il.day, DRAW_TIME_HOUR, DRAW_TIME_MINUTE);
@@ -122,10 +181,10 @@ export function getNextDrawTime(now?: Date): Date {
   return makeIsraelDate(nextIl.year, nextIl.month, nextIl.day, DRAW_TIME_HOUR, DRAW_TIME_MINUTE);
 }
 
-export function getStaleTime(now?: Date): number {
+export function getStaleTime(now?: Date, announcedClose?: Date | null): number {
   const d = now ?? getAdjustedNow();
-  if (isResultsWindow(d)) return 0;
-  const next = getNextDrawTime(d);
+  if (isResultsWindow(d, announcedClose)) return 0;
+  const next = getNextDrawTime(d, announcedClose);
   return Math.max(0, next.getTime() - d.getTime());
 }
 
