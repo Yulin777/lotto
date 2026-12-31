@@ -4,12 +4,13 @@ import { join } from 'node:path';
 // #56 behavioral test: runs migrations 014 + 015 on a throwaway Postgres with a
 // minimal auth schema and seeded users, then checks exactly who gets deleted.
 // Skipped (with a message) where no Postgres is available, e.g. GitHub CI.
-const { connect, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
 const migDir = join(__dirname, '..', '..', 'supabase', 'migrations');
 const m014 = readFileSync(join(migDir, '014_matches_retention.sql'), 'utf8');
 const m015 = readFileSync(join(migDir, '015_cleanup_stale_anonymous_users.sql'), 'utf8');
 
-const conn = connect();
+// Throws in CI when no database is available, instead of skipping (#127).
+const conn = requireConnection();
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[staleAnonymousCleanupSql] no Postgres available; behavioral SQL test skipped');
 
