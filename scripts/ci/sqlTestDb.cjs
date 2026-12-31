@@ -6,15 +6,33 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const BIN = '/usr/lib/postgresql/17/bin';
 let started = null;
+
+/**
+ * Where the local PostgreSQL server binaries live, newest first. The box that
+ * runs these tests may have 14, 16 or 17 installed; hardcoding one version made
+ * every SQL test skip silently on the others (#127).
+ */
+function postgresBinDirs(root = '/usr/lib/postgresql') {
+  try {
+    return fs
+      .readdirSync(root)
+      .filter((name) => /^\d+$/.test(name))
+      .sort((a, b) => Number(b) - Number(a))
+      .map((name) => path.join(root, name, 'bin'))
+      .filter((dir) => fs.existsSync(path.join(dir, 'initdb')));
+  } catch {
+    return [];
+  }
+}
 
 function has(cmd) {
   return spawnSync('sh', ['-c', `command -v ${cmd}`], { stdio: 'ignore' }).status === 0;
 }
 
 function startTempCluster() {
-  if (!fs.existsSync(path.join(BIN, 'initdb'))) return null;
+  const BIN = postgresBinDirs()[0];
+  if (!BIN) return null;
   const dir = fs.mkdtempSync('/tmp/lotto-pg-');
   const port = 55000 + Math.floor(Math.random() * 900);
   execFileSync(path.join(BIN, 'initdb'), ['-D', dir, '-U', 'postgres', '-A', 'trust'], { stdio: 'ignore' });
@@ -30,7 +48,8 @@ function connect() {
 }
 
 function stop() {
-  if (started) {
+  const BIN = postgresBinDirs()[0];
+  if (started && BIN) {
     spawnSync(path.join(BIN, 'pg_ctl'), ['-D', started, '-m', 'immediate', 'stop'], { stdio: 'ignore' });
     fs.rmSync(started, { recursive: true, force: true });
     started = null;
@@ -44,4 +63,24 @@ function psql(conn, sql, db = 'postgres') {
   return r.stdout.trim();
 }
 
-module.exports = { connect, stop, psql };
+/**
+ * A connection the tests may use, or a loud failure when this run requires one.
+ *
+ * Locally a missing server means the behavioral SQL tests skip, which is fine.
+ * In CI it is not: a skipped test is a green check for code nobody ran, which is
+ * exactly the hole #127 describes. `LOTTO_SQL_REQUIRED=1` asks for the same
+ * strictness locally.
+ */
+function requireConnection(env = process.env, connectFn = connect) {
+  const conn = connectFn();
+  if (conn) return conn;
+  if (env.CI || env.LOTTO_SQL_REQUIRED === '1') {
+    throw new Error(
+      '[sqlTestDb] no Postgres available, but this run requires one. Set LOTTO_SQL_TEST_URL, ' +
+        'or install PostgreSQL server binaries so a temporary cluster can start.',
+    );
+  }
+  return null;
+}
+
+module.exports = { connect, requireConnection, postgresBinDirs, stop, psql };
