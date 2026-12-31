@@ -114,6 +114,21 @@ describe('BuildScreen', () => {
     expect(getByText('1/8')).toBeTruthy();
   });
 
+  it('renders Quick Pick as disabled while the reveal runs (#97)', () => {
+    const { getByLabelText } = render(<BuildScreen />);
+    const quickPick = () => getByLabelText('Quick Pick — generate random numbers');
+
+    expect(quickPick().props.accessibilityState.disabled).toBe(false);
+
+    fireEvent.press(quickPick());
+    expect(quickPick().props.accessibilityState.disabled).toBe(true);
+
+    act(() => {
+      jest.runAllTimers();
+    });
+    expect(quickPick().props.accessibilityState.disabled).toBe(false);
+  });
+
   it('cancels in-progress Quick Pick animation cleanly when user taps a number manually', () => {
     const { getByLabelText, getAllByLabelText, getByText } = render(<BuildScreen />);
 

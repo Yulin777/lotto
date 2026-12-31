@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, useState } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -11,6 +11,7 @@ import { StrongNumberRow } from './components/strongNumberRow';
 import { SetSizePicker } from './components/setSizePicker';
 import { CombinationBadge } from './components/combinationBadge';
 import { useSetBuilder } from './hooks/useSetBuilder';
+import { useQuickPickAnimation } from './hooks/useQuickPickAnimation';
 import { generateQuickPick } from './quickPick';
 import { useSetStore } from './setStore';
 import { useUIStore } from '../ui/uiStore';
@@ -42,10 +43,7 @@ export function BuildScreen() {
   const { canSaveSet, setCount, setLimit } = useEntitlements();
 
   const reduceMotion = useReducedMotion();
-  const isAnimating = useRef(false);
-  // Mirrors the ref so the button can render its disabled state (#97, #96).
-  const [quickPickRunning, setQuickPickRunning] = useState(false);
-  const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const { isAnimating, start: startQuickPickAnimation, cancel: cancelQuickPickAnimation } = useQuickPickAnimation();
   const lastAction = useRef<SetSource>('manual');
 
   const hasSeenPrompt = useUIStore((s) => s.hasSeenQuickPickPrompt);
@@ -57,14 +55,8 @@ export function BuildScreen() {
   const showNotificationPrompt = useShowNotificationPrompt();
   const [promptDismissed, setPromptDismissed] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      timeoutIds.current.forEach(clearTimeout);
-    };
-  }, []);
-
   const handleQuickPick = useCallback(() => {
-    if (isAnimating.current) return;
+    if (isAnimating) return;
 
     lastAction.current = 'quick_pick';
 
@@ -82,38 +74,28 @@ export function BuildScreen() {
 
     const { numbers, strongNumber: strong } = result.data;
 
-    isAnimating.current = true;
-    setQuickPickRunning(true);
-    timeoutIds.current = [];
-    clear();
-
-    numbers.forEach((n, i) => {
-      const id = setTimeout(() => {
+    startQuickPickAnimation(numbers, {
+      onStart: clear,
+      onNumber: (n) => {
         toggleNumber(n);
         try {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {});
         } catch {}
-        if (i === numbers.length - 1) {
-          const finalId = setTimeout(() => {
-            selectStrong(strong);
-            isAnimating.current = false;
-            setQuickPickRunning(false);
-          }, 50);
-          timeoutIds.current.push(finalId);
-        }
-      }, i * 50);
-      timeoutIds.current.push(id);
+      },
+      onDone: () => selectStrong(strong),
     });
-  }, [setSize, reduceMotion, hasSeenPrompt, dismissPrompt, applyQuickPick, clear, toggleNumber, selectStrong]);
-
-  const cancelQuickPickAnimation = useCallback(() => {
-    if (isAnimating.current) {
-      timeoutIds.current.forEach(clearTimeout);
-      timeoutIds.current = [];
-      isAnimating.current = false;
-      setQuickPickRunning(false);
-    }
-  }, []);
+  }, [
+    isAnimating,
+    setSize,
+    reduceMotion,
+    hasSeenPrompt,
+    dismissPrompt,
+    applyQuickPick,
+    clear,
+    toggleNumber,
+    selectStrong,
+    startQuickPickAnimation,
+  ]);
 
   const handleManualToggle = useCallback(
     (n: number) => {
@@ -142,7 +124,7 @@ export function BuildScreen() {
   );
 
   const handleSave = useCallback(() => {
-    if (!isComplete || strongNumber === null || isAnimating.current || !canSaveSet) return;
+    if (!isComplete || strongNumber === null || isAnimating || !canSaveSet) return;
 
     addSet({
       userId: '',
@@ -165,7 +147,7 @@ export function BuildScreen() {
     if (!hasSeenGuruNudge) {
       setShowGuruNudge(true);
     }
-  }, [isComplete, strongNumber, selectedNumbers, setSize, addSet, clear, hasSeenGuruNudge, canSaveSet]);
+  }, [isComplete, strongNumber, isAnimating, selectedNumbers, setSize, addSet, clear, hasSeenGuruNudge, canSaveSet]);
 
   const handleClear = useCallback(() => {
     cancelQuickPickAnimation();
@@ -235,7 +217,7 @@ export function BuildScreen() {
         {/* Quick Pick, Guru Pick, Save and the free-tier gate */}
         <BuildActions
           onQuickPick={handleQuickPick}
-          quickPickDisabled={quickPickRunning}
+          quickPickDisabled={isAnimating}
           onSave={handleSave}
           saveDisabled={!isComplete || !canSaveSet}
           showLimitGate={!canSaveSet}
