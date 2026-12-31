@@ -93,6 +93,6 @@ describe('sendNotifications uses the paged reads (#53)', () => {
   it('checks the sendNotifications response in computeMatches and retries once', () => {
     const compute = readFileSync(join(root, 'supabase/functions/computeMatches/index.ts'), 'utf8');
     expect(compute).toMatch(/attempt <= 2/);
-    expect((compute.match(/notifyDrawResults\(drawNumber, serviceRoleKey\)/g) ?? []).length).toBe(2);
+    expect((compute.match(/notifyDrawResults\(log, drawNumber, serviceRoleKey\)/g) ?? []).length).toBe(2);
   });
 });

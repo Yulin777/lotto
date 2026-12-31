@@ -4,6 +4,7 @@ import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
+import { createLogger, type Logger } from '../_shared/log.ts';
 
 const BATCH_SIZE = 100;
 
@@ -32,7 +33,11 @@ function mapSetRow(row: Record<string, unknown>): SetInput & { id: string } {
 // except in logs, so check the status and retry once. sendNotifications returns
 // an error status only when a database read failed, before any push is sent,
 // so one retry cannot double-send for that reason.
-async function notifyDrawResults(drawNumber: number, serviceRoleKey: string | undefined): Promise<void> {
+async function notifyDrawResults(
+  log: Logger,
+  drawNumber: number,
+  serviceRoleKey: string | undefined,
+): Promise<void> {
   const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
@@ -45,14 +50,17 @@ async function notifyDrawResults(drawNumber: number, serviceRoleKey: string | un
         body: JSON.stringify({ drawNumber }),
       });
       if (res.ok) return;
-      console.error(`[computeMatches] sendNotifications returned ${res.status} (attempt ${attempt})`);
+      log.error(`sendNotifications returned ${res.status} (attempt ${attempt})`);
     } catch (err) {
-      console.error(`[computeMatches] sendNotifications invoke failed (attempt ${attempt}):`, err);
+      log.error(`sendNotifications invoke failed (attempt ${attempt}):`, err);
     }
   }
 }
 
 Deno.serve(async (req) => {
+  // One logger per request, stamped once the draw is validated: isolates are reused
+  // and requests interleave, so a shared one would attribute lines to the wrong run.
+  let log = createLogger('computeMatches');
   try {
     // Auth: service role or CRON_SECRET
     const authHeader = req.headers.get('Authorization');
@@ -73,6 +81,7 @@ Deno.serve(async (req) => {
     if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
+    log = log.withDraw(drawNumber);
     if (!isNonNegativeInt(offset)) {
       return jsonResponse({ error: true, reason: 'Invalid offset' }, 400);
     }
@@ -94,7 +103,7 @@ Deno.serve(async (req) => {
 
     if (drawError || !drawRow) {
       const reason = `Draw ${drawNumber} not found: ${drawError?.message ?? 'no data'}`;
-      console.error('[computeMatches]', reason);
+      log.error(reason);
       return jsonResponse({ error: true, reason: 'Database error' });
     }
 
@@ -109,17 +118,17 @@ Deno.serve(async (req) => {
 
     if (setsError) {
       const reason = `Failed to fetch sets: ${setsError.message}`;
-      console.error('[computeMatches]', reason);
+      log.error(reason);
       return jsonResponse({ error: true, reason: 'Database error' });
     }
 
     const sets = (setRows ?? []).map(mapSetRow);
 
     if (sets.length === 0) {
-      console.log(`[computeMatches] No sets at offset ${offset}, done`);
+      log.info(`No sets at offset ${offset}, done`);
       // Same gate as the final batch: a backfilled older draw stays silent (#108).
       if (offset > 0 && shouldNotify) {
-        notifyDrawResults(drawNumber, serviceRoleKey);
+        notifyDrawResults(log, drawNumber, serviceRoleKey);
       }
       return jsonResponse({ processed: 0, inserted: 0, skipped: 0, hasMore: false });
     }
@@ -132,7 +141,7 @@ Deno.serve(async (req) => {
       const result = computeMatch(set, draw);
       if (!result.ok) {
         computeErrors++;
-        console.warn(`[computeMatches] Compute failed for set ${set.id}: ${result.error.message}`);
+        log.warn(`Compute failed for set ${set.id}: ${result.error.message}`);
         continue;
       }
 
@@ -161,7 +170,7 @@ Deno.serve(async (req) => {
 
       if (insertError) {
         const reason = `Batch insert failed: ${insertError.message}`;
-        console.error('[computeMatches]', reason);
+        log.error(reason);
         return jsonResponse({ error: true, reason: 'Database error' });
       }
 
@@ -171,8 +180,8 @@ Deno.serve(async (req) => {
 
     const hasMore = sets.length === BATCH_SIZE;
 
-    console.log(
-      `[computeMatches] draw=${drawNumber} offset=${offset} processed=${sets.length} ` +
+    log.info(
+      `offset=${offset} processed=${sets.length} ` +
       `inserted=${inserted} skipped=${skipped} errors=${computeErrors} hasMore=${hasMore}`
     );
 
@@ -187,13 +196,13 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify({ drawNumber, offset: offset + BATCH_SIZE, notify: shouldNotify }),
       }).catch((err) =>
-        console.error('[computeMatches] Self-invoke failed:', err)
+        log.error('Self-invoke failed:', err)
       );
     }
 
     // Invoke sendNotifications when all batches are done
     if (!hasMore && shouldNotify) {
-      notifyDrawResults(drawNumber, serviceRoleKey);
+      notifyDrawResults(log, drawNumber, serviceRoleKey);
     }
 
     return jsonResponse({
@@ -205,7 +214,7 @@ Deno.serve(async (req) => {
       notifyRequested: !hasMore && shouldNotify,
     });
   } catch (error) {
-    console.error('[computeMatches] Unexpected error:', error);
+    log.error('Unexpected error:', error);
     return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });

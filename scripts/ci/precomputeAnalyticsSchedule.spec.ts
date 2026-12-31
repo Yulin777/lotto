@@ -21,7 +21,7 @@ describe('precomputeAnalytics has its own schedule (#100)', () => {
 
 describe('fetchDrawResults no longer swallows a precompute failure (#100)', () => {
   it('runs the precompute through the retrying helper', () => {
-    expect(fetchDrawResults).toContain('runPrecomputeAnalyticsWithRetry(supabaseAdmin)');
+    expect(fetchDrawResults).toContain('runPrecomputeAnalyticsWithRetry(supabaseAdmin, undefined, undefined, undefined, log)');
     expect(fetchDrawResults).not.toMatch(/catch \(err[^)]*\) \{\s*console\.error\('\[fetchDrawResults\] precomputeAnalytics failed/);
   });
 

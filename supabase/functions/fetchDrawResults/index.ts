@@ -6,6 +6,11 @@ import { shouldNotifyForDraw } from '../../../lib/notificationPolicy.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { readOptionalJsonObject } from '../_shared/validateInput.ts';
 import { runPrecomputeAnalyticsWithRetry } from '../_shared/runPrecomputeAnalytics.ts';
+import { createLogger, type Logger } from '../_shared/log.ts';
+
+// Every line carries the draw it belongs to, so one filter shows the whole
+// fetch -> compute -> notify -> analytics chain for that draw (#99).
+
 
 // Primary source: the Pais results fragment the parser was built for.
 const PAIS_RESULTS_URL =
@@ -20,8 +25,11 @@ const BROWSER_UA =
 const LOOKBACK = 10;
 
 Deno.serve(async (req) => {
+  // One logger per request (#199): isolates are reused and requests interleave, so
+  // the draw is stamped on this request's logger only.
+  let log = createLogger('fetchDrawResults');
   try {
-    if (!(await isAuthorized(req.headers.get('Authorization')))) {
+    if (!(await isAuthorized(log, req.headers.get('Authorization')))) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
@@ -50,18 +58,18 @@ Deno.serve(async (req) => {
     // The relay also posts the Pais Lotto page ({ lottoHtml }), which announces
     // the upcoming draw's jackpot. Stored independently of the results sync.
     const lottoHtml = body && typeof body.lottoHtml === 'string' ? body.lottoHtml : null;
-    const jackpot = lottoHtml ? await storeNextJackpot(lottoHtml) : undefined;
+    const jackpot = lottoHtml ? await storeNextJackpot(log, lottoHtml) : undefined;
 
     // Scheduled mode (pg_cron, no body): read the Lotto Yashir results page, which
     // Supabase can reach (unlike Pais). Skip without any outbound fetch when the
     // latest scheduled draw and the following jackpot are already stored.
     if (!relayHtml) {
-      return await syncFromLottoYashir();
+      return await syncFromLottoYashir(log);
     }
 
     const fetched = parseRelayHtml(relayHtml);
     if (!fetched.ok) {
-      console.error('[fetchDrawResults]', fetched.reason);
+      log.error(fetched.reason);
       return jsonResponse({ error: true, reason: 'Relay HTML parse failed' });
     }
     const draws = fetched.draws.slice(0, LOOKBACK);
@@ -74,7 +82,7 @@ Deno.serve(async (req) => {
       .in('draw_number', numbers);
     if (existingError) {
       const reason = `DB read failed: ${existingError.message}`;
-      console.error('[fetchDrawResults]', reason);
+      log.error(reason);
       return jsonResponse({ error: true, reason: 'Database error' });
     }
     const existing = new Set((existingRows ?? []).map((r: { draw_number: number }) => r.draw_number));
@@ -86,24 +94,27 @@ Deno.serve(async (req) => {
 
     const insertedDraws: number[] = [];
     for (const draw of missing) {
+      // One draw's chain is fetch -> compute -> notify -> analytics; the id goes
+      // on every line from here (#99).
+      log = log.withDraw(draw.drawNumber);
       const { data, error } = await supabaseAdmin
         .from('draws')
         .upsert(toSnakeCase(draw), { onConflict: 'draw_number', ignoreDuplicates: true })
         .select('draw_number');
       if (error) {
         const reason = `DB insert failed for draw ${draw.drawNumber}: ${error.message}`;
-        console.error('[fetchDrawResults]', reason);
+        log.error(reason);
         return jsonResponse({ error: true, reason: 'Database error', insertedDraws });
       }
       if (Array.isArray(data) && data.length > 0) {
         insertedDraws.push(draw.drawNumber);
-        console.log(`[fetchDrawResults] Inserted draw ${draw.drawNumber}`);
+        log.info(`Inserted draw ${draw.drawNumber}`);
       }
     }
 
     const latest = draws[0].drawNumber;
     if (insertedDraws.length === 0) {
-      console.log(`[fetchDrawResults] Up to date (latest Pais draw ${latest})`);
+      log.info(`Up to date (latest Pais draw ${latest})`);
       return jsonResponse({ inserted: false, drawNumber: latest, insertedDraws, source: fetched.source, reason: 'already exists', jackpot });
     }
 
@@ -114,10 +125,10 @@ Deno.serve(async (req) => {
       supabaseAdmin.functions.invoke('computeMatches', {
         body: { drawNumber, notify: shouldNotifyForDraw(insertedDraws, drawNumber) },
       }).catch((err: unknown) =>
-        console.error('[fetchDrawResults] computeMatches invoke failed:', err)
+        log.error('computeMatches invoke failed:', err)
       );
     }
-    return await respondWithAnalytics({
+    return await respondWithAnalytics(log, {
       inserted: true,
       drawNumber: insertedDraws[insertedDraws.length - 1],
       insertedDraws,
@@ -125,7 +136,7 @@ Deno.serve(async (req) => {
       jackpot,
     });
   } catch (error) {
-    console.error('[fetchDrawResults] Unexpected error:', error);
+    log.error('Unexpected error:', error);
     return jsonResponse(
       { error: true, reason: 'Unexpected error' },
       500
@@ -176,14 +187,18 @@ function latestClosedDrawDate(now: Date): string {
   throw new Error('no draw day found');
 }
 
-async function syncFromLottoYashir(): Promise<Response> {
+async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
+  // The scheduled path starts the chain, so it stamps the draw it is working on
+  // just like the relay path does (#199 review).
+  let log = baseLog;
   const [{ data: latestRow, error: latestError }, { data: nextRow, error: nextError }] = await Promise.all([
     supabaseAdmin.from('draws').select('draw_number, date, extra_numbers').order('draw_number', { ascending: false }).limit(1).maybeSingle(),
     supabaseAdmin.from('next_draw').select('draw_number, jackpot').eq('id', 1).maybeSingle(),
   ]);
+  if (latestRow) log = baseLog.withDraw(latestRow.draw_number);
   if (latestError || nextError) {
     const reason = `DB read failed: ${(latestError ?? nextError)?.message}`;
-    console.error('[fetchDrawResults]', reason);
+    log.error(reason);
     return jsonResponse({ error: true, reason: 'Database error' }, 500);
   }
 
@@ -193,7 +208,7 @@ async function syncFromLottoYashir(): Promise<Response> {
   // A draw inserted by the Pais backup relay has no EXTRA digits; fetch once to fill them.
   const extraStored = !!latestRow && (latestRow.draw_number < FIRST_EXTRA_DRAW || latestRow.extra_numbers != null);
   if (resultsStored && jackpotStored && extraStored) {
-    console.log(`[fetchDrawResults] Up to date (draw ${latestRow.draw_number}, next ${nextRow.draw_number} jackpot stored); skipped Lotto Yashir fetch`);
+    log.info(`Up to date (draw ${latestRow.draw_number}, next ${nextRow.draw_number} jackpot stored); skipped Lotto Yashir fetch`);
     return jsonResponse({
       skipped: true,
       inserted: false,
@@ -206,20 +221,20 @@ async function syncFromLottoYashir(): Promise<Response> {
 
   const page = await fetchPage(YASHIR_URL);
   if (!page.ok) {
-    console.error('[fetchDrawResults]', page.reason);
+    log.error(page.reason);
     return jsonResponse({ error: true, reason: 'Source fetch failed', source: 'lottoyashir' });
   }
   const parsed = parseLottoYashir(page.html);
   if (!parsed.ok) {
-    console.error('[fetchDrawResults]', parsed.error.reason);
+    log.error(parsed.error.reason);
     return jsonResponse({ error: true, reason: 'Source parse failed', source: 'lottoyashir' });
   }
 
   let jackpot: Record<string, unknown> | undefined;
   if (parsed.data.next) {
-    jackpot = await storeParsedNextJackpot(parsed.data.next);
+    jackpot = await storeParsedNextJackpot(log, parsed.data.next);
   } else {
-    if (parsed.data.nextError) console.error('[fetchDrawResults] upcoming jackpot parse failed:', parsed.data.nextError);
+    if (parsed.data.nextError) log.error('upcoming jackpot parse failed:', parsed.data.nextError);
     jackpot = { stored: false, reason: parsed.data.nextError ? 'Upcoming jackpot parse failed' : 'no upcoming jackpot' };
   }
 
@@ -231,7 +246,7 @@ async function syncFromLottoYashir(): Promise<Response> {
     .in('draw_number', numbers);
   if (existingError) {
     const reason = `DB read failed: ${existingError.message}`;
-    console.error('[fetchDrawResults]', reason);
+    log.error(reason);
     return jsonResponse({ error: true, reason: 'Database error', jackpot }, 500);
   }
   const existing = new Set((existingRows ?? []).map((r: { draw_number: number }) => r.draw_number));
@@ -247,7 +262,7 @@ async function syncFromLottoYashir(): Promise<Response> {
   // Contiguity with what is stored: the first new draw must directly follow the latest stored one.
   if (missing.length > 0 && latestStored !== null && missing[0].drawNumber !== latestStored + 1) {
     const reason = `Gap: stored latest draw ${latestStored}, oldest new draw on page ${missing[0].drawNumber}`;
-    console.error('[fetchDrawResults]', reason);
+    log.error(reason);
     return jsonResponse({ error: true, reason: 'Draw gap detected', jackpot, source: 'lottoyashir' });
   }
 
@@ -277,23 +292,26 @@ async function syncFromLottoYashir(): Promise<Response> {
       .select('draw_number');
     if (error) {
       const reason = `DB insert failed for draw ${draw.drawNumber}: ${error.message}`;
-      console.error('[fetchDrawResults]', reason);
+      log.error(reason);
       return jsonResponse({ error: true, reason: 'Database error', insertedDraws, jackpot }, 500);
     }
-    if (Array.isArray(data) && data.length > 0) insertedDraws.push(draw.drawNumber);
+    if (Array.isArray(data) && data.length > 0) {
+      insertedDraws.push(draw.drawNumber);
+      log = log.withDraw(draw.drawNumber);
+    }
   }
 
   if (insertedDraws.length === 0) {
-    console.log(`[fetchDrawResults] No new draws on Lotto Yashir (latest stored ${latestStored})`);
+    log.info(`No new draws on Lotto Yashir (latest stored ${latestStored})`);
     return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, source: 'lottoyashir', jackpot });
   }
 
   for (const drawNumber of insertedDraws) {
     supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber } }).catch((err: unknown) =>
-      console.error('[fetchDrawResults] computeMatches invoke failed:', err)
+      log.error('computeMatches invoke failed:', err)
     );
   }
-  return await respondWithAnalytics({
+  return await respondWithAnalytics(log.withDraw(latestStored), {
     inserted: true,
     drawNumber: insertedDraws[insertedDraws.length - 1],
     insertedDraws,
@@ -303,7 +321,7 @@ async function syncFromLottoYashir(): Promise<Response> {
 }
 
 /** Upsert an already parsed upcoming jackpot into next_draw (same rules as the Pais path). */
-async function storeParsedNextJackpot(next: {
+async function storeParsedNextJackpot(log: Logger, next: {
   drawNumber: number;
   jackpot: number;
   doubleJackpot: number | null;
@@ -316,7 +334,7 @@ async function storeParsedNextJackpot(next: {
     .eq('id', 1)
     .maybeSingle();
   if (readError) {
-    console.error('[fetchDrawResults] next_draw read failed:', readError.message);
+    log.error('next_draw read failed:', readError.message);
     return { stored: false, reason: 'Database error' };
   }
   if (current && current.draw_number > next.drawNumber) {
@@ -332,7 +350,7 @@ async function storeParsedNextJackpot(next: {
     updated_at: new Date().toISOString(),
   }, { onConflict: 'id' });
   if (error) {
-    console.error('[fetchDrawResults] next_draw upsert failed:', error.message);
+    log.error('next_draw upsert failed:', error.message);
     return { stored: false, reason: 'Database error' };
   }
   return { stored: true, drawNumber: next.drawNumber, jackpot: next.jackpot, doubleJackpot: next.doubleJackpot };
@@ -343,11 +361,11 @@ async function storeParsedNextJackpot(next: {
  * single-row next_draw table. Never throws: a jackpot problem must not break
  * the results sync.
  */
-async function storeNextJackpot(html: string): Promise<Record<string, unknown>> {
+async function storeNextJackpot(log: Logger, html: string): Promise<Record<string, unknown>> {
   try {
     const parsed = parseNextJackpot(html);
     if (!parsed.ok) {
-      console.error('[fetchDrawResults] jackpot parse failed:', parsed.error.reason);
+      log.error('jackpot parse failed:', parsed.error.reason);
       return { stored: false, reason: 'Jackpot parse failed' };
     }
     const next = parsed.data;
@@ -359,7 +377,7 @@ async function storeNextJackpot(html: string): Promise<Record<string, unknown>> 
       .eq('id', 1)
       .maybeSingle();
     if (readError) {
-      console.error('[fetchDrawResults] next_draw read failed:', readError.message);
+      log.error('next_draw read failed:', readError.message);
       return { stored: false, reason: 'Database error' };
     }
     if (current && current.draw_number > next.drawNumber) {
@@ -375,12 +393,12 @@ async function storeNextJackpot(html: string): Promise<Record<string, unknown>> 
       updated_at: new Date().toISOString(),
     }, { onConflict: 'id' });
     if (error) {
-      console.error('[fetchDrawResults] next_draw upsert failed:', error.message);
+      log.error('next_draw upsert failed:', error.message);
       return { stored: false, reason: 'Database error' };
     }
     return { stored: true, drawNumber: next.drawNumber, jackpot: next.jackpot, doubleJackpot: next.doubleJackpot };
   } catch (e) {
-    console.error('[fetchDrawResults] jackpot store failed:', e);
+    log.error('jackpot store failed:', e);
     return { stored: false, reason: 'Unexpected error' };
   }
 }
@@ -389,7 +407,7 @@ async function storeNextJackpot(html: string): Promise<Record<string, unknown>> 
  * Auth: cron secret, or the scheduler secret stored in Supabase Vault
  * (used by the pg_cron job, which cannot read Edge Function secrets).
  */
-async function isAuthorized(authHeader: string | null): Promise<boolean> {
+async function isAuthorized(log: Logger, authHeader: string | null): Promise<boolean> {
   if (!authHeader) return false;
   const cronSecret = Deno.env.get('CRON_SECRET');
   if (await bearerMatches(authHeader, cronSecret)) return true;
@@ -398,7 +416,7 @@ async function isAuthorized(authHeader: string | null): Promise<boolean> {
     candidate: authHeader.replace(/^Bearer\s+/i, ''),
   });
   if (error) {
-    console.error('[fetchDrawResults] secret check failed:', error.message);
+    log.error('secret check failed:', error.message);
     return false;
   }
   return data === true;
@@ -479,14 +497,14 @@ function toSnakeCase(draw: DrawResult) {
  * stale Analytics screen (#100). Re-running fetchDrawResults is safe: the draw is
  * already there and the daily precomputeAnalytics job repairs the cache regardless.
  */
-async function respondWithAnalytics(body: Record<string, unknown>) {
-  const analytics = await runPrecomputeAnalyticsWithRetry(supabaseAdmin);
+async function respondWithAnalytics(log: Logger, body: Record<string, unknown>) {
+  const analytics = await runPrecomputeAnalyticsWithRetry(supabaseAdmin, undefined, undefined, undefined, log);
   if (analytics.ok) {
     return jsonResponse({ ...body, analyticsRecomputed: true });
   }
   // The detail goes to the logs: the response follows the same generic-errors
   // contract as every other path here, even for the scheduler (#44, #100).
-  console.error('[fetchDrawResults] Analytics recompute failed:', analytics.error);
+  log.error('Analytics recompute failed:', analytics.error);
   return jsonResponse(
     {
       ...body,

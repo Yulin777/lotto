@@ -47,3 +47,6 @@ scripts/.secret
 # Playwright
 playwright-report/
 test-results/
+
+# Supabase CLI scratch state
+supabase/.temp/

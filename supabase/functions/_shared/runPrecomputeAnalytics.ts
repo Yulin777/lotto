@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createLogger, type Logger } from './log.ts';
 
 import {
   TIME_RANGES,
@@ -17,6 +18,9 @@ interface DrawRow {
 }
 
 const PAGE_SIZE = 1000;
+
+/** Used when a caller has no logger of its own; the draw is unknown to it. */
+const defaultLog = createLogger('precomputeAnalytics');
 
 async function fetchAllDraws(supabaseAdmin: SupabaseClient): Promise<AnalyticsDrawInput[]> {
   const all: AnalyticsDrawInput[] = [];
@@ -51,11 +55,11 @@ async function fetchAllDraws(supabaseAdmin: SupabaseClient): Promise<AnalyticsDr
   return all;
 }
 
-export async function runPrecomputeAnalytics(supabaseAdmin: SupabaseClient) {
+export async function runPrecomputeAnalytics(supabaseAdmin: SupabaseClient, log?: Logger) {
   const draws = await fetchAllDraws(supabaseAdmin);
 
   if (draws.length === 0) {
-    console.log('[precomputeAnalytics] No draws found, nothing to compute');
+    (log ?? defaultLog).info('No draws found, nothing to compute');
     return { computed: 0, totalDraws: 0, statTypes: [] as string[], timeRanges: [] as string[] };
   }
 
@@ -88,8 +92,10 @@ export async function runPrecomputeAnalytics(supabaseAdmin: SupabaseClient) {
     throw new Error(`analytics_cache upsert failed: ${upsertError.message}`);
   }
 
-  console.log(
-    `[precomputeAnalytics] Computed ${upsertRows.length} analytics entries ` +
+  // The analytics leg belongs to the same draw chain as the rest: with a logger
+  // threaded in, its lines carry the draw instead of a bare prefix (#199 review).
+  (log ?? defaultLog).info(
+    `Computed ${upsertRows.length} analytics entries ` +
       `(${STAT_TYPES.length} stat types × ${TIME_RANGES.length} time ranges) ` +
       `from ${draws.length} draws`,
   );
@@ -118,9 +124,10 @@ export interface PrecomputeOutcome {
  */
 export async function runPrecomputeAnalyticsWithRetry(
   supabaseAdmin: SupabaseClient,
-  run: (client: SupabaseClient) => Promise<unknown> = runPrecomputeAnalytics,
+  run: (client: SupabaseClient, log?: Logger) => Promise<unknown> = runPrecomputeAnalytics,
   attempts = 2,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  log: Logger = defaultLog,
 ): Promise<PrecomputeOutcome> {
   let lastError: unknown = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -129,10 +136,7 @@ export async function runPrecomputeAnalyticsWithRetry(
       return { ok: true, attempts: attempt };
     } catch (err: unknown) {
       lastError = err;
-      console.error(
-        `[precomputeAnalytics] attempt ${attempt}/${attempts} failed:`,
-        err,
-      );
+      log.error(`attempt ${attempt}/${attempts} failed:`, err);
       // Back off before the next attempt: an immediate retry hits the same
       // overloaded database and burns the second chance (#100 review).
       if (attempt < attempts) await sleep(RETRY_BACKOFF_MS * attempt);

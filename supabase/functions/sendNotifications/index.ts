@@ -3,6 +3,10 @@ import { selectAllPages } from '../_shared/selectAllPages.ts';
 import { isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
 import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import { isRetryableStatus, withRetry } from '../_shared/retry.ts';
+import { createLogger } from '../_shared/log.ts';
+
+// Every line carries the draw it belongs to, so one filter shows the whole
+// fetch -> compute -> notify -> analytics chain for that draw (#99).
 
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
@@ -27,6 +31,8 @@ interface PushMessage {
 }
 
 Deno.serve(async (req) => {
+  // One logger per request; the draw is stamped once the body is validated (#199).
+  let log = createLogger('sendNotifications');
   let claimedDrawNumber: number | null = null;
   // What this run has actually put on the wire. The catch below needs it: a run
   // that sent some batches must not release the claim, or the retry sends the
@@ -45,7 +51,7 @@ Deno.serve(async (req) => {
       .delete()
       .eq('draw_number', drawToRelease);
     if (releaseError) {
-      console.error('[sendNotifications] Releasing the claim failed:', releaseError.message);
+      log.error('Releasing the claim failed:', releaseError.message);
     }
   };
 
@@ -58,7 +64,7 @@ Deno.serve(async (req) => {
       .update({ finished_at: new Date().toISOString(), sent, failed })
       .eq('draw_number', claimedDrawNumber);
     if (finishError) {
-      console.error('[sendNotifications] Recording the run failed:', finishError.message);
+      log.error('Recording the run failed:', finishError.message);
       return false;
     }
     return true;
@@ -79,6 +85,7 @@ Deno.serve(async (req) => {
     if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
+    log = log.withDraw(drawNumber);
 
     // Claim this draw before doing anything else: the primary key on
     // draw_number is the lock, so a replayed chain cannot notify twice (#89).
@@ -97,7 +104,7 @@ Deno.serve(async (req) => {
           .eq('draw_number', drawNumber)
           .maybeSingle();
         if (existingError) {
-          console.error('[sendNotifications] Reading the existing claim failed:', existingError.message);
+          log.error('Reading the existing claim failed:', existingError.message);
           return jsonResponse({ error: true, reason: 'Database error' }, 500);
         }
         const startedAt = existing?.started_at ? Date.parse(existing.started_at) : 0;
@@ -107,7 +114,7 @@ Deno.serve(async (req) => {
           Number.isFinite(startedAt) &&
           Date.now() - startedAt > CLAIM_TIMEOUT_MS;
         if (!abandoned) {
-          console.log(`[sendNotifications] draw=${drawNumber} already notified, skipping`);
+          log.info('already notified, skipping');
           return jsonResponse({ skipped: true, reason: 'already notified', drawNumber });
         }
         const { error: takeoverError } = await supabaseAdmin
@@ -115,12 +122,12 @@ Deno.serve(async (req) => {
           .update({ started_at: new Date().toISOString(), sent: 0, failed: 0 })
           .eq('draw_number', drawNumber);
         if (takeoverError) {
-          console.error('[sendNotifications] Taking over an abandoned claim failed:', takeoverError.message);
+          log.error('Taking over an abandoned claim failed:', takeoverError.message);
           return jsonResponse({ error: true, reason: 'Database error' }, 500);
         }
-        console.log(`[sendNotifications] draw=${drawNumber} took over an abandoned claim`);
+        log.info('took over an abandoned claim');
       } else {
-        console.error('[sendNotifications] Claim failed:', claimError.message);
+        log.error('Claim failed:', claimError.message);
         return jsonResponse({ error: true, reason: 'Database error' }, 500);
       }
     }
@@ -139,13 +146,13 @@ Deno.serve(async (req) => {
           return q;
       });
     } catch (err) {
-      console.error('[sendNotifications] Token fetch failed:', err instanceof Error ? err.message : err);
+      log.error('Token fetch failed:', err instanceof Error ? err.message : err);
       await releaseClaim();
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
 
     if (!tokens || tokens.length === 0) {
-      console.log('[sendNotifications] No push tokens found');
+      log.info('No push tokens found');
       // Finish the claim before returning: leaving it open strands it until the
       // takeover window, and a later run for the same draw finds a holder that
       // already gave up (#136, review 186-1).
@@ -172,12 +179,12 @@ Deno.serve(async (req) => {
       .limit(1)
       .maybeSingle();
     if (latestError) {
-      console.error('[sendNotifications] Latest draw lookup failed:', latestError.message);
+      log.error('Latest draw lookup failed:', latestError.message);
       await releaseClaim();
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
     if (latestDraw && drawNumber < latestDraw.draw_number) {
-      console.log(`[sendNotifications] draw=${drawNumber} is older than latest ${latestDraw.draw_number}; no push`);
+      log.info(`is older than latest ${latestDraw.draw_number}; no push`);
       // Close the claim rather than leaving an open row: an unfinished run looks
       // like a crashed one to the health check and blocks a later re-send (#89).
       await finishClaim(0, 0);
@@ -197,7 +204,7 @@ Deno.serve(async (req) => {
         for (const row of (data ?? []) as { user_id: string }[]) usersWithSets.add(row.user_id);
       }
     } catch (err) {
-      console.error('[sendNotifications] Set owner fetch failed:', err instanceof Error ? err.message : err);
+      log.error('Set owner fetch failed:', err instanceof Error ? err.message : err);
       await releaseClaim();
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
@@ -248,13 +255,13 @@ Deno.serve(async (req) => {
           if (response.ok) return { retry: false, value: response };
           const errorBody = await response.text();
           if (isRetryableStatus(response.status)) {
-            console.error(`[sendNotifications] Expo push retryable: ${response.status} ${errorBody}`);
+            log.warn(`Expo push retryable: ${response.status} ${errorBody}`);
             return { retry: true };
           }
-          console.error(`[sendNotifications] Expo push failed: ${response.status} ${errorBody}`);
+          log.error(`Expo push failed: ${response.status} ${errorBody}`);
           return { retry: false, value: null };
         } catch (err) {
-          console.error('[sendNotifications] Batch send error, retrying:', err);
+          log.warn('Batch send error, retrying:', err);
           return { retry: true };
         }
       });
@@ -265,7 +272,7 @@ Deno.serve(async (req) => {
         // an Expo outage every attempt can fail, and the log must not say otherwise
         // while someone is reading it to find out what happened.
         const outcome = response && response.ok ? 'succeeded' : 'still failed';
-        console.log(`[sendNotifications] batch ${outcome} after ${send.attempts} attempt(s)`);
+        log.info(`batch ${outcome} after ${send.attempts} attempt(s)`);
       }
       try {
         if (response) {
@@ -283,7 +290,7 @@ Deno.serve(async (req) => {
             });
             if (invalidTokens.length > 0) {
               await supabaseAdmin.from('push_tokens').delete().in('token', invalidTokens);
-              console.log(`[sendNotifications] Removed ${invalidTokens.length} stale push token(s)`);
+              log.info(`Removed ${invalidTokens.length} stale push token(s)`);
             }
           } catch {
             // Non-JSON or empty body; ignore ticket cleanup
@@ -294,21 +301,19 @@ Deno.serve(async (req) => {
           failed += batch.length;
         }
       } catch (err) {
-        console.error('[sendNotifications] Batch ticket handling error:', err);
+        log.error('Batch ticket handling error:', err);
       }
     }
 
     sentTotal = sent;
     failedTotal = failed;
-    console.log(
-      `[sendNotifications] draw=${drawNumber} total=${messages.length} sent=${sent} failed=${failed}`
-    );
+    log.info(`total=${messages.length} sent=${sent} failed=${failed}`);
 
     // Nothing reached Expo and there was someone to reach: this draw would be
     // lost forever if the claim stayed, because every later run would skip it.
     // Release it and fail, so the caller's retry can try again (#89).
     if (sent === 0 && failed > 0) {
-      console.error(`[sendNotifications] draw=${drawNumber} sent nothing to ${failed} token(s); releasing the claim`);
+      log.error(`sent nothing to ${failed} token(s); releasing the claim`);
       await releaseClaim();
       return jsonResponse({ error: true, reason: 'No notification could be sent', failed }, 500);
     }
@@ -317,7 +322,7 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ sent, failed, total: messages.length, recorded });
   } catch (error) {
-    console.error('[sendNotifications] Unexpected error:', error);
+    log.error('Unexpected error:', error);
     if (sentTotal > 0) {
       // Part of the draw is already on its way; releasing here would let the
       // retry send it a second time to the users who got it (#89).
