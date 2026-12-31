@@ -168,10 +168,22 @@ export function isResultsWindow(now?: Date, announcedClose?: Date | null): boole
 
   // An announced close owns its own window, so a close that runs past midnight
   // keeps the part of the window that falls on the next day (#90).
+  //
+  // It only owns it while `now` is inside that window. Once `next_draw` has moved
+  // on to the following draw - which it does right after the draw night - the
+  // announcement is days ahead and says nothing about tonight, so the draw that
+  // just closed keeps the default window instead of losing it (#90 review).
   const close = windowClose(d, announcedClose);
   if (close) {
     const grace = RESULTS_GRACE_MINUTES * 60 * 1000;
-    return d.getTime() >= close.getTime() - grace && d.getTime() <= close.getTime() + grace;
+    const delta = d.getTime() - close.getTime();
+    if (Math.abs(delta) <= grace) return true;
+    // A close on today's Israel date is tonight's draw, so it owns the window
+    // outright: an earlier close ends the window earlier.
+    if (sameIsraelDate(getIsraelTime(close), getIsraelTime(d))) return false;
+    // Any other close is the following draw's, announced the moment the draw
+    // night ends. It must not switch off the window for the draw that just
+    // closed, which is what left Saturday's results unpolled (#90 review).
   }
 
   if (!isDrawDay(d)) return false;
@@ -243,11 +255,17 @@ export function isResultStale(drawDate: string, now?: Date): boolean {
  * missed later draws (e.g. a delayed sync) refetches instead of waiting for
  * the next upcoming draw.
  */
-export function getDrawsStaleTime(latestCachedDrawDate: string | undefined, now?: Date): number {
+export function getDrawsStaleTime(
+  latestCachedDrawDate: string | undefined,
+  now?: Date,
+  announcedClose?: Date | null,
+): number {
   const d = now ?? getAdjustedNow();
   if (!latestCachedDrawDate) return 0;
   if (isResultStale(latestCachedDrawDate, d)) return 0;
   const dayAfter = new Date(new Date(latestCachedDrawDate + 'T00:00:00Z').getTime() + 24 * 60 * 60 * 1000);
-  const expiresAt = getNextDrawTime(dayAfter).getTime();
-  return Math.max(0, Math.min(getStaleTime(d), expiresAt - d.getTime()));
+  // Both ends take the announcement explicitly: without it the list went stale on
+  // the hardcoded close while the rest of the app followed the announced one (#90).
+  const expiresAt = getNextDrawTime(dayAfter, announcedClose).getTime();
+  return Math.max(0, Math.min(getStaleTime(d, announcedClose), expiresAt - d.getTime()));
 }
