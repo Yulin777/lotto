@@ -56,3 +56,42 @@ describe('useDraws cache', () => {
     jest.useRealTimers();
   });
 });
+
+function ErrorProbe() {
+  const { latestDraw, isError } = useDraws();
+  return (
+    <Text>
+      {(isError ? 'error' : 'ok') + ':' + (latestDraw ? String(latestDraw.drawNumber) : 'none')}
+    </Text>
+  );
+}
+
+describe('useDraws failed refresh (#41)', () => {
+  it('reports no error and keeps cached draws when a refresh fails', async () => {
+    mockOrder.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['draws', 'history'], [
+      { drawNumber: 3996, date: '2026-12-19', time: '23:10', numbers: [], strongNumber: 1, totalPrizes: 0 },
+    ]);
+    const { getByText } = render(
+      <QueryClientProvider client={client}>
+        <ErrorProbe />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(mockOrder).toHaveBeenCalled());
+    await waitFor(() => expect(getByText('ok:3996')).toBeTruthy());
+    client.clear();
+  });
+
+  it('reports an error when the fetch fails and nothing is cached', async () => {
+    mockOrder.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { getByText } = render(
+      <QueryClientProvider client={client}>
+        <ErrorProbe />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(getByText('error:none')).toBeTruthy());
+    client.clear();
+  });
+});
