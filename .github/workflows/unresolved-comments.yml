@@ -44,4 +44,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node scripts/ci/checkUnresolvedComments.cjs
+        run: |
+          # The trusted copy comes from the base, so a base that predates this
+          # gate has no script to run. That is only true for the pull request
+          # that introduces it; from the merge on, the base always has it.
+          if [ ! -f scripts/ci/checkUnresolvedComments.cjs ]; then
+            echo "::notice::The base branch does not carry the gate yet; it polices pull requests once this lands."
+            exit 0
+          fi
+          node scripts/ci/checkUnresolvedComments.cjs
