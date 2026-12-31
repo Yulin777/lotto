@@ -9,7 +9,6 @@
 // `node scripts/ci/checkFileSize.cjs --warn`   report only (pre-commit hook)
 // `node scripts/ci/checkFileSize.cjs --update` rewrite the baseline
 
-/* global __dirname -- CommonJS script, eslint's node globals are not configured for scripts/. */
 const { readFileSync, readdirSync, statSync, writeFileSync } = require('node:fs');
 const { join, relative } = require('node:path');
 

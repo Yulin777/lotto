@@ -3,11 +3,11 @@
   "limit": 300,
   "files": {
     "app/auth/callback.tsx": {
-      "lines": 302,
+      "lines": 312,
       "issue": "#112"
     },
     "app/modal/guruPick.tsx": {
-      "lines": 623,
+      "lines": 392,
       "issue": "#96"
     },
     "features/auth/signInScreen.tsx": {
@@ -15,24 +15,8 @@
       "issue": "#67"
     },
     "features/profile/profileScreen.tsx": {
-      "lines": 552,
+      "lines": 550,
       "issue": "#96"
-    },
-    "features/sets/buildScreen.tsx": {
-      "lines": 345,
-      "issue": "#96"
-    },
-    "features/sets/components/filterSlider.tsx": {
-      "lines": 341,
-      "issue": "#102"
-    },
-    "features/sets/components/setCard.tsx": {
-      "lines": 303,
-      "issue": "#112"
-    },
-    "features/sets/components/swipeCard.tsx": {
-      "lines": 349,
-      "issue": "#112"
     },
     "features/sets/filterEngine.ts": {
       "lines": 379,

@@ -15,17 +15,39 @@ const { join, relative } = require('node:path');
 const root = join(__dirname, '..', '..');
 const baselinePath = join(__dirname, 'lintBaseline.json');
 
+/**
+ * The rule bucket for one message.
+ *
+ * A message with no rule id is either ESLint telling us a directive had no effect
+ * under `noInlineConfig`, or a genuine failure it could not attribute (a parse
+ * error, a rule that crashed). The first is debt this file can hold; the second
+ * must never be baselined, which is why they get different buckets instead of
+ * sharing `fatal` (#119 review).
+ */
+function ruleKey(message) {
+  if (message.ruleId) return message.ruleId;
+  const text = String(message.message ?? '');
+  return /has no effect because you have 'noInlineConfig'/.test(text) ? 'inline-directive' : 'fatal';
+}
+
 /** Count problems as "relative/path rule" -> count. Pure, exported for tests. */
 function countProblems(report, baseDir = root) {
   const counts = {};
   for (const file of report) {
     const rel = relative(baseDir, file.filePath).split('\\').join('/');
     for (const message of file.messages) {
-      const key = `${rel} ${message.ruleId ?? 'fatal'}`;
+      const key = `${rel} ${ruleKey(message)}`;
       counts[key] = (counts[key] ?? 0) + 1;
     }
   }
   return counts;
+}
+
+/** Problems ESLint could not attribute to a rule: never tolerable, baseline or not. */
+function unattributed(counts) {
+  return Object.entries(counts)
+    .filter(([key]) => key.endsWith(' fatal'))
+    .map(([key, now]) => ({ key, now }));
 }
 
 /** Compare a baseline to the current counts. Pure, exported for tests. */
@@ -68,6 +90,14 @@ function main() {
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8')).counts;
   const { regressions, improvements } = compareToBaseline(baseline, current);
 
+  const fatals = unattributed(current);
+  if (fatals.length > 0) {
+    console.error('ESLint could not attribute these problems to a rule (parse error or a crashed rule):');
+    for (const { key, now } of fatals) console.error(`  ${key}: ${now}`);
+    console.error('Fix the file or the config; these are not debt the baseline may hold.');
+    process.exit(1);
+  }
+
   for (const { key, was, now } of improvements) {
     console.log(`fixed: ${key} ${was} -> ${now}`);
   }
@@ -87,4 +117,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { countProblems, compareToBaseline };
+module.exports = { countProblems, compareToBaseline, ruleKey, unattributed };
