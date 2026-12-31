@@ -8,3 +8,4 @@ Analytics screen: range chips, frequency heatmap, overdue, odd/even, sum distrib
 - Trend in the number popup compares appearance rate in the recent half vs earlier half of the range, deadband 1.5 percentage points.
 - Heatmap has no "1–37" label; overdue tooltip has no gambler's-fallacy sentence (2026-12-29).
 - Sum distribution: 20-wide buckets, labels aligned to the swatch side (2026-12-30).
+- The heatmap's tappable cell owns the accessible name; `HeatmapCell` takes `labelledByParent` so the number is announced once, not twice (2026-12-31, #92).

@@ -87,3 +87,16 @@ describe('FrequencyHeatmap layout', () => {
     expect(json).not.toContain('maxWidth":"14');
   });
 });
+
+  it('exposes one accessible node per number, named on the tappable cell (#92)', () => {
+    const onNumberPress = jest.fn();
+    const counts: Record<number, number> = {};
+    for (let n = 1; n <= 37; n++) counts[n] = n % 5;
+    const { getAllByLabelText } = render(
+      <FrequencyHeatmap data={{ frequencies: counts, totalDraws: 10 }} onNumberPress={onNumberPress} />,
+    );
+
+    const named = getAllByLabelText('Number 1, appeared 1 times');
+    expect(named).toHaveLength(1);
+    expect(named[0].props.accessibilityRole).toBe('button');
+  });
