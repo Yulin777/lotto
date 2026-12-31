@@ -63,6 +63,10 @@ jobs:
       # so a PR could grow past the budget with nothing stopping it (#180).
       - name: Inline-style budget (ratchet)
         run: npm run lint:styles
+      # The types are written by hand, so a migration that adds a column would drift
+      # from them silently until something reads the missing field at runtime (#165).
+      - name: Database types match the migrations
+        run: npm run check:dbtypes
       - name: Dependency advisories (allowlist ratchet)
         run: npm run check:audit
       # A screen-reader user needs a label on every control; the screens are too
