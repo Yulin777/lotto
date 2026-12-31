@@ -1,5 +1,5 @@
-import type { AnalyticsDrawInput, FrequencyData, OverdueCacheEntry, OddEvenData } from './analyticsTypes';
-import { LOTTO_MIN, LOTTO_MAX, NUMBERS } from './analyticsTypes';
+import type { AnalyticsDrawInput, FrequencyData, OverdueCacheEntry, OddEvenData } from './analyticsTypes.ts';
+import { LOTTO_MIN, LOTTO_MAX, NUMBERS } from './analyticsTypes.ts';
 
 // Frequency, percentile, overdue and odd/even aggregates (#112).
 

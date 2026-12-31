@@ -1,5 +1,5 @@
-import type { TimeRange } from './analyticsTypes';
-import { COUNT_RANGE_SIZES } from './analyticsTypes';
+import type { TimeRange } from './analyticsTypes.ts';
+import { COUNT_RANGE_SIZES } from './analyticsTypes.ts';
 
 // Range cutoffs shared by the Analytics screen and the precompute (#112).
 

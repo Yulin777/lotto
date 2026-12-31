@@ -1,5 +1,5 @@
-import type { AnalyticsDrawInput, NumberDetailsMap } from './analyticsTypes';
-import { LOTTO_MIN, LOTTO_MAX, NUMBERS, TREND_RATE_DEADBAND } from './analyticsTypes';
+import type { AnalyticsDrawInput, NumberDetailsMap } from './analyticsTypes.ts';
+import { LOTTO_MIN, LOTTO_MAX, NUMBERS, TREND_RATE_DEADBAND } from './analyticsTypes.ts';
 
 // Per-number detail rows (#112).
 

@@ -1,4 +1,4 @@
-import type { AnalyticsDrawInput, PairEntry } from './analyticsTypes';
+import type { AnalyticsDrawInput, PairEntry } from './analyticsTypes.ts';
 
 // Most common pairs (#112).
 

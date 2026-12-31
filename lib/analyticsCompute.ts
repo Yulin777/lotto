@@ -1,17 +1,17 @@
-import type { TimeRange, AnalyticsDrawInput, RangeAnalyticsStats } from './analyticsTypes';
-import { filterDrawsByRange } from './analyticsRanges';
-import { computeFrequency, computeOverdue, computeOddEven } from './analyticsFrequency';
-import { computeSumDistribution } from './analyticsSums';
-import { computeCommonPairs } from './analyticsPairs';
-import { computeNumberDetails } from './analyticsNumbers';
+import type { TimeRange, AnalyticsDrawInput, RangeAnalyticsStats } from './analyticsTypes.ts';
+import { filterDrawsByRange } from './analyticsRanges.ts';
+import { computeFrequency, computeOverdue, computeOddEven } from './analyticsFrequency.ts';
+import { computeSumDistribution } from './analyticsSums.ts';
+import { computeCommonPairs } from './analyticsPairs.ts';
+import { computeNumberDetails } from './analyticsNumbers.ts';
 
 // Re-exported so every existing import of lib/analyticsCompute keeps working (#112).
-export * from './analyticsTypes';
-export * from './analyticsRanges';
-export * from './analyticsFrequency';
-export * from './analyticsSums';
-export * from './analyticsPairs';
-export * from './analyticsNumbers';
+export * from './analyticsTypes.ts';
+export * from './analyticsRanges.ts';
+export * from './analyticsFrequency.ts';
+export * from './analyticsSums.ts';
+export * from './analyticsPairs.ts';
+export * from './analyticsNumbers.ts';
 export function computeAllRangeStats(
   allDraws: readonly AnalyticsDrawInput[],
   range: TimeRange,

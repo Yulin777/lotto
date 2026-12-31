@@ -1,4 +1,4 @@
-import type { AnalyticsDrawInput, SumBucketKey, SumDistributionBucket } from './analyticsTypes';
+import type { AnalyticsDrawInput, SumBucketKey, SumDistributionBucket } from './analyticsTypes.ts';
 
 // Sum distribution buckets and shares (#112).
 
