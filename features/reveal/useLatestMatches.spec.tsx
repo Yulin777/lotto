@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
+import { useLatestMatches } from './useLatestMatches';
 type Row = Record<string, unknown>;
 
 const mockCalls: { table: string; column: string; ids: string[] }[] = [];
@@ -22,7 +22,6 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
-import { useLatestMatches } from './useLatestMatches';
 
 const row = (setId: string, drawNumber: number): Row => ({
   id: `m-${setId}-${drawNumber}`,
