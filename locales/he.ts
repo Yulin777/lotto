@@ -62,6 +62,7 @@ export const he: Record<TranslationKey, string> = {
   'mySets.savedCount': '{{count}} נשמרו',
   'mySets.emptyTitle': 'אין עדיין סטים',
   'mySets.emptyBody': 'לחצו על בחירה מהירה או בחרו מספרים בעצמכם כדי לבנות את הסט הראשון.',
+  'mySets.setA11y': 'סט שמור: {{numbers}}',
   'mySets.goToBuild': 'מעבר לבנייה',
   'mySets.deleteTitle': 'למחוק את הסט הזה?',
   'mySets.deleteBody': 'לא ניתן לבטל את הפעולה.',

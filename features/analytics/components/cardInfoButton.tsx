@@ -43,6 +43,10 @@ export function WidgetHeader({ title, description, titleSize = 15, right }: Widg
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={toggle}>
         <Pressable
+          // Backdrop: dismiss-only. The sheet below carries its own labelled close
+          // control, because a backdrop tap is not something a screen reader can
+          // announce or reach (#92 review).
+          accessible={false}
           style={{
             flex: 1,
             backgroundColor: colors.overlay,
@@ -68,6 +72,17 @@ export function WidgetHeader({ title, description, titleSize = 15, right }: Widg
             <Text style={{ fontSize: 13.5, lineHeight: 20, color: colors.textSecondary }}>
               {description}
             </Text>
+            <Pressable
+              onPress={toggle}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+              hitSlop={8}
+              style={{ marginTop: 12, alignSelf: 'flex-end', paddingVertical: 4, paddingHorizontal: 8 }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>
+                {t('common.close')}
+              </Text>
+            </Pressable>
           </View>
         </Pressable>
       </Modal>

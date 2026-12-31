@@ -23,6 +23,7 @@
     "release-notes": "node scripts/release-notes.cjs",
     "prepare": "simple-git-hooks",
     "lint:styles": "node scripts/ci/checkInlineStyles.cjs",
+    "check:a11y": "node scripts/ci/checkA11yLabels.cjs",
     "lint:styles:warn": "node scripts/ci/checkInlineStyles.cjs --warn"
   },
   "jest": {

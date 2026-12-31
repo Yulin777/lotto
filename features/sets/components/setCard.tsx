@@ -74,6 +74,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
   return (
     <>
       <ThemedPressable
+        accessibilityLabel={t('mySets.setA11y', { numbers: set.numbers.join(' ') })}
         onLongPress={handleLongPress}
         delayLongPress={400}
         accessibilityHint={t('mySets.longPressHint')}
@@ -175,10 +176,12 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
       {/* Context menu */}
       <Modal transparent visible={menuVisible} animationType="fade" onRequestClose={() => setMenuVisible(false)}>
         <Pressable
+          accessible={false} // backdrop: dismiss-only
           style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center' }}
           onPress={() => setMenuVisible(false)}
         >
           <Pressable
+            accessible={false} // inner sheet: taps must not reach the backdrop
             style={{
               backgroundColor: colors.surface,
               borderRadius: 16,
@@ -190,6 +193,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
             onPress={() => {}}
           >
             <ThemedPressable
+              accessibilityLabel={set.isPinned ? t('mySets.unpin') : t('mySets.pinToTop')}
               accessibilityRole="button"
               onPress={handlePin}
               style={{
@@ -210,6 +214,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
             </ThemedPressable>
             <View style={{ height: 1, backgroundColor: colors.border, marginHorizontal: 10 }} />
             <ThemedPressable
+              accessibilityLabel={t('common.delete')}
               accessibilityRole="button"
               onPress={handleDelete}
               style={{

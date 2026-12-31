@@ -49,6 +49,7 @@ export function EmptyState() {
         {t('mySets.emptyBody')}
       </Text>
       <ThemedPressable
+        accessibilityLabel={t('mySets.goToBuild')}
         accessibilityRole="button"
         onPress={() => router.navigate('/(tabs)')}
         style={{

@@ -73,6 +73,7 @@ export default function BulkReviewScreen() {
       >
         <Text style={{ color: colors.textSecondary, fontSize: 15 }}>{t('bulk.noSets')}</Text>
         <Pressable
+          accessibilityLabel={t('bulk.goBack')}
           onPress={() => router.back()}
           accessibilityRole="button"
           style={{ marginTop: 16, minHeight: 44, justifyContent: 'center' }}

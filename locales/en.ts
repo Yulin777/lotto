@@ -61,6 +61,7 @@ export const en = {
   'mySets.emptyTitle': 'No sets yet',
   'mySets.emptyBody': 'Tap Quick Pick or choose your own numbers to build your first set.',
   'mySets.goToBuild': 'Go to Build',
+  'mySets.setA11y': 'Saved set: {{numbers}}',
   'mySets.deleteTitle': 'Delete this set?',
   'mySets.deleteBody': 'This action cannot be undone.',
   'mySets.pinToTop': 'Pin to top',

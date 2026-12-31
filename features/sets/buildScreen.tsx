@@ -258,6 +258,7 @@ export function BuildScreen() {
               {t('build.guruNudge')}
             </Text>
             <Pressable
+              accessibilityLabel={t('build.dismiss')}
               accessibilityRole="button"
               onPress={handleDismissNudge}
               style={{ paddingHorizontal: 10, paddingVertical: 6 }}
