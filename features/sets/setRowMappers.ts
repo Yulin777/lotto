@@ -61,14 +61,6 @@ export function toFilterConfig(value: unknown): FilterConfig | null {
     return fallback;
   };
 
-  /** A missing or explicitly null field is unset; anything else must be a number. */
-  const num = (raw: unknown, field: string, min: number, max: number): number | undefined => {
-    if (raw === undefined || raw === null) return undefined;
-    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= min && raw <= max) return raw;
-    fail(field);
-    return undefined;
-  };
-
   const ratio = (raw: unknown, field: string): FilterConfig['oddEvenRatio'] => {
     if (raw === undefined || raw === null) return null;
     if (typeof raw === 'string' && RATIOS.includes(raw)) {
