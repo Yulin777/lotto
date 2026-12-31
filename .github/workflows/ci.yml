@@ -32,6 +32,8 @@ jobs:
         run: node scripts/ci/checkChangelog.cjs
       - run: npm run typecheck
       - run: npm run lint
+      - name: Dependency advisories (allowlist ratchet)
+        run: npm run check:audit
       - run: npx jest --ci
       - name: Type-check Supabase edge functions (Deno)
         uses: denoland/setup-deno@v2

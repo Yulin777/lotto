@@ -18,8 +18,10 @@ describe('refs that handlers read are written in effects, not during render (#97
     expect(src).not.toMatch(/^\s{2}stateRef\.current = /m);
   });
 
-  it('FilterSlider keeps its latest-value ref out of the render body', () => {
-    const src = read('features/sets/components/filterSlider.tsx');
+  it('the slider keeps its latest-value ref out of the render body', () => {
+    // The slider split (#102) moved the gesture core into customSlider.tsx, so
+    // the guard follows the code rather than a filename (#97 review).
+    const src = read('features/sets/components/customSlider.tsx');
     // The one ref the component still needs, written from an effect.
     expect(src).toMatch(/const onValueChangeRef = React\.useRef\(onValueChange\)/);
     expect(src).toMatch(/React\.useEffect\(\(\) => \{\s*onValueChangeRef\.current = onValueChange;/);
