@@ -20,6 +20,11 @@ jest.mock('@/lib/queryClient', () => ({
   asyncStoragePersister: { removeClient: () => mockRemoveClient() },
 }));
 
+const mockUnregister = jest.fn();
+jest.mock('@/features/notifications', () => ({
+  unregisterPushNotifications: (...args: unknown[]) => mockUnregister(...args),
+}));
+
 type AlertButton = { text?: string; style?: string; onPress?: () => void | Promise<void> };
 
 /** Press the button with this text on the alert recorded at `callIndex`. */
@@ -37,6 +42,7 @@ beforeEach(() => {
   useUIStore.setState({ language: 'en' });
   useSetStore.setState({ sets: [], pendingDeletes: [] });
   mockSignOut.mockResolvedValue({ error: null });
+  mockUnregister.mockResolvedValue(true);
 });
 
 describe('clearLocalUserData', () => {
@@ -70,6 +76,8 @@ describe('delete account', () => {
 
     await pressAlertButton(alertSpy, 1, 'Delete permanently');
 
+    expect(mockUnregister).toHaveBeenCalledTimes(1);
+    expect(mockUnregister.mock.invocationCallOrder[0]).toBeLessThan(mockInvoke.mock.invocationCallOrder[0]);
     expect(mockInvoke).toHaveBeenCalledWith('deleteAccount', { method: 'POST' });
     expect(mockSignOut).toHaveBeenCalled();
     expect(mockQueryClear).toHaveBeenCalled();
@@ -102,12 +110,29 @@ describe('sign out', () => {
 
     await pressAlertButton(alertSpy, 0, 'Sign Out');
 
+    expect(mockUnregister).toHaveBeenCalledTimes(1);
+    expect(mockUnregister.mock.invocationCallOrder[0]).toBeLessThan(mockSignOut.mock.invocationCallOrder[0]);
     expect(mockSignOut).toHaveBeenCalled();
     expect(mockQueryClear).toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledTimes(1);
   });
 
-  test('keeps the local data when the sign-out call fails', async () => {
+  test('falls back to a local sign-out offline, wipes, and warns', async () => {
+    mockSignOut
+      .mockResolvedValueOnce({ error: new Error('offline') })
+      .mockResolvedValueOnce({ error: null });
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { result } = renderHook(() => useAccountActions());
+
+    act(() => result.current.confirmSignOut());
+    await pressAlertButton(alertSpy, 0, 'Sign Out');
+
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(mockQueryClear).toHaveBeenCalled();
+    expect(alertSpy.mock.calls[1][0]).toBe('Error');
+  });
+
+  test('keeps the local data when even the local sign-out fails', async () => {
     mockSignOut.mockResolvedValue({ error: new Error('offline') });
     const alertSpy = jest.spyOn(Alert, 'alert');
     const { result } = renderHook(() => useAccountActions());
@@ -117,5 +142,57 @@ describe('sign out', () => {
 
     expect(mockQueryClear).not.toHaveBeenCalled();
     expect(alertSpy.mock.calls[1][0]).toBe('Error');
+  });
+});
+
+describe('push-token ordering and re-entry (#96/#107)', () => {
+  test('sign-out warns when the token row could not be removed', async () => {
+    mockUnregister.mockResolvedValue(false);
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { result } = renderHook(() => useAccountActions());
+
+    act(() => result.current.confirmSignOut());
+    await pressAlertButton(alertSpy, 0, 'Sign Out');
+
+    expect(mockSignOut).toHaveBeenCalled();
+    expect(mockQueryClear).toHaveBeenCalled();
+    expect(alertSpy.mock.calls[1][0]).toBe('Error');
+  });
+
+  test('delete proceeds even when token removal fails', async () => {
+    mockUnregister.mockResolvedValue(false);
+    mockInvoke.mockResolvedValue({ data: { deleted: true }, error: null });
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { result } = renderHook(() => useAccountActions());
+
+    act(() => result.current.confirmDeleteAccount());
+    await pressAlertButton(alertSpy, 0, 'Continue');
+    await pressAlertButton(alertSpy, 1, 'Delete permanently');
+
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    expect(alertSpy.mock.calls[2][0]).toBe('Account deleted');
+  });
+
+  test('double-pressing delete invokes the server once', async () => {
+    let resolveInvoke: (value: unknown) => void = () => undefined;
+    mockInvoke.mockReturnValue(new Promise((resolve) => { resolveInvoke = resolve; }));
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { result } = renderHook(() => useAccountActions());
+
+    act(() => result.current.confirmDeleteAccount());
+    await pressAlertButton(alertSpy, 0, 'Continue');
+    const buttons = (alertSpy.mock.calls[1]?.[2] ?? []) as AlertButton[];
+    const confirm = buttons.find((b) => b.text === 'Delete permanently');
+    if (!confirm?.onPress) throw new Error('no confirm button');
+    await act(async () => {
+      confirm.onPress?.();
+      confirm.onPress?.();
+    });
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveInvoke({ data: { deleted: true }, error: null });
+    });
+    expect(result.current.isDeletingAccount).toBe(false);
   });
 });

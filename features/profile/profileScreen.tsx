@@ -6,17 +6,11 @@ import { useRouter } from 'expo-router';
 import { User, Bell, LogOut, Trash2, ChevronRight } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { useAuth } from '@/features/auth';
-import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { ThemeToggle } from './themeToggle';
 import { LanguageToggle } from './languageToggle';
 import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
-import { useSetStore } from '@/features/sets/setStore';
-import { useFilterStore } from '@/features/sets/filterStore';
-import { useBulkStore } from '@/features/sets/bulkStore';
-import { useSubscriptionStore } from '@/features/subscription/subscriptionStore';
-import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import { ThemedPressable } from '@/components/themedPressable';
 import { getGoogleProfile } from './googleProfile';
@@ -49,7 +43,7 @@ function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
             style={{
               position: 'absolute',
               top: 0,
-              // eslint-disable-next-line lotto/no-physical-direction -- avatar image fills its circle from the top-left corner, width 100%
+              // rtl-allow -- avatar image fills its circle from the top-left corner, width 100%
               left: 0,
               width: '100%',
               height: '100%',
@@ -296,7 +290,7 @@ export function ProfileScreen() {
             color: colors.textMuted,
             marginTop: 28,
             marginBottom: 8,
-            // eslint-disable-next-line lotto/no-physical-direction -- RTL-aware: picks the physical side that is the text start
+            // rtl-allow -- RTL-aware: picks the physical side that is the text start
             ...(isRTL ? { marginRight: 4 } : { marginLeft: 4 }),
           }}
         >
@@ -358,7 +352,7 @@ export function ProfileScreen() {
               color: colors.textMuted,
               marginTop: 24,
               marginBottom: 8,
-              // eslint-disable-next-line lotto/no-physical-direction -- RTL-aware: picks the physical side that is the text start
+              // rtl-allow -- RTL-aware: picks the physical side that is the text start
               ...(isRTL ? { marginRight: 4 } : { marginLeft: 4 }),
             }}
           >

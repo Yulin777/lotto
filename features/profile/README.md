@@ -6,4 +6,4 @@ Profile: account, appearance (theme) and language toggles.
 - Language and theme persist in `uiStore` (`ui-storage`).
 - RTL is applied as CSS `direction` on the root view in `app/_layout.tsx`, not via I18nManager.
 - Legal disclaimer (#39, 2026-12-30): neutral text at the bottom of Profile (not affiliated with Mifal HaPais, no ticket sales, entertainment only, 18+), EN + HE in `locales/*.ts` (`profile.disclaimer`). It deliberately has no sentence about past draws and odds (removed by Ivan on 2026-12-29). Below it, a "Privacy Policy" link opens `PRIVACY_POLICY_URL` (`https://lotto-legal.apps.grok.bot/privacy`). Box spacing uses flex `gap`.
-- Account actions (`useAccountActions.ts`, 2026-12-31): sign-out and the two-step delete-account flow, with `clearLocalUserData` wiping sets, filters, the Pro flag and the query cache. The screen renders; the flow is tested as a hook (#96).
+- Account actions (`useAccountActions.ts`, 2026-12-31): sign-out and the two-step delete-account flow, with `clearLocalUserData` wiping sets, filters and the query cache (Pro is server-derived, nothing stored on device). The screen renders; the flow is tested as a hook (#96).
