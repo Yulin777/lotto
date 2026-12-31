@@ -300,6 +300,10 @@ export function ProfileScreen() {
                       text: t('profile.signOut'),
                       style: 'destructive',
                       onPress: async () => {
+                        // Remove this device's push token while the session still
+                        // exists, so the account that leaves stops getting draw
+                        // alerts on this device.
+                        await unregisterPushNotifications();
                         try {
                           const { error } = await supabase.auth.signOut();
                           if (error) throw error;
