@@ -98,7 +98,13 @@ function diff(schema, types) {
   const missingInTypes = [];
   const missingInMigrations = [];
   for (const [table, columns] of schema) {
-    if (IGNORED_TABLES.has(table) || !types.has(table)) continue;
+    if (IGNORED_TABLES.has(table)) continue;
+    // A table the migrations create and the types do not mention at all is the worst
+    // case, not a pass: the app cannot query it and the check used to skip it.
+    if (!types.has(table)) {
+      missingInTypes.push(`${table} (no typed table; every column is missing)`);
+      continue;
+    }
     const typed = types.get(table);
     for (const column of columns) {
       if (!typed.has(column)) missingInTypes.push(`${table}.${column}`);
@@ -117,8 +123,27 @@ function diff(schema, types) {
   return { missingInTypes: missingInTypes.sort(), missingInMigrations: missingInMigrations.sort() };
 }
 
+/**
+ * A parser that reads nothing must never look like agreement: an empty type file, or a
+ * refactor that renames the blocks this reads, would otherwise pass silently (#165 review).
+ */
+function parseProblem(schema, types) {
+  if (schema.size === 0 || types.size === 0) {
+    return `parsed ${schema.size} table(s) from the migrations and ${types.size} from lib/database.types.ts`;
+  }
+  return null;
+}
+
 function main() {
-  const { missingInTypes, missingInMigrations } = diff(schemaFromMigrations(), schemaFromTypes());
+  const schema = schemaFromMigrations();
+  const types = schemaFromTypes();
+  const problem = parseProblem(schema, types);
+  if (problem) {
+    console.error(`Refusing to report agreement: ${problem}.`);
+    process.exitCode = 1;
+    return;
+  }
+  const { missingInTypes, missingInMigrations } = diff(schema, types);
   if (missingInTypes.length === 0 && missingInMigrations.length === 0) {
     console.log('lib/database.types.ts matches the migrations.');
     return;
@@ -137,4 +162,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { schemaFromMigrations, schemaFromTypes, diff };
+module.exports = { schemaFromMigrations, schemaFromTypes, diff, parseProblem };

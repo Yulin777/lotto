@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { schemaFromMigrations, schemaFromTypes, diff } = require('./dbTypesDrift.cjs');
+const { schemaFromMigrations, schemaFromTypes, diff, parseProblem } = require('./dbTypesDrift.cjs');
 
 /** A throwaway tree with the two inputs this check reads. */
 function fixture(migrations: Record<string, string>, types: string) {
@@ -104,6 +104,28 @@ describe('lib/database.types.ts against supabase/migrations (#165)', () => {
         schemaFromTypes(join(root, 'lib', 'database.types.ts')),
       ),
     ).toEqual({ missingInTypes: [], missingInMigrations: [] });
+  });
+
+  it('reports a table the migrations create and the types do not mention at all (#165 review)', () => {
+    const root = fixture(
+      {
+        '001.sql':
+          'create table widgets (\n  id bigint\n);\ncreate table gadgets (\n  id bigint,\n  name text\n);',
+      },
+      typesFile('          id: number;'),
+    );
+    const { missingInTypes } = diff(
+      schemaFromMigrations(join(root, 'supabase', 'migrations')),
+      schemaFromTypes(join(root, 'lib', 'database.types.ts')),
+    );
+    expect(missingInTypes).toContain('gadgets (no typed table; every column is missing)');
+  });
+
+  it('refuses to report agreement when it parsed nothing (#165 review)', () => {
+    expect(parseProblem(new Map(), new Map([['widgets', new Set(['id'])]]))).toContain('parsed 0 table');
+    expect(parseProblem(new Map([['widgets', new Set(['id'])]]), new Map())).toContain('0 from lib/database.types.ts');
+    const both = new Map([['widgets', new Set(['id'])]]);
+    expect(parseProblem(both, new Map([['widgets', new Set(['id'])]]))).toBeNull();
   });
 
   it('passes on this repository', () => {
