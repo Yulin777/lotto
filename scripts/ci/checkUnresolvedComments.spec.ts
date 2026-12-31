@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- the module under test is CommonJS (.cjs), so it is required rather than imported */
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { summarizeThreads, describeThread, formatFailure, fetchReviewThreads } = require('./checkUnresolvedComments.cjs');
