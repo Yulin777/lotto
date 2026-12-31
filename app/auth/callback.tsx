@@ -114,18 +114,11 @@ export default function AuthCallbackScreen() {
 
     const currentSession = async () => (await supabase.auth.getSession()).data.session;
 
-    // Supabase puts the error in error_description, error or error_code (#67).
-    // The code is what detection needs; it is not a message for a person.
-    const callbackError = (p: Record<string, string>) =>
-      p.error_description || p.error || p.error_code || null;
-    /**
-     * What the screen shows. `error_code` is deliberately left out: a callback
-     * carrying only `error_code=identity_already_exists` used to fall through to the
-     * raw machine string in the app's own error styling, which is the behaviour this
-     * refactor must not change (#67 review).
-     */
-    const userMessage = (p: Record<string, string>) =>
-      p.error_description || p.error || t('auth.signInFailed');
+    // Supabase puts the error in error_description, error or error_code (#67). The
+    // code is for detection; a person sees error_description, error or the
+    // translated line - never the raw code (#67 review).
+    const callbackError = (p: Record<string, string>) => p.error_description || p.error || p.error_code || null;
+    const userMessage = (p: Record<string, string>) => p.error_description || p.error || t('auth.signInFailed');
     const settleIfSignedIn = async (): Promise<boolean> => {
       if (!isSignedIn(await currentSession())) return false;
       finish();
@@ -145,13 +138,10 @@ export default function AuthCallbackScreen() {
       return null;
     };
 
-    /**
-     * Returning user: the Google identity already belongs to an existing account.
-     * Sign into that account with a plain OAuth sign-in (once).
-     */
+    /** Returning user: the identity belongs to an existing account - sign into it (once). */
     const fallbackToExistingAccount = async (): Promise<void> => {
-      // Web marks the guard only once the redirect to Google actually starts (below),
-      // so an interrupted attempt doesn't make the next run think it already retried.
+      // Web marks the guard when the redirect actually starts, so an interrupted
+      // attempt does not make the next run think it already retried.
       if (Platform.OS !== 'web') markExistingAccountFallback();
       const redirectTo =
         Platform.OS === 'web' && typeof window !== 'undefined'
@@ -175,9 +165,9 @@ export default function AuthCallbackScreen() {
       if (cancelled) return;
       if (result.type === 'success' && result.url) {
         const p = parseAuthCallbackParams(result.url);
-        const callbackErr = callbackError(p);
-        if (callbackErr) {
-          setError(callbackErr);
+        if (callbackError(p)) {
+          // Same rule as above: never show the raw error code.
+          setError(userMessage(p));
           return;
         }
         const err = await applyParams(p);
