@@ -83,6 +83,11 @@ Deno.serve(async (req) => {
     if (!isNonNegativeInt(offset)) {
       return jsonResponse({ error: true, reason: 'Invalid offset' }, 400);
     }
+    // `notify: "false"` and `notify: 0` used to notify: this endpoint validates
+    // every other field strictly, so it validates this one too (#45, #108).
+    if (notify !== undefined && typeof notify !== 'boolean') {
+      return jsonResponse({ error: true, reason: 'Invalid notify' }, 400);
+    }
 
     // A catch-up passes notify:false for the older draws it backfilled (#108).
     const shouldNotify = notify !== false;
@@ -204,7 +209,7 @@ Deno.serve(async (req) => {
       skipped,
       computeErrors,
       hasMore,
-      notified: !hasMore && shouldNotify,
+      notifyRequested: !hasMore && shouldNotify,
     });
   } catch (error) {
     console.error('[computeMatches] Unexpected error:', error);

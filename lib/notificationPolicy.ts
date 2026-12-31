@@ -7,7 +7,9 @@
  * Only the newest inserted draw is news; the older ones are computed silently.
  */
 export function drawsToNotify(insertedDraws: readonly number[]): number[] {
-  return insertedDraws.length === 0 ? [] : [insertedDraws[insertedDraws.length - 1]];
+  // The newest, not the last in the array: the callers happen to sort today, but
+  // a future one passing page order would bring the burst back (#108).
+  return insertedDraws.length === 0 ? [] : [Math.max(...insertedDraws)];
 }
 
 /** Whether the compute run for `drawNumber` should send notifications. */
