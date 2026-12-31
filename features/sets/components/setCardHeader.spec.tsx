@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { createRef } from 'react';
+import { Pressable } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { SetCardHeader } from './setCardHeader';
+import type { CounterProps } from './filterDetails';
 
 jest.mock('lucide-react-native', () => {
   const { View } = require('react-native');
@@ -19,7 +21,8 @@ describe('SetCardHeader (#112)', () => {
     isPinned: true,
     canShowFilters: false,
     showFilters: false,
-    counterProps: {},
+    // The real props come from useFilterDetails; the header only spreads them.
+    counterProps: { ref: createRef(), onPress: jest.fn() } as unknown as CounterProps,
     onLongPress: jest.fn(),
     createdAtLabel: '06/04/2026',
   };

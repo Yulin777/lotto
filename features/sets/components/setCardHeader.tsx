@@ -1,6 +1,7 @@
 import { View, Text, Pressable } from 'react-native';
 import { Pin, Sparkles } from 'lucide-react-native';
 import { useTheme } from '@/lib/theme';
+import type { CounterProps } from './filterDetails';
 
 interface SetCardHeaderProps {
   /** Source label, with the filter count appended for Expert Pick sets. */
@@ -9,7 +10,7 @@ interface SetCardHeaderProps {
   isPinned: boolean;
   canShowFilters: boolean;
   showFilters: boolean;
-  counterProps: Record<string, unknown>;
+  counterProps: CounterProps;
   onLongPress: () => void;
   createdAtLabel: string;
 }
