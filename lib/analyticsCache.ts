@@ -14,11 +14,18 @@ export function formatCacheDate(iso: string | null | undefined): string | null {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
   }).formatToParts(d);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   const day = get('day');
   const month = get('month');
   const year = get('year');
-  if (!day || !month || !year) return null;
-  return `${day}/${month}/${year}`;
+  const hour = get('hour');
+  const minute = get('minute');
+  if (!day || !month || !year || !hour || !minute) return null;
+  // The time matters as much as the date: a cache computed this morning can be
+  // stale for tonight's draw, and a bare date hides that (#100 review).
+  return `${day}/${month}/${year} ${hour}:${minute}`;
 }

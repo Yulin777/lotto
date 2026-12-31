@@ -102,6 +102,9 @@ export async function runPrecomputeAnalytics(supabaseAdmin: SupabaseClient) {
   };
 }
 
+/** Wait before the retry, doubled per attempt. */
+const RETRY_BACKOFF_MS = 500;
+
 export interface PrecomputeOutcome {
   ok: boolean;
   attempts: number;
@@ -117,6 +120,7 @@ export async function runPrecomputeAnalyticsWithRetry(
   supabaseAdmin: SupabaseClient,
   run: (client: SupabaseClient) => Promise<unknown> = runPrecomputeAnalytics,
   attempts = 2,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Promise<PrecomputeOutcome> {
   let lastError: unknown = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -129,6 +133,9 @@ export async function runPrecomputeAnalyticsWithRetry(
         `[precomputeAnalytics] attempt ${attempt}/${attempts} failed:`,
         err,
       );
+      // Back off before the next attempt: an immediate retry hits the same
+      // overloaded database and burns the second chance (#100 review).
+      if (attempt < attempts) await sleep(RETRY_BACKOFF_MS * attempt);
     }
   }
   return {

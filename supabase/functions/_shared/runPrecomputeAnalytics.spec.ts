@@ -54,4 +54,31 @@ describe('runPrecomputeAnalyticsWithRetry', () => {
     expect(outcome).toEqual({ ok: false, attempts: 2, error: 'boom' });
     consoleError.mockRestore();
   });
+
+  it('waits between attempts instead of retrying straight into the same failure', async () => {
+    const run = jest.fn().mockRejectedValueOnce(new Error('first failure')).mockResolvedValueOnce(undefined);
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const waits: number[] = [];
+
+    const outcome = await runPrecomputeAnalyticsWithRetry(client, run, 2, async (ms) => {
+      waits.push(ms);
+    });
+
+    expect(outcome).toEqual({ ok: true, attempts: 2 });
+    expect(waits).toEqual([500]);
+    consoleError.mockRestore();
+  });
+
+  it('does not wait after the last attempt', async () => {
+    const run = jest.fn().mockRejectedValue(new Error('always'));
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const waits: number[] = [];
+
+    await runPrecomputeAnalyticsWithRetry(client, run, 2, async (ms) => {
+      waits.push(ms);
+    });
+
+    expect(waits).toEqual([500]);
+    consoleError.mockRestore();
+  });
 });
