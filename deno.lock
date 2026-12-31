@@ -52,7 +52,7 @@
         "npm:jest-expo@~58.0.18",
         "npm:jest@~30.5.2",
         "npm:lucide-react-native@0.577",
-        "npm:react-dom@^19.3.0",
+        "npm:react-dom@19.3.0",
         "npm:react-native-gesture-handler@3.3",
         "npm:react-native-reanimated@4.7.1",
         "npm:react-native-safe-area-context@~5.11.1",
@@ -63,7 +63,7 @@
         "npm:react-native-worklets@0.13.3",
         "npm:react-native@0.88.2",
         "npm:react-test-renderer@^19.3.0",
-        "npm:react@^19.3.0",
+        "npm:react@19.3.0",
         "npm:simple-git-hooks@^2.14.0",
         "npm:typescript@~6.0.3",
         "npm:zustand@^5.0.12"

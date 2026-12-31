@@ -2,6 +2,7 @@ import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { selectAllPages } from '../_shared/selectAllPages.ts';
 import { isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
 import { bearerMatches } from '../_shared/timingSafeEqual.ts';
+import { isRetryableStatus, withRetry } from '../_shared/retry.ts';
 
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
@@ -145,6 +146,10 @@ Deno.serve(async (req) => {
 
     if (!tokens || tokens.length === 0) {
       console.log('[sendNotifications] No push tokens found');
+      // Finish the claim before returning: leaving it open strands it until the
+      // takeover window, and a later run for the same draw finds a holder that
+      // already gave up (#136, review 186-1).
+      await finishClaim(0, 0);
       return jsonResponse({ sent: 0, skipped: 0 });
     }
 
@@ -227,17 +232,43 @@ Deno.serve(async (req) => {
 
     for (let i = 0; i < messages.length; i += BATCH_SIZE) {
       const batch = messages.slice(i, i + BATCH_SIZE);
-      try {
-        const response = await fetch(EXPO_PUSH_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify(batch),
-        });
+      // A batch that never reached Expo is safe to resend - nobody received it.
+      // Without this, one 5xx or a dropped connection lost those users' alert for
+      // that draw for good, because the claim is finished either way (#136).
+      const send = await withRetry<Response | null>(async () => {
+        try {
+          const response = await fetch(EXPO_PUSH_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: JSON.stringify(batch),
+          });
+          if (response.ok) return { retry: false, value: response };
+          const errorBody = await response.text();
+          if (isRetryableStatus(response.status)) {
+            console.error(`[sendNotifications] Expo push retryable: ${response.status} ${errorBody}`);
+            return { retry: true };
+          }
+          console.error(`[sendNotifications] Expo push failed: ${response.status} ${errorBody}`);
+          return { retry: false, value: null };
+        } catch (err) {
+          console.error('[sendNotifications] Batch send error, retrying:', err);
+          return { retry: true };
+        }
+      });
 
-        if (response.ok) {
+      const response = send.value;
+      if (send.attempts > 1) {
+        // A retried batch is only "sent" when an attempt actually succeeded; during
+        // an Expo outage every attempt can fail, and the log must not say otherwise
+        // while someone is reading it to find out what happened.
+        const outcome = response && response.ok ? 'succeeded' : 'still failed';
+        console.log(`[sendNotifications] batch ${outcome} after ${send.attempts} attempt(s)`);
+      }
+      try {
+        if (response) {
           sent += batch.length;
           try {
             const payload = await response.json();
@@ -258,13 +289,12 @@ Deno.serve(async (req) => {
             // Non-JSON or empty body; ignore ticket cleanup
           }
         } else {
-          const errorBody = await response.text();
-          console.error(`[sendNotifications] Expo push failed: ${response.status} ${errorBody}`);
+          // Every attempt failed (or the request itself was rejected): these
+          // users do not get this draw's alert.
           failed += batch.length;
         }
       } catch (err) {
-        console.error('[sendNotifications] Batch send error:', err);
-        failed += batch.length;
+        console.error('[sendNotifications] Batch ticket handling error:', err);
       }
     }
 
