@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import { runPrecomputeAnalytics } from '../_shared/runPrecomputeAnalytics.ts';
 
 Deno.serve(async (req) => {
@@ -7,8 +8,8 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const cronSecret = Deno.env.get('CRON_SECRET');
-    const isServiceRole = Boolean(serviceRoleKey) && authHeader === `Bearer ${serviceRoleKey}`;
-    const isCron = Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`;
+    const isServiceRole = await bearerMatches(authHeader, serviceRoleKey);
+    const isCron = await bearerMatches(authHeader, cronSecret);
     let isVaultSecret = false;
     if (!isServiceRole && !isCron && authHeader) {
       const { data } = await supabaseAdmin.rpc('lotto_check_fetch_secret', {
