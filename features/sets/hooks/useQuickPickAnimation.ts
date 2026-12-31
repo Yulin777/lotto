@@ -29,20 +29,36 @@ export function useQuickPickAnimation() {
     timeoutIds.current = [];
   }, []);
 
-  useEffect(() => clearTimers, [clearTimers]);
-
   const setAnimating = useCallback((value: boolean) => {
     animatingRef.current = value;
     setIsAnimating(value);
   }, []);
 
+  // Reset on cleanup as well as on unmount: an effect re-run without a real
+  // unmount (StrictMode's double invoke in dev, Fast Refresh) used to leave the
+  // hook stranded in "running", with Quick Pick disabled for good (#97).
+  useEffect(
+    () => () => {
+      clearTimers();
+      setAnimating(false);
+    },
+    [clearTimers, setAnimating],
+  );
+
   /** Starts the reveal. Returns false when one is already running. */
   const start = useCallback(
     (numbers: number[], { onStart, onNumber, onDone }: StartOptions): boolean => {
       if (animatingRef.current) return false;
+      // Nothing to reveal means no timer would ever clear the flag (#97).
+      if (numbers.length === 0) return false;
 
       setAnimating(true);
-      onStart?.();
+      try {
+        onStart?.();
+      } catch (error) {
+        setAnimating(false);
+        throw error;
+      }
       clearTimers();
 
       numbers.forEach((n, i) => {
@@ -50,8 +66,11 @@ export function useQuickPickAnimation() {
           onNumber(n);
           if (i === numbers.length - 1) {
             const finalId = setTimeout(() => {
-              onDone();
-              setAnimating(false);
+              try {
+                onDone();
+              } finally {
+                setAnimating(false);
+              }
             }, FINAL_MS);
             timeoutIds.current.push(finalId);
           }
@@ -71,5 +90,8 @@ export function useQuickPickAnimation() {
     setAnimating(false);
   }, [clearTimers, setAnimating]);
 
-  return { isAnimating, start, cancel };
+  /** Synchronous "can a reveal start now", for callers that act before starting. */
+  const canStart = useCallback(() => !animatingRef.current, []);
+
+  return { isAnimating, start, cancel, canStart };
 }
