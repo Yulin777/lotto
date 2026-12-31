@@ -12,11 +12,15 @@
     "lint": "eslint --no-config-lookup --config eslint.rtl.config.js .",
     "lint:styles": "node scripts/ci/checkInlineStyles.cjs",
     "lint:styles:warn": "node scripts/ci/checkInlineStyles.cjs --warn",
+    "lint:full": "eslint .",
+    "lint:ratchet": "node scripts/ci/checkLintRatchet.cjs",
     "test:visual": "bash scripts/visual-docker.sh",
     "test:visual:update": "bash scripts/visual-docker.sh --update-snapshots",
     "test:e2e": "playwright test",
     "check:edge": "for f in supabase/functions/*/index.ts; do npx --yes deno@2 check --quiet \"$f\" || exit 1; done",
     "check:freshness": "node scripts/ci/checkDrawFreshness.cjs",
+    "check:filesize": "node scripts/ci/checkFileSize.cjs",
+    "check:filesize:warn": "node scripts/ci/checkFileSize.cjs --warn",
     "release-notes": "node scripts/release-notes.cjs",
     "prepare": "simple-git-hooks"
   },
@@ -89,6 +93,6 @@
   },
   "private": true,
   "simple-git-hooks": {
-    "pre-commit": "npm run typecheck && npm run lint && npm run lint:styles:warn && npm test -- --silent"
+    "pre-commit": "npm run typecheck && npm run lint && npm run check:filesize:warn && npm run lint:styles:warn && npm test -- --silent"
   }
 }

@@ -18,4 +18,15 @@ module.exports = defineConfig([
     files: ['**/*.spec.{ts,tsx}', '**/*.test.{ts,tsx}'],
     rules: { 'lotto/no-physical-direction': 'off' },
   },
+  {
+    // Jest setup runs in the test environment; its globals are not Node ones.
+    files: ['jest.setup.js'],
+    languageOptions: { globals: { jest: 'readonly', require: 'readonly', module: 'readonly' } },
+  },
+  {
+    // Edge functions are Deno: they import https://esm.sh/... URLs, which the
+    // Node resolver behind import/no-unresolved cannot follow.
+    files: ['supabase/functions/**/*.ts'],
+    rules: { 'import/no-unresolved': 'off' },
+  },
 ]);

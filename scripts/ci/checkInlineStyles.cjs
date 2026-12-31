@@ -9,6 +9,8 @@
 // `node scripts/ci/checkInlineStyles.cjs`          fail on a new or grown file
 // `node scripts/ci/checkInlineStyles.cjs --warn`   report only (pre-commit hook)
 // `node scripts/ci/checkInlineStyles.cjs --update` rewrite the baseline
+
+/* global __dirname -- CommonJS script, eslint's node globals are not configured for scripts/. */
 const { execFileSync } = require('node:child_process');
 const { readFileSync, writeFileSync } = require('node:fs');
 const { join, relative } = require('node:path');

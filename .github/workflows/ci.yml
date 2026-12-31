@@ -32,6 +32,10 @@ jobs:
         run: node scripts/ci/checkChangelog.cjs
       - run: npm run typecheck
       - run: npm run lint
+      - name: Full ESLint config (ratchet)
+        run: npm run lint:ratchet
+      - name: 300-line file-size ratchet
+        run: npm run check:filesize
       - name: Inline-style budget (ratchet)
         run: npm run lint:styles
       - run: npx jest --ci
