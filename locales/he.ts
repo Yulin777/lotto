@@ -181,6 +181,7 @@ export const he: Record<TranslationKey, string> = {
   'reveal.buildNewSet': 'בנו סט חדש',
   'reveal.tapToReveal': 'לחצו לחשיפה',
   'reveal.tapHint': 'לחצו כדי לחשוף את תוצאות ההתאמה',
+  'reveal.revealA11y': 'חשיפת התוצאות',
   'reveal.strongMatchA11y': 'המספר החזק, פגיעה!',
   'reveal.strongMissA11y': 'המספר החזק, החטאה',
   'reveal.jackpot': '6/6 + חזק - הפרס הראשון!',
@@ -195,6 +196,7 @@ export const he: Record<TranslationKey, string> = {
   // Analytics
   'analytics.title': 'סטטיסטיקה',
   'analytics.basedOn': 'מבוסס על {{count}} הגרלות',
+  'analytics.cacheUpdated': 'הנתונים חושבו ב-{{date}}',
   'analytics.fullHistory': 'היסטוריית סטטיסטיקה מלאה',
   'analytics.heatmap': 'מפת חום של שכיחות',
   'analytics.heatmapDesc':
@@ -350,4 +352,6 @@ export const he: Record<TranslationKey, string> = {
   'notifications.laterA11y': 'אולי אחר כך',
   'notifications.enable': 'הפעלה',
   'notifications.enableA11y': 'הפעלת התראות',
+  'sets.pinFailed': 'לא הצלחנו לעדכן את ההצמדה',
+  'sets.deleteFailed': 'לא הצלחנו למחוק את הסט',
 };
