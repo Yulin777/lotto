@@ -4,6 +4,11 @@ import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
+import { createLogger } from '../_shared/log.ts';
+
+// Every line carries the draw it belongs to, so one filter shows the whole
+// fetch -> compute -> notify -> analytics chain for that draw (#99).
+const log = createLogger('computeMatches');
 
 const BATCH_SIZE = 100;
 
@@ -45,9 +50,9 @@ async function notifyDrawResults(drawNumber: number, serviceRoleKey: string | un
         body: JSON.stringify({ drawNumber }),
       });
       if (res.ok) return;
-      console.error(`[computeMatches] sendNotifications returned ${res.status} (attempt ${attempt})`);
+      log.error(`sendNotifications returned ${res.status} (attempt ${attempt})`);
     } catch (err) {
-      console.error(`[computeMatches] sendNotifications invoke failed (attempt ${attempt}):`, err);
+      log.error(`sendNotifications invoke failed (attempt ${attempt}):`, err);
     }
   }
 }
@@ -69,6 +74,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
     }
     const { drawNumber, offset = 0, notify = true } = body;
+    log.setDraw(typeof drawNumber === 'number' ? drawNumber : null);
 
     if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
@@ -94,7 +100,7 @@ Deno.serve(async (req) => {
 
     if (drawError || !drawRow) {
       const reason = `Draw ${drawNumber} not found: ${drawError?.message ?? 'no data'}`;
-      console.error('[computeMatches]', reason);
+      log.error(reason);
       return jsonResponse({ error: true, reason: 'Database error' });
     }
 
@@ -109,14 +115,14 @@ Deno.serve(async (req) => {
 
     if (setsError) {
       const reason = `Failed to fetch sets: ${setsError.message}`;
-      console.error('[computeMatches]', reason);
+      log.error(reason);
       return jsonResponse({ error: true, reason: 'Database error' });
     }
 
     const sets = (setRows ?? []).map(mapSetRow);
 
     if (sets.length === 0) {
-      console.log(`[computeMatches] No sets at offset ${offset}, done`);
+      log.info(`No sets at offset ${offset}, done`);
       // Same gate as the final batch: a backfilled older draw stays silent (#108).
       if (offset > 0 && shouldNotify) {
         notifyDrawResults(drawNumber, serviceRoleKey);
@@ -132,7 +138,7 @@ Deno.serve(async (req) => {
       const result = computeMatch(set, draw);
       if (!result.ok) {
         computeErrors++;
-        console.warn(`[computeMatches] Compute failed for set ${set.id}: ${result.error.message}`);
+        log.error(`Compute failed for set ${set.id}: ${result.error.message}`);
         continue;
       }
 
@@ -161,7 +167,7 @@ Deno.serve(async (req) => {
 
       if (insertError) {
         const reason = `Batch insert failed: ${insertError.message}`;
-        console.error('[computeMatches]', reason);
+        log.error(reason);
         return jsonResponse({ error: true, reason: 'Database error' });
       }
 
@@ -171,8 +177,8 @@ Deno.serve(async (req) => {
 
     const hasMore = sets.length === BATCH_SIZE;
 
-    console.log(
-      `[computeMatches] draw=${drawNumber} offset=${offset} processed=${sets.length} ` +
+    log.info(
+      `draw=${drawNumber} offset=${offset} processed=${sets.length} ` +
       `inserted=${inserted} skipped=${skipped} errors=${computeErrors} hasMore=${hasMore}`
     );
 
@@ -187,7 +193,7 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify({ drawNumber, offset: offset + BATCH_SIZE, notify: shouldNotify }),
       }).catch((err) =>
-        console.error('[computeMatches] Self-invoke failed:', err)
+        log.error('Self-invoke failed:', err)
       );
     }
 
@@ -205,7 +211,7 @@ Deno.serve(async (req) => {
       notifyRequested: !hasMore && shouldNotify,
     });
   } catch (error) {
-    console.error('[computeMatches] Unexpected error:', error);
+    log.error('Unexpected error:', error);
     return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });

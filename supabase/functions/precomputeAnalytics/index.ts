@@ -1,6 +1,11 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import { runPrecomputeAnalytics } from '../_shared/runPrecomputeAnalytics.ts';
+import { createLogger } from '../_shared/log.ts';
+
+// Every line carries the draw it belongs to, so one filter shows the whole
+// fetch -> compute -> notify -> analytics chain for that draw (#99).
+const log = createLogger('precomputeAnalytics');
 
 Deno.serve(async (req) => {
   try {
@@ -25,7 +30,7 @@ Deno.serve(async (req) => {
     const result = await runPrecomputeAnalytics(supabaseAdmin);
     return jsonResponse(result);
   } catch (error) {
-    console.error('[precomputeAnalytics] Unexpected error:', error);
+    log.error('Unexpected error:', error);
     return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });
