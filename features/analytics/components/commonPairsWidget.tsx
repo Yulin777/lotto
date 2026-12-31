@@ -61,7 +61,7 @@ function PairBadge({ pair }: { pair: PairEntry }) {
             backgroundColor: colors.accent,
             alignItems: 'center',
             justifyContent: 'center',
-            // eslint-disable-next-line lotto/no-physical-direction -- pair circles are a forced-LTR row (direction ltr)
+            // rtl-allow -- pair circles are a forced-LTR row (direction ltr)
             marginLeft: -10,
             borderWidth: 2.5,
             borderColor: colors.surface,
