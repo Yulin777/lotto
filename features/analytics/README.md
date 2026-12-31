@@ -8,3 +8,4 @@ Analytics screen: range chips, frequency heatmap, overdue, odd/even, sum distrib
 - Trend in the number popup compares appearance rate in the recent half vs earlier half of the range, deadband 1.5 percentage points.
 - Heatmap has no "1–37" label; overdue tooltip has no gambler's-fallacy sentence (2026-12-29).
 - Sum distribution: 20-wide buckets, labels aligned to the swatch side (2026-12-30).
+- `lib/analyticsCompute.ts` keeps `computeAllRangeStats` and re-exports the split modules: `analyticsTypes.ts` (types and shared constants), `analyticsRanges.ts` (cutoffs and range filtering), `analyticsFrequency.ts` (frequency, percentiles, overdue, odd/even), `analyticsSums.ts`, `analyticsPairs.ts`, `analyticsNumbers.ts` (2026-12-31, #112).
