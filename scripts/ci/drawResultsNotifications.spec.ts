@@ -45,7 +45,9 @@ describe('push notifications announce results, not wins', () => {
     expect(read('supabase/functions/computeMatches/index.ts')).toMatch(/sendNotifications/);
   });
 
-  it('keeps the matches table for in-app match display', () => {
-    expect(read('features/reveal/useLatestMatches.ts')).toMatch(/from\('matches'\)/);
+  it('keeps in-app match display on the matches data', () => {
+    // The latest match per set comes from the matches_latest view over the same
+    // table, so in-app display still reads saved matches (#91).
+    expect(read('features/reveal/useLatestMatches.ts')).toMatch(/from\('matches_latest'\)/);
   });
 });
