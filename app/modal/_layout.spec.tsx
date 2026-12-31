@@ -1,9 +1,10 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
 import ModalLayout from './_layout';
+import { ErrorBoundary } from '@/components/errorBoundary';
 
 jest.mock('expo-router', () => {
-  const { View } = require('react-native');
+  const { View } = jest.requireActual('react-native');
   return { Stack: () => <View testID="modal-stack" /> };
 });
 
@@ -19,7 +20,6 @@ describe('modal layout (#67)', () => {
     const Boom = () => {
       throw new Error('boom');
     };
-    const { ErrorBoundary } = require('@/components/errorBoundary');
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { getByText } = render(
       <ErrorBoundary>
