@@ -78,6 +78,23 @@ describe('Pro comes from the server only (#38)', () => {
     expect(result.current.isPro).toBe(false);
   });
 
+  it('ignores the dev override in a release build', async () => {
+    // A release bundle must answer from the server row, not from the override:
+    // with the override on in every build, a shipped app granted Pro to everyone
+    // and never read the row at all (#38 review).
+    const previous = (globalThis as { __DEV__?: boolean }).__DEV__;
+    (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+    delete process.env.EXPO_PUBLIC_DISABLE_DEV_PRO;
+    mockSubscriptionRow.mockResolvedValue({ data: null, error: null });
+
+    const { result } = renderEntitlements();
+
+    await waitFor(() => expect(mockSubscriptionRow).toHaveBeenCalled());
+    expect(result.current.isPro).toBe(false);
+
+    (globalThis as { __DEV__?: boolean }).__DEV__ = previous;
+  });
+
   it('keeps the dev override while it is on', async () => {
     delete process.env.EXPO_PUBLIC_DISABLE_DEV_PRO;
     mockSubscriptionRow.mockResolvedValue({ data: null, error: null });

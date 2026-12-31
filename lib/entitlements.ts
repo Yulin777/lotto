@@ -171,10 +171,15 @@ export function useEntitlements(): Entitlements {
   const { data: usageData } = useSmartPickUsage();
   const setCount = useSetStore((s) => s.sets.length);
 
-  // TODO: Remove DEV override before release
   // Pro comes from the server's subscription row, never from anything persisted
   // on the device: a local flag could be edited to grant it (#38).
-  const isPro = (true && !isDevProOverrideDisabled()) || (subData?.isPro ?? false);
+  //
+  // The dev override is for development builds only. It used to be on in every
+  // build, which meant a release build granted Pro to everyone and never read
+  // the server row at all; a device could also set it. `__DEV__` is false in a
+  // release bundle, so a shipped app always answers from the subscription.
+  const devProOverride = __DEV__ && !isDevProOverrideDisabled();
+  const isPro = devProOverride || (subData?.isPro ?? false);
 
   return computeEntitlements(
     isPro,
