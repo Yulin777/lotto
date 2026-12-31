@@ -3,7 +3,6 @@
 - `precomputeAnalytics`: recomputes every `analytics_cache` row from the stored draws with `max_number = 37`. Scheduled daily by pg_cron (`022`); `fetchDrawResults` also runs it after a new draw and retries once.
 - `fetchDrawResults`: sync. Primary source Lotto Yashir (`syncFromLottoYashir`), scheduled by pg_cron (hourly, plus draw nights). If the request body has `html`, it parses Pais relay HTML (dormant fallback; Pais blocks Supabase and GitHub networks). Stores EXTRA, draw time, `max_number`, and `next_draw` (jackpot, sales close).
 - `precomputeAnalytics`: recomputes `analytics_cache` for all ranges from draws with `max_number = 37`.
-- `computeMatches`: matches saved sets against draws, then calls `sendNotifications`.
 - `seedHistoricalDraws`: seeds draws >= 2254 from Pais.
 - `sendNotifications`: draw-results push ("Tonight's results are in") to users with saved sets. Win wording ("Your set matched N") removed 2026-12-30 (Ivan). No "tap to reveal"; older backfilled draws send no push; a failed set-owner lookup returns 500. Reads push tokens in keyset pages of 500, because the database API returns at most 1,000 rows per request, and finds set owners with the lotto_users_with_sets RPC (migration 016) (#53, 2026-12-30).
 - `validateIap`, `deleteAccount`.
