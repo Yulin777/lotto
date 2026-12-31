@@ -68,3 +68,20 @@ describe('one notification run per draw (#89)', () => {
     expect(timeout).not.toBeNull();
   });
 });
+
+describe('a run that dies mid-send is retried (#89 review)', () => {
+  const sql = readFileSync(
+    join(__dirname, '..', '..', 'supabase', 'migrations', '018_notification_runs.sql'),
+    'utf8',
+  );
+
+  it('schedules a retry that only picks up a claim left open past the timeout', () => {
+    expect(sql).toContain("cron.schedule('lotto-notification-retry', '*/10 * * * *'");
+    expect(sql).toMatch(/r\.finished_at is null/);
+    expect(sql).toMatch(/r\.started_at < now\(\) - interval '15 minutes'/);
+  });
+
+  it('fails at apply time when the secret the retry needs is missing', () => {
+    expect(sql).toMatch(/raise exception 'vault secret lotto_fetch_draw_results is missing/);
+  });
+});
