@@ -3,7 +3,7 @@
   "limit": 300,
   "files": {
     "app/auth/callback.tsx": {
-      "lines": 312,
+      "lines": 311,
       "issue": "#112"
     },
     "app/modal/guruPick.tsx": {
