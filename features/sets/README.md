@@ -11,3 +11,7 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
 - Expert Pick generation state lives in `useGuruGeneration.ts` (one set with a number-by-number reveal, or twenty for the bulk review), including the localized engine errors; the modal keeps the filter cards and the buttons (2026-12-31, #96).
 - The ten Expert Pick filter cards render from `components/guruFilterCards.tsx`, which holds the single `config` subscription; the modal no longer selects eleven store slices (2026-12-31, #96).
+- Network writes for sets live in `setRepository.ts` (`insertSetRemote`, `updatePinRemote`, `deleteSetRemote`), which return a result instead of logging inside the store; `setStore.ts` is local state plus the tombstone list (2026-12-31, #103).
+- Filter sliders: `Slider` (one thumb) and `RangeSlider` (min/max pair) compose the shared `CustomSlider` gesture core in `components/customSlider.tsx`; neither takes a mode flag (2026-12-31).
+- Set cards: `components/setCard.tsx` keeps the card body, the context menu and the reveal delegation; the source badge, pin marker and date live in `setCardHeader.tsx` (2026-12-31, #112).
+- Bulk review cards: `components/swipeCard.tsx` composes `useSwipeCardAnimation` (`swipeCardGesture.ts`, pan + collapse), `SwipeCardHeader` and `SwipeCardNumbers` (2026-12-31, #112).
