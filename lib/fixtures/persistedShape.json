@@ -5,7 +5,7 @@
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",
     "features/results/useDraws.ts ['draws', 'history'] select=*",
     "features/results/useFullDrawHistory.ts ['draws', 'full-history'] select=draw_number, date, time, numbers, strong_number, total_prizes",
-    "features/results/useJackpot.ts ['jackpot', 'next_draw'] select=draw_number, jackpot, double_jackpot, sales_close",
+    "features/results/useJackpot.ts ['jackpot', 'next_draw'] select=draw_number, jackpot, double_jackpot, sales_close, sales_close_at",
     "features/reveal/useLatestMatches.ts ['matches', 'latest', sortedKey] select=*",
     "lib/entitlements.ts ['subscription', 'status'] select=status, expires_at",
     "lib/entitlements.ts ['usage', 'smartPicks', weekStart] select=smart_picks_used",
