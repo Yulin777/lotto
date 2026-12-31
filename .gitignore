@@ -50,3 +50,6 @@ test-results/
 
 # Supabase CLI scratch state
 supabase/.temp/
+
+# PR body drafts written while authoring a slice; never commit them
+.pr-body-*.md

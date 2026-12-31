@@ -33,13 +33,12 @@ describe('draw format rules on the full archive (draws 1035-3999)', () => {
   });
 
   it('every analytics and results query of draws filters max_number = 37', () => {
-    for (const file of [
-      'supabase/functions/_shared/runPrecomputeAnalytics.ts',
-      // Both draws queries moved here (#57).
-      'features/results/drawsRepository.ts',
-    ]) {
-      expect(read(file)).toMatch(/\.eq\(\s*'max_number',\s*37\s*\)/);
-    }
+    const filter = /\.eq\(\s*'max_number',\s*37\s*\)/g;
+    expect(read('supabase/functions/_shared/runPrecomputeAnalytics.ts')).toMatch(filter);
+    // Both draws queries live in one file now (#57), so a single "matches somewhere"
+    // check would pass with the filter deleted from either one. Count them.
+    const repository = read('features/results/drawsRepository.ts');
+    expect(repository.match(filter)).toHaveLength(2);
   });
 
   it('strong numbers above 7 only occur before draw 2254, so strong-number logic must start at 2254', () => {

@@ -31,7 +31,7 @@ export async function fetchNextJackpot(): Promise<NextJackpotRow> {
     jackpot: data?.jackpot != null ? Number(data.jackpot) : null,
     doubleJackpot: data?.double_jackpot != null ? Number(data.double_jackpot) : null,
     drawNumber: data?.draw_number != null ? Number(data.draw_number) : null,
-    salesClose: (data?.sales_close as string | null) ?? null,
-    announcedCloseIso: (data?.sales_close_at as string | null) ?? null,
+    salesClose: data?.sales_close ?? null,
+    announcedCloseIso: data?.sales_close_at ?? null,
   };
 }
