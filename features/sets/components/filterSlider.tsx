@@ -61,9 +61,12 @@ function CustomSlider({
   const lastEmitted = useSharedValue(safeValue);
   const pendingCommit = useSharedValue(safeValue);
 
-  // Keep latest callback without recreating the gesture
+  // Keep the latest callback without recreating the gesture; assigned in an
+  // effect rather than during render (#97).
   const onValueChangeRef = React.useRef(onValueChange);
-  onValueChangeRef.current = onValueChange;
+  React.useEffect(() => {
+    onValueChangeRef.current = onValueChange;
+  }, [onValueChange]);
 
   useEffect(() => {
     if (isDragging.value) return;
