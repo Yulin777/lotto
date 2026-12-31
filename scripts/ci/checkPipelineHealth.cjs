@@ -30,7 +30,9 @@ function evaluatePipelineHealth(input) {
   const hoursSinceClose = closedAt ? (now.getTime() - closedAt.getTime()) / 3600_000 : null;
   const pastGrace = hoursSinceClose !== null && hoursSinceClose > GRACE_HOURS;
 
-  if (pastGrace && !matchCount) {
+  if (pastGrace && matchCount === null) {
+    problems.push(`draw ${latestDraw.drawNumber}: matches could not be counted (lotto_matches_count is unavailable)`);
+  } else if (pastGrace && !matchCount) {
     problems.push(`draw ${latestDraw.drawNumber}: no matches computed ${hoursSinceClose.toFixed(1)}h after the close`);
   }
 
@@ -56,16 +58,33 @@ function evaluatePipelineHealth(input) {
   };
 }
 
+
+/**
+ * Matches for a draw, counted on the server by `lotto_matches_count`, because
+ * the anon role cannot read other users' rows from `matches` (RLS, #153).
+ * Returns null when the RPC is not available yet, so the check reports
+ * "unknown" instead of failing every night.
+ */
+async function matchCountFor(drawNumber) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/lotto_matches_count`, {
+    method: 'POST',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_draw_number: drawNumber }),
+  });
+  if (!res.ok) return null;
+  const value = await res.json();
+  return typeof value === 'number' ? value : null;
+}
+
 async function readInput(now) {
   const draws = await (await rest('draws?select=draw_number,date&max_number=eq.37&order=draw_number.desc&limit=1')).json();
   const latest = draws[0] ?? null;
   if (!latest) return { latestDraw: null, matchCount: 0, analyticsComputedAt: null, notificationRuns: null, now };
 
-  const matchRes = await rest(`matches?draw_number=eq.${latest.draw_number}&select=id`, {
-    Prefer: 'count=exact',
-    Range: '0-0',
-  });
-  const matchCount = Number(matchRes.headers.get('content-range')?.split('/')[1] ?? 0);
+  // `matches` is row-level secured per user, so an anon count is always 0 and
+  // would raise a false alarm every night. The count comes from the definer
+  // function that runs the same check on the server (#153).
+  const matchCount = await matchCountFor(latest.draw_number);
 
   const analytics = await (
     await rest('analytics_cache?select=computed_at&order=computed_at.desc&limit=1')
@@ -74,7 +93,7 @@ async function readInput(now) {
   let notificationRuns = null;
   try {
     const runsRes = await rest(
-      `notification_runs?draw_number=eq.${latest.draw_number}&status=eq.sent&select=id`,
+      `notification_runs?draw_number=eq.${latest.draw_number}&finished_at=not.is.null&select=draw_number`,
       { Prefer: 'count=exact', Range: '0-0' },
     );
     notificationRuns = Number(runsRes.headers.get('content-range')?.split('/')[1] ?? 0);

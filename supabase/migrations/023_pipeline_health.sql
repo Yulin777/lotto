@@ -79,3 +79,23 @@ $$;
 
 -- 05:30 UTC daily: after the draw-night window and before the 08:10 UTC REST check.
 select cron.schedule('lotto-pipeline-health', '30 5 * * *', $$select public.lotto_check_pipeline()$$);
+
+-- The GitHub check runs with the anon key, and `matches` is row-level secured per
+-- user, so an anon count is always 0 and would raise a false alarm every night.
+-- This definer function returns only a count for one draw, nothing about users.
+create or replace function public.lotto_matches_count(p_draw_number integer)
+returns bigint
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select count(*) from matches where draw_number = p_draw_number;
+$$;
+
+revoke execute on function public.lotto_matches_count(integer) from public;
+grant execute on function public.lotto_matches_count(integer) to anon, authenticated;
+
+-- The checker writes rows, so no client role may call it; the cron job runs as
+-- the owner, which keeps its own execute right.
+revoke execute on function public.lotto_check_pipeline() from public, anon, authenticated;

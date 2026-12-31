@@ -23,6 +23,15 @@ describe('pipeline_health migration', () => {
   it('is scheduled daily after the draw-night window', () => {
     expect(migration).toContain("cron.schedule('lotto-pipeline-health', '30 5 * * *'");
   });
+
+  it('lets the anon REST check count matches without exposing rows', () => {
+    expect(migration).toContain('create or replace function public.lotto_matches_count');
+    expect(migration).toMatch(/grant execute on function public\.lotto_matches_count\(integer\) to anon/);
+  });
+
+  it('does not let a client role run the checker', () => {
+    expect(migration).toMatch(/revoke execute on function public\.lotto_check_pipeline\(\) from public, anon, authenticated/);
+  });
 });
 
 describe('the GitHub checks', () => {

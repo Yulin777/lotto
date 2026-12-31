@@ -55,4 +55,16 @@ describe('evaluatePipelineHealth', () => {
     );
     expect(result.ok).toBe(true);
   });
+
+  test('reports a missing count function instead of a false failure', () => {
+    const result = evaluatePipelineHealth(input({ matchCount: null }));
+    expect(result.ok).toBe(false);
+    expect(result.problems.join(' ')).toContain('could not be counted');
+  });
+
+  test('still fails when the count is zero after the grace window', () => {
+    const result = evaluatePipelineHealth(input({ matchCount: 0 }));
+    expect(result.ok).toBe(false);
+    expect(result.problems.join(' ')).toContain('no matches computed');
+  });
 });
