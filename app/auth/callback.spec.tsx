@@ -65,6 +65,7 @@ function setLocation(pathAndQuery: string) {
     value: {
       origin: ORIGIN,
       href: ORIGIN + pathAndQuery,
+      pathname: pathAndQuery.split(/[?#]/)[0],
       assign,
     },
   });
@@ -147,6 +148,28 @@ test('web: implicit-flow tokens in the callback are refused, never setSession', 
   expect((await screen.findAllByText('Sign-in failed. Please try again.')).length).toBeGreaterThan(0);
   expect(supabase.auth.setSession).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
+});
+
+test('web: the scrub keeps a sub-path deployment inside the app (#109)', async () => {
+  setLocation('/lotto/auth/callback?error=access_denied&error_description=Nope&code=leftover');
+  render(<AuthCallbackScreen />);
+
+  expect(await screen.findByText('Nope')).toBeTruthy();
+  expect(replaceState).toHaveBeenCalledWith(null, '', '/lotto/auth/callback');
+});
+
+test('web: a successful callback leaves the destination to the router (#109)', async () => {
+  setLocation('/lotto/auth/callback?code=good-code');
+  supabase.auth.exchangeCodeForSession.mockImplementation(async () => {
+    mockSession = { user: { is_anonymous: false } };
+    return { data: {}, error: null };
+  });
+  render(<AuthCallbackScreen />);
+
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile'));
+  // The scrub is the security point: assert it ran with the current path, not
+  // only that some other destination was not used (#109).
+  expect(replaceState).toHaveBeenCalledWith(null, '', '/lotto/auth/callback');
 });
 
 test('web: a failed callback scrubs code and tokens from the address bar', async () => {
