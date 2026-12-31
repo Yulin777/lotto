@@ -11,3 +11,4 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
 - Quick Pick (`quickPick.ts`) fills the grid using crypto randomness (`expo-crypto` `getRandomValues` with rejection sampling, `secureRandomInt`; #66, 2026-12-30); the user saves with Save Set / "Lock In Before Draw" (draw days). The reveal timing and its running flag live in `hooks/useQuickPickAnimation.ts`: the flag is state so the button renders disabled while the numbers land, with a ref kept only as the synchronous re-entry guard (#97, 2026-12-30).
 - Expert Pick (`app/modal/guruPick.tsx`, `filterEngine.ts`): needs at least one active filter. "Avoid Past Winners" rejects exact past winning combinations from the latest 50 draws.
+- Bulk review cards: `components/swipeCard.tsx` composes `useSwipeCardAnimation` (`swipeCardGesture.ts`, pan + collapse), `SwipeCardHeader` and `SwipeCardNumbers` (2026-12-31, #112).
