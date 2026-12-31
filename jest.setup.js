@@ -69,3 +69,13 @@ jest.mock('react-native-gesture-handler', () => {
     },
   };
 });
+
+// The app starts in Hebrew for a new install (#72). The specs assert English
+// strings unless they ask for Hebrew, so each test file starts from English and
+// a test that wants Hebrew sets it itself.
+try {
+  const { useUIStore } = require('@/features/ui/uiStore');
+  useUIStore.setState({ language: 'en' });
+} catch {
+  // A suite that does not load the store does not care about the language.
+}

@@ -37,7 +37,9 @@ export const useUIStore = create<UIState>()(
   persist(
     (set) => ({
       colorScheme: 'system',
-      language: 'en',
+      // Hebrew is the app's first language: a new install starts in it, and a
+      // saved choice still wins because this value is persisted (#72).
+      language: 'he',
       setLanguage: (lang) => set({ language: lang === 'he' ? 'he' : 'en' }),
       hasSeenQuickPickPrompt: false,
       dismissQuickPickPrompt: () => set({ hasSeenQuickPickPrompt: true }),
