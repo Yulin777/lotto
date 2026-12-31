@@ -10,3 +10,4 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
 - Network writes for sets live in `setRepository.ts` (`insertSetRemote`, `updatePinRemote`, `deleteSetRemote`), which return a result instead of logging inside the store; `setStore.ts` is local state plus the tombstone list (2026-12-31, #103).
+- Pin and delete are `useMutation` hooks (`useSetMutations.ts`): the store updates first, a failed write rolls the store back and shows an error, and the tombstone-based sync engine in `useSyncSets` is left alone (2026-12-31, #101).

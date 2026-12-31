@@ -15,6 +15,8 @@ export const en = {
   'common.cancel': 'Cancel',
   'common.delete': 'Delete',
   'common.error': 'Error',
+  'sets.pinFailed': 'Could not update the pin',
+  'sets.deleteFailed': 'Could not delete the set',
   'common.manual': 'Manual',
   'common.quickPick': 'Quick Pick',
   'common.guruPick': 'Expert Pick',

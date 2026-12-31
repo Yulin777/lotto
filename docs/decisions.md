@@ -18,3 +18,4 @@
 - 2026-12-30: Removed unused NativeWind/Tailwind (deps, babel/metro wiring, tailwind.config.js); styling stays inline styles from lib/theme.ts (#59).
 - 2026-12-30: Neutral legal disclaimer in Profile (not affiliated with Mifal HaPais, entertainment only, 18+) with a privacy policy link; store listing disclaimer aligned and privacy URL filled in (#39).
 - 2026-12-31: Set writes to Supabase moved into `setRepository.ts` with typed results; the store keeps local state and tombstones only (#103).
+- 2026-12-31: Pin and delete go through `useMutation` with an optimistic store update, rollback and a visible error; the local-first sync engine keeps its own path (#101).

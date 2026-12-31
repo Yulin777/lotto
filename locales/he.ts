@@ -17,6 +17,8 @@ export const he: Record<TranslationKey, string> = {
   'common.cancel': 'ביטול',
   'common.delete': 'מחיקה',
   'common.error': 'שגיאה',
+  'sets.pinFailed': 'לא הצלחנו לעדכן את ההצמדה',
+  'sets.deleteFailed': 'לא הצלחנו למחוק את הסט',
   'common.manual': 'ידני',
   'common.quickPick': 'בחירה מהירה',
   'common.guruPick': 'בחירת מומחה',
