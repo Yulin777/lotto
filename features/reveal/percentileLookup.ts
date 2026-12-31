@@ -1,5 +1,5 @@
 import { translate } from '@/lib/i18n';
-import { isJackpot, percentileTable } from '@/lib/percentile';
+import { isJackpot, percentileKey, percentileTable } from '@/lib/percentile';
 
 /**
  * Reveal text for a match result. The table itself lives in `lib/percentile.ts`,
@@ -11,7 +11,8 @@ export function getPercentileText(
   strongMatched: boolean,
   totalCombinations?: number,
 ): string {
-  const key = String(matchCount) + (strongMatched ? 's' : '');
+  // One key format, from the module that owns the table (#87).
+  const key = percentileKey(matchCount, strongMatched);
   const value = percentileTable()[key];
 
   if (value === undefined) {

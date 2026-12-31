@@ -42,7 +42,11 @@ export function percentileValue(matchCount: number, strongMatched: boolean): num
   return PERCENTILE_VALUES[percentileKey(matchCount, strongMatched)] ?? 0;
 }
 
-/** Every key and value, for tests and for the reveal text. */
+/**
+ * Every key and value, for tests and for the reveal text. Frozen: `Readonly` is
+ * a compile-time promise only, and a caller that mutated the returned object
+ * would move the table both the reveal and `computeMatches` read (#87).
+ */
 export function percentileTable(): Readonly<Record<string, number>> {
-  return PERCENTILE_VALUES;
+  return Object.freeze({ ...PERCENTILE_VALUES });
 }

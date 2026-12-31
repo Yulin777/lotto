@@ -40,3 +40,15 @@ describe('percentile table (#87)', () => {
     expect(percentileValue(9, false)).toBe(0);
   });
 });
+
+describe('the shared table cannot be moved at runtime (#87)', () => {
+  it('returns a frozen copy, so a caller cannot change what computeMatches reads', () => {
+    const table = percentileTable();
+
+    expect(Object.isFrozen(table)).toBe(true);
+    // A write is a no-op on a frozen object rather than an error in sloppy mode.
+    (table as Record<string, number>)['6s'] = 1;
+    expect(table['6s']).toBe(100);
+    expect(percentileValue(6, true)).toBe(100);
+  });
+});
