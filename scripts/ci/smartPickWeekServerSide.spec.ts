@@ -32,6 +32,15 @@ describe('the free Expert Pick week is derived on the server (#84)', () => {
     expect(sql).toContain('and u.week_start = public.usage_week_start(now())');
   });
 
+  it('keeps the read side working after the helper is revoked', () => {
+    // smart_picks_used runs as the caller, so the revoke below would take the
+    // week helper away from it and the free cap would read as 0 forever (#84).
+    expect(sql).toContain('revoke all on function public.usage_week_start(timestamptz) from public');
+    expect(sql).toMatch(
+      /create or replace function public\.smart_picks_used\(\)[\s\S]*?language sql\s+security definer/,
+    );
+  });
+
   it('leaves the client no week to send and no week to compute', () => {
     expect(entitlements).not.toContain('p_week_start');
     expect(entitlements).not.toContain('toISOString');
