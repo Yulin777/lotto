@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const read = (...parts: string[]) => readFileSync(join(__dirname, '..', '..', ...parts), 'utf8');
 
-const migration = read('supabase', 'migrations', '018_schedule_precompute_analytics.sql');
+const migration = read('supabase', 'migrations', '022_schedule_precompute_analytics.sql');
 const fetchDrawResults = read('supabase', 'functions', 'fetchDrawResults', 'index.ts');
 const shared = read('supabase', 'functions', '_shared', 'runPrecomputeAnalytics.ts');
 
