@@ -1,4 +1,4 @@
-import { View, Text, Pressable, Linking } from 'react-native';
+import { View, Text, Pressable, Linking, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRight, Sparkles } from 'lucide-react-native';
 import { useTheme } from '@/lib/theme';
@@ -22,19 +22,7 @@ export function AboutSection() {
         accessibilityRole="button"
         accessibilityLabel={t('profile.whatsNewA11y')}
         testID="profile-whats-new"
-        style={{
-          marginTop: 24,
-          borderRadius: 14,
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.border,
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-        }}
+        style={[styles.whatsNewButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Sparkles size={17} color={colors.textSecondary} strokeWidth={1.8} />
@@ -48,16 +36,7 @@ export function AboutSection() {
       {/* Legal disclaimer (#39): neutral; deliberately no "past draws don't affect odds" sentence. */}
       <View
         testID="profile-disclaimer"
-        style={{
-          marginTop: 24,
-          borderRadius: 14,
-          backgroundColor: colors.surfaceSecondary,
-          borderWidth: 1,
-          borderColor: colors.border,
-          padding: 14,
-          alignItems: 'center',
-          gap: 8,
-        }}
+        style={[styles.disclaimer, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
       >
         <Text
           style={{
@@ -84,3 +63,26 @@ export function AboutSection() {
     </View>
   );
 }
+
+// Static layout lives here; only the theme colours stay inline (#106, #175).
+const styles = StyleSheet.create({
+  whatsNewButton: {
+    marginTop: 24,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  disclaimer: {
+    marginTop: 24,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    alignItems: 'center',
+    gap: 8,
+  },
+});

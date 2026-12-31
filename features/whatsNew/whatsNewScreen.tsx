@@ -1,4 +1,4 @@
-import { ScrollView, Text, View, Pressable } from 'react-native';
+import { ScrollView, Text, View, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { X } from 'lucide-react-native';
@@ -23,16 +23,8 @@ export function WhatsNewScreen() {
   const groups = groupsInLanguage(release, language);
 
   return (
-    <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 16,
-          paddingVertical: 10,
-        }}
-      >
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg }]}>
+      <View style={styles.header}>
         <Text style={{ fontSize: 18, fontWeight: '600', color: colors.text }}>
           {t('whatsNew.title')}
         </Text>
@@ -40,14 +32,7 @@ export function WhatsNewScreen() {
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            backgroundColor: colors.surfaceSecondary,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          style={[styles.close, { backgroundColor: colors.surfaceSecondary }]}
         >
           <X size={18} color={colors.textSecondary} />
         </Pressable>
@@ -66,29 +51,10 @@ export function WhatsNewScreen() {
         ) : (
           groups.map((group) => (
             <View key={group.category} testID={`whatsNew-${group.category}`} style={{ marginTop: 20 }}>
-              <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: '600',
-                  letterSpacing: 0.6,
-                  textTransform: 'uppercase',
-                  color: colors.textMuted,
-                  marginBottom: 8,
-                }}
-              >
+              <Text style={[styles.groupLabel, { color: colors.textMuted }]}>
                 {t(CATEGORY_LABEL[group.category])}
               </Text>
-              <View
-                style={{
-                  borderRadius: 16,
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  paddingHorizontal: 16,
-                  paddingVertical: 12,
-                  gap: 10,
-                }}
-              >
+              <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 {group.lines.map((line, index) => (
                   <Text
                     key={index}
@@ -106,3 +72,24 @@ export function WhatsNewScreen() {
     </SafeAreaView>
   );
 }
+
+// Static layout lives here; only the theme colours stay inline (#106, #175).
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  groupLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: 8,
+  },
+  card: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
+});
