@@ -19,7 +19,7 @@ async function rest(path, extraHeaders = {}) {
  * a database. `input` is what the REST reads returned.
  */
 function evaluatePipelineHealth(input) {
-  const { latestDraw, matchCount, analyticsComputedAt, notificationRuns, now } = input;
+  const { latestDraw, matchCount, analyticsComputedAt, notificationRuns, httpFailures, now } = input;
   const problems = [];
 
   if (!latestDraw) {
@@ -48,12 +48,21 @@ function evaluatePipelineHealth(input) {
     problems.push(`draw ${latestDraw.drawNumber}: no notification run recorded`);
   }
 
+  // pg_net sends are fire-and-forget, so a 401 or a timeout on the analytics or
+  // notification call only shows up here (#99). `null` means the response log is
+  // not readable on this project, which is "cannot tell", not a failure.
+  if (pastGrace && httpFailures !== null && httpFailures !== undefined && httpFailures > 0) {
+    problems.push(`draw ${latestDraw.drawNumber}: ${httpFailures} pg_net send(s) failed since the close`);
+  }
+
   return {
     ok: problems.length === 0,
     problems,
     summary:
       problems.length === 0
-        ? `Draw ${latestDraw.drawNumber}: ${matchCount} matches, analytics computed ${analyticsComputedAt ?? 'never'}.`
+        ? `Draw ${latestDraw.drawNumber}: ${matchCount} matches, analytics computed ${analyticsComputedAt ?? 'never'}, ${
+            httpFailures === null || httpFailures === undefined ? 'pg_net responses unreadable' : `${httpFailures} failed pg_net sends`
+          }.`
         : problems.join('; '),
   };
 }
@@ -92,10 +101,28 @@ async function notificationRunsFor(drawNumber) {
   return typeof value === 'number' ? value : null;
 }
 
+/**
+ * Failed pg_net responses since the close, counted on the server by
+ * `lotto_http_failures` (migration 026). Returns null when the RPC is unavailable,
+ * so a project without pg_net reports "unknown" rather than a false alarm.
+ */
+async function httpFailuresSince(since) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/lotto_http_failures`, {
+    method: 'POST',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_since: since }),
+  });
+  if (!res.ok) return null;
+  const value = await res.json();
+  return typeof value === 'number' ? value : null;
+}
+
 async function readInput(now) {
   const draws = await (await rest('draws?select=draw_number,date&max_number=eq.37&order=draw_number.desc&limit=1')).json();
   const latest = draws[0] ?? null;
-  if (!latest) return { latestDraw: null, matchCount: 0, analyticsComputedAt: null, notificationRuns: null, now };
+  if (!latest) {
+    return { latestDraw: null, matchCount: 0, analyticsComputedAt: null, notificationRuns: null, httpFailures: null, now };
+  }
 
   // `matches` is row-level secured per user, so an anon count is always 0 and
   // would raise a false alarm every night. The count comes from the definer
@@ -113,12 +140,14 @@ async function readInput(now) {
 
   // The close of the draw date, 22:45 Israel time; the draw itself follows a few minutes later.
   const closedAt = `${latest.date}T20:45:00.000Z`;
+  const httpFailures = await httpFailuresSince(closedAt);
 
   return {
     latestDraw: { drawNumber: latest.draw_number, date: latest.date, closedAt },
     matchCount,
     analyticsComputedAt: analytics[0]?.computed_at ?? null,
     notificationRuns,
+    httpFailures,
     now,
   };
 }

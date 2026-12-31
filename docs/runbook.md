@@ -26,9 +26,14 @@ time, and say in the issue which step you reached:
 
 - `scripts/ci/checkDrawFreshness.cjs` (07:00 UTC): fails when no new draw arrived.
 - `scripts/ci/checkPipelineHealth.cjs` (08:10 UTC): fails when the latest draw has no matches,
-  no notification run, or an analytics cache older than the close. Both run in GitHub Actions,
-  so a failure is an email from GitHub.
-- `pipeline_health` (migration 019) keeps the server-side record:
+  no notification run, an analytics cache older than the close, or a failed pg_net send since the
+  close (`lotto_http_failures`, migration 026 - pg_net is fire-and-forget, so a 401 or timeout on
+  the analytics or notification call shows up nowhere else).
+- A failed run also opens a GitHub issue labelled `pipeline-alert`
+  (`scripts/ci/raisePipelineAlert.cjs`, the last step of the workflow). Later failures comment on
+  that issue instead of opening another; close it once the cause is fixed.
+- `pipeline_health` (migration 023) keeps the server-side record, including the `http_sends`
+  check from migration 026:
   `select checked_at, check_name, status, detail from pipeline_health order by checked_at desc limit 20;`
 - If the health check fails, the order to look at things: `fetchDrawResults` logs (did the draw
   arrive?), `computeMatches` (were matches computed?), `sendNotifications` (did the invoke land?),

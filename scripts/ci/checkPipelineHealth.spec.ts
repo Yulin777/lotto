@@ -8,6 +8,7 @@ const input = (overrides: Record<string, unknown> = {}) => ({
   matchCount: 12,
   analyticsComputedAt: '2026-12-29T23:30:00.000Z',
   notificationRuns: 1,
+  httpFailures: 0,
   now,
   ...overrides,
 });
@@ -41,6 +42,22 @@ describe('evaluatePipelineHealth', () => {
     const result = evaluatePipelineHealth(input({ notificationRuns: 0 }));
     expect(result.ok).toBe(false);
     expect(result.problems[0]).toContain('no notification run recorded');
+  });
+
+  test('fails when a pg_net send failed since the close (#99)', () => {
+    const result = evaluatePipelineHealth(input({ httpFailures: 2 }));
+    expect(result.ok).toBe(false);
+    expect(result.problems[0]).toContain('2 pg_net send(s) failed since the close');
+  });
+
+  test('reports unreadable pg_net responses instead of a false failure', () => {
+    const result = evaluatePipelineHealth(input({ httpFailures: null }));
+    expect(result.ok).toBe(true);
+    expect(result.summary).toContain('pg_net responses unreadable');
+  });
+
+  test('names the failed sends in the passing summary too', () => {
+    expect(evaluatePipelineHealth(input()).summary).toContain('0 failed pg_net sends');
   });
 
   test('skips the notification check when the table does not exist yet', () => {
