@@ -16,6 +16,7 @@ import { PulsingPlaceholder } from './components/pulsingPlaceholder';
 import { PrizeTierTable } from './components/prizeTierTable';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { useNow } from '@/lib/useNow';
 import { WebPullToRefresh } from './components/webPullToRefresh';
 import { LoadErrorRetry } from '@/components/loadErrorRetry';
 
@@ -50,7 +51,7 @@ export function ResultsScreen() {
   const lastDropDrawNumber = useUIStore((s) => s.lastResultsDropDrawNumber);
   const setLastDropDrawNumber = useUIStore((s) => s.setLastResultsDropDrawNumber);
 
-  const now = new Date();
+  const now = useNow();
   const drawDay = isDrawDay(now);
   const stale = latestDraw ? isResultStale(latestDraw.date, now) : false;
   const showPlaceholder = drawDay && (!latestDraw || stale);
