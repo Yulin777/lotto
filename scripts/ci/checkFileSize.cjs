@@ -27,12 +27,10 @@ function isCheckedFile(relPath) {
 }
 
 function walk(dir, out = []) {
-  let entries;
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return out;
-  }
+  // No try/catch: a missing or unreadable checked directory used to return no
+  // files, so a rename (features -> feature) passed the gate with nothing
+  // checked. A gate that cannot see the tree is red (#105 review).
+  const entries = readdirSync(dir);
   for (const name of entries) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) walk(full, out);
@@ -70,11 +68,18 @@ function findViolations(baselineFiles, sizes, limit = LIMIT) {
       shrank.push({ path: relPath, was: recorded.lines, now: lines, issue: recorded.issue });
     }
   }
+  // A baseline entry with no file on disk is stale: report it, or a file later
+  // recreated at that path silently inherits its over-limit allowance.
+  const stale = Object.keys(baselineFiles)
+    .filter((relPath) => sizes[relPath] === undefined)
+    .map((relPath) => ({ path: relPath, was: baselineFiles[relPath].lines, issue: baselineFiles[relPath].issue }));
+
   const byPath = (a, b) => a.path.localeCompare(b.path);
   return {
     newFiles: newFiles.sort(byPath),
     grown: grown.sort(byPath),
     shrank: shrank.sort(byPath),
+    stale: stale.sort(byPath),
   };
 }
 
@@ -98,8 +103,11 @@ function main() {
 
   const warnOnly = process.argv.includes('--warn');
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
-  const { newFiles, grown, shrank } = findViolations(baseline.files, sizes, baseline.limit ?? LIMIT);
+  const { newFiles, grown, shrank, stale } = findViolations(baseline.files, sizes, baseline.limit ?? LIMIT);
 
+  for (const { path, was, issue } of stale) {
+    console.log(`gone: ${path} is in the baseline (${was} lines) but no longer exists; drop its entry (${issue})`);
+  }
   for (const { path, was, now, issue } of shrank) {
     console.log(`smaller: ${path} ${was} -> ${now} lines${now <= LIMIT ? ` (under the limit; drop its entry, ${issue})` : ''}`);
   }

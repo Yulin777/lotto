@@ -1,7 +1,8 @@
 import { createRequire } from 'node:module';
 
 // The gate is a CommonJS script; load it the way a CommonJS caller would.
-const { LIMIT, isCheckedFile, findViolations } = createRequire(__filename)('./checkFileSize.cjs');
+const { join } = require('node:path');
+const { LIMIT, isCheckedFile, findViolations, currentSizes } = createRequire(__filename)('./checkFileSize.cjs');
 
 describe('300-line file-size ratchet (#105)', () => {
   it('checks app TS/TSX files and skips specs, tests and generated fixtures', () => {
@@ -44,5 +45,20 @@ describe('300-line file-size ratchet (#105)', () => {
     const { shrank } = findViolations(baseline, { 'lib/paisParser.ts': 288 });
 
     expect(shrank).toEqual([{ path: 'lib/paisParser.ts', was: 313, now: 288, issue: '#112' }]);
+  });
+});
+
+describe('the ratchet cannot pass blind (#105)', () => {
+  it('reports a baseline entry whose file is gone, so a recreated file cannot inherit it', () => {
+    const { stale } = findViolations(
+      { 'app/old.tsx': { lines: 420, issue: '#67' } },
+      {},
+    );
+
+    expect(stale).toEqual([{ path: 'app/old.tsx', was: 420, issue: '#67' }]);
+  });
+
+  it('throws when a checked directory is missing instead of checking nothing', () => {
+    expect(() => currentSizes(join(__dirname, 'fixtures-that-do-not-exist'))).toThrow();
   });
 });
