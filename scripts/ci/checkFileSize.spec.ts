@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 
 // The gate is a CommonJS script; load it the way a CommonJS caller would.
-const { join } = require('node:path');
 const { LIMIT, isCheckedFile, findViolations, currentSizes } = createRequire(__filename)('./checkFileSize.cjs');
 
 describe('300-line file-size ratchet (#105)', () => {
