@@ -14,7 +14,6 @@ import { useUIStore } from '@/features/ui/uiStore';
 import { useSetStore } from '@/features/sets/setStore';
 import { useFilterStore } from '@/features/sets/filterStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
-import { useSubscriptionStore } from '@/features/subscription/subscriptionStore';
 import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import { ThemedPressable } from '@/components/themedPressable';
@@ -26,7 +25,6 @@ async function clearLocalUserData() {
   useSetStore.setState({ sets: [], pendingDeletes: [] });
   useFilterStore.getState().resetFilters();
   useBulkStore.getState().clear();
-  useSubscriptionStore.getState().setPro(false);
   queryClient.clear();
   try {
     await asyncStoragePersister.removeClient();

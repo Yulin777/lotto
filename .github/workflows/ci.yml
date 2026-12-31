@@ -34,6 +34,8 @@ jobs:
       - run: npm run lint
       - name: Full ESLint config (ratchet)
         run: npm run lint:ratchet
+      - name: Dependency advisories (allowlist ratchet)
+        run: npm run check:audit
       - run: npx jest --ci
       - name: Type-check Supabase edge functions (Deno)
         uses: denoland/setup-deno@v2

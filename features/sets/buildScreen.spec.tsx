@@ -17,6 +17,11 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'Success' },
 }));
 
+jest.mock('./quickPick', () => {
+  const actual = jest.requireActual('./quickPick');
+  return { ...actual, generateQuickPick: jest.fn(actual.generateQuickPick) };
+});
+
 jest.mock('expo-crypto', () => ({
   randomUUID: () => 'mock-uuid-' + Math.random().toString(36).slice(2),
   // Quick Pick uses getRandomValues (#66); fill with Web Crypto like the real module.
@@ -112,6 +117,39 @@ describe('BuildScreen', () => {
 
     fireEvent.press(getAllByLabelText(/^Number 10(,|$)/)[0]);
     expect(getByText('1/8')).toBeTruthy();
+  });
+
+  it('generates one set for two taps in the same tick (#97)', () => {
+    // The disabled state only updates after the handler returns, so a second tap
+    // in the same tick used to pass the state check and generate a set the
+    // reveal never shows. The guard is the hook's ref, not the state.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { generateQuickPick } = require('./quickPick') as { generateQuickPick: jest.Mock };
+    const { getByLabelText } = render(<BuildScreen />);
+    const quickPick = getByLabelText('Quick Pick — generate random numbers');
+    generateQuickPick.mockClear();
+
+    act(() => {
+      fireEvent.press(quickPick);
+      fireEvent.press(quickPick);
+    });
+
+    expect(generateQuickPick).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders Quick Pick as disabled while the reveal runs (#97)', () => {
+    const { getByLabelText } = render(<BuildScreen />);
+    const quickPick = () => getByLabelText('Quick Pick — generate random numbers');
+
+    expect(quickPick().props.accessibilityState.disabled).toBe(false);
+
+    fireEvent.press(quickPick());
+    expect(quickPick().props.accessibilityState.disabled).toBe(true);
+
+    act(() => {
+      jest.runAllTimers();
+    });
+    expect(quickPick().props.accessibilityState.disabled).toBe(false);
   });
 
   it('cancels in-progress Quick Pick animation cleanly when user taps a number manually', () => {
