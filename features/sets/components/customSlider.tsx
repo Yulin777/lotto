@@ -146,7 +146,7 @@ export function CustomSlider({
   const thumbStyle = useAnimatedStyle(() => {
     const w = trackWidthSV.value;
     return {
-      // eslint-disable-next-line lotto/no-physical-direction -- slider track is forced LTR (direction ltr)
+      // rtl-allow -- slider track is forced LTR (direction ltr)
       left: w > 0 ? Math.max(0, Math.min(w - 18, thumbLeft.value * w - 9)) : 0,
     };
   });

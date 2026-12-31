@@ -113,7 +113,7 @@ describe('an announced close only moves its own draw (#90)', () => {
 
 describe('a second announcement reaches what already rendered (#90 review)', () => {
   it('notifies subscribers only when the close actually changes', () => {
-    const seen: Array<Date | null> = [];
+    const seen: (Date | null)[] = [];
     const unsubscribe = subscribeAnnouncedSalesClose(() => seen.push(getAnnouncedSalesClose()));
 
     setAnnouncedSalesClose(new Date('2026-12-29T20:30:00.000Z'));

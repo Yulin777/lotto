@@ -91,7 +91,7 @@ function main() {
       if ((rank[severity] ?? 0) > (rank[entry.severity] ?? 0)) entry.severity = severity;
       if (!entry.advisories.includes(id)) entry.advisories.push(id);
     }
-    for (const [packageName, entry] of Object.entries(packages)) entry.advisories.sort();
+    for (const entry of Object.values(packages)) entry.advisories.sort();
     writeFileSync(
       allowlistPath,
       `${JSON.stringify({ note: 'Known `npm audit --omit=dev` advisories (#94). CI fails on anything not listed here. Regenerate with node scripts/ci/checkAudit.cjs --update.', packages }, null, 2)}\n`,
