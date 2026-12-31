@@ -29,9 +29,12 @@ export function checkConsecutive(numbers: number[], maxConsec: number): boolean 
   return true;
 }
 
-export function checkAvoidPastWinners(numbers: number[], draws: DrawResult[]): boolean {
+export function checkAvoidPastWinners(numbers: number[], winners: DrawResult[] | Set<string>): boolean {
   const key = numbers.slice().sort((a, b) => a - b).join(',');
-  for (const draw of draws) {
+  // The engine passes a precomputed set so a long history costs one lookup per
+  // attempt; a plain draw list still works for callers that have one (#65).
+  if (winners instanceof Set) return !winners.has(key);
+  for (const draw of winners) {
     if (draw.numbers.slice().sort((a, b) => a - b).join(',') === key) return false;
   }
   return true;

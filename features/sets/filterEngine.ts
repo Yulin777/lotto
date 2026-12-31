@@ -24,6 +24,11 @@ export { computeFrequencies, computeOverdue, computeCoOccurrence, weightedSelect
 
 // --- Main ---
 
+/** The set of past winning combinations, sorted, for "Avoid Past Winners". */
+function pastWinnerKeys(draws: DrawResult[]): Set<string> {
+  return new Set(draws.map((draw) => draw.numbers.slice().sort((a, b) => a - b).join(',')));
+}
+
 export function generateFilteredSet(
   config: FilterConfig,
   setSize: ValidSetSize,
