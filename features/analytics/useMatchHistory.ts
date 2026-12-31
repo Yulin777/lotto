@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
 import type { Match } from '@/lib/types';
+import { fetchRevealedMatches } from './matchHistoryRepository';
 
 export interface MatchHistoryPoint {
   drawNumber: number;
@@ -11,27 +11,7 @@ export interface MatchHistoryPoint {
 export function useMatchHistory() {
   const { data, isLoading, isError, refetch } = useQuery<Match[]>({
     queryKey: ['matches', 'history'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('matches')
-        .select('*')
-        .eq('revealed', true)
-        .order('draw_number', { ascending: true });
-      if (error) throw error;
-      // Map snake_case to camelCase
-      return (data ?? []).map((row) => ({
-        id: row.id,
-        setId: row.set_id,
-        drawNumber: row.draw_number,
-        matchedNumbers: row.matched_numbers,
-        strongMatched: row.strong_matched,
-        bestMatchCount: row.best_match_count,
-        bestCombination: row.best_combination,
-        percentile: row.percentile,
-        revealed: row.revealed,
-        createdAt: row.created_at,
-      }));
-    },
+    queryFn: () => fetchRevealedMatches(),
     staleTime: 1000 * 60 * 5, // 5 min
   });
 
