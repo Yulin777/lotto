@@ -18,7 +18,6 @@ import { useTranslation } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
 
 const NATIVE_WAIT_MS = 4000;
-
 const isSignedIn = (session: Session | null | undefined) => !!session && !session.user?.is_anonymous;
 
 /**
@@ -116,7 +115,7 @@ export default function AuthCallbackScreen() {
     const currentSession = async () => (await supabase.auth.getSession()).data.session;
 
     // Supabase puts the error in error_description, error or error_code (#67).
-    const callbackError = (p: Record<string, string>): string | null =>
+    const callbackError = (p: Record<string, string>) =>
       p.error_description || p.error || p.error_code || null;
     const settleIfSignedIn = async (): Promise<boolean> => {
       if (!isSignedIn(await currentSession())) return false;
