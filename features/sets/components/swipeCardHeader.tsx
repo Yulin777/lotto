@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react-native';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { AppliedFiltersList } from './filterDetails';
+import type { CounterProps } from './filterDetails';
 
 interface SwipeCardHeaderProps {
   index: number;
@@ -13,7 +14,7 @@ interface SwipeCardHeaderProps {
   filterLabels: string[];
   canShowFilters: boolean;
   showFilters: boolean;
-  counterProps: Record<string, unknown>;
+  counterProps: CounterProps;
 }
 
 /** Card position and the Expert Pick filter counter, with the opened filter list (#112). */
