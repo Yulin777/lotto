@@ -1,24 +1,22 @@
-import { useRef, useCallback, useEffect, useState } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { BuildHeader } from './components/buildHeader';
+import { BuildActions } from './components/buildActions';
 import { NumberGrid } from './components/numberGrid';
 import { SumRangeHint } from './components/sumRangeHint';
 import { StrongNumberRow } from './components/strongNumberRow';
 import { SetSizePicker } from './components/setSizePicker';
 import { CombinationBadge } from './components/combinationBadge';
-import { QuickPickButton } from './components/quickPickButton';
-import { GuruPickButton } from './components/guruPickButton';
-import { SaveButton } from './components/saveButton';
-import { ClearButton } from './components/clearButton';
 import { useSetBuilder } from './hooks/useSetBuilder';
+import { useQuickPickAnimation } from './hooks/useQuickPickAnimation';
 import { generateQuickPick } from './quickPick';
 import { useSetStore } from './setStore';
 import { useUIStore } from '../ui/uiStore';
 import { isDrawDay } from '@/lib/drawSchedule';
 import { useEntitlements } from '@/lib/entitlements';
-import { router } from 'expo-router';
 import type { SetSource } from '../../lib/types';
 import { NotificationPrompt, useShowNotificationPrompt } from '@/features/notifications';
 import { useTheme } from '@/lib/theme';
@@ -45,8 +43,12 @@ export function BuildScreen() {
   const { canSaveSet, setCount, setLimit } = useEntitlements();
 
   const reduceMotion = useReducedMotion();
-  const isAnimating = useRef(false);
-  const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const {
+    isAnimating,
+    start: startQuickPickAnimation,
+    cancel: cancelQuickPickAnimation,
+    canStart: canStartQuickPick,
+  } = useQuickPickAnimation();
   const lastAction = useRef<SetSource>('manual');
 
   const hasSeenPrompt = useUIStore((s) => s.hasSeenQuickPickPrompt);
@@ -58,14 +60,10 @@ export function BuildScreen() {
   const showNotificationPrompt = useShowNotificationPrompt();
   const [promptDismissed, setPromptDismissed] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      timeoutIds.current.forEach(clearTimeout);
-    };
-  }, []);
-
   const handleQuickPick = useCallback(() => {
-    if (isAnimating.current) return;
+    // The ref, not the state: two taps in the same tick both pass a state check,
+    // and the second one would generate a set the reveal never shows (#97).
+    if (!canStartQuickPick()) return;
 
     lastAction.current = 'quick_pick';
 
@@ -83,35 +81,28 @@ export function BuildScreen() {
 
     const { numbers, strongNumber: strong } = result.data;
 
-    isAnimating.current = true;
-    timeoutIds.current = [];
-    clear();
-
-    numbers.forEach((n, i) => {
-      const id = setTimeout(() => {
+    startQuickPickAnimation(numbers, {
+      onStart: clear,
+      onNumber: (n) => {
         toggleNumber(n);
         try {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {});
         } catch {}
-        if (i === numbers.length - 1) {
-          const finalId = setTimeout(() => {
-            selectStrong(strong);
-            isAnimating.current = false;
-          }, 50);
-          timeoutIds.current.push(finalId);
-        }
-      }, i * 50);
-      timeoutIds.current.push(id);
+      },
+      onDone: () => selectStrong(strong),
     });
-  }, [setSize, reduceMotion, hasSeenPrompt, dismissPrompt, applyQuickPick, clear, toggleNumber, selectStrong]);
-
-  const cancelQuickPickAnimation = useCallback(() => {
-    if (isAnimating.current) {
-      timeoutIds.current.forEach(clearTimeout);
-      timeoutIds.current = [];
-      isAnimating.current = false;
-    }
-  }, []);
+  }, [
+    canStartQuickPick,
+    setSize,
+    reduceMotion,
+    hasSeenPrompt,
+    dismissPrompt,
+    applyQuickPick,
+    clear,
+    toggleNumber,
+    selectStrong,
+    startQuickPickAnimation,
+  ]);
 
   const handleManualToggle = useCallback(
     (n: number) => {
@@ -140,7 +131,7 @@ export function BuildScreen() {
   );
 
   const handleSave = useCallback(() => {
-    if (!isComplete || strongNumber === null || isAnimating.current || !canSaveSet) return;
+    if (!isComplete || strongNumber === null || isAnimating || !canSaveSet) return;
 
     addSet({
       userId: '',
@@ -163,7 +154,7 @@ export function BuildScreen() {
     if (!hasSeenGuruNudge) {
       setShowGuruNudge(true);
     }
-  }, [isComplete, strongNumber, selectedNumbers, setSize, addSet, clear, hasSeenGuruNudge, canSaveSet]);
+  }, [isComplete, strongNumber, isAnimating, selectedNumbers, setSize, addSet, clear, hasSeenGuruNudge, canSaveSet]);
 
   const handleClear = useCallback(() => {
     cancelQuickPickAnimation();
@@ -190,54 +181,12 @@ export function BuildScreen() {
         <PrizeCard />
 
         {/* Header + Clear + Counter */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingHorizontal: 16,
-            paddingTop: 12,
-            marginBottom: 16,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: 26,
-              fontWeight: '600',
-              letterSpacing: -0.5,
-              color: colors.text,
-            }}
-          >
-            {t('build.title')}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <ClearButton
-              onClear={handleClear}
-              disabled={selectedNumbers.length === 0 && strongNumber === null}
-            />
-            <View
-              style={{
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                borderRadius: 8,
-                backgroundColor: colors.surfaceSecondary,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: '600',
-                  fontVariant: ['tabular-nums'],
-                  color: selectedNumbers.length === maxNumbers ? colors.text : colors.textSecondary,
-                }}
-              >
-                {selectedNumbers.length}/{maxNumbers}
-              </Text>
-            </View>
-          </View>
-        </View>
+        <BuildHeader
+          selectedCount={selectedNumbers.length}
+          maxNumbers={maxNumbers}
+          canClear={selectedNumbers.length > 0 || strongNumber !== null}
+          onClear={handleClear}
+        />
 
         {/* Set Size Picker */}
         <View style={{ marginBottom: 16 }}>
@@ -272,37 +221,17 @@ export function BuildScreen() {
           </View>
         )}
 
-        {/* Quick Pick + Guru Pick */}
-        <View style={{ flexDirection: 'row', marginTop: 22, paddingHorizontal: 16, gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <QuickPickButton onQuickPick={handleQuickPick} disabled={isAnimating.current} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <GuruPickButton />
-          </View>
-        </View>
-
-        {/* Save Button + Set Limit Gate */}
-        <View style={{ marginTop: 10 }}>
-          <SaveButton onSave={handleSave} disabled={!isComplete || !canSaveSet} isDrawDay={isDrawDay()} />
-          {!canSaveSet && (
-            <View style={{ marginHorizontal: 16, marginTop: 10, alignItems: 'center' }}>
-              <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>
-                {t('build.setsSaved', { count: setCount, limit: setLimit })}
-              </Text>
-              <Pressable
-                onPress={() => router.push('/modal/upgrade')}
-                accessibilityRole="button"
-                accessibilityLabel={t('common.upgradeToPro')}
-                style={{ minHeight: 40, justifyContent: 'center' }}
-              >
-                <Text style={{ color: colors.accent, fontWeight: '600', fontSize: 13.5 }}>
-                  {t('build.upgradeUnlimited')}
-                </Text>
-              </Pressable>
-            </View>
-          )}
-        </View>
+        {/* Quick Pick, Guru Pick, Save and the free-tier gate */}
+        <BuildActions
+          onQuickPick={handleQuickPick}
+          quickPickDisabled={isAnimating}
+          onSave={handleSave}
+          saveDisabled={!isComplete || !canSaveSet}
+          showLimitGate={!canSaveSet}
+          isDrawDay={isDrawDay()}
+          setCount={setCount}
+          setLimit={setLimit}
+        />
 
         {/* Notification Prompt */}
         {Platform.OS !== 'web' && showNotificationPrompt && !promptDismissed && (
