@@ -1,0 +1,3 @@
+# Enforce the inline-style budget with a ratcheted ESLint rule (2026-12-30)
+
+The inline-style budget (max 4 properties, dynamic values only) is enforced by a custom ESLint rule in its own config, ratcheted per file at 166 existing objects in 62 files (regenerated against main after the #96/#112 splits; a spread counts as over budget by itself, and fatal parse errors fail the gate) (#106). The rule counts the forms React Native code actually uses - the array form, ternaries, `&&`, spreads, and the style props that are not called `style` - so the baseline is the honest debt rather than only the bare `style={{ }}` literal.
