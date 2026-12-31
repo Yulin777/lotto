@@ -115,8 +115,17 @@ export default function AuthCallbackScreen() {
     const currentSession = async () => (await supabase.auth.getSession()).data.session;
 
     // Supabase puts the error in error_description, error or error_code (#67).
+    // The code is what detection needs; it is not a message for a person.
     const callbackError = (p: Record<string, string>) =>
       p.error_description || p.error || p.error_code || null;
+    /**
+     * What the screen shows. `error_code` is deliberately left out: a callback
+     * carrying only `error_code=identity_already_exists` used to fall through to the
+     * raw machine string in the app's own error styling, which is the behaviour this
+     * refactor must not change (#67 review).
+     */
+    const userMessage = (p: Record<string, string>) =>
+      p.error_description || p.error || t('auth.signInFailed');
     const settleIfSignedIn = async (): Promise<boolean> => {
       if (!isSignedIn(await currentSession())) return false;
       finish();
@@ -200,7 +209,7 @@ export default function AuthCallbackScreen() {
         if (paramError && isIdentityAlreadyLinkedError(params)) {
           if (hasExistingAccountFallback()) {
             // Already retried once — don't loop.
-            if (!cancelled) setError(paramError);
+            if (!cancelled) setError(userMessage(params));
             return;
           }
           if (!isWeb && isSignInFlowActive()) {
@@ -212,7 +221,7 @@ export default function AuthCallbackScreen() {
               await fallbackToExistingAccount();
               return;
             }
-            setError(paramError);
+            setError(userMessage(params));
             return;
           }
           await fallbackToExistingAccount();
@@ -220,7 +229,7 @@ export default function AuthCallbackScreen() {
         }
 
         if (paramError) {
-          if (!cancelled) setError(paramError);
+          if (!cancelled) setError(userMessage(params));
           return;
         }
 

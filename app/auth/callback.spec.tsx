@@ -109,6 +109,17 @@ test.each([
   expect(sessionStorage.getItem('lotto.oauth.existingAccountFallback')).toBe('1');
 });
 
+test('web: a callback carrying only error_code shows a translated message, not the machine string', async () => {
+  // The refactor nearly shipped this: `error_code` alone used to fall through to
+  // the raw code in the app's own error styling (#67 review).
+  sessionStorage.setItem('lotto.oauth.existingAccountFallback', '1');
+  setLocation('/auth/callback?error_code=identity_already_exists');
+  render(<AuthCallbackScreen />);
+
+  await waitFor(() => expect(screen.getAllByText('Sign-in failed. Please try again.').length).toBeGreaterThan(0));
+  expect(screen.queryByText('identity_already_exists')).toBeNull();
+});
+
 test('web: returning from the fallback with a code signs in and opens Profile', async () => {
   sessionStorage.setItem('lotto.oauth.existingAccountFallback', '1');
   setLocation('/auth/callback?code=abc');
