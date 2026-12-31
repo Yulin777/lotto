@@ -9,3 +9,4 @@ Home/Build screen, Quick Pick, Expert Pick (smart filters), My Sets.
 - My Sets shows saved sets and match results via `features/reveal`.
 
 Limits: Expert Pick generate buttons stay disabled until a filter is on.
+- Filter sliders: `Slider` (one thumb) and `RangeSlider` (min/max pair) compose the shared `CustomSlider` gesture core in `components/customSlider.tsx`; neither takes a mode flag (2026-12-31).

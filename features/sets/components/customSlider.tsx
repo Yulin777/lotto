@@ -1,3 +1,5 @@
+// Gesture core for the filter sliders. `Slider` and `RangeSlider` compose it; this
+// module owns the pan gesture, the snapping and the value formatting (#102).
 import { useTranslation } from '@/lib/i18n';
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { View, Text } from 'react-native';
@@ -7,7 +9,6 @@ import Animated, {
   useAnimatedStyle,
   runOnJS,
 } from 'react-native-reanimated';
-import { FilterToggle } from './filterToggle';
 import { useTheme } from '@/lib/theme';
 
 interface CustomSliderProps {
@@ -35,7 +36,7 @@ export function snapWorklet(raw: number, min: number, max: number, step?: number
   return Math.max(min, Math.min(max, v));
 }
 
-function CustomSlider({
+export function CustomSlider({
   value,
   onValueChange,
   min,
@@ -238,104 +239,4 @@ export function formatValue(value: number, step?: number): string {
   if (step && step >= 1) return String(Math.round(value));
   if (step) return value.toFixed(Math.max(0, -Math.floor(Math.log10(step))));
   return value.toFixed(2);
-}
-
-interface FilterSliderProps {
-  enabled: boolean;
-  onToggle: (enabled: boolean) => void;
-  label: string;
-  value?: number;
-  onValueChange?: (value: number) => void;
-  minimumValue?: number;
-  maximumValue?: number;
-  step?: number;
-  minLabel?: string;
-  maxLabel?: string;
-  isDual?: boolean;
-  minValue?: number;
-  maxValue?: number;
-  onMinChange?: (value: number) => void;
-  onMaxChange?: (value: number) => void;
-  dualMin?: number;
-  dualMax?: number;
-}
-
-export function FilterSlider({
-  enabled,
-  onToggle,
-  label,
-  value,
-  onValueChange,
-  minimumValue = 0,
-  maximumValue = 1,
-  step,
-  minLabel,
-  maxLabel,
-  isDual,
-  minValue,
-  maxValue,
-  onMinChange,
-  onMaxChange,
-  dualMin = 0,
-  dualMax = 100,
-}: FilterSliderProps) {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-
-  const handleMinChange = (v: number) => {
-    if (!onMinChange) return;
-    const clamped = maxValue != null ? Math.min(v, maxValue) : v;
-    onMinChange(clamped);
-  };
-
-  const handleMaxChange = (v: number) => {
-    if (!onMaxChange) return;
-    const clamped = minValue != null ? Math.max(v, minValue) : v;
-    onMaxChange(clamped);
-  };
-
-  return (
-    <View style={{ gap: 8 }}>
-      <FilterToggle value={enabled} onToggle={onToggle} label={label} />
-
-      {isDual ? (
-        <View style={{ opacity: enabled ? 1 : 0.4, gap: 6 }}>
-          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>{t('guru.min')}</Text>
-          <CustomSlider
-            value={minValue ?? dualMin}
-            onValueChange={handleMinChange}
-            min={dualMin}
-            max={dualMax}
-            step={step}
-            disabled={!enabled}
-            label={t('guru.minimumA11y', { label })}
-          />
-          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>{t('guru.max')}</Text>
-          <CustomSlider
-            value={maxValue ?? dualMax}
-            onValueChange={handleMaxChange}
-            min={dualMin}
-            max={dualMax}
-            step={step}
-            disabled={!enabled}
-            label={t('guru.maximumA11y', { label })}
-          />
-        </View>
-      ) : (
-        <View style={{ opacity: enabled ? 1 : 0.4 }}>
-          <CustomSlider
-            value={value ?? minimumValue}
-            onValueChange={(v) => onValueChange?.(v)}
-            min={minimumValue}
-            max={maximumValue}
-            step={step}
-            disabled={!enabled}
-            label={label}
-            minLabel={minLabel}
-            maxLabel={maxLabel}
-          />
-        </View>
-      )}
-    </View>
-  );
 }

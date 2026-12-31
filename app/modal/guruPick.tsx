@@ -7,7 +7,8 @@ import * as Haptics from 'expo-haptics';
 import { X, Sparkles } from 'lucide-react-native';
 import { useFilterStore } from '@/features/sets/filterStore';
 import { FilterCard } from '@/features/sets/components/filterCard';
-import { FilterSlider } from '@/features/sets/components/filterSlider';
+import { Slider } from '@/features/sets/components/slider';
+import { RangeSlider } from '@/features/sets/components/rangeSlider';
 import { FilterToggle } from '@/features/sets/components/filterToggle';
 import { FilterPreset } from '@/features/sets/components/filterPreset';
 import { NumberPicker } from '@/features/sets/components/numberPicker';
@@ -237,7 +238,7 @@ export default function GuruPickModal() {
           description={t('guru.hotColdDesc')}
           isActive={!!config.frequencyBias?.enabled}
         >
-          <FilterSlider
+          <Slider
             enabled={config.frequencyBias?.enabled ?? false}
             onToggle={(on) =>
               setFrequencyBias(on ? { enabled: true, value: config.frequencyBias?.value ?? 0 } : null)
@@ -258,7 +259,7 @@ export default function GuruPickModal() {
           description={t('guru.overdueDesc')}
           isActive={!!config.overduePriority?.enabled}
         >
-          <FilterSlider
+          <Slider
             enabled={config.overduePriority?.enabled ?? false}
             onToggle={(on) =>
               setOverduePriority(on ? { enabled: true, intensity: config.overduePriority?.intensity ?? 0.5 } : null)
@@ -321,13 +322,12 @@ export default function GuruPickModal() {
           description={t('guru.sumRangeDesc')}
           isActive={!!config.sumRange?.enabled}
         >
-          <FilterSlider
+          <RangeSlider
             enabled={config.sumRange?.enabled ?? false}
             onToggle={(on) =>
               setSumRange(on ? { enabled: true, min: config.sumRange?.min ?? 100, max: config.sumRange?.max ?? 130 } : null)
             }
             label={t('guru.sumRange')}
-            isDual
             minValue={config.sumRange?.min ?? 100}
             maxValue={config.sumRange?.max ?? 130}
             onMinChange={(v) =>
@@ -336,8 +336,8 @@ export default function GuruPickModal() {
             onMaxChange={(v) =>
               setSumRange({ enabled: true, min: Math.min(v, config.sumRange?.min ?? 100), max: v })
             }
-            dualMin={50}
-            dualMax={200}
+            min={50}
+            max={200}
           />
         </FilterCard>
 

@@ -71,8 +71,12 @@ jest.mock('@/features/results/useDraws', () => ({
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
 
-jest.mock('@/features/sets/components/filterSlider', () => ({
-  FilterSlider: () => null,
+jest.mock('@/features/sets/components/slider', () => ({
+  Slider: () => null,
+}));
+
+jest.mock('@/features/sets/components/rangeSlider', () => ({
+  RangeSlider: () => null,
 }));
 
 describe('GuruPickModal', () => {
