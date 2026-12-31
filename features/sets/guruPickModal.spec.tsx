@@ -65,8 +65,17 @@ jest.mock('@/lib/entitlements', () => ({
   useRecordSmartPick: () => mockRecordUsage,
 }));
 
+let mockHistory: Array<Record<string, unknown>> = [];
 jest.mock('@/features/results/useDraws', () => ({
   useDraws: () => ({ latestDraw: null, pastDraws: [] }),
+  useDrawHistory: () => ({
+    draws: mockHistory,
+    latestDraw: mockHistory[0] ?? null,
+    pastDraws: mockHistory.slice(1),
+    isLoading: false,
+    isError: false,
+    refetch: jest.fn(),
+  }),
 }));
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
@@ -78,6 +87,7 @@ jest.mock('@/features/sets/components/filterSlider', () => ({
 describe('GuruPickModal', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHistory = [];
     useFilterStore.getState().resetFilters();
     useSetStore.setState({ sets: [], pendingDeletes: [] });
     useBulkStore.getState().clear();
@@ -159,3 +169,15 @@ describe('GuruPickModal', () => {
     expect(mockPush).toHaveBeenCalledWith('/modal/bulkReview');
   });
 });
+
+  it('states the history window the filters are weighed against', () => {
+    mockHistory = Array.from({ length: 3 }, (_, i) => ({
+      drawNumber: 4000 - i,
+      date: '2026-12-29',
+      numbers: [1, 2, 3, 4, 5, 6],
+      strongNumber: 1,
+    }));
+
+    const { getByTestId } = render(<GuruPickModal />);
+    expect(getByTestId('expert-pick-history')).toHaveTextContent(/3 draws/);
+  });

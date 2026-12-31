@@ -122,6 +122,7 @@ export const en = {
   'guru.generateA11y': 'Generate set with filters',
   'guru.generate20': 'Generate 20',
   'guru.generate20A11y': 'Generate 20 sets',
+  'guru.historyWindow': 'Weighing the last {{count}} draws',
   'guru.min': 'Min',
   'guru.max': 'Max',
   'guru.minimumA11y': '{{label}} minimum',

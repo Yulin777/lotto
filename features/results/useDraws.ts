@@ -14,6 +14,41 @@ function mapDraw(row: Record<string, unknown>): DrawResult {
   };
 }
 
+/**
+ * The latest `limit` draws, for callers that need more than the results screen's
+ * window (Expert Pick weighs a filter against as much history as it can get) (#65).
+ * A separate query key, so it does not evict or extend the screen's cached 50.
+ */
+export function useDrawHistory(limit: number) {
+  const query = useQuery({
+    queryKey: ['draws', 'history', limit],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('draws')
+        .select('*')
+        .eq('max_number', 37)
+        .order('draw_number', { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+      return (data ?? []).map(mapDraw);
+    },
+    staleTime: (query) => getDrawsStaleTime(query.state.data?.[0]?.date),
+    refetchOnMount: 'always',
+  });
+
+  const draws = query.data ?? [];
+
+  return {
+    draws,
+    latestDraw: draws.length > 0 ? draws[0] : null,
+    pastDraws: draws.slice(1),
+    isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: query.refetch,
+  };
+}
+
 export function useDraws() {
   const query = useQuery({
     queryKey: ['draws', 'history'],

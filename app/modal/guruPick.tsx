@@ -13,12 +13,13 @@ import { useSetStore } from '@/features/sets/setStore';
 import { useGuruGeneration } from '@/features/sets/useGuruGeneration';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
-import { useDraws } from '@/features/results/useDraws';
+import { useDrawHistory } from '@/features/results/useDraws';
 import type { FilteredSet } from '@/features/sets/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
+const EXPERT_PICK_HISTORY = 500;
 const FREE_SET_LIMIT = 10;
 const FREE_SMART_PICKS_PER_WEEK = 3;
 
@@ -40,8 +41,9 @@ export default function GuruPickModal() {
   const setBulkSets = useBulkStore((s) => s.setSets);
   const reduceMotion = useReducedMotion();
 
-  const { latestDraw, pastDraws } = useDraws();
-  const draws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
+  // Expert Pick weighs filters against a deep history, not the results screen's 50 (#65).
+  const { draws } = useDrawHistory(EXPERT_PICK_HISTORY);
+  const historyCount = draws.length;
 
   const handleSave = useCallback(
     (set: FilteredSet) => {
@@ -131,6 +133,22 @@ export default function GuruPickModal() {
 
       {/* Active Filter Counter */}
       <StarCounter activeCount={activeCount} />
+
+      {/* State the window the filters are weighed against, so "hot" means something (#65). */}
+      {historyCount > 0 && (
+        <Text
+          testID="expert-pick-history"
+          style={{
+            color: colors.textMuted,
+            fontSize: 11.5,
+            textAlign: 'center',
+            marginBottom: 6,
+            fontVariant: ['tabular-nums'],
+          }}
+        >
+          {t('guru.historyWindow', { count: historyCount })}
+        </Text>
+      )}
 
       {/* Gate UI */}
       {!canSmartPick && (

@@ -19,3 +19,4 @@
 - 2026-12-30: Neutral legal disclaimer in Profile (not affiliated with Mifal HaPais, entertainment only, 18+) with a privacy policy link; store listing disclaimer aligned and privacy URL filled in (#39).
 - 2026-12-31: Expert Pick's generation and reveal moved to `useGuruGeneration`, so the reveal timing and the error paths are tested without rendering the modal (#96).
 - 2026-12-31: Expert Pick's filter cards moved out of the modal into `GuruFilterCards`, with one store subscription instead of eleven (#96).
+- 2026-12-31: Expert Pick reads 500 draws through `useDrawHistory` and shows that window in the modal; the results screen keeps its 50-draw query (#65).

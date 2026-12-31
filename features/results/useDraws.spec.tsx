@@ -14,7 +14,7 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
-import { useDraws } from './useDraws';
+import { useDrawHistory, useDraws } from './useDraws';
 
 const row = (n: number, date: string) => ({
   draw_number: n,
@@ -54,5 +54,26 @@ describe('useDraws cache', () => {
     expect(mockOrder).toHaveBeenCalled();
     client.clear();
     jest.useRealTimers();
+  });
+});
+
+describe('useDrawHistory', () => {
+  it('asks for the requested number of draws under its own query key', async () => {
+    mockOrder.mockResolvedValue({ data: [row(3998, '2026-12-26')], error: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function Probe() {
+      const { draws, isLoading } = useDrawHistory(500);
+      return <Text>{isLoading ? 'loading' : String(draws.length)}</Text>;
+    }
+
+    const { getByText } = render(
+      <QueryClientProvider client={client}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(getByText('1')).toBeTruthy());
+    expect(client.getQueryData(['draws', 'history', 500])).toBeDefined();
+    expect(client.getQueryData(['draws', 'history'])).toBeUndefined();
   });
 });

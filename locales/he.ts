@@ -123,6 +123,7 @@ export const he: Record<TranslationKey, string> = {
   'guru.generateA11y': 'יצירת סט עם מסננים',
   'guru.generate20': 'יצירת 20',
   'guru.generate20A11y': 'יצירת 20 סטים',
+  'guru.historyWindow': 'משוקלל לפי {{count}} ההגרלות האחרונות',
   'guru.min': 'מינ׳',
   'guru.max': 'מקס׳',
   'guru.minimumA11y': '{{label}} מינימום',
