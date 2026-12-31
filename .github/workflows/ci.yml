@@ -23,6 +23,13 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node scripts/ci/requireTests.cjs
+      - name: Require changelog fragments and protect shared docs
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/ci/checkChangelog.cjs
       - run: npm run typecheck
       - run: npm run lint
       - run: npx jest --ci
@@ -49,6 +56,9 @@ jobs:
           # mocked by the Playwright tests, so placeholder values are enough.
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - run: node scripts/injectWebCsp.mjs
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       - run: npx playwright test
       - name: Upload Playwright report
         if: failure()

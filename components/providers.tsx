@@ -22,7 +22,18 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{ persister: asyncStoragePersister, maxAge: persistMaxAge, buster: persistBuster }}
+      persistOptions={{
+        persister: asyncStoragePersister,
+        maxAge: persistMaxAge,
+        buster: persistBuster,
+        dehydrateOptions: {
+          // The full draw history (~2,500 rows) is only used by Expert Pick and
+          // refetches cheaply, so it is not written to AsyncStorage (#65).
+          shouldDehydrateQuery: (query) =>
+            query.state.status === 'success' &&
+            !(query.queryKey[0] === 'draws' && query.queryKey[1] === 'full-history'),
+        },
+      }}
     >
       <AuthProvider>{children}</AuthProvider>
     </PersistQueryClientProvider>

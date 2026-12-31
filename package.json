@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "check:edge": "for f in supabase/functions/*/index.ts; do npx --yes deno@2 check --quiet \"$f\" || exit 1; done",
     "check:freshness": "node scripts/ci/checkDrawFreshness.cjs",
+    "release-notes": "node scripts/release-notes.cjs",
     "prepare": "simple-git-hooks"
   },
   "jest": {
