@@ -6,6 +6,8 @@ import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const USER_CHUNK = 100;
+/** A claim open longer than this is treated as abandoned by a killed run. */
+const CLAIM_TIMEOUT_MS = 15 * 60 * 1000;
 
 interface TokenRow {
   id: string;
@@ -65,11 +67,41 @@ Deno.serve(async (req) => {
 
     if (claimError) {
       if (claimError.code === '23505') {
-        console.log(`[sendNotifications] draw=${drawNumber} already notified, skipping`);
-        return jsonResponse({ skipped: true, reason: 'already notified', drawNumber });
+        // A run that was killed mid-send (timeout, redeploy, container stop) never
+        // reached the release path, so its claim would silence this draw forever.
+        // A claim that is still open after CLAIM_TIMEOUT_MS is taken over (#89).
+        const { data: existing, error: existingError } = await supabaseAdmin
+          .from('notification_runs')
+          .select('started_at, finished_at')
+          .eq('draw_number', drawNumber)
+          .maybeSingle();
+        if (existingError) {
+          console.error('[sendNotifications] Reading the existing claim failed:', existingError.message);
+          return jsonResponse({ error: true, reason: 'Database error' }, 500);
+        }
+        const startedAt = existing?.started_at ? Date.parse(existing.started_at) : 0;
+        const abandoned =
+          existing !== null &&
+          existing?.finished_at === null &&
+          Number.isFinite(startedAt) &&
+          Date.now() - startedAt > CLAIM_TIMEOUT_MS;
+        if (!abandoned) {
+          console.log(`[sendNotifications] draw=${drawNumber} already notified, skipping`);
+          return jsonResponse({ skipped: true, reason: 'already notified', drawNumber });
+        }
+        const { error: takeoverError } = await supabaseAdmin
+          .from('notification_runs')
+          .update({ started_at: new Date().toISOString(), sent: 0, failed: 0 })
+          .eq('draw_number', drawNumber);
+        if (takeoverError) {
+          console.error('[sendNotifications] Taking over an abandoned claim failed:', takeoverError.message);
+          return jsonResponse({ error: true, reason: 'Database error' }, 500);
+        }
+        console.log(`[sendNotifications] draw=${drawNumber} took over an abandoned claim`);
+      } else {
+        console.error('[sendNotifications] Claim failed:', claimError.message);
+        return jsonResponse({ error: true, reason: 'Database error' }, 500);
       }
-      console.error('[sendNotifications] Claim failed:', claimError.message);
-      return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
     claimedDrawNumber = drawNumber;
 

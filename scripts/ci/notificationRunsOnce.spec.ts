@@ -41,4 +41,12 @@ describe('one notification run per draw (#89)', () => {
     expect(fn).toMatch(/Latest draw lookup failed:[\s\S]{0,160}await releaseClaim\(\);/);
     expect(fn).toMatch(/Set owner fetch failed:[\s\S]{0,160}await releaseClaim\(\);/);
   });
+
+  it('takes over a claim that a killed run left behind', () => {
+    expect(fn).toMatch(/CLAIM_TIMEOUT_MS/);
+    expect(fn).toMatch(/finished_at === null/);
+    expect(fn).toMatch(/took over an abandoned claim/);
+    const timeout = /CLAIM_TIMEOUT_MS = (\d+) \* 60 \* 1000/.exec(fn);
+    expect(timeout).not.toBeNull();
+  });
 });
