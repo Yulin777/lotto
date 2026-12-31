@@ -1,4 +1,4 @@
-import type { FilterConfig } from '../features/sets/types';
+import type { FilterConfig } from '../features/sets/types.ts';
 
 /** Normalized draw result from Pais.co.il */
 export interface DrawResult {

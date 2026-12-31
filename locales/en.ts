@@ -180,6 +180,9 @@ export const en = {
   'reveal.buildNewSet': 'Build a New Set',
   'reveal.tapToReveal': 'Tap to reveal',
   'reveal.tapHint': 'Tap to reveal match results',
+  // No count: the pre-reveal card exists to hide the result, and a screen reader
+  // would read it out before the user asks for it (#92 review).
+  'reveal.revealA11y': 'Reveal results',
   'reveal.strongMatchA11y': 'Strong number, match!',
   'reveal.strongMissA11y': 'Strong number, miss',
   'reveal.jackpot': '6/6 + Strong - Jackpot!',
@@ -194,6 +197,7 @@ export const en = {
   // Analytics
   'analytics.title': 'Analytics',
   'analytics.basedOn': 'Based on {{count}} draws',
+  'analytics.cacheUpdated': 'Stats computed {{date}}',
   'analytics.fullHistory': 'Full analytics history',
   'analytics.heatmap': 'Frequency Heatmap',
   'analytics.heatmapDesc':
@@ -261,7 +265,10 @@ export const en = {
   'profile.signOut': 'Sign Out',
   'profile.signOutBody':
     "Signing out will disconnect your cloud data. Your local sets will be kept but won't sync until you sign in again.",
-  'profile.signOutFailed': 'Failed to sign out. Please try again.',
+  'profile.signOutOffline':
+    "Signed out on this device, but the server could not be reached. This account's draw alerts may keep arriving here.",
+  'profile.signOutFailed':
+    "Could not sign out. Check your connection and try again; nothing was removed from this device.",
   'profile.signOutA11y': 'Sign out',
   'profile.deleteAccount': 'Delete Account',
   'profile.deleteAccountA11y': 'Delete your account and all your data',
@@ -350,6 +357,8 @@ export const en = {
   'notifications.laterA11y': 'Maybe later',
   'notifications.enable': 'Enable',
   'notifications.enableA11y': 'Enable notifications',
+  'sets.pinFailed': 'Could not update the pin',
+  'sets.deleteFailed': 'Could not delete the set',
 } as const;
 
 export type TranslationKey = keyof typeof en;

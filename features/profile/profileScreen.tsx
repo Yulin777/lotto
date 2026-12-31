@@ -14,9 +14,9 @@ import { useUIStore } from '@/features/ui/uiStore';
 import { useSetStore } from '@/features/sets/setStore';
 import { useFilterStore } from '@/features/sets/filterStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
-import { useSubscriptionStore } from '@/features/subscription/subscriptionStore';
 import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemedPressable } from '@/components/themedPressable';
 import { useState } from 'react';
 import { getGoogleProfile } from './googleProfile';
@@ -24,9 +24,15 @@ import { getGoogleProfile } from './googleProfile';
 /** Wipe all locally stored user data (saved sets, filters, Pro flag, query cache). */
 async function clearLocalUserData() {
   useSetStore.setState({ sets: [], pendingDeletes: [] });
+  // The device's push token names an account that is no longer here; leaving it
+  // behind lets a stale token outlive the account and be preferred later (#107).
+  try {
+    await AsyncStorage.removeItem('lotto.pushToken');
+  } catch {
+    // Best effort: the token row is already gone server-side.
+  }
   useFilterStore.getState().resetFilters();
   useBulkStore.getState().clear();
-  useSubscriptionStore.getState().setPro(false);
   queryClient.clear();
   try {
     await asyncStoragePersister.removeClient();
@@ -62,7 +68,7 @@ function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
             style={{
               position: 'absolute',
               top: 0,
-              // eslint-disable-next-line lotto/no-physical-direction -- avatar image fills its circle from the top-left corner, width 100%
+              // rtl-allow -- avatar image fills its circle from the top-left corner, width 100%
               left: 0,
               width: '100%',
               height: '100%',
@@ -110,6 +116,10 @@ export function ProfileScreen() {
   const performDeleteAccount = async () => {
     setIsDeletingAccount(true);
     try {
+      // The function deletes push_tokens too, but clearing this device's row first
+      // stops its draw alerts even if the function fails partway (#107). If the
+      // delete did not land, say so rather than leaving the toggle looking on.
+      const tokenRemoved = await unregisterPushNotifications();
       const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('deleteAccount', {
         method: 'POST',
       });
@@ -121,6 +131,11 @@ export function ProfileScreen() {
         await supabase.auth.signOut();
       } catch {
         // The server account is already gone; a stale local session will fail on next use.
+      }
+      if (!tokenRemoved) {
+        // The account is gone; the row may not be. The function deletes the
+        // user's tokens, so this is a warning, not a failure.
+        console.warn('[profile] This device push token may have outlived the deleted account.');
       }
       showAlert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
     } catch {
@@ -302,20 +317,30 @@ export function ProfileScreen() {
                       text: t('profile.signOut'),
                       style: 'destructive',
                       onPress: async () => {
-                        // Remove this device's push token while the session still
-                        // exists, so the account that leaves stops getting draw
-                        // alerts on this device.
-                        await unregisterPushNotifications();
-                        try {
-                          const { error } = await supabase.auth.signOut();
-                          if (error) throw error;
-                        } catch {
-                          showAlert(t('common.error'), t('profile.signOutFailed'));
-                          return;
+                        // This device's push token is scoped to the current session, so
+                        // remove it before signOut() clears that session (#107).
+                        const tokenRemoved = await unregisterPushNotifications();
+                        const { error } = await supabase.auth.signOut();
+                        let offline = false;
+                        if (error) {
+                          // The server could not be reached (or refused). Drop this
+                          // device's session instead of trapping the user in the
+                          // account, but only wipe the device if that worked: if the
+                          // local sign-out failed too, the session is still live and
+                          // its data must stay (#107).
+                          const local = await supabase.auth.signOut({ scope: 'local' });
+                          offline = !local.error;
+                          if (!offline) {
+                            showAlert(t('common.error'), t('profile.signOutFailed'));
+                            return;
+                          }
                         }
                         // Don't leave this account's sets, filters, Pro flag or cached
                         // queries on the device for the next (anonymous or other) session.
                         await clearLocalUserData();
+                        if (offline || !tokenRemoved) {
+                          showAlert(t('common.error'), t('profile.signOutOffline'));
+                        }
                       },
                     },
                   ],
@@ -381,7 +406,7 @@ export function ProfileScreen() {
             color: colors.textMuted,
             marginTop: 28,
             marginBottom: 8,
-            // eslint-disable-next-line lotto/no-physical-direction -- RTL-aware: picks the physical side that is the text start
+            // rtl-allow -- RTL-aware: picks the physical side that is the text start
             ...(isRTL ? { marginRight: 4 } : { marginLeft: 4 }),
           }}
         >
@@ -443,7 +468,7 @@ export function ProfileScreen() {
               color: colors.textMuted,
               marginTop: 24,
               marginBottom: 8,
-              // eslint-disable-next-line lotto/no-physical-direction -- RTL-aware: picks the physical side that is the text start
+              // rtl-allow -- RTL-aware: picks the physical side that is the text start
               ...(isRTL ? { marginRight: 4 } : { marginLeft: 4 }),
             }}
           >
