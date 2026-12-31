@@ -34,9 +34,17 @@ function parseChangelog(markdown) {
     if (!release) continue;
     const heading = /^###\s+(.+)$/.exec(line);
     if (heading) {
-      const category = HEADINGS[heading[1].trim()];
-      group = category ? { category, entries: [] } : null;
-      if (group) release.groups.push(group);
+      const name = heading[1].trim();
+      const category = HEADINGS[name];
+      // An unrecognised heading used to be skipped, which silently dropped every
+      // bullet under it from the app's notes (#158 review). Fail instead.
+      if (!category) {
+        throw new Error(
+          `CHANGELOG.md: unknown category heading "${name}" under "${release.date}"; expected one of ${Object.keys(HEADINGS).join(', ')}`,
+        );
+      }
+      group = { category, entries: [] };
+      release.groups.push(group);
       continue;
     }
     if (!group) continue;
@@ -50,7 +58,9 @@ function parseChangelog(markdown) {
     const en = /^-\s+(.*)$/.exec(line);
     if (en) group.entries.push({ en: en[1].trim(), he: '' });
   }
-  return releases;
+  // Newest first, so "the latest release" is the newest date rather than whatever
+  // order the file happens to be in (#158 review).
+  return releases.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 function moduleSource(releases) {

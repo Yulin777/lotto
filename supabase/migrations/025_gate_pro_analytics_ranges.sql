@@ -7,6 +7,8 @@
 -- subscription, read with the same rule the app uses.
 
 DROP POLICY IF EXISTS "Public read analytics" ON public.analytics_cache;
+-- Also drop the policy this migration creates, so re-running it is safe.
+DROP POLICY IF EXISTS "Read free ranges, and Pro ranges as a subscriber" ON public.analytics_cache;
 
 CREATE POLICY "Read free ranges, and Pro ranges as a subscriber"
   ON public.analytics_cache
