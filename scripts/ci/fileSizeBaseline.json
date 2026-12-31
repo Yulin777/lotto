@@ -17,18 +17,6 @@
     "features/profile/profileScreen.tsx": {
       "lines": 550,
       "issue": "#96"
-    },
-    "features/sets/filterEngine.ts": {
-      "lines": 379,
-      "issue": "#112"
-    },
-    "lib/analyticsCompute.ts": {
-      "lines": 444,
-      "issue": "#112"
-    },
-    "lib/paisParser.ts": {
-      "lines": 313,
-      "issue": "#112"
     }
   }
 }
