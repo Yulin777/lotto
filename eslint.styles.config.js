@@ -1,7 +1,7 @@
 // The inline-style budget (#106): max 4 properties in an inline style object,
 // and only for dynamic values. Runs through `npm run lint:styles`, which is a
-// ratchet against scripts/ci/inlineStyleBaseline.json so it can land without a
-// 64-file refactor.
+// ratchet against scripts/ci/inlineStyleBaseline.json so it can land without
+// refactoring every file at once.
 const tsParser = require('@typescript-eslint/parser');
 const inlineStyleBudget = require('./eslint-rules/inlineStyleBudget');
 
@@ -17,6 +17,9 @@ module.exports = [
       'e2e/**',
       'eslint-rules/**',
       'scripts/**',
+      'supabase/**',
+      'locales/**',
+      'docs/**',
     ],
   },
   {
@@ -27,7 +30,7 @@ module.exports = [
     rules: { 'lotto/inline-style-budget': 'error' },
   },
   {
-    files: ['**/*.spec.{ts,tsx}', '**/*.test.{ts,tsx}'],
+    files: ['{app,features,components,lib}/**/*.{spec,test}.{ts,tsx}'],
     rules: { 'lotto/inline-style-budget': 'off' },
   },
 ];

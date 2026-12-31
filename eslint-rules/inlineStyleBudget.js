@@ -29,8 +29,21 @@ function isStyleAttribute(name) {
 function countProperties(node) {
   if (!node) return null;
   switch (node.type) {
-    case 'ObjectExpression':
-      return node.properties.length;
+    case 'ObjectExpression': {
+      // A spread's size is not visible statically, so it is over budget by
+      // itself (#106 review): counting it as one property let
+      // style={{ ...anything }} pass unseen.
+      let total = 0;
+      for (const prop of node.properties) {
+        total += prop.type === 'SpreadElement' || prop.type === 'ExperimentalSpreadProperty' ? BUDGET + 1 : 1;
+      }
+      return total;
+    }
+    // Type wrappers do not change the object: unwrap them (#106 review).
+    case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSNonNullExpression':
+      return countProperties(node.expression);
     case 'ArrayExpression': {
       let total = 0;
       for (const element of node.elements) {

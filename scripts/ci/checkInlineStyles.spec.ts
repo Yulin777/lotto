@@ -43,3 +43,12 @@ describe('inline-style budget ratchet (#106)', () => {
     expect(compareToBaseline({ 'app/a.tsx': 2 }, { 'app/a.tsx': 2 }).regressions).toEqual([]);
   });
 });
+
+describe('the styles gate cannot pass blind (#106)', () => {
+  it('throws on a fatal parse error instead of dropping the file', () => {
+    const report = [
+      { filePath: '/repo/app/broken.tsx', messages: [{ ruleId: null, fatal: true, message: 'Parsing error' }] },
+    ];
+    expect(() => countByFile(report, '/repo')).toThrow(/could not parse app\/broken\.tsx/);
+  });
+});

@@ -1,6 +1,8 @@
 import { Linter } from 'eslint';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const rule = require('./inlineStyleBudget');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const tsParser = require('@typescript-eslint/parser');
 
 const linter = new Linter({ configType: 'flat' });
 const config = [
@@ -8,7 +10,7 @@ const config = [
     files: ['**/*.tsx'],
     plugins: { lotto: { rules: { 'inline-style-budget': rule } } },
     linterOptions: { noInlineConfig: true },
-    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+    languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: { 'lotto/inline-style-budget': 'error' as const },
   },
 ];
@@ -46,6 +48,27 @@ describe('lotto/inline-style-budget', () => {
 
   it('leaves a non-style prop alone', () => {
     expect(lint(`const A = () => <View title={{ ${props(9)} }} />`)).toHaveLength(0);
+  });
+
+  it('flags a spread as over budget by itself', () => {
+    expect(lint('const A = () => <View style={{ ...base }} />;')).toHaveLength(1);
+    expect(lint('const A = () => <View style={{ ...base, opacity: 1 }} />;')).toHaveLength(1);
+  });
+
+  it('unwraps as / satisfies / non-null wrappers', () => {
+    expect(lint(`const A = () => <View style={{ ${props(6)} } as const} />;`)).toHaveLength(1);
+    expect(lint(`const A = () => <View style={{ ${props(6)} } satisfies object} />;`)).toHaveLength(1);
+    expect(lint(`const A = () => <View style={{ ${props(4)} } as const} />;`)).toHaveLength(0);
+  });
+
+  it('sums split array entries against the budget', () => {
+    expect(lint(`const A = () => <View style={[{ ${props(3)} }, { ${props(3)} }]} />;`)).toHaveLength(1);
+    expect(lint(`const A = () => <View style={[{ ${props(2)} }, { ${props(2)} }]} />;`)).toHaveLength(0);
+  });
+
+  it('counts || and ?? branches', () => {
+    expect(lint(`const A = ({s}) => <View style={s || { ${props(6)} }} />;`)).toHaveLength(1);
+    expect(lint(`const A = ({s}) => <View style={s ?? { ${props(6)} }} />;`)).toHaveLength(1);
   });
 
   it('cannot see the size of a reference, so it does not guess', () => {

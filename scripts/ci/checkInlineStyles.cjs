@@ -4,13 +4,12 @@
 // and only for values that really are dynamic. The rule that counts them lives
 // in eslint-rules/inlineStyleBudget.js and runs through eslint.styles.config.js;
 // this script turns its output into a per-file baseline so the rule can land
-// without refactoring 58 files at once.
+// without refactoring every file at once.
 //
 // `node scripts/ci/checkInlineStyles.cjs`          fail on a new or grown file
 // `node scripts/ci/checkInlineStyles.cjs --warn`   report only (pre-commit hook)
 // `node scripts/ci/checkInlineStyles.cjs --update` rewrite the baseline
 
-/* global __dirname -- CommonJS script, eslint's node globals are not configured for scripts/. */
 const { execFileSync } = require('node:child_process');
 const { readFileSync, writeFileSync } = require('node:fs');
 const { join, relative } = require('node:path');
@@ -19,10 +18,16 @@ const RULE = 'lotto/inline-style-budget';
 const root = join(__dirname, '..', '..');
 const baselinePath = join(__dirname, 'inlineStyleBaseline.json');
 
-/** Violations per file from an ESLint JSON report. Pure. */
+/** Violations per file from an ESLint JSON report. Pure. Throws on fatal
+ * parse errors: a file ESLint cannot parse must fail the gate, not vanish
+ * from the counts (#106 review, same class as #119's unattributed fails). */
 function countByFile(report, baseDir = root) {
   const counts = {};
   for (const file of report) {
+    const fatal = file.messages.filter((message) => message.fatal);
+    if (fatal.length > 0) {
+      throw new Error(`ESLint could not parse ${relative(baseDir, file.filePath)}: ${fatal[0].message}`);
+    }
     const found = file.messages.filter((message) => message.ruleId === RULE).length;
     if (found === 0) continue;
     counts[relative(baseDir, file.filePath).split('\\').join('/')] = found;
@@ -48,9 +53,10 @@ function compareToBaseline(baseline, counts) {
 
 function runEslint() {
   try {
+    // Local bin only: npx would silently download an unpinned ESLint.
     return execFileSync(
-      'npx',
-      ['eslint', '--no-config-lookup', '--config', 'eslint.styles.config.js', '.', '-f', 'json'],
+      join(root, 'node_modules', '.bin', 'eslint'),
+      ['--no-config-lookup', '--config', 'eslint.styles.config.js', '.', '-f', 'json'],
       { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
     );
   } catch (error) {
@@ -84,7 +90,7 @@ function main() {
     console.log('Lower the baseline: node scripts/ci/checkInlineStyles.cjs --update');
   }
 
-  if (regressions.length === 0) {
+  if (regressions.length === 0 && improvements.length === 0) {
     console.log(`Inline-style budget within the baseline: ${total} over-budget styles in ${Object.keys(counts).length} files.`);
     return;
   }
@@ -96,7 +102,9 @@ function main() {
     console.log('Not failing: the pre-commit hook only warns. CI fails on this.');
     return;
   }
-  console.error('Move the static properties into a co-located StyleSheet (max 4 inline properties).');
+  if (regressions.length > 0) {
+    console.error('Move the static properties into a co-located StyleSheet (max 4 inline properties).');
+  }
   process.exit(1);
 }
 
