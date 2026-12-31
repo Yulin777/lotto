@@ -1,5 +1,7 @@
 import {
+  getAnnouncedSalesClose,
   getNextDrawTime,
+  subscribeAnnouncedSalesClose,
   getStaleTime,
   isResultsWindow,
   setAnnouncedSalesClose,
@@ -106,5 +108,24 @@ describe('an announced close only moves its own draw (#90)', () => {
     expect(getNextDrawTime(sundayNight, lateClose).toISOString()).toBe(
       '2027-01-05T20:45:00.000Z',
     );
+  });
+});
+
+describe('a second announcement reaches what already rendered (#90 review)', () => {
+  it('notifies subscribers only when the close actually changes', () => {
+    const seen: Array<Date | null> = [];
+    const unsubscribe = subscribeAnnouncedSalesClose(() => seen.push(getAnnouncedSalesClose()));
+
+    setAnnouncedSalesClose(new Date('2026-12-29T20:30:00.000Z'));
+    setAnnouncedSalesClose(new Date('2026-12-29T20:30:00.000Z')); // same instant
+    setAnnouncedSalesClose(null);
+
+    unsubscribe();
+    setAnnouncedSalesClose(new Date('2026-12-29T20:45:00.000Z')); // after unsubscribe
+
+    expect(seen.map((d) => d?.toISOString() ?? null)).toEqual([
+      '2026-12-29T20:30:00.000Z',
+      null,
+    ]);
   });
 });

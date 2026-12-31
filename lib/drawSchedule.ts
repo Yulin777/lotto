@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 const ISRAEL_TIMEZONE = 'Asia/Jerusalem';
 const DRAW_DAYS = [2, 6] as const; // Tuesday, Saturday
 // Pais closes Lotto sales at 22:45 Israel time (https://www.pais.co.il/, next-draw
@@ -28,8 +30,38 @@ export function getServerTimeOffset(): number {
  * Pais moves the close on some draws; the countdown, the results window and the
  * query staleTime follow it instead of the hardcoded 22:45 (#90).
  */
+// A second announcement can arrive while the app is running (a refetch, a
+// foreground sync). Without a subscription the screens that already rendered
+// kept the schedule they were built with until their own timer fired, so the
+// close is published to listeners too (#90 review).
+const _announcedCloseListeners = new Set<() => void>();
+
 export function setAnnouncedSalesClose(at: Date | null): void {
-  _announcedSalesClose = at && !Number.isNaN(at.getTime()) ? at : null;
+  const next = at && !Number.isNaN(at.getTime()) ? at : null;
+  const changed = next?.getTime() !== _announcedSalesClose?.getTime();
+  _announcedSalesClose = next;
+  if (changed) _announcedCloseListeners.forEach((listener) => listener());
+}
+
+/** Subscribe to changes of the announced close. Returns the unsubscribe. */
+export function subscribeAnnouncedSalesClose(listener: () => void): () => void {
+  _announcedCloseListeners.add(listener);
+  return () => {
+    _announcedCloseListeners.delete(listener);
+  };
+}
+
+/**
+ * The announced close as reactive state, so a component re-renders when it
+ * changes. `getStaleTime()` still reads the module value directly: a query
+ * observer keeps the `staleTime` it was created with.
+ */
+export function useAnnouncedSalesClose(): Date | null {
+  return useSyncExternalStore(
+    subscribeAnnouncedSalesClose,
+    getAnnouncedSalesClose,
+    getAnnouncedSalesClose,
+  );
 }
 
 export function getAnnouncedSalesClose(): Date | null {

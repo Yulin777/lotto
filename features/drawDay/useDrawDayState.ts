@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
-import { getNextDrawTime } from '@/lib/drawSchedule';
+import { getNextDrawTime, useAnnouncedSalesClose } from '@/lib/drawSchedule';
 
 export type DrawDayPhase = 'inactive' | 'countdown' | 'resultsWindow' | 'resultsReady';
 
@@ -149,13 +149,17 @@ export function useDrawDayState(
 
   const [state, setState] = useState(() => compute());
 
+  // A new announced close changes the countdown immediately instead of waiting
+  // for the next minute tick (#90 review).
+  const announcedClose = useAnnouncedSalesClose();
+
   useEffect(() => {
     // Re-compute when inputs change
     setState((prev) => {
       const next = compute();
       return prev.phase === next.phase && prev.bannerText === next.bannerText ? prev : next;
     });
-  }, [hasSets, latestDrawDate, compute]);
+  }, [hasSets, latestDrawDate, compute, announcedClose]);
 
   useEffect(() => {
     // Update every minute
