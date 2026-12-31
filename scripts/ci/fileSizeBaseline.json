@@ -15,7 +15,7 @@
       "issue": "#67"
     },
     "features/profile/profileScreen.tsx": {
-      "lines": 577,
+      "lines": 461,
       "issue": "#96"
     }
   }
