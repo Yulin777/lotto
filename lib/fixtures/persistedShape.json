@@ -1,5 +1,5 @@
 {
-  "buster": "2026-12-31-announced-sales-close",
+  "buster": "2026-12-31-announced-close-iso",
   "shape": [
     "features/analytics/useAnalytics.ts ['analytics-range', 2, timeRange] select=stat_type, data, computed_at",
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { setAnnouncedSalesClose } from '@/lib/drawSchedule';
@@ -7,8 +8,12 @@ export interface NextJackpotRow {
   doubleJackpot: number | null;
   drawNumber: number | null;
   salesClose: string | null;
-  /** Exact announced close instant, when the source published one (#90). */
-  announcedClose: Date | null;
+  /**
+   * Exact announced close instant as the ISO string the database returned (#90).
+   * Persisted query data goes through JSON, so a `Date` here would come back as a
+   * string after a restart while its type still claimed otherwise.
+   */
+  announcedCloseIso: string | null;
 }
 
 /**
@@ -27,7 +32,9 @@ export function useJackpot() {
         .eq('id', 1)
         .maybeSingle();
       if (error) throw error;
-      const announcedClose = data?.sales_close_at ? new Date(data.sales_close_at as string) : null;
+      const announcedCloseIso = (data?.sales_close_at as string | null) ?? null;
+      const parsed = announcedCloseIso ? new Date(announcedCloseIso) : null;
+      const announcedClose = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
       // The countdown, the results window and every query's staleTime read this
       // through lib/drawSchedule, so one fetch moves all of them (#90).
       setAnnouncedSalesClose(announcedClose);
@@ -36,7 +43,7 @@ export function useJackpot() {
         doubleJackpot: data?.double_jackpot != null ? Number(data.double_jackpot) : null,
         drawNumber: data?.draw_number != null ? Number(data.draw_number) : null,
         salesClose: (data?.sales_close as string | null) ?? null,
-        announcedClose,
+        announcedCloseIso,
       };
     },
     staleTime: 5 * 60 * 1000,
@@ -46,12 +53,19 @@ export function useJackpot() {
     refetchOnWindowFocus: 'always',
   });
 
+  const announcedClose = useMemo(() => {
+    const iso = query.data?.announcedCloseIso;
+    if (!iso) return null;
+    const parsed = new Date(iso);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }, [query.data?.announcedCloseIso]);
+
   return {
     jackpot: query.data?.jackpot ?? null,
     doubleJackpot: query.data?.doubleJackpot ?? null,
     drawNumber: query.data?.drawNumber ?? null,
     displayDate: query.data?.salesClose ?? null,
-    announcedClose: query.data?.announcedClose ?? null,
+    announcedClose,
     isLoading: query.isLoading,
     // True when the jackpot fetch failed and no cached jackpot is available (#41).
     isError: query.isError && query.data === undefined,
