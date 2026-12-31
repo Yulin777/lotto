@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto';
 import { createClient, type SupportedStorage } from '@supabase/supabase-js';
+import type { Database } from './database.types';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -120,7 +121,7 @@ const WebStorageAdapter: SupportedStorage = {
   },
 };
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: Platform.OS === 'web' ? WebStorageAdapter : LargeSecureStoreAdapter,
     autoRefreshToken: true,

@@ -73,9 +73,9 @@ export const OddEvenChart = React.memo(function OddEvenChart({ data, draws }: Od
             style={{
               position: 'absolute',
               top: 0,
-              // eslint-disable-next-line lotto/no-physical-direction -- centered overlay fills the donut, both edges
+              // rtl-allow -- centered overlay fills the donut, both edges
               left: 0,
-              // eslint-disable-next-line lotto/no-physical-direction -- centered overlay fills the donut, both edges
+              // rtl-allow -- centered overlay fills the donut, both edges
               right: 0,
               bottom: 0,
               alignItems: 'center',
