@@ -42,6 +42,8 @@ export function useDraws() {
     latestDraw: draws.length > 0 ? draws[0] : null,
     pastDraws: draws.slice(1),
     isLoading: query.isLoading,
+    // True when the fetch failed and no cached draws are available (#41).
+    isError: query.isError && draws.length === 0,
     refetch: query.refetch,
   };
 }
