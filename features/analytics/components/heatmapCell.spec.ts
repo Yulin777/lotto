@@ -2,6 +2,15 @@ import { getHeatmapColor } from './heatmapCell';
 import { darkColors, lightColors } from '@/lib/theme';
 
 describe('getHeatmapColor (#104)', () => {
+  it('keeps the hexes the deleted constants carried', () => {
+    // The regression this PR has to guard is "same colour as the deleted
+    // C.hot / C.cold", which comparing tokens to tokens cannot catch (#104).
+    expect(lightColors.heatHot).toBe('#C83232');
+    expect(lightColors.heatCold).toBe('#93C5FD');
+    expect(darkColors.heatHot).toBe('#C83232');
+    expect(darkColors.heatCold).toBe('#93C5FD');
+  });
+
   it('uses the theme heat tokens for the hottest and coldest buckets', () => {
     expect(getHeatmapColor(0.9, 5, false).bg).toBe(lightColors.heatHot);
     expect(getHeatmapColor(0.9, 5, true).bg).toBe(darkColors.heatHot);
