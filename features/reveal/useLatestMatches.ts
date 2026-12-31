@@ -3,21 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { getStaleTime } from '@/lib/drawSchedule';
 import type { Match } from '@/lib/types';
-
-function mapMatch(row: Record<string, unknown>): Match {
-  return {
-    id: (row.id as string) ?? '',
-    setId: (row.set_id as string) ?? '',
-    drawNumber: (row.draw_number as number) ?? 0,
-    matchedNumbers: Array.isArray(row.matched_numbers) ? row.matched_numbers : [],
-    strongMatched: (row.strong_matched as boolean) ?? false,
-    bestMatchCount: (row.best_match_count as number) ?? 0,
-    bestCombination: Array.isArray(row.best_combination) ? row.best_combination : null,
-    percentile: (row.percentile as number) ?? 0,
-    revealed: (row.revealed as boolean) ?? false,
-    createdAt: (row.created_at as string) ?? '',
-  };
-}
+import { mapMatch } from './matchMappers';
 
 /** Sets per request. PostgREST takes the ids in the URL, so the list is chunked. */
 const SET_ID_CHUNK = 100;
@@ -52,7 +38,7 @@ export function useLatestMatches(setIds: string[]) {
             .in('set_id', chunk),
         ),
       );
-      const rows: Record<string, unknown>[] = [];
+      const rows: Parameters<typeof mapMatch>[0][] = [];
       for (const { data, error } of responses) {
         if (error) throw error;
         rows.push(...(data ?? []));

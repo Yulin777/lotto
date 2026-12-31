@@ -33,7 +33,9 @@ function persistedShape(root = process.cwd()) {
   }
   const qc = readFileSync(join(root, 'lib/queryClient.ts'), 'utf8');
   const buster = /persistBuster = '([^']+)'/.exec(qc)?.[1] ?? '';
-  const drawsMap = readFileSync(join(root, 'features/results/useDraws.ts'), 'utf8');
+  // The draws row mapping moved to its own module (#57); the guard follows it so
+  // a column added to or dropped from the mapper still needs a new buster.
+  const drawsMap = readFileSync(join(root, 'features/results/drawMappers.ts'), 'utf8');
   const mapped = [...drawsMap.matchAll(/row\.(\w+)/g)].map((m) => m[1]).sort();
   return { buster, shape: [...queries.sort(), ...stores.sort(), `draws mapped: ${mapped.join(',')}`] };
 }

@@ -1,18 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { getAnnouncedSalesClose, getDrawsStaleTime } from '@/lib/drawSchedule';
-import type { DrawResult } from '@/lib/types';
-
-function mapDraw(row: Record<string, unknown>): DrawResult {
-  return {
-    drawNumber: (row.draw_number as number) ?? 0,
-    date: (row.date as string) ?? '',
-    time: (row.time as string) ?? '',
-    numbers: Array.isArray(row.numbers) ? row.numbers : [],
-    strongNumber: (row.strong_number as number) ?? 0,
-    totalPrizes: (row.total_prizes as number) ?? 0,
-  };
-}
+import { mapDraw } from './drawMappers';
 
 export function useDraws() {
   const query = useQuery({
