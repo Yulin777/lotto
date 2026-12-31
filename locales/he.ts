@@ -181,6 +181,7 @@ export const he: Record<TranslationKey, string> = {
   'reveal.buildNewSet': 'בנו סט חדש',
   'reveal.tapToReveal': 'לחצו לחשיפה',
   'reveal.tapHint': 'לחצו כדי לחשוף את תוצאות ההתאמה',
+  'reveal.revealA11y': 'חשיפת התוצאות',
   'reveal.strongMatchA11y': 'המספר החזק, פגיעה!',
   'reveal.strongMissA11y': 'המספר החזק, החטאה',
   'reveal.jackpot': '6/6 + חזק - הפרס הראשון!',
