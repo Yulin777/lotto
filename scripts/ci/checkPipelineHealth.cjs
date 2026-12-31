@@ -76,6 +76,22 @@ async function matchCountFor(drawNumber) {
   return typeof value === 'number' ? value : null;
 }
 
+/**
+ * Finished notification runs for a draw, counted on the server. Returns null when
+ * the RPC is unavailable, which the evaluation treats as "cannot tell" rather
+ * than "nothing ran".
+ */
+async function notificationRunsFor(drawNumber) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/lotto_notification_runs`, {
+    method: 'POST',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_draw_number: drawNumber }),
+  });
+  if (!res.ok) return null;
+  const value = await res.json();
+  return typeof value === 'number' ? value : null;
+}
+
 async function readInput(now) {
   const draws = await (await rest('draws?select=draw_number,date&max_number=eq.37&order=draw_number.desc&limit=1')).json();
   const latest = draws[0] ?? null;
@@ -90,17 +106,10 @@ async function readInput(now) {
     await rest('analytics_cache?select=computed_at&order=computed_at.desc&limit=1')
   ).json();
 
-  let notificationRuns = null;
-  try {
-    const runsRes = await rest(
-      `notification_runs?draw_number=eq.${latest.draw_number}&finished_at=not.is.null&select=draw_number`,
-      { Prefer: 'count=exact', Range: '0-0' },
-    );
-    notificationRuns = Number(runsRes.headers.get('content-range')?.split('/')[1] ?? 0);
-  } catch {
-    // The table only exists once migration 017 is applied; absence is not a failure here.
-    notificationRuns = null;
-  }
+  // `notification_runs` is service-role only, so an anon read is refused and the
+  // check would never activate. The count comes from the definer function, which
+  // returns null while the log does not exist (#153).
+  const notificationRuns = await notificationRunsFor(latest.draw_number);
 
   // The close of the draw date, 22:45 Israel time; the draw itself follows a few minutes later.
   const closedAt = `${latest.date}T20:45:00.000Z`;

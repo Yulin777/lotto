@@ -96,6 +96,36 @@ $$;
 revoke execute on function public.lotto_matches_count(integer) from public;
 grant execute on function public.lotto_matches_count(integer) to anon, authenticated;
 
+-- The same problem for the notification log: `notification_runs` is service-role
+-- only (018), so an anon REST read is refused outright and the check would treat
+-- it as "table missing" and skip for ever - the reviewer caught that the anon key
+-- can never activate this part. The definer function exposes one count for one
+-- draw and nothing about users. It returns null when 018 has not been applied,
+-- so a project without the log reports "unknown" rather than a false alarm.
+create or replace function public.lotto_notification_runs(p_draw_number integer)
+returns integer
+language plpgsql
+security definer
+stable
+set search_path = public
+as $$
+begin
+  if to_regclass('public.notification_runs') is null then
+    return null;
+  end if;
+
+  return (
+    select count(*)::integer
+    from notification_runs
+    where draw_number = p_draw_number
+      and finished_at is not null
+  );
+end;
+$$;
+
+revoke execute on function public.lotto_notification_runs(integer) from public;
+grant execute on function public.lotto_notification_runs(integer) to anon, authenticated;
+
 -- The checker writes rows, so no client role may call it; the cron job runs as
 -- the owner, which keeps its own execute right.
 revoke execute on function public.lotto_check_pipeline() from public, anon, authenticated;

@@ -29,6 +29,14 @@ describe('pipeline_health migration', () => {
     expect(migration).toMatch(/grant execute on function public\.lotto_matches_count\(integer\) to anon/);
   });
 
+  it('lets the anon REST check count notification runs without reading the log', () => {
+    // The log is service-role only, so the anon key cannot read it directly and
+    // the check would skip for ever (#153 review).
+    expect(migration).toContain('create or replace function public.lotto_notification_runs');
+    expect(migration).toMatch(/grant execute on function public\.lotto_notification_runs\(integer\) to anon/);
+    expect(migration).toContain("to_regclass('public.notification_runs') is null");
+  });
+
   it('does not let a client role run the checker', () => {
     expect(migration).toMatch(/revoke execute on function public\.lotto_check_pipeline\(\) from public, anon, authenticated/);
   });
