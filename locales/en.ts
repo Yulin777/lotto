@@ -283,6 +283,7 @@ export const en = {
   'profile.deleteAccountConfirm': 'Delete permanently',
   'profile.deleteAccountFailed': 'Could not delete your account. Please try again.',
   'profile.deleteAccountFreshSignInTitle': 'Sign in again to delete',
+  'profile.deleteAccountFreshSignInAction': 'Sign in again',
   'profile.deleteAccountFreshSignInBody':
     'Deleting an account needs a recent sign-in. Sign in again, then delete the account from this screen.',
   'profile.deleteAccountDoneTitle': 'Account deleted',

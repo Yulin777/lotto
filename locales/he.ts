@@ -282,6 +282,7 @@ export const he: Record<TranslationKey, string> = {
   'profile.deleteAccountConfirm': 'מחיקה לצמיתות',
   'profile.deleteAccountFailed': 'לא הצלחנו למחוק את החשבון. נסו שוב.',
   'profile.deleteAccountFreshSignInTitle': 'התחברו מחדש כדי למחוק',
+  'profile.deleteAccountFreshSignInAction': 'התחברות מחדש',
   'profile.deleteAccountFreshSignInBody':
     'מחיקת חשבון דורשת התחברות אחרונה. התחברו מחדש ואז מחקו את החשבון מהמסך הזה.',
   'profile.deleteAccountDoneTitle': 'החשבון נמחק',

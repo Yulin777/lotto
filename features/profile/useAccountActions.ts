@@ -7,7 +7,8 @@ import { useFilterStore } from '@/features/sets/filterStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { unregisterPushNotifications } from '@/features/notifications';
+import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
+import { router } from 'expo-router';
 import { refusalReason } from './functionRefusal';
 
 /**
@@ -56,10 +57,24 @@ export function useAccountActions() {
         method: 'POST',
       });
       if (error) {
-        // A session open too long is refused (#46); say what to do about it
-        // instead of a generic failure.
+        // A session open too long is refused (#46). Say what to do about it, and
+        // make it doable: sign out and go to the sign-in screen, which records a
+        // new sign-in the server will accept (#46 review).
         if ((await refusalReason(error)) === 'Fresh sign-in required') {
-          showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'));
+          // The token was removed above to stop alerts even if the function failed
+          // partway. The account is still here, so put it back (#46 review).
+          if (tokenRemoved) {
+            await registerForPushNotifications().catch(() => undefined);
+          }
+          showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+              text: t('profile.deleteAccountFreshSignInAction'),
+              onPress: () => {
+                void signInAgain();
+              },
+            },
+          ]);
           return;
         }
         throw error;
@@ -81,6 +96,19 @@ export function useAccountActions() {
       deleteInFlight.current = false;
       setIsDeletingAccount(false);
     }
+  };
+
+  /**
+   * The re-authentication the refusal asks for: drop the current session and send
+   * the user to the sign-in screen, so the next attempt carries a fresh sign-in.
+   */
+  const signInAgain = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Offline: the sign-in screen can still replace the session.
+    }
+    router.replace('/modal/signIn');
   };
 
   /** Step 1 explains what is deleted, step 2 is the final confirmation. */

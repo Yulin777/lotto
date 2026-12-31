@@ -21,9 +21,14 @@ jest.mock('@/lib/queryClient', () => ({
 }));
 
 const mockUnregister = jest.fn();
+const mockRegister = jest.fn();
 jest.mock('@/features/notifications', () => ({
   unregisterPushNotifications: (...args: unknown[]) => mockUnregister(...args),
+  registerForPushNotifications: (...args: unknown[]) => mockRegister(...args),
 }));
+
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ router: { replace: (...args: unknown[]) => mockReplace(...args) } }));
 
 type AlertButton = { text?: string; style?: string; onPress?: () => void | Promise<void> };
 
@@ -43,6 +48,7 @@ beforeEach(() => {
   useSetStore.setState({ sets: [], pendingDeletes: [] });
   mockSignOut.mockResolvedValue({ error: null });
   mockUnregister.mockResolvedValue(true);
+  mockRegister.mockResolvedValue({ granted: true });
 });
 
 describe('clearLocalUserData', () => {
@@ -97,6 +103,29 @@ describe('delete account', () => {
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(mockQueryClear).not.toHaveBeenCalled();
     expect(alertSpy.mock.calls[2][0]).toBe('Error');
+  });
+
+  test('a stale session offers a real sign-in and puts the push token back (#46 review)', async () => {
+    const refusal = new Error('unauthorized');
+    (refusal as unknown as { context: { json: () => Promise<{ reason: string }> } }).context = {
+      json: async () => ({ reason: 'Fresh sign-in required' }),
+    };
+    mockInvoke.mockResolvedValue({ data: null, error: refusal });
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { result } = renderHook(() => useAccountActions());
+
+    act(() => result.current.confirmDeleteAccount());
+    await pressAlertButton(alertSpy, 0, 'Continue');
+    await pressAlertButton(alertSpy, 1, 'Delete permanently');
+
+    // The account is still there, so the token that was removed comes back.
+    expect(mockRegister).toHaveBeenCalledTimes(1);
+    expect(alertSpy.mock.calls[2][0]).toBe('Sign in again to delete');
+
+    // And the alert's action really re-authenticates instead of only advising it.
+    await pressAlertButton(alertSpy, 2, 'Sign in again');
+    expect(mockSignOut).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/modal/signIn');
   });
 });
 
