@@ -7,7 +7,8 @@ import { SetCard } from './components/setCard';
 import { EmptyState } from './components/emptyState';
 import { DeleteConfirmSheet } from './components/deleteConfirmSheet';
 import { SyncIndicator } from './components/syncIndicator';
-import { useSetStore, updatePinInSupabase } from './setStore';
+import { useSetStore } from './setStore';
+import { updatePinRemote } from './setRepository';
 import { useSyncSets } from './useSyncSets';
 import { useLatestMatches } from '../reveal/useLatestMatches';
 import { RevealCard } from '../reveal/components/revealCard';
@@ -45,7 +46,7 @@ export function MySetsScreen() {
       togglePin(id);
       try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
       if (currentSet) {
-        updatePinInSupabase(id, !currentSet.isPinned);
+        void updatePinRemote(id, !currentSet.isPinned);
       }
     },
     [sets, togglePin],

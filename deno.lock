@@ -55,7 +55,12 @@
         "npm:simple-git-hooks@^2.14.0",
         "npm:typescript@~6.0.3",
         "npm:zustand@^5.0.12"
-      ]
+      ],
+      "overrides": {
+        "@supabase/realtime-js": {
+          "ws": "^8.23.4"
+        }
+      }
     }
   }
 }
