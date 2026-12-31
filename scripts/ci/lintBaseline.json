@@ -22,7 +22,6 @@
     "features/drawDay/useDrawDayState.ts react-hooks/set-state-in-effect": 1,
     "features/notifications/notificationPrompt.tsx @typescript-eslint/no-unused-vars": 1,
     "features/notifications/notificationService.spec.ts import/first": 1,
-    "features/profile/languageToggle.tsx react-hooks/immutability": 1,
     "features/profile/themeToggle.tsx react-hooks/immutability": 1,
     "features/results/components/resultsDropCard.spec.tsx @typescript-eslint/no-require-imports": 1,
     "features/results/components/resultsLoadingBar.tsx @typescript-eslint/no-unused-vars": 1,

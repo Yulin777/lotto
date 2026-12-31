@@ -43,6 +43,7 @@ jest.mock('@/features/ui/uiStore', () => {
     setNotificationsEnabled: jest.fn(),
   };
   return {
+    ...jest.requireActual('@/features/ui/uiStore'),
     useUIStore: (selector?: (s: typeof state) => unknown) => (selector ? selector(state) : state),
   };
 });

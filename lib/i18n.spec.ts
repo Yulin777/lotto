@@ -1,5 +1,7 @@
+import { ar } from '@/locales/ar';
 import { en } from '@/locales/en';
 import { he } from '@/locales/he';
+import { ru } from '@/locales/ru';
 import { translate, translateIn, useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
 import { renderHook, act } from '@testing-library/react-native';
@@ -11,6 +13,34 @@ const placeholders = (s: string) =>
 
 beforeEach(() => {
   useUIStore.setState({ language: 'en' });
+});
+
+describe('every shipped language (#72)', () => {
+  const enKeys = Object.keys(en).sort();
+  const dictionaries: { name: string; dict: Record<string, string> }[] = [
+    { name: 'Hebrew', dict: he },
+    { name: 'Russian', dict: ru },
+    { name: 'Arabic', dict: ar },
+  ];
+
+  it.each(dictionaries)('$name has every key and no extras', ({ dict }) => {
+    expect(Object.keys(dict).sort()).toEqual(enKeys);
+  });
+
+  it.each(dictionaries)('$name has a non-empty string for every key', ({ dict }) => {
+    for (const key of enKeys) {
+      expect(typeof dict[key]).toBe('string');
+      expect(dict[key].trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(dictionaries)('$name uses the same placeholders as English', ({ dict }) => {
+    for (const key of enKeys) {
+      expect(placeholders(dict[key] ?? '')).toEqual(
+        placeholders((en as Record<string, string>)[key]),
+      );
+    }
+  });
 });
 
 describe('locales', () => {

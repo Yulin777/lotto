@@ -1,23 +1,35 @@
 import { useCallback } from 'react';
-import { useUIStore, type AppLanguage } from '@/features/ui/uiStore';
+import { APP_LANGUAGES, normalizeAppLanguage, useUIStore, type AppLanguage } from '@/features/ui/uiStore';
+import { ar } from '@/locales/ar';
 import { en, type TranslationKey } from '@/locales/en';
 import { he } from '@/locales/he';
+import { ru } from '@/locales/ru';
 
 export type { AppLanguage } from '@/features/ui/uiStore';
 export type { TranslationKey } from '@/locales/en';
 export type TranslationParams = Record<string, string | number>;
 
-const dictionaries: Record<AppLanguage, Record<TranslationKey, string>> = { en, he };
+const dictionaries: Record<AppLanguage, Record<TranslationKey, string>> = { en, he, ru, ar };
 
-export const SUPPORTED_LANGUAGES: AppLanguage[] = ['en', 'he'];
+// Hebrew first: it is the default for a new install (#72).
+export const SUPPORTED_LANGUAGES: AppLanguage[] = APP_LANGUAGES;
 
 export function normalizeLanguage(lang: unknown): AppLanguage {
-  return lang === 'he' ? 'he' : 'en';
+  return normalizeAppLanguage(lang);
 }
 
 /** Locale tag for Intl / toLocaleDateString based on the app language. */
 export function getDateLocale(language: AppLanguage): string {
-  return language === 'he' ? 'he-IL' : 'en-GB';
+  switch (language) {
+    case 'he':
+      return 'he-IL';
+    case 'ru':
+      return 'ru-RU';
+    case 'ar':
+      return 'ar-IL';
+    default:
+      return 'en-GB';
+  }
 }
 
 function interpolate(template: string, params?: TranslationParams): string {
@@ -80,7 +92,8 @@ export function useTranslation(): UseTranslationResult {
     t,
     language,
     setLanguage,
-    isRTL: language === 'he',
+    // Hebrew and Arabic are right-to-left; Russian is not.
+    isRTL: language === 'he' || language === 'ar',
     dateLocale: getDateLocale(language),
   };
 }

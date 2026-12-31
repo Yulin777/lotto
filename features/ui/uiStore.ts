@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Appearance, Platform } from 'react-native';
 
 export type ColorScheme = 'light' | 'dark' | 'system';
-export type AppLanguage = 'en' | 'he';
+export type AppLanguage = 'en' | 'he' | 'ru' | 'ar';
 
 function applyColorScheme(scheme: ColorScheme) {
   if (Platform.OS !== 'web' && typeof Appearance?.setColorScheme === 'function') {
@@ -33,6 +33,13 @@ interface UIState {
   setNotificationsEnabled: (enabled: boolean) => void;
 }
 
+/** The four languages the app ships; anything else falls back to Hebrew (#72). */
+export const APP_LANGUAGES: AppLanguage[] = ['he', 'en', 'ru', 'ar'];
+
+export function normalizeAppLanguage(lang: unknown): AppLanguage {
+  return APP_LANGUAGES.includes(lang as AppLanguage) ? (lang as AppLanguage) : 'he';
+}
+
 export const useUIStore = create<UIState>()(
   persist(
     (set) => ({
@@ -40,7 +47,7 @@ export const useUIStore = create<UIState>()(
       // Hebrew is the app's first language: a new install starts in it, and a
       // saved choice still wins because this value is persisted (#72).
       language: 'he',
-      setLanguage: (lang) => set({ language: lang === 'he' ? 'he' : 'en' }),
+      setLanguage: (lang) => set({ language: normalizeAppLanguage(lang) }),
       hasSeenQuickPickPrompt: false,
       dismissQuickPickPrompt: () => set({ hasSeenQuickPickPrompt: true }),
       hasSeenGuruNudge: false,

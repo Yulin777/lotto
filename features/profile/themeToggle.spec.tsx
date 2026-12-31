@@ -5,10 +5,12 @@ import { ThemeToggle } from './themeToggle';
 const mockSetColorScheme = jest.fn();
 let mockState = {
   colorScheme: 'system' as 'system' | 'light' | 'dark',
+  language: 'en' as 'en' | 'he' | 'ru' | 'ar',
   setColorScheme: mockSetColorScheme,
 };
 
 jest.mock('@/features/ui/uiStore', () => ({
+  ...jest.requireActual('@/features/ui/uiStore'),
   useUIStore: (selector?: (s: typeof mockState) => unknown) =>
     selector ? selector(mockState) : mockState,
 }));
@@ -21,6 +23,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockState = {
     colorScheme: 'system',
+    language: 'en',
     setColorScheme: mockSetColorScheme,
   };
 });
