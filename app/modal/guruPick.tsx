@@ -14,7 +14,7 @@ import { useGuruGeneration } from '@/features/sets/useGuruGeneration';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { useEntitlements, useRecordSmartPick } from '@/lib/entitlements';
 import { useFullDrawHistory } from '@/features/results/useFullDrawHistory';
-import type { FilteredSet } from '@/features/sets/types';
+import type { FilterConfig, FilteredSet } from '@/features/sets/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
@@ -46,7 +46,7 @@ export default function GuruPickModal() {
   const historyBlocked = draws.length === 0 && (historyLoading || historyError);
 
   const handleSave = useCallback(
-    (set: FilteredSet) => {
+    (set: FilteredSet, savedConfig: FilterConfig) => {
       if (!canSaveSet) return;
       addSet({
         userId: '',
@@ -56,12 +56,12 @@ export default function GuruPickModal() {
         isDoubleLotto: false,
         isPinned: false,
         source: 'smart_pick',
-        filterConfig: config,
+        filterConfig: savedConfig,
       });
       try { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)?.catch?.(() => {}); } catch {}
       router.back();
     },
-    [addSet, canSaveSet, config],
+    [addSet, canSaveSet],
   );
 
   const handleBulkReady = useCallback(
