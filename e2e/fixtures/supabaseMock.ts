@@ -10,6 +10,8 @@ export const archive: [number, string, number[], number, number][] = JSON.parse(
 export interface MockOptions {
   matches?: Record<string, unknown>[];
   nextDraw?: Record<string, unknown> | null;
+  /** Serve an active subscription row, so Pro comes from the server as it does in production (#38). */
+  proSubscription?: boolean;
 }
 
 const cors = {
@@ -40,9 +42,35 @@ export async function mockSupabase(page: Page, opts: MockOptions = {}) {
       return json(row ? [row] : []);
     }
     if (url.pathname.startsWith('/rest/v1/matches')) return json(opts.matches ?? []);
+    if (url.pathname.startsWith('/rest/v1/subscriptions')) {
+      const row = opts.proSubscription ? { status: 'active', expires_at: null } : null;
+      const accept = req.headers()['accept'] || '';
+      if (accept.includes('vnd.pgrst.object')) return json(row);
+      return json(row ? [row] : []);
+    }
     if (url.pathname.startsWith('/rest/v1/')) return json([]);
     return json({});
   });
+}
+
+/**
+ * Put a signed-in session in the client's storage, so queries that need a user
+ * (the subscription row that decides Pro) run instead of returning early.
+ * The token is never checked by a server: every Supabase call is routed to a
+ * fixture above.
+ */
+export async function signInForTests(page: Page, userId = '00000000-0000-4000-8000-000000000001') {
+  await page.addInitScript((id) => {
+    const session = {
+      access_token: 'test-access-token',
+      token_type: 'bearer',
+      expires_in: 31536000,
+      expires_at: Math.floor(Date.now() / 1000) + 31536000,
+      refresh_token: 'test-refresh-token',
+      user: { id, aud: 'authenticated', role: 'authenticated', email: 'test@example.com' },
+    };
+    localStorage.setItem('sb-placeholder-auth-token', JSON.stringify(session));
+  }, userId);
 }
 
 export async function setPreferences(

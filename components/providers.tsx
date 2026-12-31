@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { queryClient, asyncStoragePersister, persistMaxAge, persistBuster } from '@/lib/queryClient';
+import { queryClient, asyncStoragePersister, persistMaxAge, persistBuster, shouldPersistQuery } from '@/lib/queryClient';
 import { AuthProvider } from '@/features/auth';
 
 // React Native has no window focus events; map app foreground to query focus so
@@ -27,10 +27,12 @@ export function Providers({ children }: { children: ReactNode }) {
         maxAge: persistMaxAge,
         buster: persistBuster,
         dehydrateOptions: {
-          // The full draw history (~2,500 rows) is only used by Expert Pick and
-          // refetches cheaply, so it is not written to AsyncStorage (#65).
+          // Account state stays in memory only (#63), and the full draw history
+          // (~2,500 rows) is only used by Expert Pick and refetches cheaply, so
+          // neither is written to AsyncStorage (#65).
           shouldDehydrateQuery: (query) =>
             query.state.status === 'success' &&
+            shouldPersistQuery(query.queryKey) &&
             !(query.queryKey[0] === 'draws' && query.queryKey[1] === 'full-history'),
         },
       }}

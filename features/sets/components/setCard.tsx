@@ -11,6 +11,7 @@ import { PostRevealCard } from '../../reveal/components/postRevealCard';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
+import { SetCardHeader } from './setCardHeader';
 
 function formatDate(iso: string, locale: string = 'en-US'): string {
   return new Intl.DateTimeFormat(locale, {
@@ -88,84 +89,16 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
             padding: 16,
           }}
         >
-          {/* Header */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 12,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {canShowFilters ? (
-                <Pressable
-                  {...counterProps}
-                  testID="set-card-filter-badge"
-                  accessibilityRole="button"
-                  accessibilityLabel={badgeText}
-                  accessibilityState={{ expanded: showFilters }}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  // Long-pressing the badge still opens the pin/delete menu.
-                  onLongPress={handleLongPress}
-                  delayLongPress={400}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    backgroundColor: isGuruPick ? colors.accentSubtle : colors.surfaceSecondary,
-                    borderRadius: 6,
-                    paddingHorizontal: 8,
-                    paddingVertical: 3,
-                  }}
-                >
-                  {isGuruPick && <Sparkles size={11} color={colors.accent} />}
-                  <Text
-                    style={{
-                      fontSize: 11.5,
-                      fontWeight: '600',
-                      color: showFilters ? colors.text : colors.accent,
-                    }}
-                  >
-                    {badgeText}
-                  </Text>
-                </Pressable>
-              ) : (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 4,
-                  backgroundColor: isGuruPick ? colors.accentSubtle : colors.surfaceSecondary,
-                  borderRadius: 6,
-                  paddingHorizontal: 8,
-                  paddingVertical: 3,
-                }}
-              >
-                {isGuruPick && <Sparkles size={11} color={colors.accent} />}
-                <Text
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: '600',
-                    color: isGuruPick ? colors.accent : colors.textSecondary,
-                  }}
-                >
-                  {badgeText}
-                </Text>
-              </View>
-              )}
-              {set.isPinned && <Pin size={13} color={colors.strong} />}
-            </View>
-            <Text
-              style={{
-                fontSize: 12,
-                color: colors.textMuted,
-                fontVariant: ['tabular-nums'],
-              }}
-            >
-              {formatDate(set.createdAt, language === 'he' ? 'he-IL' : 'en-US')}
-            </Text>
-          </View>
+          <SetCardHeader
+            badgeText={badgeText}
+            isGuruPick={isGuruPick}
+            isPinned={set.isPinned}
+            canShowFilters={canShowFilters}
+            showFilters={showFilters}
+            counterProps={counterProps}
+            onLongPress={handleLongPress}
+            createdAtLabel={formatDate(set.createdAt, language === 'he' ? 'he-IL' : 'en-US')}
+          />
 
           {showFilters && canShowFilters && (
             <AppliedFiltersList labels={appliedFilters} testID="set-card-filters" style={{ marginBottom: 12 }} />

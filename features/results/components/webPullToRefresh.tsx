@@ -45,7 +45,9 @@ export function WebPullToRefresh({
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const [pull, setPull] = useState(0);
   const stateRef = useRef({ onRefresh, refreshing });
-  stateRef.current = { onRefresh, refreshing };
+  useEffect(() => {
+    stateRef.current = { onRefresh, refreshing };
+  }, [onRefresh, refreshing]);
 
   useEffect(() => {
     const root = ref.current as unknown as HTMLElement | null;

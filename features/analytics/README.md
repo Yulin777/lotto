@@ -9,3 +9,5 @@ Analytics screen: range chips, frequency heatmap, overdue, odd/even, sum distrib
 - Heatmap has no "1–37" label; overdue tooltip has no gambler's-fallacy sentence (2026-12-29).
 - Sum distribution: 20-wide buckets, labels aligned to the swatch side (2026-12-30).
 - `lib/analyticsCompute.ts` keeps `computeAllRangeStats` and re-exports the split modules: `analyticsTypes.ts` (types and shared constants), `analyticsRanges.ts` (cutoffs and range filtering), `analyticsFrequency.ts` (frequency, percentiles, overdue, odd/even), `analyticsSums.ts`, `analyticsPairs.ts`, `analyticsNumbers.ts` (2026-12-31, #112).
+- The heatmap's tappable cell owns the accessible name; `HeatmapCell` takes `labelledByParent` so the number is announced once, not twice (2026-12-31, #92).
+- The footer shows when the precomputed stats were last computed (`computed_at`, Israel date); a stale cache is visible instead of looking like fresh numbers (2026-12-31).
