@@ -12,3 +12,4 @@ Pure logic and app services.
 - `queryClient.ts`: persistence, `persistBuster`, and `shouldPersistQuery`, which keeps `subscription` and `usage` out of the persisted cache. Bump `persistBuster` when persisted query keys/shapes change; guard: `lib/persistedShape.spec.ts`.
 - `matchEngine.ts`: match counting. `i18n.ts`, `theme.ts`.
 - `fixtures/`: saved pages, `archiveDraws.json` (draws 1035–3999), `persistedShape.json`.
+- `database.types.ts`: the hand-maintained subset of the Supabase schema `createClient<Database>` uses (tables the app touches, plus `increment_smart_picks`). Keep it in step with `supabase/migrations`; a missing column is a typecheck failure (2026-12-31, #57).
