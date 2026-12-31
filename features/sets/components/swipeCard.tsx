@@ -195,9 +195,9 @@ export const SwipeCard = React.memo(function SwipeCard({
             position: 'absolute',
             top: 0,
             bottom: 0,
-            // eslint-disable-next-line lotto/no-physical-direction -- overlay covers the whole card, both edges
+            // rtl-allow -- overlay covers the whole card, both edges
             left: 0,
-            // eslint-disable-next-line lotto/no-physical-direction -- overlay covers the whole card, both edges
+            // rtl-allow -- overlay covers the whole card, both edges
             right: 0,
             borderRadius: 14,
             alignItems: 'center',

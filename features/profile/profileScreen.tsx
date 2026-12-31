@@ -62,7 +62,7 @@ function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
             style={{
               position: 'absolute',
               top: 0,
-              // eslint-disable-next-line lotto/no-physical-direction -- avatar image fills its circle from the top-left corner, width 100%
+              // rtl-allow -- avatar image fills its circle from the top-left corner, width 100%
               left: 0,
               width: '100%',
               height: '100%',
@@ -381,7 +381,7 @@ export function ProfileScreen() {
             color: colors.textMuted,
             marginTop: 28,
             marginBottom: 8,
-            // eslint-disable-next-line lotto/no-physical-direction -- RTL-aware: picks the physical side that is the text start
+            // rtl-allow -- RTL-aware: picks the physical side that is the text start
             ...(isRTL ? { marginRight: 4 } : { marginLeft: 4 }),
           }}
         >
@@ -443,7 +443,7 @@ export function ProfileScreen() {
               color: colors.textMuted,
               marginTop: 24,
               marginBottom: 8,
-              // eslint-disable-next-line lotto/no-physical-direction -- RTL-aware: picks the physical side that is the text start
+              // rtl-allow -- RTL-aware: picks the physical side that is the text start
               ...(isRTL ? { marginRight: 4 } : { marginLeft: 4 }),
             }}
           >
