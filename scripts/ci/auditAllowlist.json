@@ -47,14 +47,6 @@
         "GHSA-9j36-46c5-8qff"
       ]
     },
-    "decode-uri-component": {
-      "severity": "high",
-      "why": "Reached through @react-navigation/core query-string parsing of deep links the app generates.",
-      "advisories": [
-        "GHSA-qr28-fpjm-wq7f",
-        "GHSA-vcc3-ghjq-m6fr"
-      ]
-    },
     "domutils": {
       "severity": "high",
       "why": "Same react-native-svg chain as css-what; no remote documents are parsed.",
