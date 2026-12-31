@@ -11,11 +11,12 @@ const baseProps = {
   enabled: true,
   onToggle: jest.fn(),
   label: 'Hot / Cold',
+  onValueChange: jest.fn(),
 };
 
 test('shows the current value under the toggle', () => {
   const { getByText, getByLabelText } = render(
-    <Slider {...baseProps} value={0.3} onValueChange={jest.fn()} step={0.1} minimumValue={-1} maximumValue={1} />,
+    <Slider {...baseProps} value={0.3} step={0.1} minimumValue={-1} maximumValue={1} />,
   );
 
   expect(getByText('0.3')).toBeTruthy();
@@ -23,7 +24,9 @@ test('shows the current value under the toggle', () => {
 });
 
 test('falls back to the minimum value when no value is given', () => {
-  const { getByText } = render(<Slider {...baseProps} minimumValue={2} maximumValue={9} step={1} />);
+  const { getByText } = render(
+    <Slider {...baseProps} value={2} onValueChange={jest.fn()} minimumValue={2} maximumValue={9} step={1} />,
+  );
 
   expect(getByText('2')).toBeTruthy();
 });

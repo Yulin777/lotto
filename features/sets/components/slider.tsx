@@ -7,8 +7,10 @@ export interface SliderProps {
   enabled: boolean;
   onToggle: (enabled: boolean) => void;
   label: string;
-  value?: number;
-  onValueChange?: (value: number) => void;
+  // Required: a slider without a value and a change handler is a dead control,
+  // and the optional pair let one render that way (#102 review).
+  value: number;
+  onValueChange: (value: number) => void;
   minimumValue?: number;
   maximumValue?: number;
   step?: number;
@@ -37,7 +39,7 @@ export function Slider({
       <FilterToggle value={enabled} onToggle={onToggle} label={label} />
       <View style={{ opacity: enabled ? 1 : 0.4 }} testID="slider-track">
         <CustomSlider
-          value={value ?? minimumValue}
+          value={value}
           onValueChange={(v) => onValueChange?.(v)}
           min={minimumValue}
           max={maximumValue}
