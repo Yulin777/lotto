@@ -34,7 +34,7 @@ interface UIState {
 }
 
 /** The four languages the app ships; anything else falls back to Hebrew (#72). */
-export const APP_LANGUAGES: AppLanguage[] = ['he', 'en', 'ru', 'ar'];
+export const APP_LANGUAGES: readonly AppLanguage[] = ['he', 'en', 'ru', 'ar'] as const;
 
 export function normalizeAppLanguage(lang: unknown): AppLanguage {
   return APP_LANGUAGES.includes(lang as AppLanguage) ? (lang as AppLanguage) : 'he';

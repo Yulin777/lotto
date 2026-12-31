@@ -91,7 +91,7 @@ export const ru: Record<TranslationKey, string> = {
   'guru.commonPairs': 'Частые пары',
   'guru.commonPairsDesc':
     'Выбирая число, генератор смотрит, с какими числами оно чаще всего выпадало, и заметно повышает их вес для следующего выбора.',
-  'guru.oddEven': 'Чётные и нечётные',
+  'guru.oddEven': 'Нечётные и чётные',
   'guru.oddEvenDesc':
     'Не даёт перекосов вроде 6 нечётных и 0 чётных. Зафиксируйте 3:3 для равного деления или 4:2 для лёгкого уклона. «Авто» применяет мягкое статистическое предпочтение.',
   'guru.oddEvenRatio': 'Соотношение чётных и нечётных',
@@ -221,7 +221,7 @@ export const ru: Record<TranslationKey, string> = {
   'analytics.trendingDown': 'Падает',
   'analytics.steady': 'Стабильно',
   'analytics.closeDetail': 'Закрыть подробности числа',
-  'analytics.oddEven': 'Чётные и нечётные',
+  'analytics.oddEven': 'Нечётные и чётные',
   'analytics.oddEvenDesc':
     'Соотношение чётных и нечётных чисел по всем тиражам. Сбалансированная доля (около 50/50) встречается чаще всего.',
   'analytics.odd': 'Нечётные',

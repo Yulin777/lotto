@@ -71,12 +71,13 @@ function useCountUp(target: number, reduceMotion: boolean): number {
   return value;
 }
 
-/** Like formatJackpotFull, but also renders the count-up's starting 0. */
+/**
+ * The count-up's current value, formatted like every other amount on the screen.
+ * It used to have its own copy of the rule, which drifted from the shared formatter
+ * (#72 review); the only thing added here is the starting 0.
+ */
 function formatCount(amount: number, language: AppLanguage): string {
-  const full = Math.max(0, Math.round(amount)).toLocaleString('en-US');
-  // Hebrew and Arabic write the amount before the currency; Russian and
-  // English put the symbol first (#72).
-  return language === 'he' || language === 'ar' ? full + ' ₪' : '₪' + full;
+  return amount <= 0 ? `0 ₪` : formatJackpotFull(amount, language);
 }
 
 interface PrizeAmountProps {

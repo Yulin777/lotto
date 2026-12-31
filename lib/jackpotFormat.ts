@@ -1,19 +1,47 @@
 import type { AppLanguage } from './i18n';
 
 /**
+ * Grouping and decimal conventions per language. Russian groups with a
+ * non-breaking space and writes the amount before the currency, so a hardcoded
+ * `en-US` format was wrong for it; Arabic dates use Latin digits elsewhere in the
+ * app, so the amounts do too (#72 review).
+ */
+const AMOUNT_LOCALE: Record<AppLanguage, string> = {
+  en: 'en-US',
+  he: 'he-IL',
+  ru: 'ru-RU',
+  ar: 'ar-IL-u-nu-latn',
+};
+
+/** Only English puts the symbol in front; he, ru and ar write the amount first. */
+function symbolFirst(language: AppLanguage): boolean {
+  return language === 'en';
+}
+
+/** The word for "million" in the compact form, and whether the symbol goes in front. */
+const MILLIONS: Record<AppLanguage, string> = {
+  en: 'M',
+  he: 'מיליון',
+  ru: 'млн',
+  ar: 'مليون',
+};
+
+function grouped(amount: number, language: AppLanguage): string {
+  return Math.round(amount).toLocaleString(AMOUNT_LOCALE[language]);
+}
+
+/**
  * Compact jackpot amount for the top banner.
  * EN: 5,000,000 -> "₪5M"; 7,500,000 -> "₪7.5M". HE: "5 מיליון ₪".
- * Amounts under a million are shown in full ("₪750,000").
+ * RU: "5 млн ₪". AR: "5 مليون ₪". Under a million the amount is shown in full.
  */
 export function formatJackpotCompact(amount: number, language: AppLanguage): string {
   if (!Number.isFinite(amount) || amount <= 0) return '';
-  if (amount < 1_000_000) {
-    const full = amount.toLocaleString('en-US');
-    return language === 'he' ? `${full} ₪` : `₪${full}`;
-  }
+  if (amount < 1_000_000) return formatJackpotFull(amount, language);
+
   const millions = Math.round((amount / 1_000_000) * 10) / 10;
   const n = Number.isInteger(millions) ? String(millions) : millions.toFixed(1);
-  return language === 'he' ? `${n} מיליון ₪` : `₪${n}M`;
+  return symbolFirst(language) ? `₪${n}${MILLIONS[language]}` : `${n} ${MILLIONS[language]} ₪`;
 }
 
 export interface BannerJackpot {
@@ -39,13 +67,14 @@ export function composeBannerText(
 }
 
 /**
- * Full jackpot amount with thousands separators, ₪ before the number in
- * English and after it in Hebrew: "₪5,000,000" / "5,000,000 ₪".
+ * Full jackpot amount with the language's own grouping, ₪ before the number in
+ * English and after it in Hebrew, Russian and Arabic:
+ * "₪5,000,000" / "5,000,000 ₪" / "5 000 000 ₪" / "5,000,000 ₪".
  */
 export function formatJackpotFull(amount: number, language: AppLanguage): string {
   if (!Number.isFinite(amount) || amount <= 0) return '';
-  const full = Math.round(amount).toLocaleString('en-US');
-  return language === 'he' ? full + ' ₪' : '₪' + full;
+  const full = grouped(amount, language);
+  return symbolFirst(language) ? '₪' + full : full + ' ₪';
 }
 
 export interface UpcomingJackpot {

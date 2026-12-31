@@ -17,6 +17,13 @@ describe('formatJackpotCompact', () => {
   it('shows amounts under a million in full', () => {
     expect(formatJackpotCompact(750_000, 'en')).toBe('₪750,000');
   });
+
+  it('uses the million word of Russian and Arabic, amount first (#72 review)', () => {
+    // Russian groups with a non-breaking space and never puts the symbol in front.
+    expect(formatJackpotCompact(5_000_000, 'ru')).toBe('5 млн ₪');
+    expect(formatJackpotCompact(5_000_000, 'ar')).toBe('5 مليون ₪');
+    expect(formatJackpotCompact(750_000, 'ru')).toBe(`750\u00A0000 ₪`);
+  });
 });
 
 describe('formatJackpotFull', () => {
@@ -26,7 +33,9 @@ describe('formatJackpotFull', () => {
     expect(formatJackpotFull(750_000, 'en')).toBe('₪750,000');
   });
 
-  it('puts ₪ after the amount in Hebrew', () => {
+  it('puts ₪ after the amount in Hebrew, Russian and Arabic (#72 review)', () => {
+    expect(formatJackpotFull(5_000_000, 'ru')).toBe(`5\u00A0000\u00A0000 ₪`);
+    expect(formatJackpotFull(5_000_000, 'ar')).toBe('5,000,000 ₪');
     expect(formatJackpotFull(5_000_000, 'he')).toBe('5,000,000 ₪');
     expect(formatJackpotFull(10_000_000, 'he')).toBe('10,000,000 ₪');
   });
