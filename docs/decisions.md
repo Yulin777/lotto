@@ -1,3 +1,5 @@
+> **Frozen (2026-12-31).** This log is history only. New decisions go in their own file under [docs/decisions/](decisions/README.md), one file per decision.
+
 # Decisions
 
 - 2026-12-29: Prize card on Home, ticket style; notches without border.
