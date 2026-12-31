@@ -67,6 +67,10 @@ as $$
   );
 $$;
 
+-- The week helper is called from inside the definer function, so nothing outside
+-- needs execute on it; revoking keeps the hardening consistent and stops anyone
+-- probing the definition with arbitrary timestamps.
+revoke all on function public.usage_week_start(timestamptz) from public;
 revoke all on function public.increment_smart_picks() from public;
 revoke all on function public.smart_picks_used() from public;
 grant execute on function public.increment_smart_picks() to authenticated;
