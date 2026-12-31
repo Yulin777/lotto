@@ -1,8 +1,9 @@
 import type { Database } from './database.types';
 
-jest.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: jest.fn() }, from: jest.fn() } }));
 import { toFilterConfig, toSetSize, toSetSource } from '@/features/sets/useSyncSets';
 import type { LottoSet } from './types';
+
+jest.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: jest.fn() }, from: jest.fn() } }));
 
 // The hand-written Database type is only useful if it matches the migrations, and the
 // row mappers only useful if they survive a row that does not (#57). These are compile-
@@ -28,7 +29,7 @@ describe('sets row narrowing', () => {
   });
 
   test('accepts every set size the app can save', () => {
-    const sizes: Array<LottoSet['setSize']> = [6, 8, 10, 12];
+    const sizes: LottoSet['setSize'][] = [6, 8, 10, 12];
     for (const size of sizes) {
       expect(toSetSize(size)).toBe(size);
     }

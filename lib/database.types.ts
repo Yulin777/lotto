@@ -211,8 +211,12 @@ export interface Database {
     Views: Record<string, never>;
     Functions: {
       increment_smart_picks: {
-        Args: { p_user_id: string; p_week_start: string };
-        Returns: undefined;
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      smart_picks_used: {
+        Args: Record<string, never>;
+        Returns: number;
       };
     };
     Enums: Record<string, never>;
