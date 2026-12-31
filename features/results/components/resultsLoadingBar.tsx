@@ -6,7 +6,8 @@ import { useTheme } from '@/lib/theme';
 export function ResultsLoadingBar() {
   const { colors } = useTheme();
   const { t, isRTL } = useTranslation();
-  const progress = useRef(new Animated.Value(0)).current;
+  // Kept in state rather than a ref: the interpolation below runs during render (#97).
+  const [progress] = useState(() => new Animated.Value(0));
   const [width, setWidth] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
 

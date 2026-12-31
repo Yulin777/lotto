@@ -5,6 +5,13 @@ import { useTheme } from '@/lib/theme';
 type PressableRef = React.ElementRef<typeof Pressable>;
 
 /**
+ * What the counter/badge needs in order to open the filter list. Derived from
+ * the hook so the two can never drift (#112 review): the card headers take this
+ * instead of `Record<string, unknown>`, which threw the type away.
+ */
+export type CounterProps = ReturnType<typeof useFilterDetails>['counterProps'];
+
+/**
  * Open/close state for the inline list of applied Expert Pick filters, shared by
  * the bulk-review swipe cards and the saved-set cards in My Sets.
  *
