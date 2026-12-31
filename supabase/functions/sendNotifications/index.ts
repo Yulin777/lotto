@@ -6,7 +6,6 @@ import { createLogger } from '../_shared/log.ts';
 
 // Every line carries the draw it belongs to, so one filter shows the whole
 // fetch -> compute -> notify -> analytics chain for that draw (#99).
-const log = createLogger('sendNotifications');
 
 const BATCH_SIZE = 100; // Expo Push API max 100 messages per request
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
@@ -31,6 +30,8 @@ interface PushMessage {
 }
 
 Deno.serve(async (req) => {
+  // One logger per request; the draw is stamped once the body is validated (#199).
+  let log = createLogger('sendNotifications');
   let claimedDrawNumber: number | null = null;
   // What this run has actually put on the wire. The catch below needs it: a run
   // that sent some batches must not release the claim, or the retry sends the
@@ -80,10 +81,10 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
     }
     const { drawNumber } = requestBody;
-    log.setDraw(typeof drawNumber === 'number' ? drawNumber : null);
     if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
+    log = log.withDraw(drawNumber);
 
     // Claim this draw before doing anything else: the primary key on
     // draw_number is the lock, so a replayed chain cannot notify twice (#89).

@@ -4,11 +4,7 @@ import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
-import { createLogger } from '../_shared/log.ts';
-
-// Every line carries the draw it belongs to, so one filter shows the whole
-// fetch -> compute -> notify -> analytics chain for that draw (#99).
-const log = createLogger('computeMatches');
+import { createLogger, type Logger } from '../_shared/log.ts';
 
 const BATCH_SIZE = 100;
 
@@ -37,7 +33,11 @@ function mapSetRow(row: Record<string, unknown>): SetInput & { id: string } {
 // except in logs, so check the status and retry once. sendNotifications returns
 // an error status only when a database read failed, before any push is sent,
 // so one retry cannot double-send for that reason.
-async function notifyDrawResults(drawNumber: number, serviceRoleKey: string | undefined): Promise<void> {
+async function notifyDrawResults(
+  log: Logger,
+  drawNumber: number,
+  serviceRoleKey: string | undefined,
+): Promise<void> {
   const notifyUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/sendNotifications`;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
@@ -58,6 +58,9 @@ async function notifyDrawResults(drawNumber: number, serviceRoleKey: string | un
 }
 
 Deno.serve(async (req) => {
+  // One logger per request, stamped once the draw is validated: isolates are reused
+  // and requests interleave, so a shared one would attribute lines to the wrong run.
+  let log = createLogger('computeMatches');
   try {
     // Auth: service role or CRON_SECRET
     const authHeader = req.headers.get('Authorization');
@@ -74,11 +77,11 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Invalid JSON body' }, 400);
     }
     const { drawNumber, offset = 0, notify = true } = body;
-    log.setDraw(typeof drawNumber === 'number' ? drawNumber : null);
 
     if (!isPositiveInt(drawNumber)) {
       return jsonResponse({ error: true, reason: 'Missing or invalid drawNumber' }, 400);
     }
+    log = log.withDraw(drawNumber);
     if (!isNonNegativeInt(offset)) {
       return jsonResponse({ error: true, reason: 'Invalid offset' }, 400);
     }
@@ -125,7 +128,7 @@ Deno.serve(async (req) => {
       log.info(`No sets at offset ${offset}, done`);
       // Same gate as the final batch: a backfilled older draw stays silent (#108).
       if (offset > 0 && shouldNotify) {
-        notifyDrawResults(drawNumber, serviceRoleKey);
+        notifyDrawResults(log, drawNumber, serviceRoleKey);
       }
       return jsonResponse({ processed: 0, inserted: 0, skipped: 0, hasMore: false });
     }
@@ -199,7 +202,7 @@ Deno.serve(async (req) => {
 
     // Invoke sendNotifications when all batches are done
     if (!hasMore && shouldNotify) {
-      notifyDrawResults(drawNumber, serviceRoleKey);
+      notifyDrawResults(log, drawNumber, serviceRoleKey);
     }
 
     return jsonResponse({
