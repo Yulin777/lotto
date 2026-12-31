@@ -29,11 +29,32 @@ describe('createLogger (#99)', () => {
   it('ignores a missing or unusable draw number', () => {
     const log = createLogger('sendNotifications');
     log.setDraw(undefined);
-    expect(log.prefix()).toBe('[sendNotifications]');
+    log.info('one');
     log.setDraw(Number.NaN);
-    expect(log.prefix()).toBe('[sendNotifications]');
+    log.info('two');
     log.setDraw(4000);
     log.setDraw(null);
-    expect(log.prefix()).toBe('[sendNotifications]');
+    log.info('three');
+    expect(logs).toEqual(['[sendNotifications] one', '[sendNotifications] two', '[sendNotifications] three']);
+  });
+
+  it('refuses a number that is not a positive integer', () => {
+    // A malformed request must not stamp the stream with a draw a filter can match.
+    const log = createLogger('computeMatches');
+    for (const bad of [-5, 3.14, 0, 1e21, Infinity]) {
+      log.setDraw(bad as number);
+      log.info(`after ${bad}`);
+    }
+    expect(logs.every((line) => line.startsWith('[computeMatches] after'))).toBe(true);
+  });
+
+  it('keeps a per-item failure at warn level so it does not inflate error rates', () => {
+    const warns: string[] = [];
+    jest.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => void warns.push(String(args[0])));
+    const log = createLogger('computeMatches');
+    log.setDraw(3999);
+    log.warn('Compute failed for set abc');
+    expect(warns[0]).toBe('[computeMatches draw=3999] Compute failed for set abc');
+    expect(errors).toEqual([]);
   });
 });

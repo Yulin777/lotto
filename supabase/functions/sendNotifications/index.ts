@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
           Number.isFinite(startedAt) &&
           Date.now() - startedAt > CLAIM_TIMEOUT_MS;
         if (!abandoned) {
-          log.info(`draw=${drawNumber} already notified, skipping`);
+          log.info('already notified, skipping');
           return jsonResponse({ skipped: true, reason: 'already notified', drawNumber });
         }
         const { error: takeoverError } = await supabaseAdmin
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
           log.error('Taking over an abandoned claim failed:', takeoverError.message);
           return jsonResponse({ error: true, reason: 'Database error' }, 500);
         }
-        log.info(`draw=${drawNumber} took over an abandoned claim`);
+        log.info('took over an abandoned claim');
       } else {
         log.error('Claim failed:', claimError.message);
         return jsonResponse({ error: true, reason: 'Database error' }, 500);
@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: true, reason: 'Database error' }, 500);
     }
     if (latestDraw && drawNumber < latestDraw.draw_number) {
-      log.info(`draw=${drawNumber} is older than latest ${latestDraw.draw_number}; no push`);
+      log.info(`is older than latest ${latestDraw.draw_number}; no push`);
       // Close the claim rather than leaving an open row: an unfinished run looks
       // like a crashed one to the health check and blocks a later re-send (#89).
       await finishClaim(0, 0);
@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
     // lost forever if the claim stayed, because every later run would skip it.
     // Release it and fail, so the caller's retry can try again (#89).
     if (sent === 0 && failed > 0) {
-      log.error(`draw=${drawNumber} sent nothing to ${failed} token(s); releasing the claim`);
+      log.error(`sent nothing to ${failed} token(s); releasing the claim`);
       await releaseClaim();
       return jsonResponse({ error: true, reason: 'No notification could be sent', failed }, 500);
     }

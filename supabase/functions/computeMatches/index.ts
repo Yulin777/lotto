@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
       const result = computeMatch(set, draw);
       if (!result.ok) {
         computeErrors++;
-        log.error(`Compute failed for set ${set.id}: ${result.error.message}`);
+        log.warn(`Compute failed for set ${set.id}: ${result.error.message}`);
         continue;
       }
 
@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
     const hasMore = sets.length === BATCH_SIZE;
 
     log.info(
-      `draw=${drawNumber} offset=${offset} processed=${sets.length} ` +
+      `offset=${offset} processed=${sets.length} ` +
       `inserted=${inserted} skipped=${skipped} errors=${computeErrors} hasMore=${hasMore}`
     );
 
