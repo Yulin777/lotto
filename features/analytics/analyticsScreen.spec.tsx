@@ -239,3 +239,18 @@ test('sum distribution lists 20-wide buckets sorted by share with 1-decimal perc
     .map((n) => n.props.testID.replace('sum-bucket-', ''));
   expect(order).toEqual(['100_119', '120_139', '80_99', '140_159', 'under_80', '160_plus']);
 });
+
+test('shows when the precomputed stats were last computed', () => {
+  render(<AnalyticsScreen />);
+  expect(screen.getByTestId('analytics-cache-updated')).toHaveTextContent(/29\/12\/2026/);
+});
+
+test('hides the computed-at line when the screen is computing from local draws', () => {
+  mockUseRangeAnalytics.mockReturnValue({
+    data: { ...mockRangeData, computedAt: null },
+    isLoading: false,
+  });
+
+  render(<AnalyticsScreen />);
+  expect(screen.queryByTestId('analytics-cache-updated')).toBeNull();
+});
