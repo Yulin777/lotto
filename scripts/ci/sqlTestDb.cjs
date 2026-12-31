@@ -57,8 +57,12 @@ function stop() {
 }
 
 function psql(conn, sql, db = 'postgres') {
-  const args = conn.url ? [conn.url] : ['-h', conn.host, '-p', conn.port, '-U', 'postgres'];
-  const r = spawnSync('psql', [...args, '-d', db, '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-A', '-t'], { input: sql, encoding: 'utf8' });
+  // A URL already names its database; passing -d beside it makes psql read the
+  // URL as a role name.
+  const args = conn.url
+    ? [conn.url]
+    : ['-h', conn.host, '-p', conn.port, '-U', 'postgres', '-d', db];
+  const r = spawnSync('psql', [...args, '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-A', '-t'], { input: sql, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`psql failed: ${r.stderr}\n${r.stdout}`);
   return r.stdout.trim();
 }
