@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { getNextDrawTime } from '@/lib/drawSchedule';
 
