@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { MAX_FONT_SCALE } from '@/lib/textScale';
 import { useNow } from '@/lib/useNow';
 import { formatJackpotFull, selectUpcomingJackpot } from '@/lib/jackpotFormat';
 import { useJackpot } from '@/features/results/useJackpot';
@@ -141,6 +142,7 @@ function PrizeAmount({ amount, reduceMotion }: PrizeAmountProps) {
       <Text
         testID="prize-card-amount"
         style={[textStyle, { color: gold }]}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.6}
@@ -225,6 +227,7 @@ export function PrizeCard() {
       <View style={{ alignItems: 'center', paddingTop: 16, paddingBottom: 14, paddingHorizontal: 20 }}>
         <Text
           testID="prize-card-label"
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={{
             fontSize: 12,
             fontWeight: '700',
@@ -240,6 +243,7 @@ export function PrizeCard() {
         {upcoming.doubleJackpot != null && upcoming.doubleJackpot > 0 && (
           <Text
             testID="prize-card-double"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
             style={{
               marginTop: 4,
               fontSize: 14,
@@ -275,6 +279,7 @@ export function PrizeCard() {
         <View style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 12, paddingHorizontal: 20 }}>
           <Text
             testID="prize-card-countdown"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
             style={{
               fontSize: 13,
               fontWeight: '600',

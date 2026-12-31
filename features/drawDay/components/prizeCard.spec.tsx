@@ -2,6 +2,7 @@ import React from 'react';
 import { render } from '@testing-library/react-native';
 import { PrizeCard, easeOutCubic } from './prizeCard';
 import { useUIStore } from '@/features/ui/uiStore';
+import { MAX_FONT_SCALE } from '@/lib/textScale';
 
 let mockJackpot = {
   jackpot: 5_000_000 as number | null,
@@ -78,6 +79,20 @@ describe('PrizeCard', () => {
     jest.setSystemTime(new Date('2026-12-30T10:00:00Z'));
     const { queryByTestId } = render(<PrizeCard />);
     expect(queryByTestId('prize-card')).toBeNull();
+  });
+
+  it('caps the OS font scale on all four texts (#92 review)', () => {
+    const screen = render(<PrizeCard />);
+    // All four are capped, so all four are asserted unconditionally: a conditional
+    // assertion would stay green if a render change dropped one of them (#171 review).
+    for (const testID of [
+      'prize-card-amount',
+      'prize-card-label',
+      'prize-card-double',
+      'prize-card-countdown',
+    ]) {
+      expect(screen.getByTestId(testID).props.maxFontSizeMultiplier).toBe(MAX_FONT_SCALE);
+    }
   });
 });
 
