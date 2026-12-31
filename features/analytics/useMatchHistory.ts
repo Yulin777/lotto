@@ -9,7 +9,7 @@ export interface MatchHistoryPoint {
 }
 
 export function useMatchHistory() {
-  const { data, isLoading } = useQuery<Match[]>({
+  const { data, isLoading, isError, refetch } = useQuery<Match[]>({
     queryKey: ['matches', 'history'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -55,5 +55,6 @@ export function useMatchHistory() {
     points.sort((a, b) => a.drawNumber - b.drawNumber);
   }
 
-  return { points, hasMatches: points.length > 0, isLoading };
+  // isError lets Analytics say the chart failed instead of silently hiding it (#41).
+  return { points, hasMatches: points.length > 0, isLoading, isError: isError && !data, refetch };
 }
