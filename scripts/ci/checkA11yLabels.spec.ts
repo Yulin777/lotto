@@ -32,6 +32,25 @@ describe('accessibility label guard (#92)', () => {
     expect(scan(source)).toEqual([]);
   });
 
+  it.each([
+    ['an empty label', '<Pressable accessibilityLabel="" onPress={go} />'],
+    ['an undefined label', '<Pressable accessibilityLabel={undefined} onPress={go} />'],
+    ['a null label', '<Pressable accessibilityLabel={null} onPress={go} />'],
+    ['aria-hidden set to false', '<Pressable aria-hidden={false} onPress={go} />'],
+    ['the default importantForAccessibility', '<Pressable importantForAccessibility="auto" onPress={go} />'],
+    ['the marker inside a comment', '<Pressable onPress={go} /* accessibilityLabel */ />'],
+    ['the marker inside another prop', '<Pressable onPress={go} testID="accessibilityLabel" />'],
+  ])('still reports a control whose only marker is %s', (_name, source) => {
+    // Each of these passed the substring guard this replaces (#92 review).
+    expect(scan(source)).toEqual([{ file: 'screen.tsx', line: 1, tag: 'Pressable' }]);
+  });
+
+  it('accepts the hiding forms of the decorative markers', () => {
+    expect(scan('<Pressable aria-hidden={true} onPress={dismiss} />')).toEqual([]);
+    expect(scan('<Pressable importantForAccessibility="no-hide-descendants" onPress={dismiss} />')).toEqual([]);
+    expect(scan('<Pressable aria-label={t(\'close\')} onPress={dismiss} />')).toEqual([]);
+  });
+
   it('does not mistake a child component for the element itself', () => {
     expect(scan('<View><Pressable accessibilityLabel="Go" /></View>')).toEqual([]);
   });
