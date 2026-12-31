@@ -6,7 +6,7 @@ const sql = readFileSync(
   'utf8',
 ).toLowerCase();
 
-const client = readFileSync(join(__dirname, '..', '..', 'features', 'reveal', 'useLatestMatches.ts'), 'utf8');
+const client = readFileSync(join(__dirname, '..', '..', 'features', 'reveal', 'matchesRepository.ts'), 'utf8');
 
 // CI has no Postgres, so this pins the shape of the view and the client's use of
 // it rather than running them (#91).

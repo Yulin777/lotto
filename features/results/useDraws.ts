@@ -1,23 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
 import { getAnnouncedSalesClose, getDrawsStaleTime } from '@/lib/drawSchedule';
-import { mapDraw } from './drawMappers';
+import { fetchRecentDraws } from './drawsRepository';
 
 export function useDraws() {
   const query = useQuery({
     queryKey: ['draws', 'history'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('draws')
-        .select('*')
-        // Only 6-of-37 draws (1464 onward); older archive draws use other matrices.
-        .eq('max_number', 37)
-        .order('draw_number', { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      return (data ?? []).map(mapDraw);
-    },
+    queryFn: () => fetchRecentDraws(),
     staleTime: (query) => getDrawsStaleTime(query.state.data?.[0]?.date, undefined, getAnnouncedSalesClose()),
     // Stale-while-revalidate: show the cached list instantly, but always check
     // the server on mount and when the app/tab regains focus.

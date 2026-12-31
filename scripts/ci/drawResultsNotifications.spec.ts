@@ -48,6 +48,6 @@ describe('push notifications announce results, not wins', () => {
   it('keeps in-app match display on the matches data', () => {
     // The latest match per set comes from the matches_latest view over the same
     // table, so in-app display still reads saved matches (#91).
-    expect(read('features/reveal/useLatestMatches.ts')).toMatch(/from\('matches_latest'\)/);
+    expect(read('features/reveal/matchesRepository.ts')).toMatch(/from\('matches_latest'\)/);
   });
 });
