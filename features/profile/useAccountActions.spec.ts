@@ -225,3 +225,43 @@ describe('push-token ordering and re-entry (#96/#107)', () => {
     expect(result.current.isDeletingAccount).toBe(false);
   });
 });
+
+describe('sign in again after a freshness refusal (#46 review 187-1/187-3)', () => {
+  const refusal = new Error('unauthorized');
+  (refusal as unknown as { context: { json: () => Promise<{ reason: string }> } }).context = {
+    json: async () => ({ reason: 'Fresh sign-in required' }),
+  };
+
+  const startRefusal = async () => {
+    mockInvoke.mockResolvedValue({ data: null, error: refusal });
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { result } = renderHook(() => useAccountActions());
+    act(() => result.current.confirmDeleteAccount());
+    await pressAlertButton(alertSpy, 0, 'Continue');
+    await pressAlertButton(alertSpy, 1, 'Delete permanently');
+    return alertSpy;
+  };
+
+  test('signs out, drops this account data, and opens the sign-in screen', async () => {
+    const alertSpy = await startRefusal();
+
+    // The refusal alert's action button is the one that runs signInAgain.
+    await pressAlertButton(alertSpy, 2, 'Sign in again');
+
+    expect(mockSignOut).toHaveBeenCalled();
+    // The device must not carry the previous account's sets into whoever signs in
+    // next; they come back from the server on the next sync.
+    expect(mockQueryClear).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/modal/signIn');
+  });
+
+  test('falls back to dropping only the local session when sign-out errors', async () => {
+    mockSignOut.mockResolvedValue({ error: new Error('offline') });
+    const alertSpy = await startRefusal();
+
+    await pressAlertButton(alertSpy, 2, 'Sign in again');
+
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(mockReplace).toHaveBeenCalledWith('/modal/signIn');
+  });
+});

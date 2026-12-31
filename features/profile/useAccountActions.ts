@@ -64,7 +64,13 @@ export function useAccountActions() {
           // The token was removed above to stop alerts even if the function failed
           // partway. The account is still here, so put it back (#46 review).
           if (tokenRemoved) {
-            await registerForPushNotifications().catch(() => undefined);
+            const restored = await registerForPushNotifications().catch(() => undefined);
+            // Best effort, and now visibly so: permission can have been revoked, or
+            // the save can fail inside the service. Say it rather than implying the
+            // token is back (#46 review).
+            if (!restored?.granted) {
+              console.warn('[profile] The push token could not be restored; alerts stay off until the toggle is used.');
+            }
           }
           showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'), [
             { text: t('common.cancel'), style: 'cancel' },
@@ -103,11 +109,22 @@ export function useAccountActions() {
    * the user to the sign-in screen, so the next attempt carries a fresh sign-in.
    */
   const signInAgain = async () => {
-    try {
-      await supabase.auth.signOut();
-    } catch {
-      // Offline: the sign-in screen can still replace the session.
+    // The same teardown as signOut (#46 review). The token row names the account
+    // that was about to be deleted, and this device must not carry that account's
+    // sets and filters into whoever signs in next - on a shared device that would
+    // be a different person. Nothing is lost for the same user: the sets live on
+    // the server and come back with the next sync.
+    await unregisterPushNotifications().catch(() => undefined);
+
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      // Offline, or the server could not be reached. Drop the local session anyway,
+      // which is what the normal sign-out does, so the sign-in screen does not find
+      // a signed-in user and take the other branch (#46 review).
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     }
+
+    await clearLocalUserData();
     router.replace('/modal/signIn');
   };
 
