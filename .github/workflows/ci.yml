@@ -49,6 +49,9 @@ jobs:
           # mocked by the Playwright tests, so placeholder values are enough.
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - run: node scripts/injectWebCsp.mjs
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       - run: npx playwright test
       - name: Upload Playwright report
         if: failure()
