@@ -1,41 +1,25 @@
 import { translate } from '@/lib/i18n';
+import { isJackpot, percentileKey, percentileTable } from '@/lib/percentile';
 
 /**
- * Static hypergeometric distribution percentiles for Lotto matches.
- * Based on Israel Lotto: 6 from 37 + 1 strong from 7.
- * Values are cumulative "better than X%" of random combinations.
+ * Reveal text for a match result. The table itself lives in `lib/percentile.ts`,
+ * shared with `computeMatches`, which writes the same numbers into
+ * `matches.percentile` (#87).
  */
-
-const PERCENTILES: Record<string, number | string> = {
-  '0':  0,
-  '1':  43,
-  '2':  82,
-  '3':  97,
-  '4':  99.8,
-  '5':  99.99,
-  '6':  99.9999,
-  '0s': 14,
-  '1s': 50,
-  '2s': 86,
-  '3s': 98,
-  '4s': 99.9,
-  '5s': 99.999,
-  '6s': 'Jackpot!',
-};
-
 export function getPercentileText(
   matchCount: number,
   strongMatched: boolean,
   totalCombinations?: number,
 ): string {
-  const key = String(matchCount) + (strongMatched ? 's' : '');
-  const value = PERCENTILES[key];
+  // One key format, from the module that owns the table (#87).
+  const key = percentileKey(matchCount, strongMatched);
+  const value = percentileTable()[key];
 
   if (value === undefined) {
     return String(matchCount) + '/6';
   }
 
-  if (value === 'Jackpot!') {
+  if (isJackpot(matchCount, strongMatched)) {
     return totalCombinations
       ? translate('reveal.jackpotCombos', { total: totalCombinations })
       : translate('reveal.jackpot');

@@ -180,6 +180,9 @@ export const en = {
   'reveal.buildNewSet': 'Build a New Set',
   'reveal.tapToReveal': 'Tap to reveal',
   'reveal.tapHint': 'Tap to reveal match results',
+  // No count: the pre-reveal card exists to hide the result, and a screen reader
+  // would read it out before the user asks for it (#92 review).
+  'reveal.revealA11y': 'Reveal results',
   'reveal.strongMatchA11y': 'Strong number, match!',
   'reveal.strongMissA11y': 'Strong number, miss',
   'reveal.jackpot': '6/6 + Strong - Jackpot!',
@@ -194,6 +197,7 @@ export const en = {
   // Analytics
   'analytics.title': 'Analytics',
   'analytics.basedOn': 'Based on {{count}} draws',
+  'analytics.cacheUpdated': 'Stats computed {{date}}',
   'analytics.fullHistory': 'Full analytics history',
   'analytics.heatmap': 'Frequency Heatmap',
   'analytics.heatmapDesc':
@@ -353,6 +357,8 @@ export const en = {
   'notifications.laterA11y': 'Maybe later',
   'notifications.enable': 'Enable',
   'notifications.enableA11y': 'Enable notifications',
+  'sets.pinFailed': 'Could not update the pin',
+  'sets.deleteFailed': 'Could not delete the set',
 } as const;
 
 export type TranslationKey = keyof typeof en;

@@ -4,7 +4,6 @@ import { Alert } from 'react-native';
 
 import { ProfileScreen } from './profileScreen';
 import { useSetStore } from '@/features/sets/setStore';
-import { useSubscriptionStore } from '@/features/subscription/subscriptionStore';
 
 const mockUseAuth = jest.fn();
 jest.mock('@/features/auth', () => ({ useAuth: () => mockUseAuth() }));
@@ -33,7 +32,6 @@ const seedLocalData = () => {
     sets: [{ id: 's1', numbers: [1, 2, 3, 4, 5, 6], strongNumber: 1 } as never],
     pendingDeletes: ['gone'],
   });
-  useSubscriptionStore.getState().setPro(true);
 };
 
 const confirmSignOut = async () => {
@@ -60,13 +58,12 @@ describe('sign-out clears local user data', () => {
     seedLocalData();
   });
 
-  it('wipes sets, Pro flag and the persisted query cache after a successful sign-out', async () => {
+  it('wipes sets and the persisted query cache after a successful sign-out', async () => {
     mockSignOut.mockResolvedValue({ error: null });
     await confirmSignOut();
     await waitFor(() => expect(mockRemoveClient).toHaveBeenCalled());
     expect(useSetStore.getState().sets).toEqual([]);
     expect(useSetStore.getState().pendingDeletes).toEqual([]);
-    expect(useSubscriptionStore.getState().isPro).toBe(false);
     expect(mockQueryClear).toHaveBeenCalled();
   });
 

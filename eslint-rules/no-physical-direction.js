@@ -36,8 +36,19 @@ function isNonStyleContext(node) {
   return false;
 }
 
+// The opt-out is this rule's own comment, not an eslint-disable: inline config is
+// off (so nothing can silence a rule behind the reviewer's back), and an
+// eslint-disable would only make ESLint report "has no effect" on every run
+// (#119 review).
+const ALLOW = 'rtl-allow';
+
 function parseDisable(comment) {
   const text = comment.value.trim();
+  const allow = new RegExp(`^${ALLOW}\\b([\\s\\S]*)$`).exec(text);
+  if (allow) {
+    const [, rest] = allow;
+    return { kind: 'eslint-disable-next-line', applies: true, reason: rest.replace(/^--?/, '').trim() };
+  }
   const m = /^(eslint-disable(?:-next-line|-line)?)\b([\s\S]*)$/.exec(text);
   if (!m) return null;
   const [rulesPart, ...reasonParts] = m[2].split('--');
@@ -52,8 +63,8 @@ module.exports = {
     docs: { description: 'Disallow physical left/right style props unless an explained eslint-disable comment allows them' },
     schema: [],
     messages: {
-      banned: "'{{name}}' is a physical direction and breaks RTL. Use start/end, flex gap, or logical props. If intentional (e.g. a forced-LTR row), add '// eslint-disable-next-line {{rule}} -- <reason>'.",
-      noReason: "The eslint-disable for {{rule}} must explain why (add '-- <reason>', e.g. forced-LTR row).",
+      banned: "'{{name}}' is a physical direction and breaks RTL. Use start/end, flex gap, or logical props. If intentional (e.g. a forced-LTR row), add '// rtl-allow -- <reason>' on the line above.",
+      noReason: "The rtl-allow comment must explain why (add '-- <reason>', e.g. forced-LTR row).",
     },
   },
   create(context) {
