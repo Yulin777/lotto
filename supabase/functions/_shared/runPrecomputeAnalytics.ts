@@ -101,3 +101,46 @@ export async function runPrecomputeAnalytics(supabaseAdmin: SupabaseClient) {
     timeRanges: [...TIME_RANGES],
   };
 }
+
+/** Wait before the retry, doubled per attempt. */
+const RETRY_BACKOFF_MS = 500;
+
+export interface PrecomputeOutcome {
+  ok: boolean;
+  attempts: number;
+  error?: string;
+}
+
+/**
+ * Run the precompute, retrying once. Callers that chain it (fetchDrawResults) report
+ * the outcome instead of logging and swallowing it, so a stale cache shows up as a
+ * failed run rather than as plausible-but-old numbers on the Analytics screen (#100).
+ */
+export async function runPrecomputeAnalyticsWithRetry(
+  supabaseAdmin: SupabaseClient,
+  run: (client: SupabaseClient) => Promise<unknown> = runPrecomputeAnalytics,
+  attempts = 2,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<PrecomputeOutcome> {
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      await run(supabaseAdmin);
+      return { ok: true, attempts: attempt };
+    } catch (err: unknown) {
+      lastError = err;
+      console.error(
+        `[precomputeAnalytics] attempt ${attempt}/${attempts} failed:`,
+        err,
+      );
+      // Back off before the next attempt: an immediate retry hits the same
+      // overloaded database and burns the second chance (#100 review).
+      if (attempt < attempts) await sleep(RETRY_BACKOFF_MS * attempt);
+    }
+  }
+  return {
+    ok: false,
+    attempts,
+    error: lastError instanceof Error ? lastError.message : String(lastError),
+  };
+}

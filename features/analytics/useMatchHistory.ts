@@ -19,7 +19,7 @@ export function useMatchHistory() {
         .order('draw_number', { ascending: true });
       if (error) throw error;
       // Map snake_case to camelCase
-      return (data ?? []).map((row: any) => ({
+      return (data ?? []).map((row) => ({
         id: row.id,
         setId: row.set_id,
         drawNumber: row.draw_number,

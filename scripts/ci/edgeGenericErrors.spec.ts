@@ -34,6 +34,14 @@ describe('Edge Functions return generic error reasons (#44)', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('keeps the analytics failure detail out of the response body', () => {
+    // #100: the recompute error is logged, the response carries a generic reason.
+    const fn = sources().find((s) => s.file === 'fetchDrawResults')?.src ?? '';
+    expect(fn).not.toMatch(/analyticsError:/);
+    expect(fn).toMatch(/analyticsReason: 'Analytics recompute failed'/);
+    expect(fn).toMatch(/Analytics recompute failed:', analytics\.error/);
+  });
+
   it('covers every deployed function', () => {
     expect(sources().map((s) => s.file).sort()).toEqual([
       'computeMatches',
