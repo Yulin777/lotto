@@ -13,7 +13,7 @@ Expo / React Native (expo-router) companion app for Israeli Lotto. Personal repo
 | `features/reveal/` | Match reveal cards and match queries. |
 | `features/analytics/` | Analytics screen, range chips, widgets, number popup. |
 | `features/profile/`, `features/ui/` | Profile, language/theme toggles, `uiStore` (language, theme). |
-| `features/auth/`, `features/subscription/`, `features/notifications/` | Auth, Pro subscription state, notifications. |
+| `features/auth/`, `features/notifications/` | Auth and notifications. Pro is derived from the server in `lib/entitlements.ts`; nothing about it is stored on the device. |
 | `lib/` | Pure logic: analytics compute, draw schedule, parsers, i18n, theme, entitlements, query client, fixtures. |
 | `components/` | Shared UI: providers (query persistence), tab bar, ProGate. |
 | `locales/` | `en.ts`, `he.ts`. |
@@ -33,7 +33,11 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 ## Commands
 
 - `npm test` — Jest unit/component tests. `npm run typecheck` — tsc.
+- `npm run lint` — RTL rule (bans physical left/right styles unless an explained disable comment). Fast pre-commit gate.
+- `npm run lint:full` — the whole `eslint.config.js` ruleset. CI runs it through `npm run lint:ratchet`, which fails when the count in `scripts/ci/lintBaseline.json` grows; lower that baseline with `node scripts/ci/checkLintRatchet.cjs --update` whenever the check reports fixes.
+- `npm run check:filesize` — the 300-line limit on app TS/TSX files: a new file over it fails, and a file in `scripts/ci/fileSizeBaseline.json` may not grow. The pre-commit hook runs the warning-only variant.
 - `npm run lint` — RTL rule (bans physical left/right styles unless an explained disable comment).
+- `npm run check:audit` — `npm audit --omit=dev` against `scripts/ci/auditAllowlist.json`; a new advisory fails, a fixed one is printed for removal.
 - `npm run check:edge` — `deno check` every Supabase edge function.
 - `npx expo export --platform web --output-dir dist` — web export (needs `EXPO_PUBLIC_SUPABASE_*` from `.env`).
 - `npm run test:visual` — Playwright (visual, RTL, E2E) in the Playwright Docker image.
@@ -55,6 +59,7 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 8. Push to `main` only when CI is green; watch runs with `gh run watch`.
 9. Changelog: a PR that changes something users notice adds `changelog/unreleased/<pr-or-slug>.md` (see `changelog/README.md`); otherwise put `[no-changelog]` in a commit or the PR title. CI enforces this on PRs.
 10. Never edit `CHANGELOG.md` or `docs/decisions.md` directly; CI fails unless the commit or PR title has `[release]`. At release time run `npm run release-notes` and commit with `[release]`.
+11. **300-line limit (Ivan):** an app TS/TSX file over 300 lines is a ratchet violation, not a style preference. Split it, or lower its entry in `scripts/ci/fileSizeBaseline.json` as it shrinks.
 
 Product plan and open work: [GitHub Projects board](https://github.com/users/Yulin777/projects/1) (see the pinned "Plan overview" issue).
 
