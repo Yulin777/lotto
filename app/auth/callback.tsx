@@ -115,6 +115,15 @@ export default function AuthCallbackScreen() {
 
     const currentSession = async () => (await supabase.auth.getSession()).data.session;
 
+    // Supabase puts the error in error_description, error or error_code (#67).
+    const callbackError = (p: Record<string, string>): string | null =>
+      p.error_description || p.error || p.error_code || null;
+    const settleIfSignedIn = async (): Promise<boolean> => {
+      if (!isSignedIn(await currentSession())) return false;
+      finish();
+      return true;
+    };
+
     /** Exchange code / set session from callback params. Returns an error message, if any. */
     const applyParams = async (params: Record<string, string>): Promise<string | null> => {
       if (params.code) {
@@ -158,15 +167,13 @@ export default function AuthCallbackScreen() {
       if (cancelled) return;
       if (result.type === 'success' && result.url) {
         const p = parseAuthCallbackParams(result.url);
-        if (p.error_description || p.error || p.error_code) {
-          setError(p.error_description || p.error || p.error_code);
+        const callbackErr = callbackError(p);
+        if (callbackErr) {
+          setError(callbackErr);
           return;
         }
         const err = await applyParams(p);
-        if (isSignedIn(await currentSession())) {
-          finish();
-          return;
-        }
+        if (await settleIfSignedIn()) return;
         if (err) {
           setError(err);
           return;
@@ -189,45 +196,39 @@ export default function AuthCallbackScreen() {
           url = hookUrl ?? latestNativeLinkingUrl() ?? (await Linking.getInitialURL()) ?? '';
         }
         const params = parseAuthCallbackParams(url);
-        const hasError = !!(params.error_description || params.error || params.error_code);
+        const paramError = callbackError(params);
 
-        if (hasError && isIdentityAlreadyLinkedError(params)) {
+        if (paramError && isIdentityAlreadyLinkedError(params)) {
           if (hasExistingAccountFallback()) {
             // Already retried once — don't loop.
-            if (!cancelled) setError(params.error_description || params.error || t('auth.signInFailed'));
+            if (!cancelled) setError(paramError);
             return;
           }
           if (!isWeb && isSignInFlowActive()) {
             // The sign-in screen owns the browser session and will retry itself.
             const ok = await waitForSignedIn(120000, () => !isSignInFlowActive());
             if (cancelled) return;
-            if (ok || isSignedIn(await currentSession())) {
-              finish();
-              return;
-            }
+            if (ok || (await settleIfSignedIn())) return;
             if (!hasExistingAccountFallback()) {
               await fallbackToExistingAccount();
               return;
             }
-            setError(params.error_description || params.error || t('auth.signInFailed'));
+            setError(paramError);
             return;
           }
           await fallbackToExistingAccount();
           return;
         }
 
-        if (hasError) {
-          if (!cancelled) setError(params.error_description || params.error || params.error_code);
+        if (paramError) {
+          if (!cancelled) setError(paramError);
           return;
         }
 
         // Another handler (the sign-in screen) may already be exchanging this code.
         const exchangeError = await applyParams(params);
 
-        if (isSignedIn(await currentSession())) {
-          finish();
-          return;
-        }
+        if (await settleIfSignedIn()) return;
 
         if (!isWeb) {
           // Warm resume: the URL may be unavailable here while the sign-in screen
