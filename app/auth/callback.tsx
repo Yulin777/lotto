@@ -28,7 +28,9 @@ const isSignedIn = (session: Session | null | undefined) => !!session && !sessio
  */
 function scrubAuthParamsFromUrl() {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-  const path = window.location.pathname || '/auth/callback';
+  // `pathname` is never empty in a browser (the minimum is "/"), so a fallback
+  // literal here would only re-teach the root-relative path this avoids (#109).
+  const path = window.location.pathname;
   window.history.replaceState(null, '', path);
 }
 

@@ -167,9 +167,9 @@ test('web: a successful callback leaves the destination to the router (#109)', a
   render(<AuthCallbackScreen />);
 
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile'));
-  for (const call of replaceState.mock.calls) {
-    expect(call[2]).not.toBe('/profile');
-  }
+  // The scrub is the security point: assert it ran with the current path, not
+  // only that some other destination was not used (#109).
+  expect(replaceState).toHaveBeenCalledWith(null, '', '/lotto/auth/callback');
 });
 
 test('web: a failed callback scrubs code and tokens from the address bar', async () => {
