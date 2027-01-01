@@ -14,9 +14,3 @@ export function scrubAuthParamsFromUrl(): void {
   const path = window.location.pathname;
   window.history.replaceState(window.history.state, '', path);
 }
-
-/**
- * Scrub once, then again after the router has had its turn. Its history sync can
- * land after the first pass, and under load (four Playwright workers) it does.
- */
-export const SCRUB_REASSERT_DELAYS_MS = [0, 250] as const;

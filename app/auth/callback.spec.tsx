@@ -66,10 +66,18 @@ function setLocation(pathAndQuery: string) {
       origin: ORIGIN,
       href: ORIGIN + pathAndQuery,
       pathname: pathAndQuery.split(/[?#]/)[0],
+      search: pathAndQuery.includes('?') ? '?' + pathAndQuery.split('?')[1].split('#')[0] : '',
+      hash: pathAndQuery.includes('#') ? '#' + pathAndQuery.split('#')[1] : '',
       assign,
     },
   });
 }
+
+// The scrub must actually move the address bar, or a callback that scrubbed
+// before reading its params would leave location untouched and every test below
+// would still pass (#270 review). With this wired, the exchange assertion in the
+// ?code= test becomes an ordering guard: scrub first and the code is gone.
+replaceState.mockImplementation((_state: unknown, _title: string, path: string) => setLocation(path));
 
 const originalOS = Platform.OS;
 beforeEach(() => {
@@ -89,7 +97,10 @@ beforeEach(() => {
     return { data: {}, error: null };
   });
 });
-afterEach(() => {
+afterEach(async () => {
+  // Let the screen's re-assert timers fire while the environment is still whole;
+  // otherwise a late timer touches Platform after the mocks are torn down.
+  await new Promise((resolve) => setTimeout(resolve, 300));
   Platform.OS = originalOS;
 });
 
