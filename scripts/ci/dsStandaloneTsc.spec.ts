@@ -14,7 +14,13 @@ import { join } from 'node:path';
  * over a file that reaches for app code must not pass.
  */
 const root = join(__dirname, '..', '..');
-const tsc = join(root, 'node_modules', '.bin', 'tsc');
+/**
+ * Explicit binary, not `.bin/tsc` (#286): the tree carries two compilers now
+ * (typescript 6 for the lint layer, typescript-7 for tsc), so npm links `.bin/tsc`
+ * twice and whichever install lands last wins. This gate runs the same compiler
+ * `npm run typecheck:ds` runs, so it cannot silently check the DS with the other one.
+ */
+const tsc = join(root, 'node_modules', 'typescript-7', 'bin', 'tsc');
 const configPath = join(root, 'design-system', 'tsconfig.json');
 
 function runTsc(projectDir: string): { status: number; output: string } {

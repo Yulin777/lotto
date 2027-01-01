@@ -10,12 +10,19 @@ const packageNames = new Set([
   ...Object.keys(pkg.devDependencies ?? {}),
 ]);
 
+/**
+ * `npm:<name>@<spec>`. A scoped name carries its own `@`, and an aliased package
+ * (`typescript-7@npm:typescript@~7.1.2`, #286) keeps an `npm:` in the spec, so the name
+ * ends at the first `@` after the optional scope rather than at the last one.
+ */
+function parseLockEntry(spec: string): [string, string] {
+  const rest = spec.replace(/^npm:/, '');
+  const nameEnd = rest.startsWith('@') ? rest.indexOf('@', rest.indexOf('/') + 1) : rest.indexOf('@');
+  return nameEnd > 0 ? [rest.slice(0, nameEnd), rest.slice(nameEnd + 1)] : [rest, ''];
+}
+
 const lockEntries = new Map<string, string>(
-  (lock.workspace?.packageJson?.dependencies ?? []).map((spec: string) => {
-    const rest = spec.replace(/^npm:/, '');
-    const at = rest.lastIndexOf('@');
-    return at > 0 ? [rest.slice(0, at), rest.slice(at + 1)] : [rest, ''];
-  }),
+  (lock.workspace?.packageJson?.dependencies ?? []).map((spec: string) => parseLockEntry(spec)),
 );
 
 const lockNames = new Set(lockEntries.keys());
@@ -27,7 +34,9 @@ const lockNames = new Set(lockEntries.keys());
  * (#111 review).
  */
 function majorMinor(version: string): string {
-  const [major = '', minor = '0'] = version.replace(/^[~^>=<\s]+/, '').split('.');
+  // An alias spec is `npm:<package>@<range>`: compare the range it points at (#286).
+  const range = version.replace(/^npm:(@[^/]+\/)?[^@]+@/, '');
+  const [major = '', minor = '0'] = range.replace(/^[~^>=<\s]+/, '').split('.');
   return `${major}.${minor}`;
 }
 
