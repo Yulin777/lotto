@@ -10,7 +10,7 @@
 -- RLS cannot restrict columns, but grants can: drop the table-level UPDATE and grant UPDATE on
 -- `revealed` alone. The policy still scopes the rows to the caller's own sets. `revealed` is
 -- the only column the app writes (mySetsScreen marks a match revealed after the animation).
-revoke update on public.matches from anon, authenticated;
+revoke update on public.matches from public, anon, authenticated;
 grant update (revealed) on public.matches to authenticated;
 
 comment on column public.matches.revealed is
