@@ -19,6 +19,8 @@ async function open(page: Page, path: string) {
 /** Visible controls with no accessible name: no aria-label, no aria-labelledby, no text. */
 async function namelessControls(page: Page): Promise<string[]> {
   return page.evaluate(() => {
+    // The whole vocabulary the app uses, not just the roles the first screens happened
+    // to use: a slider or a combobox that loses its label must fail here too.
     const selector = [
       'button',
       '[role=button]',
@@ -26,13 +28,25 @@ async function namelessControls(page: Page): Promise<string[]> {
       '[role=radio]',
       '[role=tab]',
       '[role=checkbox]',
+      '[role=link]',
+      '[role=textbox]',
+      '[role=combobox]',
+      '[role=slider]',
+      '[role=option]',
+      '[role=menuitem]',
       'a[href]',
       'input',
+      'select',
+      'textarea',
     ].join(',');
     const named = (el: Element) => {
       const label = (el.getAttribute('aria-label') ?? '').trim();
       const labelledBy = el.getAttribute('aria-labelledby');
-      const text = (el.textContent ?? '').trim();
+      // Text inside an aria-hidden child is not announced, so it does not name the
+      // control: strip those before reading it.
+      const visible = el.cloneNode(true) as Element;
+      visible.querySelectorAll('[aria-hidden=true]').forEach((child) => child.remove());
+      const text = (visible.textContent ?? '').trim();
       const title = (el.getAttribute('title') ?? '').trim();
       const placeholder = (el.getAttribute('placeholder') ?? '').trim();
       return Boolean(label || labelledBy || text || title || placeholder);
