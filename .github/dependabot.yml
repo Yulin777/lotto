@@ -29,38 +29,54 @@ updates:
       dev-tooling:
         dependency-type: development
     ignore:
-      # npm audit's only "fix" for the css-select/domutils advisories under react-native-svg
-      # is react-native-svg 10.0.0, which is a downgrade across two majors (#94). A major
-      # bump of the drawing library is a deliberate migration, not a dependency update.
-      - dependency-name: react-native-svg
-        update-types:
-          - version-update:semver-major
-      # Expo SDK majors move the whole toolchain; they are planned, not automated.
+      # The Expo SDK owns these versions outright: every package below is listed in
+      # expo/bundledNativeModules.json, and for SDK 58 each entry here matches the repo's
+      # package.json exactly (checked, not assumed). `expo install` puts them back to the SDK's
+      # version, so a Dependabot bump of one is undone by the next install.
+      #
+      # Ignoring only majors was not enough. The first production group arrived with
+      # react-native 0.88 -> 0.89, reanimated 4.7.1 -> 4.9.0, worklets 0.13.3 -> 0.15.0 and
+      # gesture-handler 3.3.0 -> 3.5.2, because those are minors to semver and majors to the
+      # SDK. A native module one minor ahead of the SDK is the same break as one major ahead,
+      # and CI cannot see it. So every update type is ignored for these, and they move only in
+      # an SDK upgrade - in a migration that deletes the entries it no longer needs.
+      #
+      # The trade, stated once: with all update types ignored here, a CVE inside one of these
+      # packages is fixed by an SDK upgrade, not by Dependabot. `npm audit --omit=dev` is the
+      # backstop that keeps it visible (scripts/ci/checkAudit.cjs), and Dependabot *security*
+      # updates are a separate repository setting, not this file.
       - dependency-name: expo
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native
-        update-types:
-          - version-update:semver-major
-      # These are pinned to the Expo SDK, not to semver: the SDK names the compatible range for
-      # each of them, and a major that npm considers valid is routinely one the SDK has not
-      # moved to yet. Bumping one alone breaks the native build, and the failure shows up in a
-      # build we do not run in CI. Same rule as expo and react-native: planned, not automated.
+      - dependency-name: react-native-web
+      - dependency-name: react
+      - dependency-name: react-dom
+      # The native modules the SDK pins.
       - dependency-name: react-native-reanimated
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native-worklets
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native-screens
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native-gesture-handler
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native-safe-area-context
-        update-types:
-          - version-update:semver-major
+      - dependency-name: react-native-svg
+      - dependency-name: "@react-native-async-storage/async-storage"
+      - dependency-name: "@shopify/flash-list"
+      # The expo-* family, all pinned at ~58.x by the same file: a minor bump of one of these is
+      # the same SDK-owns-it case, and it arrives in production-patches if it is not listed.
+      - dependency-name: expo-constants
+      - dependency-name: expo-crypto
+      - dependency-name: expo-device
+      - dependency-name: expo-font
+      - dependency-name: expo-haptics
+      - dependency-name: expo-linear-gradient
+      - dependency-name: expo-linking
+      - dependency-name: expo-notifications
+      - dependency-name: expo-router
+      - dependency-name: expo-secure-store
+      - dependency-name: expo-splash-screen
+      - dependency-name: expo-status-bar
+      - dependency-name: expo-web-browser
+      # Not an SDK pin, but it must equal the react-native version above, or the jest preset
+      # transforms a renderer the app does not run.
+      - dependency-name: "@react-native/jest-preset"
 
   - package-ecosystem: github-actions
     directory: "/"
