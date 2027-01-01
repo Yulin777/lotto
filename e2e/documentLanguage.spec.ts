@@ -28,8 +28,11 @@ test.describe('the document follows the active language', () => {
     await open(page, 'en');
     await page.goto('/profile');
     await page.waitForLoadState('networkidle');
-    await page.getByLabel('Language').click();
-    await page.getByRole('button', { name: 'עברית' }).click();
+    // The trigger is a test id, not a label: once the sheet is open the label is
+    // ambiguous. The options are radios inside the sheet, which is how #194 built
+    // the picker and how rtl.spec.ts drives it.
+    await page.getByTestId('language-select').click();
+    await page.getByTestId('language-option-he').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'he');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   });
