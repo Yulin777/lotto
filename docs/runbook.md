@@ -16,9 +16,11 @@ time, and say in the issue which step you reached:
 3. **Verify the cron jobs.** `select jobname, schedule, active from cron.job;` — the job added by
    the migration should be there and active. `select * from cron.job_run_details order by
    start_time desc limit 5;` shows the last runs.
-4. **Redeploy the Edge Functions** the migration touches, keeping each function's JWT setting
-   (`verify_jwt` per function in `supabase/config.toml`). A function redeployed with the wrong
-   setting either rejects the scheduler or accepts the public.
+4. **Redeploy the Edge Functions** the migration touches, keeping each function's JWT setting.
+   `supabase/config.toml` is the source of truth for it (`verify_jwt` per function) and now exists
+   in the repo; without it `supabase functions deploy` uses the CLI default of `true`. A function
+   redeployed with the wrong setting either rejects the scheduler or accepts the public.
+   `scripts/ci/edgeVerifyJwt.spec.ts` fails when a function has no setting there.
 5. **Close what waited.** Issues marked "Part of #N — apply the migration" are only done once
    steps 1-4 pass; close them and say which migration was applied.
 
