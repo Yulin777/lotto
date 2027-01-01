@@ -54,13 +54,34 @@ export async function mockSupabase(page: Page, opts: MockOptions = {}) {
 }
 
 /**
+ * The storage key supabase-js derives from the project URL: `sb-<ref>-auth-token`,
+ * where the ref is the first label of the host. Hardcoding `sb-placeholder-...` only
+ * worked while every build used the placeholder host: with a real SUPABASE_URL in the
+ * build, the session was written under a key the client never reads, so the user was
+ * silently signed out and any Pro test failed for the wrong reason.
+ */
+export function authStorageKey(url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '') {
+  const host = (() => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return '';
+    }
+  })();
+  const ref = host.split('.')[0];
+  if (!ref) throw new Error('EXPO_PUBLIC_SUPABASE_URL must be set to build and test the web app');
+  return `sb-${ref}-auth-token`;
+}
+
+/**
  * Put a signed-in session in the client's storage, so queries that need a user
  * (the subscription row that decides Pro) run instead of returning early.
  * The token is never checked by a server: every Supabase call is routed to a
  * fixture above.
  */
 export async function signInForTests(page: Page, userId = '00000000-0000-4000-8000-000000000001') {
-  await page.addInitScript((id) => {
+  const storageKey = authStorageKey();
+  await page.addInitScript(([id, key]) => {
     const session = {
       access_token: 'test-access-token',
       token_type: 'bearer',
@@ -69,8 +90,8 @@ export async function signInForTests(page: Page, userId = '00000000-0000-4000-80
       refresh_token: 'test-refresh-token',
       user: { id, aud: 'authenticated', role: 'authenticated', email: 'test@example.com' },
     };
-    localStorage.setItem('sb-placeholder-auth-token', JSON.stringify(session));
-  }, userId);
+    localStorage.setItem(key as string, JSON.stringify(session));
+  }, [userId, storageKey] as const);
 }
 
 export async function setPreferences(
