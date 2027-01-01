@@ -12,7 +12,7 @@
     "web": "expo start --web",
     "storybook": "STORYBOOK_ENABLED=true expo start",
     "test": "jest --passWithNoTests",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node node_modules/typescript-7/bin/tsc -p tsconfig.json --noEmit",
     "lint": "eslint --no-config-lookup --config eslint.rtl.config.js .",
     "lint:full": "eslint .",
     "lint:ratchet": "node scripts/ci/checkLintRatchet.cjs",
@@ -33,7 +33,7 @@
     "lint:styles:warn": "node scripts/ci/checkInlineStyles.cjs --warn",
     "lint:ds-boundary": "node scripts/ci/checkDsBoundary.cjs",
     "lint:ds-usage": "node scripts/ci/checkDsUsage.cjs",
-    "typecheck:ds": "tsc --noEmit -p design-system/tsconfig.json",
+    "typecheck:ds": "node node_modules/typescript-7/bin/tsc --noEmit -p design-system/tsconfig.json",
     "check:ds-stories": "node scripts/ci/checkDsStories.cjs"
   },
   "jest": {
@@ -110,7 +110,8 @@
     "simple-git-hooks": "^2.14.0",
     "storybook": "11.0.1",
     "test-renderer": "^1.3.4",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "typescript-7": "npm:typescript@~7.1.2"
   },
   "private": true,
   "simple-git-hooks": {
