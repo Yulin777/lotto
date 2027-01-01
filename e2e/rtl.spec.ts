@@ -55,11 +55,21 @@ test.describe('Hebrew layout starts from the right', () => {
     expect(row.map((b) => b.t)).toEqual(['5', '13', '19', '24', '31', '34', '5']);
   });
 
-  test('language and theme toggles keep a fixed LTR option order in HE', async ({ page }) => {
+  test('the language sheet lists its options in a fixed order in HE', async ({ page }) => {
     await open(page, '/profile', 'he');
-    const en = await page.getByTestId('language-option-en').boundingBox();
-    const he = await page.getByTestId('language-option-he').boundingBox();
-    expect(en!.x).toBeLessThan(he!.x);
+    await page.getByTestId('language-select').click();
+    const options = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid^="language-option-"]')].map((el) =>
+        el.getAttribute('data-testid'),
+      ),
+    );
+    // Four languages, always in the same order, whatever the layout direction (#194).
+    expect(options).toEqual([
+      'language-option-he',
+      'language-option-en',
+      'language-option-ru',
+      'language-option-ar',
+    ]);
   });
 });
 
@@ -71,9 +81,9 @@ test.describe('toggle sliding highlight', () => {
         await setPreferences(page, { language, colorScheme });
         await page.goto('/profile');
         await page.waitForLoadState('networkidle');
-        // The web bundle can still be rendering after networkidle; wait until both
-        // toggles exist instead of reading an empty page.
-        await expect(page.locator('[role=radiogroup]')).toHaveCount(2);
+        // The theme toggle is the only sliding control left: #194 turned the language
+        // choice into a select that opens a sheet, so there is one radiogroup here now.
+        await expect(page.locator('[role=radiogroup]')).toHaveCount(1);
         const groups = await page.evaluate(() =>
           [...document.querySelectorAll('[role=radiogroup]')].map((g) => {
             const indicator = [...g.children].find((c) => c.getAttribute('role') !== 'radio');
@@ -90,32 +100,22 @@ test.describe('toggle sliding highlight', () => {
             };
           }),
         );
-        expect(groups.length).toBeGreaterThanOrEqual(2);
-        const [theme, lang] = groups;
+        expect(groups.length).toBe(1);
+        const [theme] = groups;
         const themeExpected = colorScheme === 'dark' ? (language === 'he' ? 'מצב כהה' : 'Dark') : language === 'he' ? 'בהיר' : 'Light';
         expect(theme.under).toBe(themeExpected);
-        expect(lang.under).toBe(language === 'he' ? 'עברית' : 'English');
       });
     }
   }
 
-  test('highlight follows the selection after switching language to Hebrew', async ({ page }) => {
+  test('choosing a language in the sheet closes it and updates the trigger', async ({ page }) => {
     await mockSupabase(page);
     await setPreferences(page, { language: 'en', colorScheme: 'light' });
     await page.goto('/profile');
+    await page.waitForLoadState('networkidle');
+    await page.getByTestId('language-select').click();
     await page.getByTestId('language-option-he').click();
-    await page.waitForTimeout(500);
-    const under = await page.evaluate(() => {
-      const g = [...document.querySelectorAll('[role=radiogroup]')].find((g) => g.querySelector('[data-testid=language-option-he]'))!;
-      const indicator = [...g.children].find((c) => c.getAttribute('role') !== 'radio')!;
-      const ib = indicator.getBoundingClientRect();
-      const center = ib.x + ib.width / 2;
-      const r = [...g.querySelectorAll('[role=radio]')].find((r) => {
-        const b = r.getBoundingClientRect();
-        return center >= b.x && center <= b.x + b.width;
-      });
-      return r?.getAttribute('data-testid');
-    });
-    expect(under).toBe('language-option-he');
+    await expect(page.getByTestId('language-option-he')).toHaveCount(0);
+    await expect(page.getByTestId('language-select')).toContainText('עברית');
   });
 });
