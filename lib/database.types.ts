@@ -74,6 +74,9 @@ export interface Database {
           created_at: string;
           extra_numbers: number[] | null;
           max_number: number;
+          source: string | null;
+          fetched_at: string | null;
+          raw_hash: string | null;
         };
         Insert: {
           draw_number: number;
@@ -85,6 +88,9 @@ export interface Database {
           created_at?: string;
           extra_numbers?: number[] | null;
           max_number?: number;
+          source?: string | null;
+          fetched_at?: string | null;
+          raw_hash?: string | null;
         };
         Update: Partial<Database['public']['Tables']['draws']['Insert']>;
         Relationships: [];
@@ -257,6 +263,62 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['match_jobs']['Insert']>;
+        Relationships: [];
+      };
+      draw_sources: {
+        Row: {
+          draw_number: number;
+          source: string;
+          draw_date: string;
+          numbers: number[];
+          strong_number: number;
+          raw_hash: string | null;
+          first_seen_at: string;
+          last_seen_at: string;
+        };
+        Insert: {
+          draw_number: number;
+          source: string;
+          draw_date: string;
+          numbers: number[];
+          strong_number: number;
+          raw_hash?: string | null;
+          first_seen_at?: string;
+          last_seen_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['draw_sources']['Insert']>;
+        Relationships: [];
+      };
+      draw_corrections: {
+        Row: {
+          id: number;
+          draw_number: number;
+          old_date: string;
+          new_date: string;
+          old_numbers: number[];
+          new_numbers: number[];
+          old_strong_number: number;
+          new_strong_number: number;
+          old_source: string | null;
+          sources: string[];
+          reason: string | null;
+          corrected_at: string;
+        };
+        Insert: {
+          id?: number;
+          draw_number: number;
+          old_date: string;
+          new_date: string;
+          old_numbers: number[];
+          new_numbers: number[];
+          old_strong_number: number;
+          new_strong_number: number;
+          old_source?: string | null;
+          sources: string[];
+          reason?: string | null;
+          corrected_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['draw_corrections']['Insert']>;
         Relationships: [];
       };
     };

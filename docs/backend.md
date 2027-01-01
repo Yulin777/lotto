@@ -54,6 +54,17 @@ draw-night windows are widened to cover both.
 | `lotto-pipeline-health` | `30 5 * * *` | `lotto_check_pipeline()` |
 | `lotto-http-failure-snapshot` | `*/30 * * * *` | `lotto_snapshot_http_failures()` |
 
+### Draw provenance and corrections
+
+A draw row carries the feed that supplied it (`source`), when that feed was read
+(`fetched_at`) and a hash of the raw payload (`raw_hash`). Every feed that reports a draw is
+also recorded in `draw_sources`, so a second feed can agree with what is stored or disagree
+with it (#50). One feed disagreeing is logged and sent to Sentry and changes nothing;
+two feeds agreeing on different values corrects the draw through
+`lotto_apply_draw_correction`, which replaces the values, deletes the matches computed from
+the old numbers and the match-job plan, and leaves a row in `draw_corrections`. To see what
+has been corrected: `select * from draw_corrections order by corrected_at desc;`.
+
 ### Draw night, in order
 
 A draw closes on Tuesday or Saturday evening Israel time, inside the 19:00-23:59 UTC window.

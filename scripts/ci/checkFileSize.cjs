@@ -30,6 +30,10 @@ function isCheckedFile(relPath) {
   if (!/\.(ts|tsx)$/.test(relPath)) return false;
   if (/\.(spec|test)\.[jt]sx?$/.test(relPath)) return false;
   if (/^lib\/fixtures\//.test(relPath)) return false; // generated fixtures
+  // Generated from supabase/migrations by `npm run gen:dbtypes` (#50 added three columns and
+  // three tables to it). It is machine-written and cannot be split, so a line limit on it
+  // would only ever be a baseline entry nobody can close.
+  if (relPath === 'lib/database.types.ts') return false;
   return CHECKED_DIRS.some((dir) => relPath.startsWith(`${dir}/`));
 }
 

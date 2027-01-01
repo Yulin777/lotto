@@ -13,8 +13,9 @@ describe('error reporting wiring', () => {
   it('reports the fire-and-forget computeMatches rejection in fetchDrawResults', () => {
     const src = code('supabase/functions/fetchDrawResults/index.ts');
     const catches = src.match(/computeMatches invoke failed[\s\S]{0,400}?captureError/g) ?? [];
-    // Two invoke sites: the catch-up loop and the Lotto Yashir path.
-    expect(catches.length).toBe(2);
+    // Four invoke sites: the catch-up loop and the Lotto Yashir path, each also invoked
+    // after a correction so a corrected draw is recomputed (#50 review).
+    expect(catches.length).toBe(4);
     expect(src).toContain("step: 'invoke-computeMatches'");
   });
 

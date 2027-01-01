@@ -95,7 +95,13 @@ Deno.serve(async (req) => {
       const eligible = draws.filter((d) => d.drawNumber >= MIN_DRAW_NUMBER);
 
       if (eligible.length > 0) {
-        const rows = eligible.map(toSnakeCase);
+        // Backfill rows carry their provenance too (#50): a draw seeded from the archive is
+        // distinguishable from one a live feed supplied, months later.
+        const rows = eligible.map((d) => ({
+          ...toSnakeCase(d),
+          source: 'seed',
+          fetched_at: new Date().toISOString(),
+        }));
 
         const { data, error } = await supabaseAdmin
           .from('draws')

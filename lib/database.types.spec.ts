@@ -58,6 +58,9 @@ describe('the Database type covers the columns the app reads', () => {
       total_prizes: 0,
       created_at: '2026-12-29T21:00:00.000Z',
       extra_numbers: null,
+      source: null,
+      fetched_at: null,
+      raw_hash: null,
       max_number: 37,
     };
     expect(draw.max_number).toBe(37);
