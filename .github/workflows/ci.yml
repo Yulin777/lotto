@@ -81,6 +81,17 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
+    # Public client config, baked into the web bundle. Every Supabase request is routed
+    # to a fixture in the tests, so placeholder values are enough. The fallback matters
+    # because Dependabot pull requests never receive repository secrets: without it the
+    # export refused to build ("EXPO_PUBLIC_SUPABASE_URL must be set"), so every
+    # dependency bump arrived with a red Playwright job and no rendering coverage (#58).
+    # A real value still wins on main. The URL has to be a well-formed host because the
+    # tests derive the auth storage key (`sb-<ref>-auth-token`) from it, and both the
+    # bundle and the tests read it from here so they cannot drift apart.
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://ci-placeholder.supabase.co' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'ci-placeholder-anon-key' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,20 +99,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The fallback above must never hide a missing secret on main: a push build
+      # that quietly ships the placeholder project would pass every test and prove
+      # nothing about the real deployment.
+      - name: Refuse the placeholder on a push build
+        if: github.event_name == 'push' && env.EXPO_PUBLIC_SUPABASE_URL == 'https://ci-placeholder.supabase.co'
+        run: |
+          echo "::error::SUPABASE_URL is not set for this push run, so the bundle would be built against the placeholder project."
+          exit 1
       - run: npx expo export --platform web --output-dir dist
-        env:
-          # Public client config, baked into the web bundle. Supabase requests are
-          # mocked by the Playwright tests, so placeholder values are enough.
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       - run: node scripts/injectWebCsp.mjs
-        env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       - run: npx playwright test
-        env:
-          # The fixture derives the auth storage key from this, so it has to match the
-          # URL the bundle above was exported with.
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
