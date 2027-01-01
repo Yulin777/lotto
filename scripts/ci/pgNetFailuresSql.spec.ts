@@ -5,13 +5,17 @@ import { join } from 'node:path';
 // #99 / #199 review: the pg_net check is SQL, so a string-match spec cannot tell
 // whether it runs. This executes it against a throwaway Postgres with a stub
 // `net._http_response`, which is the shape pg_net actually creates.
-const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, isolatedDatabase, dropIsolated, stop, psql } = require('./sqlTestDb.cjs');
 const migration = readFileSync(
   join(__dirname, '..', '..', 'supabase', 'migrations', '026_pg_net_failures.sql'),
   'utf8',
 );
 
-const conn = requireConnection();
+const base = requireConnection();
+// One database per suite, like the other behavioural SQL specs (#127): both pg_net specs
+// create public.draws and public.pipeline_health, so a shared database makes them
+// collide with "already exists" in parallel workers.
+const conn = base ? isolatedDatabase(base, 'lotto_net') : null;
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[pgNetFailuresSql] no Postgres available; behavioral SQL test skipped');
 
@@ -69,7 +73,10 @@ maybe('pg_net failure count (#99)', () => {
     psql(conn, migration);
   });
 
-  afterAll(() => stop());
+  afterAll(() => {
+    dropIsolated();
+    stop();
+  });
 
   it('counts only the failures, reading the column pg_net actually has', () => {
     psql(conn, netSchema());

@@ -6,12 +6,16 @@ import { join } from 'node:path';
 // checks were reading a table that had already forgotten draw night. This runs the
 // snapshot migration against a throwaway Postgres and checks that the history it
 // keeps is what the checks then read.
-const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, isolatedDatabase, dropIsolated, stop, psql } = require('./sqlTestDb.cjs');
 const root = join(__dirname, '..', '..');
 const migration026 = readFileSync(join(root, 'supabase', 'migrations', '026_pg_net_failures.sql'), 'utf8');
 const migration027 = readFileSync(join(root, 'supabase', 'migrations', '027_pg_net_failure_snapshots.sql'), 'utf8');
 
-const conn = requireConnection();
+const base = requireConnection();
+// One database per suite, like the other behavioural SQL specs (#127): both pg_net specs
+// create public.draws and public.pipeline_health, so a shared database makes them
+// collide with "already exists" in parallel workers.
+const conn = base ? isolatedDatabase(base, 'lotto_net') : null;
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[pgNetSnapshotSql] no Postgres available; behavioral SQL test skipped');
 
@@ -65,7 +69,10 @@ maybe('pg_net failure snapshots (#99)', () => {
     psql(conn, migration027);
   });
 
-  afterAll(() => stop());
+  afterAll(() => {
+    dropIsolated();
+    stop();
+  });
 
   it('schedules the half-hourly snapshot well inside the six-hour retention', () => {
     const schedule = psql(conn, "select schedule from cron.jobs where jobname = 'lotto-http-failure-snapshot';");
