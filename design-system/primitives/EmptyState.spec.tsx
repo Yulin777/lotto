@@ -23,7 +23,7 @@ describe('design-system EmptyState', () => {
     const { getByTestId, getByText, getByRole, UNSAFE_getAllByProps } = renderEmpty(
       <EmptyState
         testID="e"
-        icon={<Icon icon={icons.Bookmark} size="lg" tone="secondary" />}
+        icon={<Icon icon={icons.Bookmark} size="lg" />}
         title="No saved sets"
         body="Build a set and it will show up here."
         action={<Button onPress={jest.fn()}>Build a set</Button>}
@@ -59,6 +59,16 @@ describe('design-system EmptyState', () => {
     const host = UNSAFE_getAllByProps({ testID: 'e-icon' }).find((n) => typeof n.type === 'string')!;
     expect(host.props.accessible).toBe(false);
     expect(host.props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('icon defaults to secondary tone; empty title throws in dev', () => {
+    const { UNSAFE_getByType } = renderEmpty(
+      <EmptyState icon={<Icon icon={icons.Info} />} title="T" />,
+    );
+    expect(UNSAFE_getByType(icons.Info).props.color).toBe(lightColors.textSecondary);
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => renderEmpty(<EmptyState title="" />)).toThrow(/non-empty/);
+    spy.mockRestore();
   });
 
   it('cast style cannot restyle arrangement or padding', () => {

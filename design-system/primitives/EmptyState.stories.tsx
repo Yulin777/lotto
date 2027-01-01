@@ -11,7 +11,7 @@ const noop = () => {};
 const All = () => (
   <Stack gap="lg">
     <EmptyState
-      icon={<Icon icon={icons.Bookmark} size="lg" tone="secondary" />}
+      icon={<Icon icon={icons.Bookmark} size="lg" />}
       title="No saved sets"
       body="Build a set and it will show up here."
       action={<Button onPress={noop}>Build a set</Button>}

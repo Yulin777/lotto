@@ -66,32 +66,59 @@ describe('design-system Skeleton', () => {
     expect(flat(host(r, 'p')).height).toBe(12);
   });
 
-  it('pulses when motion allowed; reduced motion stops it and pins static opacity', async () => {
+  it('static until reduced-motion read resolves; then pulses; toggling on stops', async () => {
+    let resolveRead: ((v: boolean) => void) | undefined;
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockImplementation(() => new Promise<boolean>((res) => { resolveRead = res; }));
     const loopSpy = jest.spyOn(Animated, 'loop');
     const r = renderSkeleton(<Skeleton testID="s" />);
-    await act(async () => {});
-    expect(loopSpy).toHaveBeenCalled();
-    const callsBefore = loopSpy.mock.calls.length;
+    // Unknown yet: no loop, static opacity — a reduced-motion user
+    // never sees a mount pulse.
+    expect(loopSpy).not.toHaveBeenCalled();
+    expect(flat(host(r, 's')).opacity).toBe(0.5);
+    await act(async () => resolveRead?.(false));
+    expect(loopSpy).toHaveBeenCalledTimes(1);
     await act(async () => reduceMotionListener?.(true));
-    // No new pulse loop started under reduced motion.
-    expect(loopSpy.mock.calls.length).toBe(callsBefore);
+    expect(loopSpy).toHaveBeenCalledTimes(1);
     expect(flat(host(r, 's')).opacity).toBe(0.5);
     r.unmount();
     expect(removeSubscription).toHaveBeenCalled();
   });
 
-  it('starts static when reduced motion is already on', async () => {
+  it('starts static and never loops when reduced motion is already on', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     const loopSpy = jest.spyOn(Animated, 'loop');
-    renderSkeleton(<Skeleton testID="s" />);
+    const r = renderSkeleton(<Skeleton testID="s" />);
     await act(async () => {});
-    // The mount effect may start one loop before the async read
-    // resolves; after resolution it must be stopped — pin via a
-    // fresh render count staying flat is racy, so assert the
-    // listener path instead in the previous spec and here only
-    // that no crash + subscription registered.
-    expect(reduceMotionListener).toBeDefined();
-    expect(loopSpy.mock.calls.length).toBeLessThanOrEqual(1);
+    expect(loopSpy).not.toHaveBeenCalled();
+    expect(flat(host(r, 's')).opacity).toBe(0.5);
+  });
+
+  it('many instances share one pulse loop', async () => {
+    const loopSpy = jest.spyOn(Animated, 'loop');
+    renderSkeleton(
+      <>
+        <Skeleton testID="a" shape="circle" width={40} />
+        <Skeleton testID="b" shape="circle" width={40} />
+        <Skeleton testID="c" shape="circle" width={40} />
+      </>,
+    );
+    await act(async () => {});
+    expect(loopSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('circle percentage width uses aspectRatio, not a cross-axis height; bad dims throw', async () => {
+    const r = renderSkeleton(<Skeleton testID="s" shape="circle" width="50%" />);
+    await act(async () => {});
+    const s = flat(host(r, 's'));
+    expect(s.width).toBe('50%');
+    expect(s.height).toBeUndefined();
+    expect(s.aspectRatio).toBe(1);
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => renderSkeleton(<Skeleton width={-4} />)).toThrow(/non-negative/);
+    expect(() => renderSkeleton(<Skeleton height={Number.NaN} />)).toThrow(/non-negative/);
+    spy.mockRestore();
   });
 
   it('cast style cannot resize or recolor the placeholder', async () => {

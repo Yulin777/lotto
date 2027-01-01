@@ -54,7 +54,13 @@ export type ChipProps = ChipBaseProps &
  * DS Chip primitive (DS-6, #215): selectable pill for filter and
  * time-range selectors. Selected = primary fill + primaryText label
  * (5.31:1 light / 4.65:1 dark, AA); unselected = surface +
- * textSecondary (5.95/6.00:1) with a `border` edge. The >=44pt
+ * textSecondary (5.95/6.00:1) with a `borderStrong` edge
+ * (1.59-1.79:1 on bg — same accepted boundary position as Button
+ * secondary, documented in buttonVariants.ts; plain `border` at
+ * 1.25/1.39:1 would be weaker than every other control edge).
+ * `role="radio"` chips must sit inside a `radiogroup` container
+ * the caller owns (a View with accessibilityRole="radiogroup") —
+ * the DS has no group primitive yet (DS-8 segmented control). The >=44pt
  * target floor applies even though today's app chips render ~32pt —
  * migration grows the target, not the label (captionSm, D4).
  * Pressed feedback is scale, as Button (opacity breaks AA).
@@ -91,7 +97,7 @@ export function Chip({
           justifyContent: 'center',
           gap: spacing.xs,
           backgroundColor: selected ? theme.colors.primary : theme.colors.surface,
-          borderColor: selected ? theme.colors.primary : theme.colors.border,
+          borderColor: selected ? theme.colors.primary : theme.colors.borderStrong,
           borderWidth: BUTTON_BORDER_WIDTH,
           borderRadius: radius.pill,
           direction: theme.direction,

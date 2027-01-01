@@ -145,7 +145,8 @@ cover them):
   `radio` role → `checked` for one-of-many ranges). Selected is
   primary fill (AA both schemes), unselected surface + secondary
   label; >=44pt target even though today's app chips are ~32pt —
-  migration grows the target, not the label.
+  migration grows the target, not the label. `role="radio"` chips
+  must sit in a caller-owned `radiogroup` container.
 - `Badge tone icon` — non-interactive status pill
   (`neutral|primary|accent|success|danger|strong`), no press/role
   in the API. Success/strong labels are default text on the subtle

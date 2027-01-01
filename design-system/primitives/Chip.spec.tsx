@@ -39,7 +39,7 @@ describe('design-system Chip', () => {
     const unsel = renderChip(<Chip testID="c" onPress={jest.fn()}>All time</Chip>, mode);
     const s = flat(unsel.getByTestId('c'));
     expect(s.backgroundColor).toBe(colors.surface);
-    expect(s.borderColor).toBe(colors.border);
+    expect(s.borderColor).toBe(colors.borderStrong);
     expect((flat(unsel.getByText('All time')) as TextStyle).color).toBe(colors.textSecondary);
     expect(contrast(colors.textSecondary, colors.surface)).toBeGreaterThanOrEqual(4.5);
   });
@@ -74,7 +74,7 @@ describe('design-system Chip', () => {
   });
 
   it('icon slot inherits label tone; RTL direction injected', () => {
-    const { getByTestId } = renderChip(
+    const { getByTestId, UNSAFE_getByType } = renderChip(
       <Chip testID="c" selected icon={<Icon icon={icons.Lock} size="sm" />} onPress={jest.fn()}>
         Pro range
       </Chip>,
@@ -82,6 +82,7 @@ describe('design-system Chip', () => {
       'rtl',
     );
     expect(getByTestId('c-slot')).toBeTruthy();
+    expect(UNSAFE_getByType(icons.Lock).props.color).toBe(darkColors.primaryText);
     expect(flat(getByTestId('c')).direction).toBe('rtl');
   });
 

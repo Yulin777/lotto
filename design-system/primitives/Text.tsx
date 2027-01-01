@@ -11,7 +11,8 @@ import { TEXT_STYLE_CLAMP, type TextLayoutStyle } from './layoutStyle';
 import { LabelToneContext, toneColor, type Tone } from './tone';
 
 export type TextVariant = TypeStepName;
-export type TextTone = Tone;
+/** Text tones exclude `strong`: icon/status-graphic only (tone.ts). */
+export type TextTone = Exclude<Tone, 'strong'>;
 /** Logical alignment: `start`/`end` follow the injected direction. */
 export type TextAlign = 'start' | 'center' | 'end';
 
@@ -80,7 +81,8 @@ export function Text({ variant, tone, align, weight, style, children, ...rest }:
   // Nearest ancestor Text first, Button label tone only as fallback
   // (#229 round 2): labelTone-first recolored nested children of an
   // explicitly toned outer Text inside a Button.
-  const resolvedTone = tone ?? inherited?.tone ?? labelTone ?? 'default';
+  const contextTone = labelTone === 'strong' ? undefined : labelTone;
+  const resolvedTone = tone ?? inherited?.tone ?? contextTone ?? 'default';
   const resolvedAlign = align ?? inherited?.align ?? 'start';
   const resolvedWeight = weight ?? inherited?.weight;
   const textAlign =

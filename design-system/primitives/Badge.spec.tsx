@@ -74,6 +74,24 @@ describe('design-system Badge', () => {
     expect(flat(node).direction).toBe('rtl');
   });
 
+  it('success/strong icon slot carries the full-strength tone', () => {
+    const ok = renderBadge(
+      <Badge testID="b" tone="success" icon={<Icon icon={icons.Check} size="sm" />}>Saved</Badge>,
+    );
+    expect(ok.UNSAFE_getByType(icons.Check).props.color).toBe(lightColors.success);
+    ok.unmount();
+    const strong = renderBadge(
+      <Badge testID="b" tone="strong" icon={<Icon icon={icons.Star} size="sm" />}>Strong</Badge>,
+    );
+    expect(strong.UNSAFE_getByType(icons.Star).props.color).toBe(lightColors.strong);
+  });
+
+  it('empty label throws in dev', () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => renderBadge(<Badge>{''}</Badge>)).toThrow(/non-empty/);
+    spy.mockRestore();
+  });
+
   it('cast style cannot restyle or stretch the pill', () => {
     const { getByTestId } = renderBadge(
       <Badge

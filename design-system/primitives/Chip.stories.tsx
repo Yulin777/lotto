@@ -2,6 +2,7 @@ import { story } from '../stories/storyDecorator';
 import { icons } from '../index';
 import { Chip } from './Chip';
 import { Icon } from './Icon';
+import { View } from 'react-native';
 import { Row, Stack } from './Stack';
 
 export default { title: 'Primitives/Chip', component: Chip };
@@ -15,6 +16,7 @@ const All = () => (
       <Chip disabled onPress={noop}>Disabled</Chip>
       <Chip selected disabled onPress={noop}>Selected disabled</Chip>
     </Row>
+    <View accessibilityRole="radiogroup">
     <Row gap="sm" wrap>
       <Chip role="radio" selected icon={<Icon icon={icons.Lock} size="sm" />} onPress={noop}>
         Pro range
@@ -23,6 +25,7 @@ const All = () => (
         Locked range
       </Chip>
     </Row>
+    </View>
   </Stack>
 );
 export const States = story(All);

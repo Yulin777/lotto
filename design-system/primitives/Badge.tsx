@@ -2,9 +2,9 @@ import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { iconSizes, radius, spacing, type ThemeColors } from '../tokens';
-import { BUTTON_BORDER_WIDTH } from './buttonVariants';
+import { BUTTON_BORDER_WIDTH, assertAccessibleName } from './buttonVariants';
 import { BADGE_STYLE_CLAMP, type BadgeLayoutStyle } from './layoutStyle';
-import { Text } from './Text';
+import { Text, type TextTone } from './Text';
 import { LabelToneContext, type Tone } from './tone';
 
 /** Status tones for Pro/status pills (DS-6, #215). */
@@ -13,7 +13,9 @@ export type BadgeTone = 'neutral' | 'primary' | 'accent' | 'success' | 'danger' 
 interface BadgeStyle {
   backgroundColor: string;
   borderColor: string;
-  labelTone: Tone;
+  labelTone: TextTone;
+  /** Icon slot tone: full-strength where the label cannot be. */
+  iconTone: Tone;
 }
 
 /**
@@ -31,17 +33,17 @@ interface BadgeStyle {
 function resolveBadgeTone(colors: ThemeColors, tone: BadgeTone): BadgeStyle {
   switch (tone) {
     case 'neutral':
-      return { backgroundColor: colors.surfaceSecondary, borderColor: colors.border, labelTone: 'secondary' };
+      return { backgroundColor: colors.surfaceSecondary, borderColor: colors.border, labelTone: 'secondary', iconTone: 'secondary' };
     case 'primary':
-      return { backgroundColor: colors.primary, borderColor: colors.primary, labelTone: 'onPrimary' };
+      return { backgroundColor: colors.primary, borderColor: colors.primary, labelTone: 'onPrimary', iconTone: 'onPrimary' };
     case 'accent':
-      return { backgroundColor: colors.accentSubtle, borderColor: colors.accent, labelTone: 'accent' };
+      return { backgroundColor: colors.accentSubtle, borderColor: colors.accent, labelTone: 'accent', iconTone: 'accent' };
     case 'success':
-      return { backgroundColor: colors.successSubtle, borderColor: colors.success, labelTone: 'default' };
+      return { backgroundColor: colors.successSubtle, borderColor: colors.success, labelTone: 'default', iconTone: 'success' };
     case 'danger':
-      return { backgroundColor: colors.dangerSubtle, borderColor: colors.danger, labelTone: 'danger' };
+      return { backgroundColor: colors.dangerSubtle, borderColor: colors.danger, labelTone: 'danger', iconTone: 'danger' };
     case 'strong':
-      return { backgroundColor: colors.strongSubtle, borderColor: colors.strong, labelTone: 'default' };
+      return { backgroundColor: colors.strongSubtle, borderColor: colors.strong, labelTone: 'default', iconTone: 'strong' };
   }
 }
 
@@ -64,6 +66,7 @@ export interface BadgeProps {
  */
 export function Badge({ tone = 'neutral', icon, testID, style, children }: BadgeProps) {
   const theme = useTheme();
+  assertAccessibleName(String(children), 'Badge');
   const palette = resolveBadgeTone(theme.colors, tone);
   const themed = useMemo(
     () =>
@@ -89,7 +92,7 @@ export function Badge({ tone = 'neutral', icon, testID, style, children }: Badge
   );
   return (
     <View testID={testID} style={[style, themed.badge]}>
-      <LabelToneContext.Provider value={palette.labelTone}>
+      <LabelToneContext.Provider value={palette.iconTone}>
         {icon !== undefined ? <View style={[styles.slot, themed.slot]}>{icon}</View> : null}
         <Text variant="caption" tone={palette.labelTone} weight="600">
           {String(children)}

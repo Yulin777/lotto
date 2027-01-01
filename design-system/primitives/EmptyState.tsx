@@ -3,7 +3,9 @@ import { StyleSheet, View, type StyleProp } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { radius, spacing } from '../tokens';
 import { EMPTY_STATE_STYLE_CLAMP, type EmptyStateLayoutStyle } from './layoutStyle';
+import { assertAccessibleName } from './buttonVariants';
 import { Text } from './Text';
+import { LabelToneContext } from './tone';
 
 export interface EmptyStateProps {
   /** Icon slot composed from the curated set (D3), rendered in a
@@ -30,6 +32,8 @@ const ICON_CIRCLE = 56;
  */
 export function EmptyState({ icon, title, body, action, testID, style }: EmptyStateProps) {
   const theme = useTheme();
+  assertAccessibleName(title, 'EmptyState');
+  if (body !== undefined) assertAccessibleName(body, 'EmptyState');
   const themed = useMemo(
     () =>
       StyleSheet.create({
@@ -60,7 +64,7 @@ export function EmptyState({ icon, title, body, action, testID, style }: EmptySt
           importantForAccessibility="no-hide-descendants"
           style={[styles.circle, themed.circle]}
         >
-          {icon}
+          <LabelToneContext.Provider value="secondary">{icon}</LabelToneContext.Provider>
         </View>
       ) : null}
       <Text variant="heading" align="center" accessibilityRole="header">

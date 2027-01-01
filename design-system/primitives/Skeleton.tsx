@@ -15,7 +15,8 @@ export type SkeletonDimension = number | `${number}%`;
 export interface SkeletonProps {
   shape?: SkeletonShape;
   /** Box dims are props, not style (clamped there). Default: full
-   * width, one body line tall; circle defaults square. */
+   * width, one body line tall; circle defaults square (aspectRatio
+   * when width is a percentage, so it cannot ellipse). */
   width?: SkeletonDimension;
   height?: SkeletonDimension;
   testID?: string;
@@ -32,18 +33,71 @@ const PULSE_HALF_CYCLE_MS = 800;
 const STATIC_OPACITY = 0.5;
 
 /**
+ * One shared pulse for every Skeleton instance: a heatmap of 37
+ * placeholders gets one loop and one AccessibilityInfo subscription
+ * per instance only for the reduced-motion flag, and staggered
+ * mounts stay in sync. Refcounted; the loop stops with the last
+ * animated instance.
+ */
+const sharedOpacity = new Animated.Value(PULSE_MIN_OPACITY);
+let animatedInstances = 0;
+let sharedLoop: Animated.CompositeAnimation | null = null;
+
+function acquirePulse(): () => void {
+  animatedInstances += 1;
+  if (sharedLoop === null) {
+    sharedOpacity.setValue(PULSE_MIN_OPACITY);
+    sharedLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sharedOpacity, {
+          toValue: PULSE_MAX_OPACITY,
+          duration: PULSE_HALF_CYCLE_MS,
+          useNativeDriver: true,
+        }),
+        Animated.timing(sharedOpacity, {
+          toValue: PULSE_MIN_OPACITY,
+          duration: PULSE_HALF_CYCLE_MS,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    sharedLoop.start();
+  }
+  return () => {
+    animatedInstances -= 1;
+    if (animatedInstances === 0 && sharedLoop !== null) {
+      sharedLoop.stop();
+      sharedLoop = null;
+    }
+  };
+}
+
+function assertDimension(value: SkeletonDimension | undefined, name: string): void {
+  if (value === undefined) return;
+  const numeric = typeof value === 'number' ? value : Number.parseFloat(value);
+  if (!Number.isFinite(numeric) || numeric < 0) {
+    const message = `Skeleton: ${name} must be a finite, non-negative dimension`;
+    if (__DEV__) throw new Error(message);
+    console.warn(message);
+  }
+}
+
+/**
  * DS Skeleton primitive (DS-6, #215): loading placeholder in the
  * `skeleton` token. Decorative for accessibility (hidden from
  * screen readers — the screen announces loading, placeholders do
- * not). Pulse respects the OS reduced-motion setting, read live:
- * toggling it mid-load stops/starts the animation. Uses RN core
+ * not). Pulse respects the OS reduced-motion setting, read live;
+ * until the async read resolves the placeholder is static, so a
+ * reduced-motion user never sees a mount pulse. Uses RN core
  * Animated because the DS boundary allows only react-native
  * (reanimated stays app-side).
  */
 export function Skeleton({ shape = 'rect', width, height, testID, style }: SkeletonProps) {
   const theme = useTheme();
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const [opacity] = useState(() => new Animated.Value(STATIC_OPACITY));
+  // Tri-state: null = not yet known (static), then the OS setting.
+  const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
+  assertDimension(width, 'width');
+  assertDimension(height, 'height');
 
   useEffect(() => {
     let mounted = true;
@@ -61,32 +115,14 @@ export function Skeleton({ shape = 'rect', width, height, testID, style }: Skele
   }, []);
 
   useEffect(() => {
-    if (reduceMotion) {
-      opacity.stopAnimation();
-      opacity.setValue(STATIC_OPACITY);
-      return;
-    }
-    opacity.setValue(PULSE_MIN_OPACITY);
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: PULSE_MAX_OPACITY,
-          duration: PULSE_HALF_CYCLE_MS,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: PULSE_MIN_OPACITY,
-          duration: PULSE_HALF_CYCLE_MS,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, [reduceMotion, opacity]);
+    if (reduceMotion !== false) return;
+    return acquirePulse();
+  }, [reduceMotion]);
 
   const resolvedWidth = width ?? (shape === 'circle' ? spacing.xxl : '100%');
-  const resolvedHeight = height ?? (shape === 'circle' ? resolvedWidth : spacing.lg);
+  const circleByAspect = shape === 'circle' && height === undefined && typeof resolvedWidth !== 'number';
+  const resolvedHeight =
+    height ?? (shape === 'circle' ? (circleByAspect ? undefined : resolvedWidth) : spacing.lg);
   const themed = useMemo(
     () =>
       StyleSheet.create({
@@ -94,20 +130,20 @@ export function Skeleton({ shape = 'rect', width, height, testID, style }: Skele
           ...SKELETON_STYLE_CLAMP,
           width: resolvedWidth,
           height: resolvedHeight,
+          ...(circleByAspect ? { aspectRatio: 1 } : null),
           backgroundColor: theme.colors.skeleton,
-          borderRadius:
-            shape === 'rect' ? radius.sm : radius.pill,
+          borderRadius: shape === 'rect' ? radius.sm : radius.pill,
           direction: theme.direction,
         },
       }),
-    [theme, shape, resolvedWidth, resolvedHeight],
+    [theme, shape, resolvedWidth, resolvedHeight, circleByAspect],
   );
   return (
     <Animated.View
       testID={testID}
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      style={[style, themed.box, { opacity }]}
+      style={[style, themed.box, { opacity: reduceMotion === false ? sharedOpacity : STATIC_OPACITY }]}
     />
   );
 }
