@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- the generator is CommonJS (.cjs), so it is required rather than imported */
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
