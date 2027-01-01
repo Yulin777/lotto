@@ -47,3 +47,19 @@ twenty seconds and the app proceeds without a token. Supabase then
 decides: with protection off the sign-in succeeds, with protection on it
 fails and the app keeps working offline, which is the behaviour the
 provider already had. A captcha outage never becomes a hang.
+
+## Not done, and why
+
+**A connectivity check before asking for a token.** With the site key set, an
+offline launch waits the full twenty seconds before falling back. A
+`NetInfo` check would skip that wait, but it adds a dependency and a second
+source of truth about reachability that can be wrong in the other direction
+(online per the OS, blocked in practice). The wait only happens when captcha is
+configured *and* the device is offline, and the app still signs in and works
+offline afterwards. Worth revisiting if the delay turns out to be common.
+
+**The web build's CSP.** The policy now carries the Turnstile origins, but only
+when a site key is configured, so a build without captcha keeps the tighter
+policy it had (#48). Both the app and `scripts/injectWebCsp.mjs` read the same
+value; the script substitutes it, or the exported HTML would ship a literal
+placeholder.

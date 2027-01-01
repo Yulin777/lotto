@@ -58,7 +58,9 @@ export function requestCaptchaToken(): Promise<string | null> {
   if (!captchaEnabled()) return Promise.resolve(null);
 
   // One widget at a time: a second request supersedes the first rather than
-  // leaving it to time out behind a widget that will never answer it.
+  // leaving it to time out behind a widget that will never answer it. The
+  // superseded caller signs in without a token, which is the same outcome as its
+  // own timeout - it just gets there at once instead of twenty seconds later.
   if (pending) {
     const superseded = pending;
     pending = null;
