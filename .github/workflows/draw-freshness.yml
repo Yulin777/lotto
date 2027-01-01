@@ -6,6 +6,17 @@ on:
     - cron: '0 7 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  # The alert step opens or comments on one issue; nothing else needs a write.
+  issues: write
+
+# A scheduled run and a manual dispatch overlapping would both see "no open issue"
+# and open one each.
+concurrency:
+  group: draw-freshness
+  cancel-in-progress: false
+
 jobs:
   freshness:
     runs-on: ubuntu-latest
@@ -18,4 +29,26 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: node scripts/ci/checkDrawFreshness.cjs
+        # pipefail keeps the check's exit code through tee, and tee keeps the message
+        # for the alert step below.
+        run: |
+          set -o pipefail
+          node scripts/ci/checkDrawFreshness.cjs 2>&1 | tee /tmp/draw-freshness.txt
+
+      # A red run is easy to miss, so a failure becomes an issue a person sees. Same
+      # pattern as the draw-night pipeline alert, with its own label and title so the
+      # two checks do not comment on each other's thread.
+      - name: Raise an issue when no new draw arrived
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEALTH_SUMMARY_FILE: /tmp/draw-freshness.txt
+          ALERT_LABEL: freshness-alert
+          ALERT_TITLE: No new draw arrived
+          ALERT_INTRO: The draw freshness check failed
+          ALERT_LABEL_DESCRIPTION: The daily draw freshness check failed
+          ALERT_DETAIL: >-
+            The check asks whether the newest stored draw is recent enough for the
+            schedule. A failure means either no draw arrived or fetchDrawResults did not
+            store it. docs/runbook.md has the order to look at things in.
+        run: node scripts/ci/raisePipelineAlert.cjs
