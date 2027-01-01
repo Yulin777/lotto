@@ -1,9 +1,8 @@
 import { View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { RangeSlider, Slider, Toggle } from '@/design-system';
 import { useFilterStore } from '../filterStore';
 import { FilterCard } from './filterCard';
-import { Slider } from './slider';
-import { RangeSlider } from './rangeSlider';
-import { FilterToggle } from './filterToggle';
 import { FilterPreset } from './filterPreset';
 import { NumberPicker } from './numberPicker';
 import { useTranslation } from '@/lib/i18n';
@@ -17,6 +16,21 @@ import { useTranslation } from '@/lib/i18n';
  */
 export function GuruFilterCards() {
   const { t } = useTranslation();
+  // The DS Toggle/Slider own no haptics (expo-haptics is outside the
+  // DS boundary, DS-8); the adopted filter toggle fired a selection
+  // haptic on every flip, so the app wraps onToggle to keep it.
+  const withHaptic =
+    (onToggle: (on: boolean) => void) =>
+    (on: boolean): void => {
+      Haptics.selectionAsync().catch(() => {});
+      onToggle(on);
+    };
+  // Localized slider accessible names (the DS owns no i18n): the
+  // formatted value is interpolated live during a drag.
+  const sliderA11y = (label: string) => (value: string) =>
+    t('guru.sliderA11y', { label, value });
+  const sliderValueA11y = (label: string) => (value: string) =>
+    t('guru.sliderValueA11y', { label, value });
   const config = useFilterStore((s) => s.config);
   const {
     setFrequencyBias,
@@ -41,10 +55,12 @@ export function GuruFilterCards() {
   >
     <Slider
       enabled={config.frequencyBias?.enabled ?? false}
-      onToggle={(on) =>
-        setFrequencyBias(on ? { enabled: true, value: config.frequencyBias?.value ?? 0 } : null)
-      }
+      onToggle={withHaptic((on) =>
+        setFrequencyBias(on ? { enabled: true, value: config.frequencyBias?.value ?? 0 } : null),
+      )}
       label={t('guru.hotCold')}
+      accessibilityLabel={sliderA11y(t('guru.hotCold'))}
+      valueAccessibilityLabel={sliderValueA11y(t('guru.hotCold'))}
       value={config.frequencyBias?.value ?? 0}
       onValueChange={(v) => setFrequencyBias({ enabled: true, value: v })}
       minimumValue={-1}
@@ -62,10 +78,12 @@ export function GuruFilterCards() {
   >
     <Slider
       enabled={config.overduePriority?.enabled ?? false}
-      onToggle={(on) =>
-        setOverduePriority(on ? { enabled: true, intensity: config.overduePriority?.intensity ?? 0.5 } : null)
-      }
+      onToggle={withHaptic((on) =>
+        setOverduePriority(on ? { enabled: true, intensity: config.overduePriority?.intensity ?? 0.5 } : null),
+      )}
       label={t('guru.overdue')}
+      accessibilityLabel={sliderA11y(t('guru.overdue'))}
+      valueAccessibilityLabel={sliderValueA11y(t('guru.overdue'))}
       value={config.overduePriority?.intensity ?? 0.5}
       onValueChange={(v) => setOverduePriority({ enabled: true, intensity: v })}
       minimumValue={0}
@@ -81,7 +99,7 @@ export function GuruFilterCards() {
     description={t('guru.commonPairsDesc')}
     isActive={config.pairSynergy}
   >
-    <FilterToggle value={config.pairSynergy} onToggle={setPairSynergy} label={t('guru.commonPairs')} />
+    <Toggle value={config.pairSynergy} onToggle={withHaptic(setPairSynergy)} label={t('guru.commonPairs')} />
   </FilterCard>
 
   <FilterCard
@@ -125,10 +143,16 @@ export function GuruFilterCards() {
   >
     <RangeSlider
       enabled={config.sumRange?.enabled ?? false}
-      onToggle={(on) =>
-        setSumRange(on ? { enabled: true, min: config.sumRange?.min ?? 100, max: config.sumRange?.max ?? 130 } : null)
-      }
+      onToggle={withHaptic((on) =>
+        setSumRange(on ? { enabled: true, min: config.sumRange?.min ?? 100, max: config.sumRange?.max ?? 130 } : null),
+      )}
       label={t('guru.sumRange')}
+      minLabel={t('guru.min')}
+      maxLabel={t('guru.max')}
+      minAccessibilityLabel={sliderA11y(t('guru.minimumA11y', { label: t('guru.sumRange') }))}
+      maxAccessibilityLabel={sliderA11y(t('guru.maximumA11y', { label: t('guru.sumRange') }))}
+      minValueAccessibilityLabel={sliderValueA11y(t('guru.minimumA11y', { label: t('guru.sumRange') }))}
+      maxValueAccessibilityLabel={sliderValueA11y(t('guru.maximumA11y', { label: t('guru.sumRange') }))}
       minValue={config.sumRange?.min ?? 100}
       maxValue={config.sumRange?.max ?? 130}
       // RangeSlider clamps each thumb against the other, so the pair cannot cross.
@@ -144,7 +168,7 @@ export function GuruFilterCards() {
     description={t('guru.primeBiasDesc')}
     isActive={config.primeBias}
   >
-    <FilterToggle value={config.primeBias} onToggle={setPrimeBias} label={t('guru.primeBias')} />
+    <Toggle value={config.primeBias} onToggle={withHaptic(setPrimeBias)} label={t('guru.primeBias')} />
   </FilterCard>
 
   <FilterCard
@@ -193,7 +217,7 @@ export function GuruFilterCards() {
     description={t('guru.avoidPastWinnersDesc')}
     isActive={config.avoidPastWinners}
   >
-    <FilterToggle value={config.avoidPastWinners} onToggle={setAvoidPastWinners} label={t('guru.avoidPastWinners')} />
+    <Toggle value={config.avoidPastWinners} onToggle={withHaptic(setAvoidPastWinners)} label={t('guru.avoidPastWinners')} />
   </FilterCard>
     </View>
   );

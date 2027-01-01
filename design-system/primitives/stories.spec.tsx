@@ -14,6 +14,13 @@ import * as ChipStories from './Chip.stories';
 import * as EmptyStateStories from './EmptyState.stories';
 import * as SkeletonStories from './Skeleton.stories';
 import * as SheetStories from './Sheet.stories';
+import * as ToggleStories from './Toggle.stories';
+import * as SliderTrackStories from './SliderTrack.stories';
+import * as SliderStories from './Slider.stories';
+import * as RangeSliderStories from './RangeSlider.stories';
+import * as ListRowStories from './ListRow.stories';
+import * as SwitchRowStories from './SwitchRow.stories';
+import * as SegmentedControlStories from './SegmentedControl.stories';
 
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
@@ -51,6 +58,13 @@ const MODULES = [
   ['EmptyState', EmptyStateStories],
   ['Skeleton', SkeletonStories],
   ['Sheet', SheetStories],
+  ['Toggle', ToggleStories],
+  ['SliderTrack', SliderTrackStories],
+  ['Slider', SliderStories],
+  ['RangeSlider', RangeSliderStories],
+  ['ListRow', ListRowStories],
+  ['SwitchRow', SwitchRowStories],
+  ['SegmentedControl', SegmentedControlStories],
 ] as const;
 
 const EXPECTED: Record<string, Record<string, number>> = {
@@ -112,6 +126,13 @@ const EXPECTED: Record<string, Record<string, number>> = {
   EmptyState: { Variants: 14, VariantsDark: 14, VariantsDarkRtl: 14 },
   Skeleton: { Shapes: 9, ShapesDark: 9, ShapesDarkRtl: 9 },
   Sheet: { Placements: 17, PlacementsDark: 17, PlacementsDarkRtl: 17 },
+  Toggle: { States: 14, StatesDark: 14, StatesDarkRtl: 14 },
+  SliderTrack: { States: 16, StatesDark: 16, StatesDarkRtl: 16 },
+  Slider: { States: 28, StatesDark: 28, StatesDarkRtl: 28 },
+  RangeSlider: { States: 40, StatesDark: 40, StatesDarkRtl: 40 },
+  ListRow: { States: 37, StatesDark: 37, StatesDarkRtl: 37 },
+  SwitchRow: { States: 21, StatesDark: 21, StatesDarkRtl: 21 },
+  SegmentedControl: { States: 43, StatesDark: 43, StatesDarkRtl: 43 },
   Screen: { Default: 9, DefaultDark: 9, DefaultDarkRtl: 9, Scroll: 11, ScrollDarkRtl: 11, KeyboardAvoiding: 7, KeyboardAvoidingDark: 7 },
 };
 

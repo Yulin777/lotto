@@ -52,7 +52,7 @@ module.exports = defineConfig([
     // is on for the app, so a disable comment in a source file does nothing and only
     // shows up as an unused directive.
     files: [
-      'features/sets/components/customSlider.tsx',
+      'design-system/primitives/SliderTrack.tsx', // adopted from features/sets/components/customSlider.tsx (DS-8, #216)
       'features/sets/components/swipeCardGesture.ts',
     ],
     rules: {

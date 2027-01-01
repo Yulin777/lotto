@@ -81,12 +81,13 @@ jest.mock('@/features/results/useFullDrawHistory', () => ({
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
 
-jest.mock('@/features/sets/components/slider', () => ({
+// Slider/RangeSlider/Toggle live in the DS since DS-8 (#216); mock
+// them out of the barrel, keeping every other DS export real.
+jest.mock('@/design-system', () => ({
+  ...jest.requireActual('@/design-system'),
   Slider: () => null,
-}));
-
-jest.mock('@/features/sets/components/rangeSlider', () => ({
   RangeSlider: () => null,
+  Toggle: () => null,
 }));
 
 describe('GuruPickModal', () => {

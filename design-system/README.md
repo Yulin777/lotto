@@ -15,8 +15,12 @@ In-app first (#85), extract later (#93). Decision record:
 - `design-system/` imports only `react`, `react-native`,
   `lucide-react-native` (only in `icons.ts`),
   `react-native-safe-area-context` (only in `primitives/Screen.tsx`,
-  DS-3), and itself via relative paths. Lucide and safe-area are peer
-  deps at extraction (#93).
+  DS-3), the adopted slider gesture stack
+  (`react-native-gesture-handler` only in `primitives/SliderTrack.tsx`,
+  `react-native-reanimated` only in `SliderTrack.tsx`/`Toggle.tsx`,
+  DS-8), and itself via relative paths. Lucide, safe-area and the
+  gesture stack are peer deps at extraction (#93); see
+  `docs/decisions/2027-01-01-ds8-slider-adoption.md`.
   Never `features/`, `app/`, `lib/`, stores, i18n, or navigation.
 - Enforcement: ESLint `no-restricted-imports` in `eslint.rtl.config.js`
   (the `npm run lint` gate) plus `scripts/ci/checkDsBoundary.cjs`, whose
@@ -40,7 +44,7 @@ sizes 13.5/12.5 are named steps (D4). Flat card default, shadow opt-in (D6).
 store. `useTheme()` returns colors plus every scale. The app wires its UI
 store into the provider in `app/_layout.tsx`.
 
-## Primitives (DS-2 #210, DS-3 #211, DS-6 #215, DS-7 #213)
+## Primitives (DS-2 #210, DS-3 #211, DS-6 #215, DS-7 #213, DS-8 #216)
 
 `Text`, `Button`, `IconButton`, plus the `Icon` wrapper for the curated
 lucide set (D3). Composition-first: children/icon slots, variant props,
@@ -221,6 +225,144 @@ spacing and heights rounded down (DS line-heights and the 44pt
 floor already add height), while icon sizes (benefit/close
 18→md 20) and tile radius (10→md 12) rounded up, documented
 in the file; device parity screenshots remain open on #214.
+
+DS-8 rows/controls (#216), same style-clamp discipline (ListRow,
+SwitchRow, SegmentedControl and the Slider/RangeSlider containers
+share one pinned ROW list in layoutStyle.spec.ts; Toggle shares
+IconButton's fixed-box list by reference):
+
+- `Slider enabled onToggle label value onValueChange minimumValue
+  maximumValue step minLabel maxLabel` and `RangeSlider enabled
+  onToggle label minValue maxValue onMinChange onMaxChange min max
+  step` — adopted as-is from `features/sets/components/` (#140/#102,
+  sole caller `guruFilterCards`): same API, same dim-when-off (0.4
+  opacity, gesture disabled), thumbs clamped against each other.
+  The gesture core is `SliderTrack` (internal, not in the barrel;
+  stories/spec still required by the DoD gate) and the compact
+  filter switch is `Toggle value onToggle label` (42x24 track,
+  hitSlop to a 44pt target, switch role/state derived). Boundary
+  compliance cost three documented changes: theme reads go through
+  the DS ThemeProvider; localized accessible names/captions are
+  injected props (functions of the formatted value, live during a
+  drag; English defaults are the adopted strings, guru passes its
+  `t()` strings so HE/RU/AR names are byte-identical); haptics stay
+  app-side (expo-haptics is outside the boundary — guru wraps
+  `onToggle`). Token rounding: Toggle motion 180ms -> `motion.base`
+  (200ms), RangeSlider stack gap 6 -> `spacing.sm`, Min/Max captions
+  raw 11/500 -> caption step (12/500), end labels `textMuted` ->
+  `secondary` and the disabled readout `textMuted` -> `secondary`
+  (AA; muted is 2.92/3.50:1), and the readout/end labels gain token
+  lineHeights (caption 16 / overline 14) where the adopted code set
+  fontSize only and took platform-default leading. A11y completion,
+  not a re-spec: the adjustable track now carries
+  `accessibilityValue` plus increment/decrement actions (one step,
+  or a tenth of the range when continuous, snapped through the
+  gesture's own worklet) — before, a screen-reader user could hear
+  the value but not change it. `now`/`text`/name all read the live
+  display value, and an out-of-range `value` prop clamps at the
+  source so readout, name and `now` agree inside [min, max] (the
+  thumb/fill already clamped visually). Track stays forced LTR in
+  both directions (adopted).
+- `ListRow label description leading trailing onPress disabled
+  selected` — label + description + slot composition. Static by
+  default (no role: a label/value row is text); with `onPress` a
+  button with >=44pt target, `surfaceSecondary` pressed/selected
+  fill (label 15.2:1 light / 12.0:1 dark on it). No shell of its
+  own: compose inside `Card` (`padding="none"` for row lists, the
+  row carries `spacing.lg`/`sm` padding) or standalone — inside a
+  padded Card the row padding double-insets, so row lists choose
+  `Card padding="none"` and label/value header rows compose
+  `Row` + `Text` instead (see the profile table).
+- `SwitchRow label description leading value onValueChange
+  disabled` — the profile notifications pattern on the platform RN
+  Switch, token-styled in both schemes (track `border` off /
+  `primary` on, thumb `surface`, iOS off-track `border` — profile
+  left the iOS off-track to the platform gray). The row is not
+  pressable — the Switch is the one control (switch role,
+  checked/disabled derived), so a tap cannot double-toggle;
+  disabled dims the whole row (`DISABLED_OPACITY`). Boundary
+  contrast: the off track `border` on `surface` (and the `surface`
+  thumb on it) is 1.34:1 light / 1.28:1 dark, under the 3:1
+  non-text boundary guideline (on track 5.31/3.44:1). Those are
+  profile's verbatim tokens, kept profile-verbatim rather than
+  silently retokened on adoption (Button-secondary precedent);
+  accepted pending Ivan's decision on #216, pinned in the spec so
+  strengthening the off token is a deliberate change. Toggle
+  (custom, sliders) and SwitchRow (platform, settings) coexist
+  until a migration unifies them deliberately.
+- `SegmentedControl value onValueChange accessibilityLabel` with
+  options as children (`SegmentedControl.Item value icon disabled`)
+  — the profile theme-toggle pattern generalized. Radiogroup +
+  radio/checked semantics (not tab: no tab panels), selected label
+  `default` on the `surface` indicator, unselected `secondary` on
+  `surfaceSecondary` (AA both schemes). Token rounding vs profile
+  ThemeToggle: track padding 3 -> `spacing.xs` 4, item gap 6 ->
+  `spacing.xs` 4, label 13 -> bodySm 13.5, icon 14 -> `sm` 16,
+  indicator radius 9 -> `radius.sm` 8 (track radius 12 = `radius.md`
+  exact), items 40 -> >=44pt, icon strokeWidth 2.1 selected / 1.7
+  unselected -> lucide default 2 (`Icon` has no strokeWidth prop),
+  indicator motion reanimated 200ms -> RN Animated `motion.base`
+  200ms. Direction follows the injected theme direction (profile
+  forced LTR; the indicator anchors at logical start and translates
+  toward the logical end), jumps under reduced motion or before the
+  preference is known, and positions without animating on first
+  layout. The radiogroup gains a required accessible name (profile's
+  had none). Unknown `value` checks nothing and hides the indicator
+  (loading state); duplicate Item values and non-Item children
+  throw in dev. Haptics stay app-side (wrap `onValueChange`).
+
+Profile-screen expressibility proof (#216 done-when; the screen
+itself is NOT migrated here — that is the post-proof migration).
+Every pattern in `features/profile/profileScreen.tsx` (37 inline
+styles today; 39 when carded) plus its `themeToggle` /
+`languageToggle` / `aboutSection` companions, mapped honestly —
+including the residuals R1 review found undercounted. General
+deltas on every row: inter-section margins round to spacing tokens
+(28/24/20/18/14/10/1 -> xxl/xl/xl/lg/lg/md/none-or-xs), icon
+strokeWidth 1.8 -> lucide default 2 (`Icon` has no strokeWidth
+prop), and `textMuted` copy -> `secondary` (AA):
+
+| Profile pattern | DS expression | Delta / residual at migration |
+|---|---|---|
+| SafeArea edges=[] + ScrollView, padding 20, bottom 40 | `Screen scroll edges={[]} padding="xl"` | single padding token: 20 -> xl 24 and bottom 40 -> 24 (DS-5 Screen finding); keyboard behavior n/a |
+| Title 28/600/-0.6, marginBottom 24 | `Text variant="display"` | none (exact token); margin via Stack gap xl |
+| Account/appearance shells (radius 16, surface, border, padding 16) | `Card` (default) | none |
+| Avatar tile 42pt circle (surfaceSecondary + border, User 19/1.8, photo fill, loading fade, web `<img referrerPolicy>`) | app-side tile in the `Row` leading slot (Image/img stays app-side) | **Residual:** no Avatar primitive and no Card circle/`surfaceSecondary` tone — token StyleSheet tile app-side or an Avatar/Card-tone decision; icon 19 -> md 20 |
+| Identity column: name 17/600 (2 lines) or email 15/600, email 12 muted (1 line), status/guest/local-only 13, loading/offline 15 muted, guest a11y label, web physical textAlign | `Stack` + `Text heading/body/bodySm/caption` (`numberOfLines`/`accessibilityLabel` pass through Text) | name/guest exact; email 12 muted -> caption secondary; status 13 -> bodySm 13.5; loading/offline muted -> secondary; marginTop 1 -> gap none/xs; align start is logical (DS computes the web side from direction) |
+| Sign-in CTA (primary, radius 10, padding 11/14, label 14/600, chevron 15) | `Button variant="primary"` + directional chevron icon slot | Button geometry (DS-5): radius md 12, height 44/48, label bodySm 13.5 or body 15, icon sm 16, gap sm 8 |
+| Sign-out (bordered, danger icon+label 14/500) / delete (danger, busy spinner, opacity 0.6) | `Button variant="destructive"` (sign-out) / `ghost` + `loading` (delete) | sign-out gains dangerSubtle fill + danger border (was surface + border) or ghost loses the border and the label turns accent, not danger (DS-5); delete busy = Button loading (busy state + spinner slot), disabled dim 0.5 vs 0.6; label 14/500 -> bodySm/body 600 |
+| Section headers (12/600 uppercase, letterSpacing 0.6, muted, marginStart 4) | `SectionLabel` | no uppercase/letterSpacing, secondary tone (DS-3 decision); margins are parent Stack gap (SectionLabel takes no margins) |
+| Theme/language label + current-value header rows (15/500 + 13 secondary, space-between) | `Row justify="space-between"` + `Text body` + `Text bodySm secondary` | value 13 -> bodySm 13.5 only. (Static `ListRow` would double-inset inside the padded Card — its lg/sm padding + 44pt floor vs the ~21pt header row — so Row is the expression here.) |
+| Theme segmented (3 icon options, radiogroup, sliding indicator, haptics) | `SegmentedControl` + `Item icon` (Monitor/Sun/Moon) | rounding listed in the SegmentedControl bullet above (padding 3->4, gap 6->4, label 13->13.5, icon 14->16, indicator radius 9->8, items 40->44, stroke 2.1/1.7->2); mirrors in RTL instead of forced LTR; radiogroup gains a name; haptics wrap `onValueChange` |
+| Language select (current value 14/600 + ChevronDown 16, bordered surfaceSecondary shell radius 12, paddingH 12, minHeight 44, `expanded` + `accessibilityValue.text`) | pressable `ListRow` (label = current language, `accessibilityLabel` = selector name, trailing ChevronDown) | **Residuals:** no `accessibilityState.expanded` and no `accessibilityValue.text` in ListRow's API; resting fill transparent with no border (the bordered surfaceSecondary shell is not expressible — `selected` would fake the fill with the wrong state); label body 15/500 vs 14/600; row padding lg/sm 16/8 vs paddingH 12 (double-inset inside the padded Card) |
+| Language sheet (fade Modal, overlay backdrop = labelled cancel, paddingH 32; sheet radius 16 surface border padding 6; radiogroup + radio options, selected fill, label 15 700/500 text/secondary, per-option `accessibilityLanguage`, haptics) | `Sheet placement="center" backdropLabel` + caller radiogroup View + pressable `ListRow selected` per option | backdrop inset xxl 32, radius lg 16, fade and labelled backdrop exact; sheet padding 6 -> xs 4 or sm 8. **Residuals:** radio/checked becomes button/selected (no radio role for full-width rows; Chip has radio but is not a row); no per-option `accessibilityLanguage`; selected/unselected label weight+tone not expressible (ListRow label is always body/500/default); option padding lg/sm 16/8 + radius md 12 vs paddingH 12 + radius 10 |
+| Notifications row (Bell 17/1.8 + label 15/500 + RN Switch border/primary/surface, shell padding 16/12, row minHeight 40, native-only) | `Card padding="none"` + `SwitchRow` + Bell leading | switch tokens profile-verbatim (off-boundary 1.34/1.28:1 accepted pending Ivan, above); iOS off-track gains the `border` token (profile: platform gray); row padding lg/sm 16/8 + floor 44 vs shell 16/12 + row 40 (inside a default padded Card it would double-inset); icon 17 -> sm 16; label exact; web hiding stays app-side |
+| What's-new row (Sparkles 17 + label 15/500 + chevron 17 muted, shell radius 14 padding 14/12, distinct a11y label) | `Card padding="none"` + pressable `ListRow` (`accessibilityLabel` carries the distinct name) | shell radius 14 -> lg 16; padding 14/12 -> row lg/sm 16/8, gap 10 -> md 12; icons 17 -> sm 16, chevron muted -> secondary; label exact |
+| Disclaimer shell (surfaceSecondary, border, radius 14, padding 14, gap 8) + centered 12/18 muted text with own a11y label + privacy link (role link, underline, 12/18 secondary, hitSlop 8) | `Card` + `Stack gap="sm"` + `Text caption secondary align="center"` (a11y label passes through) + ghost `Button` | **Residuals:** Card has no `surfaceSecondary` tone (surface only) and radius 14 -> lg 16, padding 14 -> lg 16; text 12/18 muted -> caption 12/16 secondary; privacy link becomes role button (no link role), accent bodySm 13.5/600 with no underline (Text clamps textDecoration) and a 44pt Button target vs hitSlop text |
+| Version footer (12 muted, tabular-nums, centered, marginTop 20) | `Text caption secondary align="center"` | tabular-nums not expressible (Text clamps fontVariant, DS-5 finding); muted -> secondary; margin 20 -> xl 24 |
+
+So the row/control patterns DS-8 was carded for — label/value rows,
+switch row, segmented theme picker, pressable rows with leading/
+trailing slots, selected option rows — are expressible, but the
+full profile screen is **not** expressible without either API
+additions or accepted deltas. The residuals, for Ivan's decision
+at migration (add API vs accept the delta vs keep an app-side
+shell): (1) ListRow `expanded` + `accessibilityValue.text`;
+(2) language-select bordered `surfaceSecondary` resting shell;
+(3) radio-role full-width option rows + per-option
+`accessibilityLanguage` + selected label weight/tone; (4) link
+role + underline for the privacy link; (5) Card `surfaceSecondary`
+tone (disclaimer shell, avatar tile); (6) avatar tile primitive/
+shell; (7) row double-inset composition constraint (rows own
+lg/sm padding — `Card padding="none"` or `Row`+`Text` inside
+padded cards, extra inset where profile had 12); (8) SwitchRow
+off-boundary contrast (profile-verbatim, above); (9) icon
+strokeWidth; plus the known DS-5 residuals (tabular-nums, ghost
+accent, Button internal geometry, Screen single padding token).
+Until Ivan accepts these as migration decisions (or the API grows),
+this PR is **Part of #216, not Closes** — the primitives are
+delivered, the done-when proof is this honest table.
+
 
 Direction is injected into `ThemeProvider` (`direction` prop, wired
 from language in `app/_layout.tsx`) because the app drives RTL from

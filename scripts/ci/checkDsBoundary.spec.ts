@@ -42,6 +42,21 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('rejects gesture/reanimated imports inside DS outside the adopted slider files (DS-8)', () => {
+    const v = findViolations([
+      file('design-system/primitives/Card.tsx', "import { Gesture } from 'react-native-gesture-handler';"),
+      file('design-system/primitives/Slider.tsx', "import Animated from 'react-native-reanimated';"),
+      file('design-system/primitives/SliderTrack.tsx', "import { Gesture } from 'react-native-gesture-handler';\nimport Animated from 'react-native-reanimated';"),
+      file('design-system/primitives/Toggle.tsx', "import Animated from 'react-native-reanimated';"),
+      file('design-system/primitives/Toggle.tsx', "import { Gesture } from 'react-native-gesture-handler';"),
+    ]);
+    expect(v).toEqual([
+      { path: 'design-system/primitives/Card.tsx', spec: 'react-native-gesture-handler', rule: 'ds-gesture-outside-slidertrack' },
+      { path: 'design-system/primitives/Slider.tsx', spec: 'react-native-reanimated', rule: 'ds-reanimated-outside-slider' },
+      { path: 'design-system/primitives/Toggle.tsx', spec: 'react-native-gesture-handler', rule: 'ds-gesture-outside-slidertrack' },
+    ]);
+  });
+
   it('rejects app deep imports into the DS', () => {
     const v = findViolations([
       file('features/profile/profileScreen.tsx', "import { spacing } from '@/design-system/tokens/scales';"),

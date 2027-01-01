@@ -42,12 +42,13 @@ module.exports = [
   },
   {
     files: ['design-system/**/*.{ts,tsx,js,jsx}'],
-    ignores: ['design-system/icons.ts', 'design-system/primitives/Screen.tsx', 'design-system/**/*.spec.{ts,tsx}'],
+    ignores: ['design-system/icons.ts', 'design-system/primitives/Screen.tsx', 'design-system/primitives/SliderTrack.tsx', 'design-system/primitives/Toggle.tsx', 'design-system/**/*.spec.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*'], message: 'design-system must not import app code or app dependencies; see design-system/README.md' },
         { group: ['lucide-react-native'], message: 'Import icons via the curated set in design-system/icons.ts (D3)' },
         { group: ['react-native-safe-area-context'], message: 'Safe-area is owned by design-system Screen (DS-3)' },
+        { group: ['react-native-gesture-handler', 'react-native-reanimated'], message: 'Gesture/reanimated are owned by the adopted slider files (DS-8); see design-system/README.md' },
       ] }],
     },
   },
@@ -56,6 +57,24 @@ module.exports = [
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*', 'lucide-react-native'], message: 'Screen may import safe-area-context only; see design-system/README.md' },
+      ] }],
+    },
+  },
+  {
+    // DS-8 adopted slider files: gesture-handler only in SliderTrack,
+    // reanimated only in SliderTrack/Toggle (mirrors checkDsBoundary).
+    files: ['design-system/primitives/SliderTrack.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*', 'lucide-react-native', 'react-native-safe-area-context'], message: 'SliderTrack may import gesture-handler/reanimated only; see design-system/README.md' },
+      ] }],
+    },
+  },
+  {
+    files: ['design-system/primitives/Toggle.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*', 'lucide-react-native', 'react-native-safe-area-context', 'react-native-gesture-handler'], message: 'Toggle may import reanimated only; see design-system/README.md' },
       ] }],
     },
   },
