@@ -74,6 +74,62 @@ describe('design-system ThemeProvider', () => {
     expect(onModeChange).toHaveBeenCalledWith('dark');
   });
 
+  it('fontScale scales typography tokens only; default is identity (DS-4)', () => {
+    function TypeProbe() {
+      const t = useTheme();
+      return (
+        <Text testID="type-probe">
+          {JSON.stringify({
+            fontScale: t.fontScale,
+            body: t.typography.body,
+            overline: t.typography.overline,
+            spacingMd: t.spacing.md,
+            iconMd: t.iconSizes.md,
+          })}
+        </Text>
+      );
+    }
+    const scaled = render(
+      <ThemeProvider mode="light" onModeChange={jest.fn()} fontScale={2}>
+        <TypeProbe />
+      </ThemeProvider>,
+    );
+    expect(JSON.parse(scaled.getByTestId('type-probe').props.children)).toEqual({
+      fontScale: 2,
+      body: { fontSize: 30, fontWeight: '500', lineHeight: 42 },
+      overline: {
+        fontSize: 22,
+        fontWeight: '600',
+        lineHeight: 28,
+        letterSpacing: 1.6,
+        textTransform: 'uppercase',
+      },
+      spacingMd: 12,
+      iconMd: 20,
+    });
+    const plain = render(
+      <ThemeProvider mode="light" onModeChange={jest.fn()}>
+        <TypeProbe />
+      </ThemeProvider>,
+    );
+    expect(JSON.parse(plain.getByTestId('type-probe').props.children)).toMatchObject({
+      fontScale: 1,
+      body: { fontSize: 15, lineHeight: 21 },
+    });
+  });
+
+  it('rejects a non-positive fontScale instead of rendering broken type', () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() =>
+      render(
+        <ThemeProvider mode="light" onModeChange={jest.fn()} fontScale={0}>
+          <Probe />
+        </ThemeProvider>,
+      ),
+    ).toThrow(/fontScale must be a positive number/);
+    spy.mockRestore();
+  });
+
   it('useTheme throws outside provider; useThemeIfProvided returns null', () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Probe />)).toThrow(/within design-system ThemeProvider/);

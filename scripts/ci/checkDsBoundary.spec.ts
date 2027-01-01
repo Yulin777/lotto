@@ -98,6 +98,75 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('allows .rnstorybook to deep-import only design-system/stories/* (DS-4)', () => {
+    const allowed = findViolations([
+      file(
+        '.rnstorybook/StoryEnvDecorator.tsx',
+        "import { StoryEnvProvider } from '../design-system/stories/storyDecorator';",
+      ),
+      file('.rnstorybook/preview.tsx', "import { Text } from '@/design-system';"),
+    ]);
+    expect(allowed).toEqual([]);
+    const rejected = findViolations([
+      file(
+        '.rnstorybook/StoryEnvDecorator.tsx',
+        "import { Text } from '../design-system/primitives/Text';",
+      ),
+      file(
+        'app/storybook.tsx',
+        "import { StoryEnvProvider } from '../design-system/stories/storyDecorator';",
+      ),
+    ]);
+    expect(rejected.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-deep-ds-import',
+      'app-deep-ds-import',
+    ]);
+  });
+
+  it('rejects traversal through the .rnstorybook stories exception (review round 1)', () => {
+    // Every one of these passed the unanchored prefix regex.
+    const traversals = [
+      '../design-system/stories/../../primitives/Button',
+      '@/design-system/stories/../primitives/Button',
+      '../design-system/stories/../../lib/theme',
+      '../../evil/design-system/stories/x',
+      '../design-system/stories/./storyDecorator',
+      '../design-system//stories/storyDecorator',
+      '../design-system/stories/nested/storyDecorator',
+      './../design-system/stories/storyDecorator',
+      '..\\design-system\\stories\\storyDecorator',
+      '../Design-System/stories/storyDecorator',
+    ];
+    const v = findViolations(
+      traversals.map((spec) =>
+        file('.rnstorybook/StoryEnvDecorator.tsx', `import { x } from '${spec}';`),
+      ),
+    );
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(
+      traversals.map(() => 'app-deep-ds-import'),
+    );
+    // A nested .rnstorybook importer cannot claim ../ is the root.
+    const nested = findViolations([
+      file(
+        '.rnstorybook/nested/thing.tsx',
+        "import { StoryEnvProvider } from '../design-system/stories/storyDecorator';",
+      ),
+    ]);
+    expect(nested.map((x: { rule: string }) => x.rule)).toEqual(['app-deep-ds-import']);
+    // The canonical forms stay allowed: relative, alias, with extension.
+    const allowed = findViolations([
+      file(
+        '.rnstorybook/StoryEnvDecorator.tsx',
+        "import { StoryEnvProvider } from '../design-system/stories/storyDecorator';",
+      ),
+      file(
+        '.rnstorybook/preview.tsx',
+        "import { StoryEnvProvider } from '@/design-system/stories/storyDecorator.tsx';",
+      ),
+    ]);
+    expect(allowed).toEqual([]);
+  });
+
   it('rejects non-literal dynamic import/require inside DS', () => {
     const v = findViolations([
       file('design-system/primitives/Text.tsx', 'const m = await import(spec);'),
@@ -107,6 +176,52 @@ describe('checkDsBoundary', () => {
       'dynamic-import-specifier',
       'dynamic-import-specifier',
     ]);
+  });
+
+  it('rejects variable-indirection require/import in app and .rnstorybook code (review round 2)', () => {
+    const v = findViolations([
+      file(
+        'app/storybook.tsx',
+        "const p = '../design-system/primitives/Button';\nconst m = require(p);",
+      ),
+      file('features/profile/thing.ts', 'const m = await import(p);'),
+      file('.rnstorybook/evil.tsx', 'const m = require(p);'),
+      file('lib/thing.ts', "const m = require('../' + p);"),
+      file('components/thing.tsx', 'const m = require(`../${p}`);'),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+    ]);
+  });
+
+  it('allows plain-literal require/import in app code and mentions inside literals/comments', () => {
+    const v = findViolations([
+      file('app/_layout.tsx', "const font = require('../assets/fonts/SpaceMono-Regular.ttf');"),
+      file('features/profile/thing.ts', "const m = await import('./lazy');"),
+      file('features/profile/thing2.ts', 'const m = await import(`./lazy`);'),
+      file(
+        'app/docs.tsx',
+        'const a = "require(p)";\n// import(p)\nconst b = `require(p)`;\nvoid a;\nvoid b;',
+      ),
+      // Spec files are exempt from the plain-literal rule (they
+      // cannot ship); their literal deep imports stay banned above.
+      file('features/profile/thing.spec.tsx', 'const m = require(p);'),
+    ]);
+    expect(v).toEqual([]);
+  });
+
+  it('does not treat an import written inside a string as an import', () => {
+    const v = findViolations([
+      file(
+        'app/docs.tsx',
+        'const a = "import { Button } from \'../design-system/primitives/Button\'";\nvoid a;',
+      ),
+    ]);
+    expect(v).toEqual([]);
   });
 
   it('collectFiles does not exempt nested dirs with exempt basenames', () => {
@@ -131,8 +246,15 @@ describe('checkDsBoundary', () => {
       );
       fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true });
       fs.writeFileSync(path.join(tmp, 'scripts', 'fixture.ts'), "import { spacing } from '@/design-system/tokens/scales';");
+      // .rnstorybook is scanned despite the dot prefix (DS-4).
+      fs.mkdirSync(path.join(tmp, '.rnstorybook'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmp, '.rnstorybook', 'evil.tsx'),
+        "import { Text } from '../design-system/primitives/Text';",
+      );
       const v = findViolations(collectFiles(tmp));
       expect(v.map((x: { path: string }) => x.path).sort()).toEqual([
+        '.rnstorybook/evil.tsx',
         'design-system/docs/evil.ts',
         'features/scripts/evil.ts',
       ]);
@@ -143,5 +265,54 @@ describe('checkDsBoundary', () => {
 
   it('real tree is clean', () => {
     expect(findViolations(collectFiles())).toEqual([]);
+  });
+});
+
+describe('checkDsBoundary review-round-3 JSX closing tags', () => {
+  it('flags same-line require(p) after a JSX closing tag', () => {
+    // The blanker opened a "regex" at the slash of </Chip> and
+    // blanked the rest of the line, so this returned no violation
+    // while the same require(p) on the next line was flagged.
+    const v = findViolations([
+      file('app/x.tsx', 'const A = () => <Chip>Hi</Chip>; const m = require(p);'),
+      file('app/y.tsx', 'const A = () => <><Chip>Hi</Chip></>; const m = require(p);'),
+      file('app/z.tsx', 'const A = () => <Foo.Bar>Hi</Foo.Bar>; const m = await import(p);'),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+    ]);
+  });
+
+  it('still blanks regex literals (closing-tag fix must not desync them)', () => {
+    const v = findViolations([
+      // require(p) inside a regex pattern is not a require call.
+      file('app/a.tsx', 'const r = /require\\(p\\)/;'),
+      // Character-class slash does not end the regex; the real
+      // require(p) after it on the same line is still flagged.
+      file('app/b.tsx', 'const r = /[/]/; const m = require(p);'),
+      // A regex right after a `<` comparison still opens (its
+      // pattern is not Ident>, so it is not a closing tag), and
+      // code after it stays visible.
+      file('app/c.tsx', 'if (a < /x/.source.length) { const m = require(p); }'),
+      // Pin that the regex after `<` still opens, not just that
+      // following code stays visible (review round 4 Nit): with
+      // an unescaped require(p) inside the pattern, an overbroad
+      // mutant guard (any slash after `<` treated as a closing
+      // tag) leaves the pattern-internal require(p) visible and
+      // false-positives both of these. The app/c.tsx form above
+      // cannot catch that mutant — require(p) after the regex
+      // is flagged either way.
+      file('app/e.tsx', 'if (a </require(p)/.source.length) {}'),
+      file('app/f.tsx', 'if (a < /require(p)/.source.length) {}'),
+      // Division is not a regex start; what follows stays visible.
+      file('app/d.tsx', 'const q = a / b; const m = require(p);'),
+    ]);
+    expect(v.map((x: { path: string; rule: string }) => [x.path, x.rule])).toEqual([
+      ['app/b.tsx', 'dynamic-import-specifier'],
+      ['app/c.tsx', 'dynamic-import-specifier'],
+      ['app/d.tsx', 'dynamic-import-specifier'],
+    ]);
   });
 });

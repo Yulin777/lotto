@@ -68,6 +68,7 @@ export function useTheme(): Theme {
     isDark,
     direction: rtl ? 'rtl' : 'ltr',
     isRtl: rtl,
+    fontScale: 1,
     colors: isDark ? darkColors : lightColors,
     spacing,
     radius,

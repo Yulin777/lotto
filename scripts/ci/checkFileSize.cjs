@@ -20,7 +20,8 @@ const { readFileSync, readdirSync, statSync, writeFileSync } = require('node:fs'
 const { join, relative } = require('node:path');
 
 const LIMIT = 300;
-const CHECKED_DIRS = ['app', 'features', 'lib', 'components', 'design-system'];
+// .rnstorybook included (DS-4): dev-only config is still hand-written code.
+const CHECKED_DIRS = ['app', 'features', 'lib', 'components', 'design-system', '.rnstorybook'];
 const root = join(__dirname, '..', '..');
 const baselinePath = join(__dirname, 'fileSizeBaseline.json');
 

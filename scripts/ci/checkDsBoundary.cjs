@@ -7,7 +7,28 @@
 //     No @/ aliases, no features/ app/ lib/ components/ stores/i18n/navigation.
 //  2. App code (app/ features/ lib/ components/) imports the DS only via the
 //     barrel '@/design-system' — deep imports are banned so the future
-//     package surface (#93) stays honest.
+//     package surface (#93) stays honest. The one sanctioned exception
+//     (DS-4, #212): a file directly in .rnstorybook/ (dev-only
+//     Storybook config, outside the DS) may deep-import one plain
+//     module directly under design-system/stories/ — the stories-only
+//     env context, which must not ship in the barrel. The exception
+//     is anchored end to end: traversal (stories/../../primitives),
+//     dot segments, subdirectories and non-canonical forms are deep
+//     imports like any other. Primitives/tokens still go through the
+//     barrel there too.
+//  3. Computed require()/import() specifiers are banned in all
+//     non-spec code (DS, app, .rnstorybook, repo root): the
+//     argument must be one plain string/template literal. A
+//     variable (`const p = '../design-system/...'; require(p)`),
+//     concatenation (`require('../' + p)`) or template
+//     substitution (require(`../${p}`)) cannot be proven
+//     boundary-safe statically and would evade rule 2 entirely
+//     (review round 2; the DS-internal ban now has its app-side
+//     counterpart). Spec files are exempt, as they
+//     were on the DS side — they cannot ship, and their literal
+//     deep imports are still banned by rule 2. Mentions inside
+//     comments/strings/templates do not count: matching runs on
+//     the blanked structural view from checkDsStories.
 //
 // ESLint no-restricted-imports covers the alias forms in `npm run lint`;
 // this checker also catches relative escapes (../../features/...) that
@@ -18,6 +39,9 @@
 
 const { readFileSync, readdirSync, statSync } = require('node:fs');
 const { join, relative } = require('node:path');
+// Same-length blanked view (comments + literal contents) so
+// structural matching never trusts text inside a literal.
+const { stripComments, structuralSource } = require('./checkDsStories.cjs');
 
 const root = join(__dirname, '..', '..');
 const DS_ALLOWED_BARE = new Set(['react', 'react-native']);
@@ -27,14 +51,23 @@ const EXEMPT_DIRS = new Set(['node_modules', 'dist', 'e2e', 'scripts', '.github'
 
 function importSpecifiers(content) {
   const specs = [];
-  // Quoted and template-literal specifiers; comments may sit between the
-  // keyword and the specifier (from /* x */ '...'). A template specifier
-  // containing ${...} is returned verbatim so callers can flag it: a dynamic
-  // specifier cannot be proven boundary-safe statically.
-  const re =
-    /(?:from|import|require)(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n|\(\s*)*['"`]([^'"`]+)['"`]/g;
+  // Quoted and template-literal specifiers, matched on the
+  // structural view (comments/literal contents blanked, so an
+  // import written inside a string or comment is not an import;
+  // comments between keyword and specifier are blank space) and
+  // read back from the comment-stripped original at the same
+  // offsets. A template specifier containing ${...} is returned
+  // verbatim so callers can flag it: a dynamic specifier cannot
+  // be proven boundary-safe statically.
+  const structural = structuralSource(content);
+  const stripped = stripComments(content);
+  const re = /\b(?:from|import|require)(?:\s|\(\s*)*(?:(['"])([^'"]*)\1|`([^`]*)`)/g;
   let m;
-  while ((m = re.exec(content)) !== null) specs.push(m[1]);
+  while ((m = re.exec(structural)) !== null) {
+    const blanked = m[2] ?? m[3];
+    const specStart = m.index + m[0].length - blanked.length - 1;
+    specs.push(stripped.slice(specStart, specStart + blanked.length));
+  }
   return specs;
 }
 
@@ -42,21 +75,36 @@ function importSpecifiers(content) {
 function findViolations(files) {
   const violations = [];
   for (const { path, content } of files) {
-    if (path.startsWith('design-system/') && !/\.(spec|test)\.[jt]sx?$/.test(path)) {
-      // await import(spec) / require(spec): non-literal specifier cannot be
-      // proven boundary-safe (same rule as ${...} templates).
-      if (/\bimport\s*\(\s*(?!['"`])/.test(content) || /\brequire\s*\(\s*(?!['"`])/.test(content)) {
-        violations.push({ path, spec: '(dynamic)', rule: 'dynamic-import-specifier' });
-      }
-    }
     const inDs = path.startsWith('design-system/');
     const isSpec = /\.(spec|test)\.[jt]sx?$/.test(path);
+    let dynamicFlagged = false;
+    if (!isSpec && !EXEMPT_DIRS.has(path.split('/')[0])) {
+      // require()/import() arguments must be one plain literal:
+      // variable, concatenation and template-substitution
+      // specifiers cannot be proven boundary-safe, in
+      // app/.rnstorybook code as much as in the DS — indirection
+      // would evade the deep-import ban. Structural view: a
+      // mention inside a comment/string/template is not a call,
+      // and literal contents are blank so only the shape is read.
+      const structural = structuralSource(content);
+      const plainLiteral =
+        /^(?:require|import)\s*\(\s*(?:(['"])[^'"]*\1|`([^`]*)`)\s*[,)]/;
+      for (const m of structural.matchAll(/\b(?:require|import)\s*\(/g)) {
+        const plain = plainLiteral.exec(structural.slice(m.index));
+        if (!plain || (plain[2] !== undefined && plain[2].includes('${'))) {
+          violations.push({ path, spec: '(dynamic)', rule: 'dynamic-import-specifier' });
+          dynamicFlagged = true;
+          break;
+        }
+      }
+    }
     for (const spec of importSpecifiers(content)) {
       if (spec.includes('${')) {
-        // Dynamic specifiers cannot be proven safe: banned outright in DS,
-        // and in app code when they mention the DS (deep-import evasion).
-        // Other template text mentioning "from" is not an import.
-        if (inDs || spec.includes('design-system')) {
+        // Template-substitution specifiers in spec files (exempt
+        // from the plain-literal rule above): banned outright in
+        // DS, and in app code when they mention the DS. Non-spec
+        // files were already flagged once above.
+        if (!dynamicFlagged && (inDs || spec.includes('design-system'))) {
           violations.push({ path, spec, rule: 'dynamic-import-specifier' });
         }
         continue;
@@ -83,7 +131,26 @@ function findViolations(files) {
           violations.push({ path, spec, rule: 'ds-forbidden-import' });
         }
       } else if (!EXEMPT_DIRS.has(path.split('/')[0])) {
-        if (spec.startsWith('@/design-system/') || /(^|\/)design-system\//.test(spec)) {
+        // Normalize separators for detection so a backslash specifier
+        // cannot slip past on a case-insensitive filesystem; the
+        // exception below still demands the exact canonical form.
+        const normalized = spec.replace(/\\/g, '/');
+        // The one sanctioned deep import, anchored end to end
+        // (review round 1: an unanchored prefix match let
+        // ../design-system/stories/../../primitives/Button through).
+        // Importer must sit directly in .rnstorybook/ so ../ is the
+        // repo root; the target is one plain module directly under
+        // design-system/stories/ — no dot segments, no subdirs, no
+        // double slashes. Anything else mentioning design-system/
+        // is a deep import.
+        const storybookStoriesImport =
+          /^\.rnstorybook\/[^/]+$/.test(path) &&
+          /^(?:\.\.\/|@\/)design-system\/stories\/[A-Za-z0-9_-]+(?:\.[tj]sx?)?$/.test(spec);
+        if (
+          !storybookStoriesImport &&
+          (normalized.startsWith('@/design-system/') ||
+            /(^|\/)design-system\//i.test(normalized))
+        ) {
           violations.push({ path, spec, rule: 'app-deep-ds-import' });
         }
       }
@@ -98,7 +165,11 @@ function walk(dir, out = [], isRoot = true) {
     if (statSync(full).isDirectory()) {
       // Exemptions apply at repo root only: a nested design-system/docs/ or
       // features/scripts/ must not inherit the top-level exemption.
-      if (isRoot && (EXEMPT_DIRS.has(name) || name.startsWith('.'))) continue;
+      // .rnstorybook is scanned despite the dot prefix (DS-4): hiding
+      // the Storybook config from the gate would exempt exactly the
+      // deep import rule 2 now scopes.
+      if (isRoot && (EXEMPT_DIRS.has(name) || (name.startsWith('.') && name !== '.rnstorybook')))
+        continue;
       if (name === 'node_modules') continue;
       walk(full, out, false);
     } else if (/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)) out.push(full);
