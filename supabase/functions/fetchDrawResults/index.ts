@@ -8,6 +8,8 @@ import { readOptionalJsonObject } from '../_shared/validateInput.ts';
 import { runPrecomputeAnalyticsWithRetry } from '../_shared/runPrecomputeAnalytics.ts';
 import { createLogger, type Logger } from '../_shared/log.ts';
 import { functionTelemetry } from '../_shared/telemetry.ts';
+import { recordExistingDrawSighting } from '../_shared/drawSightings.ts';
+import { sha256Hex } from '../_shared/drawProvenance.ts';
 
 // Every line carries the draw it belongs to, so one filter shows the whole
 // fetch -> compute -> notify -> analytics chain for that draw (#99).
@@ -77,20 +79,28 @@ Deno.serve(async (req) => {
       log.error(fetched.reason);
       return jsonResponse({ error: true, reason: 'Relay HTML parse failed' });
     }
+    // One hash for the page these draws were read from (#50).
+    const rawHash = await sha256Hex(relayHtml);
     const draws = fetched.draws.slice(0, LOOKBACK);
 
     // Which of these draws are already stored?
     const numbers = draws.map((d) => d.drawNumber);
     const { data: existingRows, error: existingError } = await supabaseAdmin
       .from('draws')
-      .select('draw_number')
+      .select('draw_number, date, numbers, strong_number')
       .in('draw_number', numbers);
     if (existingError) {
       const reason = `DB read failed: ${existingError.message}`;
       log.error(reason);
       return jsonResponse({ error: true, reason: 'Database error' });
     }
-    const existing = new Set((existingRows ?? []).map((r: { draw_number: number }) => r.draw_number));
+    const storedByNumber = new Map(
+      (existingRows ?? []).map((r: { draw_number: number; date: string; numbers: number[]; strong_number: number }) => [
+        r.draw_number,
+        r,
+      ]),
+    );
+    const existing = new Set(storedByNumber.keys());
 
     // Insert missing draws oldest first.
     const missing = draws
@@ -104,7 +114,12 @@ Deno.serve(async (req) => {
       log = log.withDraw(draw.drawNumber);
       const { data, error } = await supabaseAdmin
         .from('draws')
-        .upsert(toSnakeCase(draw), { onConflict: 'draw_number', ignoreDuplicates: true })
+        // Provenance travels with the row: which feed, when it was read, and a hash of the
+        // payload, so a bad row can be traced back instead of being permanent and anonymous (#50).
+        .upsert(
+          { ...toSnakeCase(draw), source: fetched.source, fetched_at: new Date().toISOString(), raw_hash: rawHash },
+          { onConflict: 'draw_number', ignoreDuplicates: true },
+        )
         .select('draw_number');
       if (error) {
         const reason = `DB insert failed for draw ${draw.drawNumber}: ${error.message}`;
@@ -115,6 +130,33 @@ Deno.serve(async (req) => {
         insertedDraws.push(draw.drawNumber);
         log.info(`Inserted draw ${draw.drawNumber}`);
       }
+    }
+
+    // A draw that is already stored is still worth recording: this is the second feed's
+    // chance to agree with it, or to disagree loudly (#50). Before this, a draw the relay
+    // had written was never looked at again by anyone.
+    const provenance: Record<string, string> = {};
+    for (const draw of draws) {
+      const stored = storedByNumber.get(draw.drawNumber);
+      if (!stored) continue;
+      const decision = await recordExistingDrawSighting(
+        log,
+        {
+          drawNumber: draw.drawNumber,
+          date: draw.date,
+          numbers: draw.numbers,
+          strongNumber: draw.strongNumber,
+          source: fetched.source,
+          rawHash,
+        },
+        {
+          drawNumber: stored.draw_number,
+          date: stored.date,
+          numbers: stored.numbers,
+          strongNumber: stored.strong_number,
+        },
+      );
+      if (decision) provenance[String(draw.drawNumber)] = decision.kind;
     }
 
     const latest = draws[0].drawNumber;
@@ -252,14 +294,20 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
   const numbers = draws.map((d) => d.drawNumber);
   const { data: existingRows, error: existingError } = await supabaseAdmin
     .from('draws')
-    .select('draw_number')
+    .select('draw_number, date, numbers, strong_number')
     .in('draw_number', numbers);
   if (existingError) {
     const reason = `DB read failed: ${existingError.message}`;
     log.error(reason);
     return jsonResponse({ error: true, reason: 'Database error', jackpot }, 500);
   }
-  const existing = new Set((existingRows ?? []).map((r: { draw_number: number }) => r.draw_number));
+  const yashirStored = new Map(
+    (existingRows ?? []).map((r: { draw_number: number; date: string; numbers: number[]; strong_number: number }) => [
+      r.draw_number,
+      r,
+    ]),
+  );
+  const existing = new Set(yashirStored.keys());
   const latestStored: number | null = latestRow?.draw_number ?? null;
   // Only draws newer than the stored latest, and never one dated after the latest closed draw
   // (guards against a partially published draw).
@@ -287,6 +335,33 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
     }
   }
 
+  // Second feed, second opinion (#50): a draw the relay wrote is checked against what this
+  // page says, and two feeds agreeing on different values is what allows a correction.
+  const provenance: Record<string, string> = {};
+  const yashirHash = await sha256Hex(page.html);
+  for (const d of draws) {
+    const stored = yashirStored.get(d.drawNumber);
+    if (!stored) continue;
+    const decision = await recordExistingDrawSighting(
+      log,
+      {
+        drawNumber: d.drawNumber,
+        date: d.date,
+        numbers: d.numbers,
+        strongNumber: d.strongNumber,
+        source: 'lottoyashir',
+        rawHash: yashirHash,
+      },
+      {
+        drawNumber: stored.draw_number,
+        date: stored.date,
+        numbers: stored.numbers,
+        strongNumber: stored.strong_number,
+      },
+    );
+    if (decision) provenance[String(d.drawNumber)] = decision.kind;
+  }
+
   const insertedDraws: number[] = [];
   for (const draw of missing) {
     const row = {
@@ -295,6 +370,10 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
       total_prizes: null,
       extra_numbers: draw.extra,
       max_number: 37,
+      // Which feed supplied the row, when it was read, and a hash of the page (#50).
+      source: 'lottoyashir',
+      fetched_at: new Date().toISOString(),
+      raw_hash: yashirHash,
     };
     const { data, error } = await supabaseAdmin
       .from('draws')
