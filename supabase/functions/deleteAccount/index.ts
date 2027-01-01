@@ -68,7 +68,10 @@ Deno.serve(async (req) => {
     // failed halfway left the data gone and the account alive, and the caller had no way
     // to finish or undo it.
     const { error: deleteUserError } = await adminClient.auth.admin.deleteUser(user.id);
-    if (deleteUserError) {
+    // A retry after a deletion whose response was lost arrives with the account already
+    // gone. That is the outcome the caller asked for, so it answers success; anything
+    // else is a real failure and nothing has been deleted (#46 review).
+    if (deleteUserError && !isAlreadyDeleted(deleteUserError)) {
       console.error('[deleteAccount] Failed to delete auth user:', deleteUserError.message);
       return jsonResponse({ error: true, reason: 'Failed to delete account' }, 500);
     }
@@ -92,6 +95,12 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });
+
+/** Whether the auth user was already gone when the delete ran. */
+function isAlreadyDeleted(error: { status?: number; message?: string }): boolean {
+  if (error.status === 404) return true;
+  return /user\s+not\s+found|not\s+found/i.test(error.message ?? '');
+}
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {

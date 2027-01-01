@@ -20,6 +20,13 @@ describe('deleteAccount deletes the auth user first (#46)', () => {
     expect(deleteUser).toBeLessThan(sweep);
   });
 
+  it('treats a retry on an already-deleted account as success', () => {
+    // The first call deleted the account and the response was lost; the retry must not
+    // report a failure for a deletion that already happened.
+    expect(src).toMatch(/isAlreadyDeleted\(deleteUserError\)/);
+    expect(src).toMatch(/status === 404/);
+  });
+
   it('does not fail the request when the post-delete sweep leaves rows behind', () => {
     // The account is already gone at that point; leftover rows are a cleanup problem,
     // not a reason to tell the user their deletion failed.
