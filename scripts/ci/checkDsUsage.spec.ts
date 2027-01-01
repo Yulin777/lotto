@@ -97,6 +97,62 @@ describe('checkDsUsage', () => {
     }
   });
 
+  it('rejects raw RN Text via direct default / require-member / bracket / compact forms (review R2)', () => {
+    for (const content of [
+      `${clean}\nimport RN from 'react-native';\nexport const Raw = RN.Text;`,
+      `${clean}\nconst Raw = require('react-native').Text;`,
+      `${clean}\nconst Raw = require('react-native')['Text'];`,
+      `${clean}\nconst Raw = (require('react-native')).Text;`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const Raw = RN['Text'];`,
+      `${clean}\nimport{Text as Raw}from'react-native';`,
+      `${clean}\nexport{Text as Raw}from'react-native';`,
+      `${clean}\nconst { 'Text': Raw } = require('react-native');`,
+      `${clean}\nimport * as RN from 'react-native';\nconst { 'Text': Raw } = RN;`,
+      `${clean}\nimport { 'Text' as Raw } from 'react-native';`,
+      `${clean}\nimport RN = require('react-native');\nexport const Raw = RN.Text;`,
+    ]) {
+      expect(findViolations(withMigrated(content), {})).toEqual([
+        { path: MIGRATED, rule: 'migrated-raw-rn-text' },
+      ]);
+    }
+    // Negative controls: the same direct forms naming anything
+    // other than Text stay legal, and a compact DS import still
+    // counts as migrated.
+    for (const content of [
+      `${clean}\nimport RN from 'react-native';\nexport const v = RN.View;`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const v = RN['View'];`,
+      `${clean}\nconst V = require('react-native').View;`,
+      `${clean}\nconst { 'View': V } = require('react-native');`,
+      "import{Text}from'@/design-system';",
+    ]) {
+      expect(findViolations(withMigrated(content), {})).toEqual([]);
+    }
+  });
+
+  it('resolves dot/empty/.. segments after node_modules (review R2)', () => {
+    for (const content of [
+      `${clean}\nimport { Text as Raw } from '../../node_modules/./react-native';`,
+      `${clean}\nimport { Text as Raw } from '../../node_modules//react-native';`,
+      `${clean}\nimport { Text as Raw } from '../../node_modules/foo/../react-native';`,
+      `${clean}\nconst Raw = require('../../node_modules/./react-native').Text;`,
+    ]) {
+      expect(findViolations(withMigrated(content), {})).toEqual([
+        { path: MIGRATED, rule: 'migrated-raw-rn-text' },
+      ]);
+    }
+    // Escaping above the package root is not react-native: this
+    // imports lib/theme's Text, judged as the relative import
+    // it is, not as raw RN Text.
+    expect(
+      findViolations(
+        withMigrated(
+          `${clean}\nimport { Text as Raw } from '../../node_modules/react-native/../../lib/theme';`,
+        ),
+        {},
+      ),
+    ).toEqual([]);
+  });
+
   it('rejects a migrated file that drops DS Text', () => {
     expect(findViolations(withMigrated('export const A = () => null;'), {})).toEqual([
       { path: MIGRATED, rule: 'migrated-missing-ds-text' },

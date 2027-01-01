@@ -45,8 +45,10 @@
 //     fixture strings naming the package are not imports and stay
 //     legal). A `node_modules/lucide-react-native` path segment
 //     in any relative/alias specifier counts as importing the
-//     package — ESLint patterns cannot express that spelling,
-//     which is exactly what this checker half is for. The DS-side
+//     package, dot/empty/`..` segments after `node_modules`
+//     resolved (specifierIdentity.cjs, shared with
+//     checkDsUsage) — ESLint patterns cannot express that
+//     spelling, which is exactly what this checker half is for. The DS-side
 //     half is rule 1; this is its app-side counterpart, deferred
 //     from DS-2 while 25 non-spec files still imported lucide
 //     directly. jest.mock('lucide-react-native', ...) in specs is
@@ -65,6 +67,10 @@ const { join, relative } = require('node:path');
 // Same-length blanked view (comments + literal contents) so
 // structural matching never trusts text inside a literal.
 const { stripComments, structuralSource } = require('./checkDsStories.cjs');
+// Package identity (node_modules path spellings, dot-segment
+// resolution) is shared with checkDsUsage so the two halves of
+// the lucide/raw-Text bans cannot drift (review R2).
+const { effectiveSpecifier } = require('./specifierIdentity.cjs');
 
 const root = join(__dirname, '..', '..');
 const DS_ALLOWED_BARE = new Set(['react', 'react-native']);
@@ -95,17 +101,6 @@ function importSpecifiers(content) {
     specs.push(stripped.slice(specStart, specStart + blanked.length));
   }
   return specs;
-}
-
-/** A `node_modules/<pkg>` segment anywhere in a specifier (relative
- * `../../node_modules/lucide-react-native`, alias
- * `@/node_modules/...`) still imports <pkg>; return the package
- * specifier it names, separators normalized. */
-function effectiveSpecifier(spec) {
-  const normalized = spec.replace(/\\/g, '/');
-  const segments = normalized.split('/');
-  const idx = segments.lastIndexOf('node_modules');
-  return idx >= 0 && segments[idx + 1] ? segments.slice(idx + 1).join('/') : normalized;
 }
 
 /** Pure: files = [{path, content}] with repo-relative posix paths. */
@@ -147,7 +142,9 @@ function findViolations(files) {
         continue;
       }
       // Package identity survives spelling: a node_modules/<pkg>
-      // segment names <pkg> however the specifier reaches it.
+      // segment names <pkg> however the specifier reaches it,
+      // with dot/empty/.. segments after node_modules resolved
+      // (escaping above the package root is not that package).
       const effective = effectiveSpecifier(spec);
       const isLucide =
         effective === 'lucide-react-native' || effective.startsWith('lucide-react-native/');

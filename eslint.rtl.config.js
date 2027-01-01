@@ -15,8 +15,9 @@ const restrictedDsImports = [
 ];
 
 module.exports = [
-  // e2e/** and scripts/** are NOT globally ignored: the app-side
-  // lucide/deep-import block below covers them (DS-9 review R1).
+  // e2e/** and scripts/** are NOT globally ignored: the separate
+  // lucide block below covers them (DS-9 review R1); the
+  // deep-import block still ignores them (tooling exemption).
   // The RTL block's file list still scopes that rule to app code.
   { ignores: ['dist/**', 'node_modules/**', 'playwright-report/**', 'test-results/**', '_bmad/**', '_bmad-output/**', 'eslint-rules/**'] },
   {

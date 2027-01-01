@@ -407,10 +407,13 @@ from a matrix fails the spec.
   DS-9 content on DS Text/Button). A migrated file must
   value-import Text from the barrel (a type-only import or a
   re-export renders nothing and does not count), must not import
-  raw RN Text in any spelling (named, aliased, re-exported,
-  namespace member/destructured, require-destructured, literal
-  dynamic `import('react-native')`, or a `node_modules/` path
-  specifier), and must hold no
+  raw RN Text in any direct spelling (named, aliased,
+  re-exported, default/namespace member or bracket access,
+  namespace/require-destructured, `require(...).Text`, compact
+  `import{Text}from'...'`, literal dynamic
+  `import('react-native')`, or a `node_modules/` path specifier
+  with dot segments resolved; indirect dataflow taint is an
+  accepted residual of the regex checker), and must hold no
   `inlineStyleBaseline.json` entry, so the inline-style gate
   fails on the first new over-budget style. Screens that merely
   consume a primitive (guruFilterCards' sliders) or the
