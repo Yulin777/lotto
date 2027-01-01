@@ -6,7 +6,7 @@
 - `seedHistoricalDraws`: seeds draws >= 2254 from Pais.
 - `sendNotifications`: draw-results push ("Tonight's results are in") to users with saved sets. Win wording ("Your set matched N") removed 2026-12-30 (Ivan). No "tap to reveal"; older backfilled draws send no push; a failed set-owner lookup returns 500. Reads push tokens in keyset pages of 500, because the database API returns at most 1,000 rows per request, and finds set owners with the lotto_users_with_sets RPC (migration 016) (#53, 2026-12-30).
 - `ingestDrawPrizes`: per-tier prize table of a draw (#166). Write once: a draw that already has rows is never parsed or stored again. Body is `{ need: true }` (which draws still need a table, at most the newest three), `{ prizePages: [{ drawNumber, html }] }` (Pais per-draw pages, JSON-LD) or `{ apiDraws: [...] }` (the unofficial Azure API, frozen at draw 3744). Both parse paths end in `lib/paisDrawPrizes.ts` and the same `draw_prizes` rows. Called by `scripts/relayPaisResults.py`, the only caller that can reach Pais; also fills `draws.total_prizes` while it is null.
-- `validateIap`, `deleteAccount`.
+- `deleteAccount`: deletes the caller's auth user first and lets the cascade take the data, then sweeps the user tables for anything a table without a cascade would leave; a failed sweep is logged and reported as `leftovers`, not as a failed deletion (#46). The fresh-sign-in requirement (and its anonymous exception) lives in `_shared/freshSession.ts`.
 - `_shared/`: admin client, precompute runner.
 
 Checks: `npm run check:edge` (deno check each function). Imports use `.ts` extensions.
