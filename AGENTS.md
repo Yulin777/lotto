@@ -44,7 +44,7 @@ Each `features/*`, `lib/` and `supabase/functions/` folder has a short `README.m
 - `npm run check:audit` — `npm audit --omit=dev` against `scripts/ci/auditAllowlist.json`; a new advisory fails, a fixed one is printed for removal.
 - `npm run check:edge` — `deno check` every Supabase edge function.
 - `npx expo export --platform web --output-dir dist` — web export (needs `EXPO_PUBLIC_SUPABASE_*` from `.env`).
-- `npm run test:visual` — Playwright (visual, RTL, E2E) in the Playwright Docker image.
+- `npm run test:visual` — Playwright (visual, RTL, E2E) in the Playwright Docker image. The visual matrix (`e2e/visual.spec.ts`, #282) shots the five tabs, the DS-migrated upgrade + delete-confirm screens and the primitive gallery (`/ds-gallery?section=type|actions|rows|sheet`, dev/localhost only) in light/dark x EN/HE.
 - `npm run test:visual:update` — regenerate screenshot baselines in Docker. Never update baselines outside Docker.
 - `npm run check:freshness` — checks the latest stored draw (needs Supabase env).
 - Edge deploy: `supabase functions deploy <name>` (imports use `.ts` extensions).

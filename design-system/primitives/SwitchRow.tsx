@@ -1,5 +1,12 @@
 import { useMemo, type ReactNode } from 'react';
-import { StyleSheet, Switch, View, type StyleProp } from 'react-native';
+import {
+  StyleSheet,
+  Switch,
+  View,
+  type ColorValue,
+  type StyleProp,
+} from 'react-native';
+
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing } from '../tokens';
 import {
@@ -9,6 +16,18 @@ import {
 } from './buttonVariants';
 import { ROW_STYLE_CLAMP, type RowLayoutStyle } from './layoutStyle';
 import { Text } from './Text';
+
+// react-native-web's Switch reads the on-state thumb from the
+// web-only `activeThumbColor` (default teal #009688) and only
+// uses `thumbColor` when off; RN's own types do not declare it.
+// Augmenting here keeps the prop typed at the one call site that
+// needs it; native ignores the unknown prop, as Android/web
+// ignore `ios_backgroundColor` below.
+declare module 'react-native' {
+  interface SwitchProps {
+    activeThumbColor?: ColorValue;
+  }
+}
 
 export interface SwitchRowProps {
   /** Visible label (body step); also the switch's accessible name
@@ -33,8 +52,11 @@ export interface SwitchRowProps {
  * DS SwitchRow primitive (DS-8, #216): label + description +
  * leading slot with the platform RN Switch trailing — the profile
  * notifications pattern. Switch styling is token-only in both
- * schemes: track `border` off / `primary` on, thumb `surface`,
- * iOS off-track background `border` (without it iOS shows its
+ * schemes: track `border` off / `primary` on, thumb `surface`
+ * in both states (`thumbColor` off, web-only `activeThumbColor`
+ * on — without the latter react-native-web renders its default
+ * teal on-thumb, caught by the #282 rows baselines), iOS
+ * off-track background `border` (without it iOS shows its
  * default gray, which is neither scheme's token).
  *
  * The row itself is not pressable: the Switch is the one control
@@ -110,6 +132,7 @@ export function SwitchRow({
         disabled={disabled}
         trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
         thumbColor={theme.colors.surface}
+        activeThumbColor={theme.colors.surface}
         ios_backgroundColor={theme.colors.border}
         accessibilityRole="switch"
         accessibilityLabel={accessibilityLabel ?? label}

@@ -48,6 +48,9 @@ describe('design-system SwitchRow', () => {
     const sw = UNSAFE_getByType(Switch);
     expect(sw.props.trackColor).toEqual({ false: colors.border, true: colors.primary });
     expect(sw.props.thumbColor).toBe(colors.surface);
+    // Web on-state thumb: react-native-web ignores thumbColor when
+    // on and defaults activeThumbColor to teal (#282 rows shots).
+    expect(sw.props.activeThumbColor).toBe(colors.surface);
     expect(sw.props.ios_backgroundColor).toBe(colors.border);
     expect(sw.props.accessibilityRole).toBe('switch');
     expect(sw.props.accessibilityLabel).toBe('Toggle notifications');
