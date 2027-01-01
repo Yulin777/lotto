@@ -18,6 +18,7 @@ export const ar: Record<TranslationKey, string> = {
   'common.cancel': 'إلغاء',
   'common.delete': 'حذف',
   'common.error': 'خطأ',
+  'common.offlineBanner': 'لا يوجد اتصال. قد لا تكون النتائج محدّثة.',
   'common.loadFailed': 'تعذّر تحميل البيانات. حاول مرة أخرى.',
   'common.retrying': 'جارٍ التحميل…',
   'results.jackpotLoadFailed': 'تعذّر تحميل الجائزة الكبرى.',

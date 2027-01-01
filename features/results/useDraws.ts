@@ -21,6 +21,10 @@ export function useDraws() {
     isLoading: query.isLoading,
     // True when the fetch failed and no cached draws are available (#41).
     isError: query.isError && draws.length === 0,
+    // Showing cached draws after a failed refresh: the screen still works, but the user
+    // is looking at older results and should be told (#159). The retry is react-query's
+    // own refetch on reconnect and on focus, so nothing else has to schedule it.
+    isStale: query.isError && draws.length > 0,
     refetch: query.refetch,
   };
 }

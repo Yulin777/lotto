@@ -58,10 +58,10 @@ describe('useDraws cache', () => {
 });
 
 function ErrorProbe() {
-  const { latestDraw, isError } = useDraws();
+  const { latestDraw, isError, isStale } = useDraws();
   return (
     <Text>
-      {(isError ? 'error' : 'ok') + ':' + (latestDraw ? String(latestDraw.drawNumber) : 'none')}
+      {(isError ? 'error' : 'ok') + ':' + (latestDraw ? String(latestDraw.drawNumber) : 'none') + ':' + (isStale ? 'stale' : 'fresh')}
     </Text>
   );
 }
@@ -79,7 +79,8 @@ describe('useDraws failed refresh (#41)', () => {
       </QueryClientProvider>,
     );
     await waitFor(() => expect(mockOrder).toHaveBeenCalled());
-    await waitFor(() => expect(getByText('ok:3996')).toBeTruthy());
+    // Cached draws after a failed refresh: the screen works, and says the data is old (#159).
+    await waitFor(() => expect(getByText('ok:3996:stale')).toBeTruthy());
     client.clear();
   });
 
@@ -91,7 +92,7 @@ describe('useDraws failed refresh (#41)', () => {
         <ErrorProbe />
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(getByText('error:none')).toBeTruthy());
+    await waitFor(() => expect(getByText('error:none:fresh')).toBeTruthy());
     client.clear();
   });
 });

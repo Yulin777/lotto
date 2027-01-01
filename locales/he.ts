@@ -17,6 +17,7 @@ export const he: Record<TranslationKey, string> = {
   'common.cancel': 'ביטול',
   'common.delete': 'מחיקה',
   'common.error': 'שגיאה',
+  'common.offlineBanner': 'אין חיבור לאינטרנט. ייתכן שהתוצאות אינן מעודכנות.',
   'common.loadFailed': 'לא הצלחנו לטעון את הנתונים. נסו שוב.',
   'common.retrying': 'טוען…',
   'results.jackpotLoadFailed': 'לא הצלחנו לטעון את הג׳קפוט.',
