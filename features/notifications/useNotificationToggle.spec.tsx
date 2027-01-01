@@ -24,6 +24,14 @@ beforeEach(() => {
   useUIStore.setState({ language: 'en' });
 });
 
+// The switch's state has to live in React state, not in a jest.fn argument: the bug
+// this covers only shows up once the component re-renders after the optimistic move.
+function useHarness(initial: boolean) {
+  const [enabled, setEnabled] = React.useState(initial);
+  const toggle = useNotificationToggle(enabled, setEnabled);
+  return { enabled, toggle };
+}
+
 describe('useNotificationToggle (#101)', () => {
   it('turns the switch on before the permission answer arrives', async () => {
     let release: (v: { granted: boolean }) => void = () => {};
@@ -52,16 +60,28 @@ describe('useNotificationToggle (#101)', () => {
 
   it('restores the switch and tells the user when turning alerts off fails', async () => {
     mockUnregister.mockResolvedValue(false);
-    const setEnabled = jest.fn();
     const alert = jest.spyOn(Alert, 'alert');
     const capture = jest.spyOn(telemetry, 'captureError');
 
-    const { result } = renderHook(() => useNotificationToggle(true, setEnabled), { wrapper });
-    act(() => result.current.mutate(false));
+    const { result } = renderHook(() => useHarness(true), { wrapper });
+    act(() => result.current.toggle.mutate(false));
 
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(setEnabled).toHaveBeenLastCalledWith(true);
+    await waitFor(() => expect(result.current.toggle.isError).toBe(true));
+    // Back where it started: a failed disable must not leave the switch off.
+    expect(result.current.enabled).toBe(true);
     expect(alert).toHaveBeenCalled();
     expect(capture).toHaveBeenCalledWith(expect.any(Error), { tags: { mutation: 'notifications' } });
+  });
+
+  it('restores the switch when turning alerts on throws', async () => {
+    mockRegister.mockRejectedValue(new Error('native module missing'));
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.spyOn(telemetry, 'captureError').mockImplementation(() => {});
+
+    const { result } = renderHook(() => useHarness(false), { wrapper });
+    act(() => result.current.toggle.mutate(true));
+
+    await waitFor(() => expect(result.current.toggle.isError).toBe(true));
+    expect(result.current.enabled).toBe(false);
   });
 });
