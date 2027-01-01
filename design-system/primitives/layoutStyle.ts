@@ -95,6 +95,64 @@ const TEXT_TYPE_KEYS = [
   'textTransform', 'verticalAlign', 'writingDirection',
 ] as const;
 
+// Every padding key RN exposes (shorthand, physical, logical, block,
+// inline). Card/Screen own padding via spacing-token props; Row/Stack/
+// SectionLabel/Divider have no padding at all (parent gap/padding).
+const PADDING_KEYS = [
+  'padding', 'paddingHorizontal', 'paddingVertical', 'paddingTop',
+  'paddingBottom', 'paddingLeft', 'paddingRight', 'paddingStart',
+  'paddingEnd', 'paddingBlock', 'paddingBlockStart', 'paddingBlockEnd',
+  'paddingInline', 'paddingInlineStart', 'paddingInlineEnd',
+] as const;
+
+// Every margin key: Row/Stack/SectionLabel/Divider/Screen take no
+// margins — spacing belongs to the parent's gap/padding (DS-3
+// preflight), so a cast style cannot smuggle one in either.
+const MARGIN_KEYS = [
+  'margin', 'marginHorizontal', 'marginVertical', 'marginTop',
+  'marginBottom', 'marginLeft', 'marginRight', 'marginStart',
+  'marginEnd', 'marginBlock', 'marginBlockStart', 'marginBlockEnd',
+  'marginInline', 'marginInlineStart', 'marginInlineEnd',
+] as const;
+
+// Internal arrangement keys owned by layout primitives (DS-3): the
+// flex axis/gap/alignment are variant/prop decisions, not style.
+const ARRANGEMENT_KEYS = [
+  'flexDirection', 'alignItems', 'justifyContent', 'alignContent',
+  'flexWrap', 'gap', 'rowGap', 'columnGap',
+] as const;
+
+export const CARD_OMITTED_STYLE_KEYS = [
+  ...BORDER_KEYS, ...BACKGROUND_KEYS, ...EFFECT_KEYS,
+  ...PADDING_KEYS, ...ARRANGEMENT_KEYS,
+] as const satisfies readonly (keyof ViewStyle)[];
+
+export const STACK_OMITTED_STYLE_KEYS = [
+  ...BORDER_KEYS, ...BACKGROUND_KEYS, ...EFFECT_KEYS,
+  ...PADDING_KEYS, ...MARGIN_KEYS, ...ARRANGEMENT_KEYS,
+] as const satisfies readonly (keyof ViewStyle)[];
+
+// Screen is the root surface: flex sizing and box dims are owned too
+// (it always fills its parent), margins/padding/arrangement as above.
+export const SCREEN_OMITTED_STYLE_KEYS = [
+  ...STACK_OMITTED_STYLE_KEYS,
+  'width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight',
+  'aspectRatio', 'flex', 'flexGrow', 'flexShrink', 'flexBasis',
+] as const satisfies readonly (keyof ViewStyle)[];
+
+// SectionLabel is a fixed row (label + optional trailing action).
+export const SECTION_LABEL_OMITTED_STYLE_KEYS = [
+  ...STACK_OMITTED_STYLE_KEYS,
+] as const satisfies readonly (keyof ViewStyle)[];
+
+// Divider dims are orientation-owned (hairline x full / full x
+// hairline); inset is a spacing-token prop, not a margin.
+export const DIVIDER_OMITTED_STYLE_KEYS = [
+  ...STACK_OMITTED_STYLE_KEYS,
+  'width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight',
+  'aspectRatio',
+] as const satisfies readonly (keyof ViewStyle)[];
+
 export const TEXT_OMITTED_STYLE_KEYS = [
   ...BORDER_KEYS, ...BACKGROUND_KEYS, ...EFFECT_KEYS, ...TEXT_TYPE_KEYS,
 ] as const satisfies readonly (keyof TextStyle)[];
@@ -110,6 +168,15 @@ export type IconButtonLayoutStyle = Omit<
   ViewStyle,
   (typeof ICON_BUTTON_OMITTED_STYLE_KEYS)[number]
 >;
+
+/** Layout escape hatch for Card: margins, flex, box dims. */
+export type CardLayoutStyle = Omit<ViewStyle, (typeof CARD_OMITTED_STYLE_KEYS)[number]>;
+/** Layout escape hatch for Row/Stack: flex sizing, box dims, position. */
+export type StackLayoutStyle = Omit<ViewStyle, (typeof STACK_OMITTED_STYLE_KEYS)[number]>;
+/** Layout escape hatch for Screen: display, position, zIndex only. */
+export type ScreenLayoutStyle = Omit<ViewStyle, (typeof SCREEN_OMITTED_STYLE_KEYS)[number]>;
+export type SectionLabelLayoutStyle = Omit<ViewStyle, (typeof SECTION_LABEL_OMITTED_STYLE_KEYS)[number]>;
+export type DividerLayoutStyle = Omit<ViewStyle, (typeof DIVIDER_OMITTED_STYLE_KEYS)[number]>;
 
 /** Layout escape hatch for Text: margins, flex, box dims. */
 export type TextLayoutStyle = Omit<
@@ -132,3 +199,8 @@ function clampOf<K extends string>(keys: readonly K[]): Record<K, undefined> {
 export const BUTTON_STYLE_CLAMP = clampOf(BUTTON_OMITTED_STYLE_KEYS);
 export const ICON_BUTTON_STYLE_CLAMP = clampOf(ICON_BUTTON_OMITTED_STYLE_KEYS);
 export const TEXT_STYLE_CLAMP = clampOf(TEXT_OMITTED_STYLE_KEYS);
+export const CARD_STYLE_CLAMP = clampOf(CARD_OMITTED_STYLE_KEYS);
+export const STACK_STYLE_CLAMP = clampOf(STACK_OMITTED_STYLE_KEYS);
+export const SCREEN_STYLE_CLAMP = clampOf(SCREEN_OMITTED_STYLE_KEYS);
+export const SECTION_LABEL_STYLE_CLAMP = clampOf(SECTION_LABEL_OMITTED_STYLE_KEYS);
+export const DIVIDER_STYLE_CLAMP = clampOf(DIVIDER_OMITTED_STYLE_KEYS);

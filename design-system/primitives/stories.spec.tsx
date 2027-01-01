@@ -1,8 +1,23 @@
 import { render } from '@testing-library/react-native';
 import * as ButtonStories from './Button.stories';
+import * as CardStories from './Card.stories';
+import * as DividerStories from './Divider.stories';
+import * as ScreenStories from './Screen.stories';
+import * as SectionLabelStories from './SectionLabel.stories';
+import * as StackStories from './Stack.stories';
+
 import * as IconStories from './Icon.stories';
 import * as IconButtonStories from './IconButton.stories';
 import * as TextStories from './Text.stories';
+
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    SafeAreaView: ({ children, ...props }: Record<string, unknown>) => (
+      <View {...props}>{children as React.ReactNode}</View>
+    ),
+  };
+});
 
 /**
  * Render-smoke for every story export (DS-2 review, #229): stories are
@@ -21,6 +36,11 @@ const MODULES = [
   ['Icon', IconStories],
   ['Button', ButtonStories],
   ['IconButton', IconButtonStories],
+  ['Card', CardStories],
+  ['Stack', StackStories],
+  ['Divider', DividerStories],
+  ['SectionLabel', SectionLabelStories],
+  ['Screen', ScreenStories],
 ] as const;
 
 const EXPECTED: Record<string, Record<string, number>> = {
@@ -73,6 +93,11 @@ const EXPECTED: Record<string, Record<string, number>> = {
     DirectionalRtl: 6,
     DirectionalDarkRtl: 6,
   },
+  Card: { AllVariants: 7, AllVariantsDark: 7, AllVariantsDarkRtl: 7, PaddingScale: 10, PaddingScaleDarkRtl: 10 },
+  Stack: { GapScale: 23, GapScaleDark: 23, GapScaleRtl: 23, GapScaleDarkRtl: 23, AlignJustify: 63, AlignJustifyDarkRtl: 63 },
+  Divider: { Orientations: 13, OrientationsDark: 13, OrientationsDarkRtl: 13 },
+  SectionLabel: { WithAction: 13, WithActionDark: 13, WithActionRtl: 13, WithActionDarkRtl: 13 },
+  Screen: { Default: 8, DefaultDark: 8, DefaultDarkRtl: 8, Scroll: 11, ScrollDarkRtl: 11, KeyboardAvoiding: 7, KeyboardAvoidingDark: 7 },
 };
 
 interface StoryShape {

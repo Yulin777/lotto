@@ -2,7 +2,8 @@
 //
 // Rules:
 //  1. design-system/** imports only react, react-native, itself (relative),
-//     and lucide-react-native ONLY from design-system/icons.ts (D3).
+//     lucide-react-native ONLY from design-system/icons.ts (D3), and
+//     react-native-safe-area-context ONLY from primitives/Screen.tsx (DS-3).
 //     No @/ aliases, no features/ app/ lib/ components/ stores/i18n/navigation.
 //  2. App code (app/ features/ lib/ components/) imports the DS only via the
 //     barrel '@/design-system' — deep imports are banned so the future
@@ -71,6 +72,10 @@ function findViolations(files) {
         } else if (spec === 'lucide-react-native') {
           if (path !== 'design-system/icons.ts') {
             violations.push({ path, spec, rule: 'ds-lucide-outside-icons' });
+          }
+        } else if (spec === 'react-native-safe-area-context') {
+          if (path !== 'design-system/primitives/Screen.tsx') {
+            violations.push({ path, spec, rule: 'ds-safearea-outside-screen' });
           }
         } else if (isSpec && spec.startsWith('@testing-library/')) {
           // DS specs may use the test renderer; app code stays banned.
