@@ -9,6 +9,12 @@ interface HeatmapCellProps {
   frequency: number;
   percentile: number; // 0-1, based on rank among all 37 numbers
   totalDraws: number;
+  /**
+   * Set when a pressable wrapper already exposes this number's name (#92). Two nodes with
+   * one name make a screen reader announce the grid twice, and make the label ambiguous
+   * to tests, so the wrapper owns the name and the cell stays out of the a11y tree.
+   */
+  labelledByParent?: boolean;
 }
 
 export function getHeatmapColor(
@@ -39,6 +45,7 @@ export const HeatmapCell = React.memo(function HeatmapCell({
   number,
   frequency,
   percentile,
+  labelledByParent = false,
 }: HeatmapCellProps) {
   const isDark = useIsDark();
   const { t } = useTranslation();
@@ -47,8 +54,10 @@ export const HeatmapCell = React.memo(function HeatmapCell({
 
   return (
     <View
-      accessible
-      accessibilityLabel={t('analytics.heatmapCellA11y', { number, count: frequency })}
+      accessible={!labelledByParent}
+      accessibilityLabel={
+        labelledByParent ? undefined : t('analytics.heatmapCellA11y', { number, count: frequency })
+      }
       style={{
         width: 40,
         height: 40,
