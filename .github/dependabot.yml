@@ -61,6 +61,13 @@ updates:
       - dependency-name: react-native-safe-area-context
         update-types:
           - version-update:semver-major
+      # Async storage is on the same list, and this one is checkable rather than a judgement
+      # call: expo/bundledNativeModules.json for SDK 58 pins
+      # @react-native-async-storage/async-storage at exactly 2.2.0, which is what the repo has.
+      # 3.x is a native-module break, and `expo install` would put it back.
+      - dependency-name: "@react-native-async-storage/async-storage"
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: "/"
