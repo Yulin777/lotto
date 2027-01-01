@@ -299,6 +299,7 @@ export interface Database {
           new_numbers: number[];
           old_strong_number: number;
           new_strong_number: number;
+          old_source: string | null;
           sources: string[];
           reason: string | null;
           corrected_at: string;
@@ -312,6 +313,7 @@ export interface Database {
           new_numbers: number[];
           old_strong_number: number;
           new_strong_number: number;
+          old_source?: string | null;
           sources: string[];
           reason?: string | null;
           corrected_at?: string;

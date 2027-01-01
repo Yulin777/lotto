@@ -1,5 +1,6 @@
 import {
   CORRECTION_AGREEMENT,
+  feedIdentity,
   decideDrawSighting,
   describeDifferences,
   sha256Hex,
@@ -19,7 +20,7 @@ const sighting = (over: Partial<DrawSighting> = {}): DrawSighting => ({
   date: '2026-12-29',
   numbers: [5, 13, 19, 24, 31, 34],
   strongNumber: 5,
-  source: 'pais-relay',
+  source: 'pais',
   rawHash: 'abc123',
   ...over,
 });
@@ -71,5 +72,28 @@ describe('sha256Hex (#50)', () => {
     expect(a).toBe(await sha256Hex('<html>draw 3999</html>'));
     expect(a).not.toBe(await sha256Hex('<html>draw 3998</html>'));
     expect(a).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('feedIdentity (#50 review)', () => {
+  it('maps every Pais parse path to one feed', () => {
+    // Three labels, one feed: stored as-is they would write two draw_sources rows for the
+    // same relay, and those rows would agree with each other and correct a draw alone.
+    expect(feedIdentity('relay-results')).toBe('pais');
+    expect(feedIdentity('relay-archive')).toBe('pais');
+    expect(feedIdentity('relay-showmore')).toBe('pais');
+    expect(feedIdentity('pais')).toBe('pais');
+  });
+
+  it('keeps the other feeds distinct', () => {
+    expect(feedIdentity('lottoyashir')).toBe('lotto-yashir');
+    expect(feedIdentity('lotto-yashir')).toBe('lotto-yashir');
+    expect(feedIdentity('seed')).toBe('seed');
+    expect(feedIdentity('manual')).toBe('manual');
+  });
+
+  it('fails closed on a label it does not know', () => {
+    expect(feedIdentity('relay-mystery')).toBe('pais');
+    expect(() => feedIdentity('some-new-feed')).toThrow(/Unknown feed identity/);
   });
 });

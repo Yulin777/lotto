@@ -11,14 +11,36 @@
  * correct only when the stored row is contradicted by agreement between sources.
  */
 
+/**
+ * The feeds a draw can come from, as one stable identity each (#50 review).
+ *
+ * `fetched.source` names the parse path, not the feed: 'relay-results', 'relay-archive' and
+ * 'relay-showmore' are three labels for the same Pais relay. Stored as-is they would write
+ * two `draw_sources` rows for one feed, those rows would "agree" with each other, and one
+ * feed would be able to correct a draw on its own. Everything that reaches the database goes
+ * through this mapping, and the table has a check constraint behind it.
+ */
+export const FEED_IDS = ['pais', 'lotto-yashir', 'seed', 'manual'] as const;
+export type FeedId = (typeof FEED_IDS)[number];
+
+export function feedIdentity(rawSource: string): FeedId {
+  if (rawSource === 'pais' || rawSource.startsWith('relay-')) return 'pais';
+  if (rawSource === 'lotto-yashir' || rawSource === 'lottoyashir') return 'lotto-yashir';
+  if (rawSource === 'seed') return 'seed';
+  if (rawSource === 'manual') return 'manual';
+  // Fail closed: an unrecognised label must not become a new "feed" that can outvote the
+  // real ones. The check constraint on draw_sources would reject it anyway.
+  throw new Error(`Unknown feed identity: ${rawSource}`);
+}
+
 export interface DrawSighting {
   drawNumber: number;
   /** ISO date (YYYY-MM-DD). */
   date: string;
   numbers: number[];
   strongNumber: number;
-  /** Which feed produced it: 'pais-relay', 'lotto-yashir', 'seed', ... */
-  source: string;
+  /** Which feed produced it, from `feedIdentity`: 'pais', 'lotto-yashir', 'seed', 'manual'. */
+  source: FeedId;
   /** Hash of the raw payload this sighting came from, kept for forensics. */
   rawHash: string;
 }

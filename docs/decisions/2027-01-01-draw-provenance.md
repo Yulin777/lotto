@@ -32,7 +32,26 @@ The rule the code follows (`_shared/drawProvenance.ts`):
 - agreement between two independent sources on different values is what corrects a draw.
 
 Two feeds, not two sightings: `draw_sources` is keyed by (draw, source), so the same feed
-reporting the same thing twice can never trigger a correction on its own.
+reporting the same thing twice can never trigger a correction on its own. That only works if
+a feed has one identity, so `feedIdentity()` maps the parse paths to it: 'relay-results',
+'relay-archive' and 'relay-showmore' are all `pais`, and a check constraint on both tables
+rejects anything else. Stored as parse paths they would have written two rows for one relay,
+those rows would have agreed with each other, and one feed could have corrected a draw alone.
+
+**A correction is announced.** The correction deletes the draw's `notification_runs` row,
+which is what lets `sendNotifications` send for it again - without that, the claim it writes
+on the first send would silently swallow the correction. Users were told numbers that were
+wrong; being told again is the point. The recompute that follows the correction passes
+`notify: true`, and a corrected draw is treated like a newly inserted one in the caller
+instead of falling into the "already exists" early return that used to skip it entirely.
+
+**The second opinion needs the page.** The Lotto Yashir sync used to return early once the
+newest draw was stored, so a draw the relay supplied was never checked against it. It now
+also fetches when the newest stored draw has no `lotto-yashir` sighting yet, which is exactly
+the first run after the relay writes a draw.
+
+A successful correction is reported at `warning` level, not as an error: it belongs in the
+same stream a human watches without reading as a failure of the sync that made it.
 
 What this does not do yet: there is no operator UI or command for a manual correction, and
 the alert is a Sentry error plus a log line rather than a ticket. If a correction is ever

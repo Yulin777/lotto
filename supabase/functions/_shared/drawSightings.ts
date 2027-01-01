@@ -90,9 +90,12 @@ export async function recordExistingDrawSighting(
   log.warn(
     `Corrected draw ${sighting.drawNumber} from ${agreeing.join('+')}: ${decision.differences.join('; ')}`,
   );
+  // A successful correction is a warning, not an error: it belongs in the same stream a
+  // human watches, but it must not read as a failure of the sync that made it (#50 review).
   void telemetry.captureError(
     new Error(`Draw ${sighting.drawNumber} corrected from ${agreeing.join('+')}`),
     {
+      level: 'warning',
       tags: { function: 'drawProvenance', step: 'correct', draw: sighting.drawNumber },
       extra: { differences: decision.differences, agreeingSources: agreeing },
     },

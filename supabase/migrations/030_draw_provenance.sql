@@ -27,7 +27,17 @@ alter table public.draws
   add column if not exists raw_hash text;
 
 comment on column public.draws.source is
-  'Feed that first supplied this draw: pais-relay, lotto-yashir, seed, or manual.';
+  'Feed that supplied the stored values: pais, lotto-yashir, seed, or manual.';
+
+-- The feed identity, not the parse path (#50 review). 'relay-results' and 'relay-archive'
+-- are two parse paths of one Pais relay; stored as separate sources they would write two
+-- draw_sources rows for one feed and those rows would "agree" with each other, letting one
+-- feed correct a draw on its own. A new feed needs a migration, which is the point.
+alter table public.draws
+  drop constraint if exists draws_source_feed_check;
+alter table public.draws
+  add constraint draws_source_feed_check
+  check (source is null or source in ('pais', 'lotto-yashir', 'seed', 'manual'));
 comment on column public.draws.fetched_at is
   'When the source was read for the row that is stored, not when the row was written.';
 comment on column public.draws.raw_hash is
@@ -35,7 +45,7 @@ comment on column public.draws.raw_hash is
 
 create table if not exists public.draw_sources (
   draw_number integer not null references public.draws(draw_number) on delete cascade,
-  source text not null,
+  source text not null check (source in ('pais', 'lotto-yashir', 'seed', 'manual')),
   draw_date date not null,
   numbers integer[] not null,
   strong_number integer not null,
@@ -60,6 +70,7 @@ create table if not exists public.draw_corrections (
   new_numbers integer[] not null,
   old_strong_number integer not null,
   new_strong_number integer not null,
+  old_source text,
   sources text[] not null,
   reason text,
   corrected_at timestamptz not null default now()
@@ -135,16 +146,19 @@ begin
 
   insert into public.draw_corrections (
     draw_number, old_date, new_date, old_numbers, new_numbers,
-    old_strong_number, new_strong_number, sources, reason
+    old_strong_number, new_strong_number, old_source, sources, reason
   ) values (
     p_draw_number, v_old.date, p_draw_date, v_old.numbers, p_numbers,
-    v_old.strong_number, p_strong_number, p_sources, p_reason
+    v_old.strong_number, p_strong_number, v_old.source, p_sources, p_reason
   );
 
   update public.draws
      set date = p_draw_date,
          numbers = p_numbers,
          strong_number = p_strong_number,
+         -- The stored values now come from the first agreeing feed, not from whoever
+         -- supplied the wrong ones, and there is no single payload behind them any more.
+         source = p_sources[1],
          fetched_at = now(),
          raw_hash = null
    where draw_number = p_draw_number;
@@ -153,6 +167,12 @@ begin
   -- corrected draw keeps rows that say a set won numbers that were never drawn.
   delete from public.matches where draw_number = p_draw_number;
   delete from public.match_jobs where draw_number = p_draw_number;
+
+  -- The draw was announced with the old numbers. Clearing the claim is what lets the
+  -- corrected results be announced again: sendNotifications refuses a draw it has already
+  -- sent, so without this the correction would be silent and every user who read the wrong
+  -- numbers would keep believing them.
+  delete from public.notification_runs where draw_number = p_draw_number;
 
   return true;
 end;

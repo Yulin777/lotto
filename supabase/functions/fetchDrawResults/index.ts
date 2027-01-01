@@ -9,7 +9,7 @@ import { runPrecomputeAnalyticsWithRetry } from '../_shared/runPrecomputeAnalyti
 import { createLogger, type Logger } from '../_shared/log.ts';
 import { functionTelemetry } from '../_shared/telemetry.ts';
 import { recordExistingDrawSighting } from '../_shared/drawSightings.ts';
-import { sha256Hex } from '../_shared/drawProvenance.ts';
+import { feedIdentity, sha256Hex } from '../_shared/drawProvenance.ts';
 
 // Every line carries the draw it belongs to, so one filter shows the whole
 // fetch -> compute -> notify -> analytics chain for that draw (#99).
@@ -79,8 +79,10 @@ Deno.serve(async (req) => {
       log.error(fetched.reason);
       return jsonResponse({ error: true, reason: 'Relay HTML parse failed' });
     }
-    // One hash for the page these draws were read from (#50).
+    // One hash for the page these draws were read from (#50), and the feed identity rather
+    // than the parse path: 'relay-results' and 'relay-archive' are the same relay.
     const rawHash = await sha256Hex(relayHtml);
+    const feed = feedIdentity(fetched.source);
     const draws = fetched.draws.slice(0, LOOKBACK);
 
     // Which of these draws are already stored?
@@ -117,7 +119,7 @@ Deno.serve(async (req) => {
         // Provenance travels with the row: which feed, when it was read, and a hash of the
         // payload, so a bad row can be traced back instead of being permanent and anonymous (#50).
         .upsert(
-          { ...toSnakeCase(draw), source: fetched.source, fetched_at: new Date().toISOString(), raw_hash: rawHash },
+          { ...toSnakeCase(draw), source: feed, fetched_at: new Date().toISOString(), raw_hash: rawHash },
           { onConflict: 'draw_number', ignoreDuplicates: true },
         )
         .select('draw_number');
@@ -136,6 +138,7 @@ Deno.serve(async (req) => {
     // chance to agree with it, or to disagree loudly (#50). Before this, a draw the relay
     // had written was never looked at again by anyone.
     const provenance: Record<string, string> = {};
+    const correctedDraws: number[] = [];
     for (const draw of draws) {
       const stored = storedByNumber.get(draw.drawNumber);
       if (!stored) continue;
@@ -146,7 +149,7 @@ Deno.serve(async (req) => {
           date: draw.date,
           numbers: draw.numbers,
           strongNumber: draw.strongNumber,
-          source: fetched.source,
+          source: feed,
           rawHash,
         },
         {
@@ -157,12 +160,29 @@ Deno.serve(async (req) => {
         },
       );
       if (decision) provenance[String(draw.drawNumber)] = decision.kind;
+      if (decision?.kind === 'correct') correctedDraws.push(draw.drawNumber);
+    }
+
+    // A corrected draw needs its matches computed again from scratch - the correction
+    // deleted them - and it is announced again, because the numbers users were told were
+    // wrong (#50 review). Newly inserted draws follow the usual catch-up rule (#108).
+    for (const drawNumber of correctedDraws) {
+      supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber, notify: true } }).catch((err: unknown) => {
+        log.error('computeMatches invoke failed after correction:', err);
+        void telemetry.captureError(err, {
+          tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber, reason: 'correction' },
+        });
+      });
+    }
+
+    if (Object.keys(provenance).length > 0) {
+      log.info(`Provenance for ${Object.keys(provenance).length} stored draw(s): ${JSON.stringify(provenance)}`);
     }
 
     const latest = draws[0].drawNumber;
     if (insertedDraws.length === 0) {
       log.info(`Up to date (latest Pais draw ${latest})`);
-      return jsonResponse({ inserted: false, drawNumber: latest, insertedDraws, source: fetched.source, reason: 'already exists', jackpot });
+      return jsonResponse({ inserted: false, drawNumber: latest, insertedDraws, correctedDraws, provenance, source: fetched.source, reason: 'already exists', jackpot });
     }
 
     // Chain computeMatches for each new draw (it chains sendNotifications).
@@ -259,7 +279,19 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
   const jackpotStored = !!latestRow && !!nextRow && nextRow.draw_number === latestRow.draw_number + 1 && nextRow.jackpot != null;
   // A draw inserted by the Pais backup relay has no EXTRA digits; fetch once to fill them.
   const extraStored = !!latestRow && (latestRow.draw_number < FIRST_EXTRA_DRAW || latestRow.extra_numbers != null);
-  if (resultsStored && jackpotStored && extraStored) {
+  // The second opinion needs the page: a draw the relay supplied has no Lotto Yashir sighting
+  // until this sync has read one, and skipping the fetch meant the two feeds could never
+  // disagree in practice (#50 review).
+  const { data: latestSighting } = latestRow
+    ? await supabaseAdmin
+        .from('draw_sources')
+        .select('draw_number')
+        .eq('draw_number', latestRow.draw_number)
+        .eq('source', feedIdentity('lottoyashir'))
+        .maybeSingle()
+    : { data: null };
+  const latestChecked = !!latestSighting;
+  if (resultsStored && jackpotStored && extraStored && latestChecked) {
     log.info(`Up to date (draw ${latestRow.draw_number}, next ${nextRow.draw_number} jackpot stored); skipped Lotto Yashir fetch`);
     return jsonResponse({
       skipped: true,
@@ -338,7 +370,9 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
   // Second feed, second opinion (#50): a draw the relay wrote is checked against what this
   // page says, and two feeds agreeing on different values is what allows a correction.
   const provenance: Record<string, string> = {};
+  const correctedDraws: number[] = [];
   const yashirHash = await sha256Hex(page.html);
+  const yashirFeed = feedIdentity('lottoyashir');
   for (const d of draws) {
     const stored = yashirStored.get(d.drawNumber);
     if (!stored) continue;
@@ -349,7 +383,7 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
         date: d.date,
         numbers: d.numbers,
         strongNumber: d.strongNumber,
-        source: 'lottoyashir',
+        source: yashirFeed,
         rawHash: yashirHash,
       },
       {
@@ -360,6 +394,7 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
       },
     );
     if (decision) provenance[String(d.drawNumber)] = decision.kind;
+    if (decision?.kind === 'correct') correctedDraws.push(d.drawNumber);
   }
 
   const insertedDraws: number[] = [];
@@ -371,7 +406,7 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
       extra_numbers: draw.extra,
       max_number: 37,
       // Which feed supplied the row, when it was read, and a hash of the page (#50).
-      source: 'lottoyashir',
+      source: yashirFeed,
       fetched_at: new Date().toISOString(),
       raw_hash: yashirHash,
     };
@@ -390,9 +425,24 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
     }
   }
 
+  // A correction deleted this draw's matches and its notification claim, so it is computed
+  // and announced again; a new draw follows the usual rule (#50 review, #108).
+  for (const drawNumber of correctedDraws) {
+    supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber, notify: true } }).catch((err: unknown) => {
+      log.error('computeMatches invoke failed after correction:', err);
+      void telemetry.captureError(err, {
+        tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber, reason: 'correction' },
+      });
+    });
+  }
+
+  if (Object.keys(provenance).length > 0) {
+    log.info(`Provenance for ${Object.keys(provenance).length} stored draw(s): ${JSON.stringify(provenance)}`);
+  }
+
   if (insertedDraws.length === 0) {
     log.info(`No new draws on Lotto Yashir (latest stored ${latestStored})`);
-    return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, source: 'lottoyashir', jackpot });
+    return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, correctedDraws, provenance, source: 'lottoyashir', jackpot });
   }
 
   for (const drawNumber of insertedDraws) {
