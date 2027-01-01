@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { AccessibilityInfo, Modal, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { ThemeProvider, darkColors, lightColors, type ThemeMode } from '../index';
 import { Sheet } from './Sheet';
 import * as SheetStories from './Sheet.stories';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
-import { RangeSlider, Slider, ThemeProvider } from '@/design-system';
+import { ThemeProvider } from '@/design-system';
 import { GuruFilterCards } from './guruFilterCards';
 import { useUIStore } from '@/features/ui/uiStore';
 

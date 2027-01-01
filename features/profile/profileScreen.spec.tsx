@@ -2,7 +2,6 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { Alert, Linking, Platform, StyleSheet } from 'react-native';
-import { icons } from '@/design-system';
 
 import { ProfileScreen } from './profileScreen';
 import { unregisterPushNotifications } from '@/features/notifications';

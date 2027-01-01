@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { cleanup, fireEvent, render } from '@testing-library/react-native';
-import { ThemeProvider, darkColors, icons, lightColors, type Direction } from '@/design-system';
+import { ThemeProvider, darkColors, lightColors, type Direction } from '@/design-system';
 import { useUIStore } from '@/features/ui/uiStore';
 import UpgradeModal from './upgrade';
 

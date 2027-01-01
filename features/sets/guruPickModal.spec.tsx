@@ -1,7 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import GuruPickModal from '@/app/modal/guruPick';
-import { GuruFilterCards } from '@/features/sets/components/guruFilterCards';
 import { useFilterStore } from '@/features/sets/filterStore';
 import { useSetStore } from '@/features/sets/setStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
