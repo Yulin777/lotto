@@ -17,8 +17,10 @@
 //     direct spelling: named (incl. string-named/compact
 //     `import{Text}from'...'`), aliased, re-exported (incl.
 //     `export *`), default/namespace member (`RN.Text`,
-//     `RN['Text']`), namespace/require-destructured (incl.
-//     quoted keys), `require('react-native').Text`/`['Text']`,
+//     `(RN).Text`, `RN['Text']`, `RN['Text' as const]`),
+//     namespace/require-destructured (incl. quoted keys and
+//     the assignment form `({ Text: Raw } = require(...))`),
+//     `require('react-native').Text`/`['Text']`,
 //     literal dynamic `import('react-native')`, or a
 //     `node_modules/` path specifier naming the package
 //     (dot/empty/`..` segments after `node_modules` resolved,
@@ -232,8 +234,8 @@ function findViolations(files, baselineFiles) {
     const reqMemberRes = [
       /\brequire\s*\(\s*(?:(['"])([^'"]*)\1|`([^`]*)`)\s*\)\s*(?:\?\s*)?\.\s*Text\b/gd,
       /(?<![\w$])\(\s*require\s*\(\s*(?:(['"])([^'"]*)\1|`([^`]*)`)\s*\)\s*\)\s*(?:\?\s*)?\.\s*Text\b/gd,
-      /\brequire\s*\(\s*(?:(['"])([^'"]*)\1|`([^`]*)`)\s*\)\s*(?:\?\.)?\s*\[\s*(['"`])([^'"`]*)\4\s*\]/gd,
-      /(?<![\w$])\(\s*require\s*\(\s*(?:(['"])([^'"]*)\1|`([^`]*)`)\s*\)\s*\)\s*(?:\?\.)?\s*\[\s*(['"`])([^'"`]*)\4\s*\]/gd,
+      /\brequire\s*\(\s*(?:(['"])([^'"]*)\1|`([^`]*)`)\s*\)\s*(?:\?\.)?\s*\[\s*(['"`])([^'"`]*)\4\s*(?:as\s+const\s*)?\]/gd,
+      /(?<![\w$])\(\s*require\s*\(\s*(?:(['"])([^'"]*)\1|`([^`]*)`)\s*\)\s*\)\s*(?:\?\.)?\s*\[\s*(['"`])([^'"`]*)\4\s*(?:as\s+const\s*)?\]/gd,
     ];
     for (const [i, reqMemberRe] of reqMemberRes.entries()) {
       let rm;
@@ -259,10 +261,22 @@ function findViolations(files, baselineFiles) {
     }
     for (const name of namespaceNames) {
       // Dot member (RN.Text, RN?.Text, spaced forms) and
-      // bracket member with a literal key (RN['Text']).
-      if (new RegExp(`\\b${name}\\s*(?:\\?\\s*)?\\.\\s*Text\\b`).test(structural)) flagRaw();
+      // bracket member with a literal key (RN['Text'], also
+      // RN['Text' as const]). A parenthesized namespace
+      // ((RN).Text, ((RN))['Text'], review R3) is the same
+      // direct read; the lookbehind anchors the opening paren
+      // so a call wrapping the namespace (`f(RN).Text`,
+      // `f((RN)).Text`, indirect) is not mistaken for it —
+      // the same care as the parenthesized-require patterns.
+      const parenName =
+        `(?<![\\w$])(?:\\(\\s*\\(\\s*${name}\\s*\\)\\s*\\)|\\(\\s*${name}\\s*\\))`;
+      if (
+        new RegExp(`(?:\\b${name}|${parenName})\\s*(?:\\?\\s*)?\\.\\s*Text\\b`).test(structural)
+      ) {
+        flagRaw();
+      }
       const bracketRe = new RegExp(
-        `\\b${name}\\s*(?:\\?\\.)?\\s*\\[\\s*(['"\`])([^'"\`]*)\\1\\s*\\]`,
+        `(?:\\b${name}|${parenName})\\s*(?:\\?\\.)?\\s*\\[\\s*(['"\`])([^'"\`]*)\\1\\s*(?:as\\s+const\\s*)?\\]`,
         'gd',
       );
       let bm;
@@ -271,8 +285,11 @@ function findViolations(files, baselineFiles) {
       }
     }
     // const { Text: Raw } = RN — destructuring off the namespace,
-    // quoted/computed-literal keys included.
-    const destructureRe = /\{([^}]*)\}\s*(?::[^=;\n]+?)?=\s*(?:await\s+)?([A-Za-z_$][\w$]*)\b/gd;
+    // quoted/computed-literal keys included; the assignment form
+    // `({ Text: Raw } = RN)` and a parenthesized source
+    // (`= (RN)`) count the same.
+    const destructureRe =
+      /\{([^}]*)\}\s*(?::[^=;\n]+?)?=\s*(?:await\s+)?\(?\s*([A-Za-z_$][\w$]*)\b/gd;
     let xm;
     while ((xm = destructureRe.exec(structural)) !== null) {
       if (!namespaceNames.has(xm[2])) continue;
@@ -281,9 +298,15 @@ function findViolations(files, baselineFiles) {
     }
     // const { Text } = require('react-native') — the specifier is
     // blanked in the structural view, so match the shape there and
-    // read the specifier and keys back at the same offsets.
+    // read the specifier and keys back at the same offsets. The
+    // declaration keyword is optional: the assignment form
+    // `({ Text: Raw } = require('react-native'))` (review R3)
+    // destructures the same raw Text, as does a parenthesized
+    // require source. A `{ ... } = require(...)` shape is only
+    // valid JS as a destructuring pattern, so dropping the
+    // keyword cannot match an object literal.
     const reqRe =
-      /\b(?:const|let|var)\s*\{([^}]*)\}\s*(?::[^=;\n]+?)?=\s*require\s*\(\s*(?:(['"])([^'"]*)\2|`([^`]*)`)\s*\)/gd;
+      /(?:\b(?:const|let|var)\s*)?\{([^}]*)\}\s*(?::[^=;\n]+?)?=\s*\(?\s*require\s*\(\s*(?:(['"])([^'"]*)\2|`([^`]*)`)\s*\)\s*\)?/gd;
     let m;
     while ((m = reqRe.exec(structural)) !== null) {
       const spec = literalAt(m, m[3] !== undefined ? 3 : 4);

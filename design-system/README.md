@@ -408,8 +408,10 @@ from a matrix fails the spec.
   value-import Text from the barrel (a type-only import or a
   re-export renders nothing and does not count), must not import
   raw RN Text in any direct spelling (named, aliased,
-  re-exported, default/namespace member or bracket access,
-  namespace/require-destructured, `require(...).Text`, compact
+  re-exported, default/namespace member or bracket access
+  (incl. parenthesized `(RN).Text` and `RN['Text' as const]`),
+  namespace/require-destructured (incl. the assignment form
+  `({ Text: Raw } = require(...))`), `require(...).Text`, compact
   `import{Text}from'...'`, literal dynamic
   `import('react-native')`, or a `node_modules/` path specifier
   with dot segments resolved; indirect dataflow taint is an

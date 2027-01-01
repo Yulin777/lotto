@@ -129,6 +129,43 @@ describe('checkDsUsage', () => {
     }
   });
 
+  it('rejects parenthesized namespace / as-const bracket / assignment destructure (review R3)', () => {
+    for (const content of [
+      `${clean}\nimport * as RN from 'react-native';\nexport const Raw = (RN).Text;`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const Raw = (RN)['Text'];`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const Raw = ((RN)).Text;`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const Raw = (RN)?.Text;`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const Raw = (RN)?.['Text' as const];`,
+      `${clean}\nimport RN from 'react-native';\nexport const Raw = (RN).Text;`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const Raw = RN['Text' as const];`,
+      `${clean}\nconst Raw = require('react-native')['Text' as const];`,
+      `${clean}\nconst Raw = (require('react-native'))['Text' as const];`,
+      `${clean}\nlet Raw: unknown;\n({ Text: Raw } = require('react-native'));`,
+      `${clean}\nlet Raw: unknown;\n({ 'Text': Raw } = require('react-native'));`,
+      `${clean}\nconst { Text: Raw } = (require('react-native'));`,
+      `${clean}\nimport * as RN from 'react-native';\nlet Raw: unknown;\n({ Text: Raw } = RN);`,
+    ]) {
+      expect(findViolations(withMigrated(content), {})).toEqual([
+        { path: MIGRATED, rule: 'migrated-raw-rn-text' },
+      ]);
+    }
+    // Negative controls: parenthesized/as-const/assignment forms
+    // naming anything other than Text stay legal, and a call
+    // wrapping the namespace is indirect, not a direct read.
+    for (const content of [
+      `${clean}\nimport * as RN from 'react-native';\nexport const v = (RN).View;`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const v = (RN)['View'];`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const v = ((RN)).View;`,
+      `${clean}\nimport * as RN from 'react-native';\nexport const v = RN['View' as const];`,
+      `${clean}\nconst v = (require('react-native'))['View' as const];`,
+      `${clean}\nlet V: unknown;\n({ View: V } = require('react-native'));`,
+      `${clean}\nimport * as RN from 'react-native';\ndeclare const f: (x: unknown) => { Text: unknown };\nexport const Raw = f(RN).Text;`,
+      `${clean}\nimport * as RN from 'react-native';\ndeclare const f: (x: unknown) => Record<string, unknown>;\nexport const Raw = f((RN))['Text'];`,
+    ]) {
+      expect(findViolations(withMigrated(content), {})).toEqual([]);
+    }
+  });
+
   it('resolves dot/empty/.. segments after node_modules (review R2)', () => {
     for (const content of [
       `${clean}\nimport { Text as Raw } from '../../node_modules/./react-native';`,
