@@ -71,6 +71,13 @@ maybe('matches: reveal only (migration 032, #35)', () => {
     expect(psql(conn, 'select best_match_count from public.matches;')).toBe('3');
   });
 
+  it('refuses anon the update as well', () => {
+    // anon has no grant at all, so the reveal path is closed to it too - a signed-out client
+    // cannot mark anything revealed.
+    expect(() => psql(conn, 'set role anon; update public.matches set revealed = true;'))
+      .toThrow(/permission denied/i);
+  });
+
   it('still lets the service role write every column', () => {
     // As service_role, not as postgres: running this as the superuser would pass whatever the
     // grants said, which is not a test of anything (#35 review).
