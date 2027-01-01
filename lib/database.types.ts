@@ -2,10 +2,14 @@
  * The subset of the Supabase schema this app uses, written as the `Database` type
  * `createClient` accepts (#57).
  *
- * It is maintained by hand from `supabase/migrations` rather than generated, because
- * the generator needs a live database connection that this project does not keep in
- * the app's toolchain. Keep it in step with any migration that adds or changes a
- * column: `npm run typecheck` fails on a column that is not here.
+ * GENERATED FILE - do not edit the Tables block by hand. It is produced from
+ * supabase/migrations by `npm run gen:dbtypes` (#165), and CI fails when the committed
+ * file differs from what the migrations produce, so a schema change has to arrive with
+ * its types.
+ *
+ * Views, Functions, Enums and CompositeTypes below are kept by hand: the migrations do
+ * not describe RPC signatures well enough to generate them. Regenerating leaves them
+ * untouched.
  *
  * Rows are `Row`, what `insert`/`update` accept is `Insert`/`Update`, so an insert
  * that forgets a required column is a type error rather than a runtime 400.
@@ -13,52 +17,22 @@
 export interface Database {
   public: {
     Tables: {
-      draws: {
+      events: {
         Row: {
-          draw_number: number;
-          date: string;
-          time: string | null;
-          numbers: number[];
-          strong_number: number;
-          total_prizes: number | null;
+          id: string;
+          user_id: string;
+          event_name: string;
+          payload: unknown;
           created_at: string;
-          extra_numbers: number[] | null;
-          max_number: number;
         };
         Insert: {
-          draw_number: number;
-          date: string;
-          time?: string | null;
-          numbers: number[];
-          strong_number: number;
-          total_prizes?: number | null;
+          id?: string;
+          user_id: string;
+          event_name: string;
+          payload?: unknown;
           created_at?: string;
-          extra_numbers?: number[] | null;
-          max_number?: number;
         };
-        Update: Partial<Database['public']['Tables']['draws']['Insert']>;
-        Relationships: [];
-      };
-      next_draw: {
-        Row: {
-          id: number;
-          draw_number: number;
-          jackpot: number;
-          double_jackpot: number | null;
-          sales_close: string | null;
-          sales_close_at: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          id?: number;
-          draw_number: number;
-          jackpot: number;
-          double_jackpot?: number | null;
-          sales_close?: string | null;
-          sales_close_at?: string | null;
-          updated_at?: string;
-        };
-        Update: Partial<Database['public']['Tables']['next_draw']['Insert']>;
+        Update: Partial<Database['public']['Tables']['events']['Insert']>;
         Relationships: [];
       };
       sets: {
@@ -87,6 +61,32 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['sets']['Insert']>;
+        Relationships: [];
+      };
+      draws: {
+        Row: {
+          draw_number: number;
+          date: string;
+          time: string | null;
+          numbers: number[];
+          strong_number: number;
+          total_prizes: number | null;
+          created_at: string;
+          extra_numbers: number[] | null;
+          max_number: number;
+        };
+        Insert: {
+          draw_number: number;
+          date: string;
+          time?: string | null;
+          numbers: number[];
+          strong_number: number;
+          total_prizes?: number | null;
+          created_at?: string;
+          extra_numbers?: number[] | null;
+          max_number?: number;
+        };
+        Update: Partial<Database['public']['Tables']['draws']['Insert']>;
         Relationships: [];
       };
       matches: {
@@ -189,22 +189,26 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['push_tokens']['Insert']>;
         Relationships: [];
       };
-      events: {
+      next_draw: {
         Row: {
-          id: string;
-          user_id: string;
-          event_name: string;
-          payload: unknown;
-          created_at: string;
+          id: number;
+          draw_number: number;
+          jackpot: number;
+          double_jackpot: number | null;
+          sales_close: string | null;
+          updated_at: string;
+          sales_close_at: string | null;
         };
         Insert: {
-          id?: string;
-          user_id: string;
-          event_name: string;
-          payload?: unknown;
-          created_at?: string;
+          id?: number;
+          draw_number: number;
+          jackpot: number;
+          double_jackpot?: number | null;
+          sales_close?: string | null;
+          updated_at?: string;
+          sales_close_at?: string | null;
         };
-        Update: Partial<Database['public']['Tables']['events']['Insert']>;
+        Update: Partial<Database['public']['Tables']['next_draw']['Insert']>;
         Relationships: [];
       };
     };
