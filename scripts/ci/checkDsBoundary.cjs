@@ -8,11 +8,14 @@
 //  2. App code (app/ features/ lib/ components/) imports the DS only via the
 //     barrel '@/design-system' — deep imports are banned so the future
 //     package surface (#93) stays honest. The one sanctioned exception
-//     (DS-4, #212): .rnstorybook/ (dev-only Storybook config, outside
-//     the DS so it can supply SafeAreaProvider) may deep-import
-//     design-system/stories/* — the stories-only env context, which
-//     must not ship in the barrel. Primitives/tokens still go through
-//     the barrel there too.
+//     (DS-4, #212): a file directly in .rnstorybook/ (dev-only
+//     Storybook config, outside the DS) may deep-import one plain
+//     module directly under design-system/stories/ — the stories-only
+//     env context, which must not ship in the barrel. The exception
+//     is anchored end to end: traversal (stories/../../primitives),
+//     dot segments, subdirectories and non-canonical forms are deep
+//     imports like any other. Primitives/tokens still go through the
+//     barrel there too.
 //
 // ESLint no-restricted-imports covers the alias forms in `npm run lint`;
 // this checker also catches relative escapes (../../features/...) that
@@ -88,12 +91,25 @@ function findViolations(files) {
           violations.push({ path, spec, rule: 'ds-forbidden-import' });
         }
       } else if (!EXEMPT_DIRS.has(path.split('/')[0])) {
+        // Normalize separators for detection so a backslash specifier
+        // cannot slip past on a case-insensitive filesystem; the
+        // exception below still demands the exact canonical form.
+        const normalized = spec.replace(/\\/g, '/');
+        // The one sanctioned deep import, anchored end to end
+        // (review round 1: an unanchored prefix match let
+        // ../design-system/stories/../../primitives/Button through).
+        // Importer must sit directly in .rnstorybook/ so ../ is the
+        // repo root; the target is one plain module directly under
+        // design-system/stories/ — no dot segments, no subdirs, no
+        // double slashes. Anything else mentioning design-system/
+        // is a deep import.
         const storybookStoriesImport =
-          path.startsWith('.rnstorybook/') &&
-          /(^|\/)design-system\/stories\//.test(spec);
+          /^\.rnstorybook\/[^/]+$/.test(path) &&
+          /^(?:\.\.\/|@\/)design-system\/stories\/[A-Za-z0-9_-]+(?:\.[tj]sx?)?$/.test(spec);
         if (
           !storybookStoriesImport &&
-          (spec.startsWith('@/design-system/') || /(^|\/)design-system\//.test(spec))
+          (normalized.startsWith('@/design-system/') ||
+            /(^|\/)design-system\//i.test(normalized))
         ) {
           violations.push({ path, spec, rule: 'app-deep-ds-import' });
         }

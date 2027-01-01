@@ -1,18 +1,11 @@
 import { Text as RNText } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
-import { useTheme } from '@/design-system';
+import { radius, useTheme } from '@/design-system';
 import { story } from '../design-system/stories/storyDecorator';
 import { StoryEnvDecorator } from './StoryEnvDecorator';
 
-jest.mock('react-native-safe-area-context', () => {
-  const { View } = jest.requireActual('react-native');
-  return {
-    SafeAreaProvider: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
-    SafeAreaView: ({ children, ...props }: Record<string, unknown>) => (
-      <View {...props}>{children as React.ReactNode}</View>
-    ),
-  };
-});
+// No safe-area/gesture mocks: the decorator must not supply those
+// providers itself (the entry does), so it renders without them.
 
 function Probe() {
   const theme = useTheme();
@@ -66,5 +59,14 @@ describe('StoryEnvDecorator global toggles (DS-4, #212)', () => {
     expect(screen.getByLabelText('100%').props.accessibilityState).toEqual({ selected: true });
     fireEvent.press(screen.getByLabelText('Dark'));
     expect(screen.getByLabelText('Dark').props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it('chips meet the DS 44pt touch-target floor with the pill radius token', () => {
+    const screen = renderCatalog();
+    for (const label of ['Light', 'RTL', '200%']) {
+      const style = Object.assign({}, ...screen.getByLabelText(label).props.style);
+      expect(style.minHeight).toBeGreaterThanOrEqual(44);
+      expect(style.borderRadius).toBe(radius.pill);
+    }
   });
 });

@@ -3,8 +3,9 @@ import { StoryEnvDecorator } from './StoryEnvDecorator';
 
 /**
  * Global decorators (DS-4, #212): every story gets the scheme /
- * direction / font-scale toggles and the SafeAreaProvider the DS
- * boundary keeps outside design-system/. See StoryEnvDecorator.
+ * direction / font-scale toggles. SafeAreaProvider and
+ * GestureHandlerRootView come from the entry (index.tsx), which
+ * wraps the whole Storybook UI. See StoryEnvDecorator.
  */
 const preview: Preview = {
   decorators: [

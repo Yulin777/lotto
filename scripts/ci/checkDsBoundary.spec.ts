@@ -123,6 +123,50 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('rejects traversal through the .rnstorybook stories exception (review round 1)', () => {
+    // Every one of these passed the unanchored prefix regex.
+    const traversals = [
+      '../design-system/stories/../../primitives/Button',
+      '@/design-system/stories/../primitives/Button',
+      '../design-system/stories/../../lib/theme',
+      '../../evil/design-system/stories/x',
+      '../design-system/stories/./storyDecorator',
+      '../design-system//stories/storyDecorator',
+      '../design-system/stories/nested/storyDecorator',
+      './../design-system/stories/storyDecorator',
+      '..\\design-system\\stories\\storyDecorator',
+      '../Design-System/stories/storyDecorator',
+    ];
+    const v = findViolations(
+      traversals.map((spec) =>
+        file('.rnstorybook/StoryEnvDecorator.tsx', `import { x } from '${spec}';`),
+      ),
+    );
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(
+      traversals.map(() => 'app-deep-ds-import'),
+    );
+    // A nested .rnstorybook importer cannot claim ../ is the root.
+    const nested = findViolations([
+      file(
+        '.rnstorybook/nested/thing.tsx',
+        "import { StoryEnvProvider } from '../design-system/stories/storyDecorator';",
+      ),
+    ]);
+    expect(nested.map((x: { rule: string }) => x.rule)).toEqual(['app-deep-ds-import']);
+    // The canonical forms stay allowed: relative, alias, with extension.
+    const allowed = findViolations([
+      file(
+        '.rnstorybook/StoryEnvDecorator.tsx',
+        "import { StoryEnvProvider } from '../design-system/stories/storyDecorator';",
+      ),
+      file(
+        '.rnstorybook/preview.tsx',
+        "import { StoryEnvProvider } from '@/design-system/stories/storyDecorator.tsx';",
+      ),
+    ]);
+    expect(allowed).toEqual([]);
+  });
+
   it('rejects non-literal dynamic import/require inside DS', () => {
     const v = findViolations([
       file('design-system/primitives/Text.tsx', 'const m = await import(spec);'),

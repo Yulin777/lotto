@@ -13,11 +13,22 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
  * (metro.config.js); production bundles never import it, which the PR
  * bundle grep proves. registerRootComponent is explicit because the
  * swapped entry replaces expo-router's registration side effect.
+ *
+ * This entry is also the one place that supplies
+ * GestureHandlerRootView + SafeAreaProvider for the whole catalog
+ * (UI sheets and stories alike); the preview decorator deliberately
+ * does not repeat them.
+ *
+ * Storage keys are namespaced: Storybook persists e.g.
+ * `lastOpenedStory` into the same AsyncStorage database as the app
+ * (shared bundle id), so prefix every key with `storybook:`.
  */
+const STORAGE_PREFIX = 'storybook:';
 const StorybookUIRoot = view.getStorybookUI({
   storage: {
-    getItem: AsyncStorage.getItem,
-    setItem: AsyncStorage.setItem,
+    getItem: (key: string) => AsyncStorage.getItem(`${STORAGE_PREFIX}${key}`),
+    setItem: (key: string, value: string) =>
+      AsyncStorage.setItem(`${STORAGE_PREFIX}${key}`, value),
   },
 });
 

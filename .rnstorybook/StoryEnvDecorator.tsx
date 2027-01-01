@@ -1,16 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Text, ThemeProvider, spacing, useTheme, type Direction } from '@/design-system';
+import { Text, ThemeProvider, radius, spacing, useTheme, type Direction } from '@/design-system';
 import { StoryEnvProvider, type StoryEnv } from '../design-system/stories/storyDecorator';
 
 /**
  * Global Storybook decorator (DS-4, #212): light/dark + RTL +
- * font-scale toggles for every story, plus the providers the DS
- * boundary keeps out of design-system/ — SafeAreaProvider (Screen
- * requires an ancestor; only Screen.tsx may import safe-area inside
- * the DS) and GestureHandlerRootView for the Storybook UI's sheets.
+ * font-scale toggles for every story. GestureHandlerRootView and
+ * SafeAreaProvider are NOT repeated here: the entry
+ * (.rnstorybook/index.tsx) already wraps StorybookUIRoot in both,
+ * so stories inherit them — a nested SafeAreaProvider would measure
+ * its own frame below the toggle chrome and give Screen stories
+ * insets relative to the story area instead of the device.
  *
  * The toggles live in the decorator itself, not Storybook globals, so
  * they work on device with no web companion. They feed StoryEnv,
@@ -82,27 +82,25 @@ export function StoryEnvDecorator({ children }: { children: ReactNode }) {
   };
 
   return (
-    <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
-        <ThemeProvider
-          mode={scheme === 'story' ? 'light' : scheme}
-          onModeChange={() => {}}
-          direction={direction === 'story' ? 'ltr' : direction}
-        >
-          <Chrome
-            scheme={scheme}
-            direction={direction}
-            fontScale={fontScale}
-            onScheme={setScheme}
-            onDirection={setDirection}
-            onFontScale={setFontScale}
-          />
-        </ThemeProvider>
-        <View style={styles.story}>
-          <StoryEnvProvider value={env}>{children}</StoryEnvProvider>
-        </View>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <View style={styles.root}>
+      <ThemeProvider
+        mode={scheme === 'story' ? 'light' : scheme}
+        onModeChange={() => {}}
+        direction={direction === 'story' ? 'ltr' : direction}
+      >
+        <Chrome
+          scheme={scheme}
+          direction={direction}
+          fontScale={fontScale}
+          onScheme={setScheme}
+          onDirection={setDirection}
+          onFontScale={setFontScale}
+        />
+      </ThemeProvider>
+      <View style={styles.story}>
+        <StoryEnvProvider value={env}>{children}</StoryEnvProvider>
+      </View>
+    </View>
   );
 }
 
@@ -170,10 +168,13 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   chip: {
-    minHeight: 32,
+    // Same 44pt touch-target floor the DS holds its pressables to
+    // (MIN_TOUCH_TARGET in primitives/buttonVariants.ts; not in the
+    // barrel, so the literal is pinned by StoryEnvDecorator.spec).
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
   },
 });

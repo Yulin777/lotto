@@ -35,6 +35,19 @@ story's decorator paints the DS canvas background itself.
 All three are devDependencies: nothing in the shipped app imports
 them, and the production bundle proof below shows they stay out.
 
+Audit scope, disclosed (review round 1): `check:audit` runs
+`npm audit --omit=dev`, so the ~110 added dev packages are outside
+the CI audit gate and will not be advisory-checked there. A full
+`npm audit` could not be run from the implementation sandbox —
+the registry audit endpoint returns 403 there (policy), for the
+full and the `--omit=dev` form alike — so there is no full-audit
+result to record yet; the first full audit should be run where
+the registry allows it, and a dev-scope allowlist ratchet for
+`checkAudit.cjs` is the follow-up if Ivan wants the gate to cover
+devDependencies permanently. Mitigations in place meanwhile:
+exact pins, every added lockfile entry `dev: true`, no install
+scripts in the `@storybook/*` / `@gorhom/*` subtree.
+
 ## Dev-only entry
 
 Entry-point swapping, upstream's recommended Expo Router setup:
@@ -43,10 +56,27 @@ Entry-point swapping, upstream's recommended Expo Router setup:
 (`expo-router/entry`) for `.rnstorybook/index.tsx`. No route, no
 app-code conditional. The require is lazy — production Metro never
 loads the Storybook package at all, so a production install without
-devDependencies still bundles, and telemetry is disabled for the
-dev tool. `.rnstorybook/index.tsx` calls `registerRootComponent`
+devDependencies still bundles. Hardening (review round 1): the flag
+is honoured only when `NODE_ENV !== 'production'` (a stray
+`STORYBOOK_ENABLED=true` in a production/EAS environment is ignored
+with a warning, not swapped in — consequence: the catalog runs via
+the dev server only; `expo export` and production-profile builds
+cannot embed it, which is the point, but a standalone catalog build
+would need this guard revisited deliberately); telemetry is
+disabled; and
+`STORYBOOK_SERVER` defaults to `false`, because `withStorybook`
+otherwise starts an unauthenticated channel server on :7007 bound
+to all interfaces serving the story index — unused surface, since
+the on-device UI needs no websocket host. The `storybook` npm
+script sets the flag with unix shell syntax, like the repo's other
+unix-only scripts (`check:edge`, `test:visual`); on Windows set
+`STORYBOOK_ENABLED=true` in the environment and run `expo start`
+directly. `.rnstorybook/index.tsx` calls `registerRootComponent`
 explicitly because the swap replaces expo-router's registration
-side effect.
+side effect, supplies the catalog's single
+`GestureHandlerRootView` + `SafeAreaProvider` pair, and namespaces
+Storybook's AsyncStorage keys with a `storybook:` prefix (the dev
+entry shares the app's bundle id and storage database).
 
 `.rnstorybook/storybook.requires.ts` is generated on every
 Storybook start and committed, so a fresh clone typechecks before
@@ -54,16 +84,21 @@ Metro has run; it contains no absolute paths or host config.
 
 ## Global decorators
 
-`.rnstorybook/StoryEnvDecorator.tsx` (outside `design-system/`, so
-it can supply the `SafeAreaProvider` that `Screen` requires and the
-boundary bars from the DS) renders scheme (Story/Light/Dark),
+.rnstorybook/StoryEnvDecorator.tsx` renders scheme (Story/Light/Dark),
 direction (Story/LTR/RTL) and font-scale (85–200%) toggles above
 every story — in-decorator controls, so they work on device with no
 web companion. They feed `StoryEnv`
 (`design-system/stories/storyDecorator.tsx`): "Story" keeps the
 story's baked light/dark/RTL matrix cell, the other choices
 override it. That deep import is the boundary checker's one scoped
-exception (`.rnstorybook/` → `design-system/stories/*` only).
+exception (a file directly in `.rnstorybook/` → one plain module
+directly under `design-system/stories/`, anchored end to end so
+traversal forms like `stories/../../primitives/Button` are deep
+imports like any other). The decorator does not repeat the entry's
+providers: stories render inside `StorybookUIRoot`, already under
+the entry's `GestureHandlerRootView` + `SafeAreaProvider`, and a
+nested safe-area provider would give `Screen` stories insets
+relative to the story area instead of the device.
 
 Font scale: React Native has no API to override the OS font scale,
 so the decorator simulates it through a new `ThemeProvider`
@@ -77,14 +112,24 @@ relative.
 ## Stories in the definition of done
 
 `scripts/ci/checkDsStories.cjs` enforces it mechanically for
-`design-system/primitives/`: sibling `*.stories.tsx` with a CSF
-title, at least three stories including dark and RTL variants, and
-registration in the render-smoke spec (which pins exact story names
-and rendered node counts, so variant matrices cannot shrink
+`design-system/primitives/`. It parses rather than substring-matches
+(review round 1 reproduced fake/mislabeled stories, comment-only
+title/registration, import-without-`MODULES`, and invisible
+primitives against the first version): discovery is closed
+(`primitives/` is flat; nested/lowercase/hyphenated/`.ts`-component
+files fail instead of hiding), every named export must be a real
+`story(render, mode, direction)` call with literal dark/RTL
+arguments matching its name, the CSF meta must carry
+`title: 'Primitives/<Name>'` and `component: <Name>` outside
+comments, and registration is verified in all three places both
+directions — namespace import, `MODULES` entry with the imported
+alias, and `EXPECTED` pins naming exactly the story exports (which
+also pin rendered node counts, so variant matrices cannot shrink
 silently). It runs in CI through its Jest spec's real-tree
 assertion, the same wiring as the boundary checker, since ci.yml
 has no step for either; `npm run check:ds-stories` runs it
-directly. Positive-control fixtures prove each rule can fail.
+directly. Positive-control fixtures, including the review's
+evasion reproductions, prove each rule can fail.
 
 ## Alternatives considered
 
