@@ -2,6 +2,7 @@ import { parseLottoResults } from '../../../lib/paisParser.ts';
 import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
+import { createLogger, type Logger } from '../_shared/log.ts';
 
 const PAIS_BASE_URL =
   'https://www.pais.co.il/lotto/showMoreResults.aspx';
@@ -12,6 +13,9 @@ const MAX_CONSECUTIVE_ERRORS = 3;
 const MAX_BATCHES = 50; // Safety cap (~5000 draws)
 
 Deno.serve(async (req) => {
+  // Declared outside the try so the catch can log with it (#99). withDraw returns a new logger
+  // with the draw replaced, so each batch reassigns this one instead of nesting stamps.
+  let log: Logger = createLogger('seedHistoricalDraws');
   try {
     // Auth check
     const authHeader = req.headers.get('Authorization');
@@ -42,11 +46,11 @@ Deno.serve(async (req) => {
           signal: AbortSignal.timeout(10_000),
         });
       } catch (fetchErr) {
-        console.error(`[seedHistoricalDraws] Batch ${batchNum}: fetch failed:`, fetchErr);
+        log.error(`Batch ${batchNum}: fetch failed:`, fetchErr);
         totalFetchErrors++;
         consecutiveErrors++;
         if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
-          console.error(`[seedHistoricalDraws] ${MAX_CONSECUTIVE_ERRORS} consecutive errors, stopping`);
+          log.error(`${MAX_CONSECUTIVE_ERRORS} consecutive errors, stopping`);
           break;
         }
         fromIndex += BATCH_SIZE;
@@ -56,11 +60,11 @@ Deno.serve(async (req) => {
 
       if (!response.ok) {
         await response.body?.cancel();
-        console.error(`[seedHistoricalDraws] Batch ${batchNum}: Pais returned HTTP ${response.status}`);
+        log.error(`Batch ${batchNum}: Pais returned HTTP ${response.status}`);
         totalFetchErrors++;
         consecutiveErrors++;
         if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
-          console.error(`[seedHistoricalDraws] ${MAX_CONSECUTIVE_ERRORS} consecutive errors, stopping`);
+          log.error(`${MAX_CONSECUTIVE_ERRORS} consecutive errors, stopping`);
           break;
         }
         fromIndex += BATCH_SIZE;
@@ -75,7 +79,7 @@ Deno.serve(async (req) => {
       const result = parseLottoResults(html);
 
       if (!result.ok) {
-        console.error(`[seedHistoricalDraws] Batch ${batchNum}: parse failed: ${result.error.reason}`);
+        log.error(`Batch ${batchNum}: parse failed: ${result.error.reason}`);
         totalParseErrors++;
         // Complete parse failure likely means we've gone past all draws
         break;
@@ -83,13 +87,14 @@ Deno.serve(async (req) => {
 
       const draws = result.data;
       if (draws.length === 0) {
-        console.log(`[seedHistoricalDraws] Batch ${batchNum}: 0 draws returned, stopping`);
+        log.info(`Batch ${batchNum}: 0 draws returned, stopping`);
         break;
       }
 
       // Use raw parsed count for batch termination (before filtering)
       const rawParsedCount = draws.length;
       totalFetched += rawParsedCount;
+      log = log.withDraw(Math.min(...draws.map((d) => d.drawNumber)));
 
       // Filter to draws >= 2254 (post-Strong Number change)
       const eligible = draws.filter((d) => d.drawNumber >= MIN_DRAW_NUMBER);
@@ -109,7 +114,7 @@ Deno.serve(async (req) => {
           .select('draw_number');
 
         if (error) {
-          console.error(`[seedHistoricalDraws] Batch ${batchNum}: DB error: ${error.message}`);
+          log.error(`Batch ${batchNum}: DB error: ${error.message}`);
           totalDbErrors++;
         } else {
           const inserted = Array.isArray(data) ? data.length : 0;
@@ -119,14 +124,14 @@ Deno.serve(async (req) => {
         }
       }
 
-      console.log(
-        `[seedHistoricalDraws] Batch ${batchNum}: parsed ${rawParsedCount}, eligible ${eligible.length} (>= ${MIN_DRAW_NUMBER}), total fetched ${totalFetched}`
+      log.info(
+        `Batch ${batchNum}: parsed ${rawParsedCount}, eligible ${eligible.length} (>= ${MIN_DRAW_NUMBER}), total fetched ${totalFetched}`
       );
 
       // Stop if fewer than BATCH_SIZE draws returned (last batch)
       // Use rawParsedCount (before filtering) to avoid premature termination
       if (rawParsedCount < BATCH_SIZE) {
-        console.log(`[seedHistoricalDraws] Last batch (${rawParsedCount} < ${BATCH_SIZE}), stopping`);
+        log.info(`Last batch (${rawParsedCount} < ${BATCH_SIZE}), stopping`);
         break;
       }
 
@@ -143,10 +148,10 @@ Deno.serve(async (req) => {
       totalDbErrors,
       batches: batchNum,
     };
-    console.log('[seedHistoricalDraws] Complete:', summary);
+    log.info('Complete:', summary);
     return jsonResponse(summary);
   } catch (error) {
-    console.error('[seedHistoricalDraws] Unexpected error:', error);
+    log.error('Unexpected error:', error);
     return jsonResponse({ error: true, reason: 'Unexpected error' }, 500);
   }
 });

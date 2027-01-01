@@ -12,6 +12,7 @@ const PIPELINE = [
   ['computeMatches', 'supabase/functions/computeMatches/index.ts'],
   ['sendNotifications', 'supabase/functions/sendNotifications/index.ts'],
   ['precomputeAnalytics', 'supabase/functions/precomputeAnalytics/index.ts'],
+  ['seedHistoricalDraws', 'supabase/functions/seedHistoricalDraws/index.ts'],
 ] as const;
 
 describe('pipeline logging (#99)', () => {
@@ -31,6 +32,14 @@ describe('pipeline logging (#99)', () => {
     expect(source).not.toMatch(new RegExp(`\\nconst log = createLogger\\('${name}'\\)`));
     const handler = source.slice(source.indexOf('Deno.serve'));
     expect(handler).toContain(`createLogger('${name}'`);
+  });
+
+  it('the seed stamps each batch with the oldest draw in it', () => {
+    // A seed run walks thousands of draws; without the stamp its lines cannot be tied to the
+    // draw they were about, which is the whole point of the correlation id (#99).
+    expect(read('supabase/functions/seedHistoricalDraws/index.ts')).toMatch(
+      /log = log\.withDraw\(Math\.min\(\.\.\.draws\.map/,
+    );
   });
 
   it('the draw is stamped with an immutable withDraw, never a mutable setter', () => {
