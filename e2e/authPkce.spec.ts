@@ -23,6 +23,25 @@ test('web: callback with implicit-flow tokens is refused and scrubbed', async ({
   expect(tokenCalls.filter((c) => c.includes('/auth/v1/user') || c.includes('/auth/v1/token'))).toEqual([]);
 });
 
+test('web: a PKCE code return reaches the exchange and leaves a clean URL', async ({ page }) => {
+  await mockSupabase(page);
+  const tokenCalls: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/auth/v1/')) tokenCalls.push(new URL(req.url()).pathname);
+  });
+
+  await page.goto('/auth/callback?code=one-time-code');
+
+  // The exchange is the point: a callback that never parses its code shows the
+  // same "Sign-in failed" and a clean URL, which is how a broken parse passed
+  // for a working refusal before (#270).
+  await expect.poll(() => tokenCalls.filter((p) => p.includes('/auth/v1/token')).length, {
+    timeout: 10_000,
+  }).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).search).toBe('');
+});
+
 test('web: Google sign-in starts a PKCE flow (code_challenge in the authorize URL)', async ({ page }) => {
   await mockSupabase(page);
   let authorizeUrl = '';

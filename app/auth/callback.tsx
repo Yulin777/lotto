@@ -37,14 +37,13 @@ function scrubAuthParamsFromUrl() {
 }
 
 /**
- * Scrub, then scrub again once the router has had its turn. The router syncs
- * history on mount, so a single one-shot replace can be undone by a sync that
- * was already scheduled; the second pass runs after it.
+ * Re-assert the clean URL once the router has had its turn. It must not scrub
+ * before the effect below reads `window.location.href`, or a legitimate
+ * `?code=` return parses as empty and is never exchanged (#270).
  */
-function useScrubOnMount() {
+function useScrubReassert() {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    scrubAuthParamsFromUrl();
     const timer = setTimeout(scrubAuthParamsFromUrl, 0);
     return () => clearTimeout(timer);
   }, []);
@@ -68,7 +67,7 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { t } = useTranslation();
-  useScrubOnMount();
+  useScrubReassert();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Every failure also drops code/tokens from the address bar and history (web).
   const setError = (message: string | null) => {
