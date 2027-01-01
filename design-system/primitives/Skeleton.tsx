@@ -34,10 +34,9 @@ const STATIC_OPACITY = 0.5;
 
 /**
  * One shared pulse for every Skeleton instance: a heatmap of 37
- * placeholders gets one loop and one AccessibilityInfo subscription
- * per instance only for the reduced-motion flag, and staggered
- * mounts stay in sync. Refcounted; the loop stops with the last
- * animated instance.
+ * placeholders gets one loop and one shared AccessibilityInfo
+ * subscription, and staggered mounts stay in sync. Refcounted;
+ * the loop stops with the last animated instance.
  */
 const sharedOpacity = new Animated.Value(PULSE_MIN_OPACITY);
 let animatedInstances = 0;
@@ -52,6 +51,7 @@ let sharedLoop: Animated.CompositeAnimation | null = null;
 let reduceMotionFlag: boolean | null = null;
 const flagListeners = new Set<() => void>();
 let flagSubscription: { remove: () => void } | null = null;
+let flagGeneration = 0;
 
 function setReduceMotionFlag(value: boolean): void {
   if (reduceMotionFlag === value) return;
@@ -62,9 +62,15 @@ function setReduceMotionFlag(value: boolean): void {
 function subscribeReduceMotion(listener: () => void): () => void {
   flagListeners.add(listener);
   if (flagSubscription === null) {
+    const generation = ++flagGeneration;
     AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      // Ignore the initial read if an event already settled it.
-      if (reduceMotionFlag === null) setReduceMotionFlag(enabled);
+      // Ignore the initial read if an event already settled it, or
+      // if this subscription generation was torn down and replaced
+      // (unmount-all + remount) before the read resolved — a stale
+      // promise must not settle the fresh generation's flag.
+      if (generation === flagGeneration && reduceMotionFlag === null) {
+        setReduceMotionFlag(enabled);
+      }
     });
     flagSubscription = AccessibilityInfo.addEventListener(
       'reduceMotionChanged',
@@ -77,6 +83,7 @@ function subscribeReduceMotion(listener: () => void): () => void {
       flagSubscription.remove();
       flagSubscription = null;
       reduceMotionFlag = null;
+      flagGeneration += 1;
     }
   };
 }

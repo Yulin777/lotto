@@ -151,6 +151,24 @@ describe('design-system Skeleton', () => {
     expect(s.aspectRatio).toBe(1);
   });
 
+  it('stale initial read from a torn-down generation cannot settle the fresh flag', async () => {
+    const resolvers: ((v: boolean) => void)[] = [];
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockImplementation(() => new Promise<boolean>((res) => { resolvers.push(res); }));
+    const loopSpy = jest.spyOn(Animated, 'loop');
+    const first = renderSkeleton(<Skeleton testID="a" />);
+    first.unmount();
+    const second = renderSkeleton(<Skeleton testID="b" />);
+    expect(resolvers).toHaveLength(2);
+    // Stale first-generation read resolves false; fresh read says
+    // reduced motion is on. The stale result must be ignored.
+    await act(async () => resolvers[0](false));
+    await act(async () => resolvers[1](true));
+    expect(loopSpy).not.toHaveBeenCalled();
+    expect(flat(host(second, 'b')).opacity).toBe(0.5);
+  });
+
   it('cast style cannot resize or recolor the placeholder', async () => {
     const r = renderSkeleton(
       <Skeleton

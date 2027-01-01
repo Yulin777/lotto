@@ -153,7 +153,9 @@ only in `alignSelf` — all pinned in layoutStyle.spec.ts):
   fill because the tone color fails AA there in light; the
   full-strength tone carries border + icon. No live region.
 - `EmptyState icon title body action` — centered zero-data
-  composition; title is a header, icon circle decorative.
+  composition; title is a header, icon circle decorative
+  (secondary tone by default). Parity note: unlike Chip/Badge it
+  takes no `accessibilityLabel` — title/body are the text.
 - `Skeleton shape width height` — loading placeholder in the
   `skeleton` token, decorative for assistive tech, pulse respects
   OS reduced motion live (RN core Animated; reanimated stays
