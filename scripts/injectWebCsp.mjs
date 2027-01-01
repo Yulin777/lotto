@@ -11,6 +11,13 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const htmlPath = path.join(root, process.argv[2] || 'dist', 'index.html');
 const src = fs.readFileSync(path.join(root, 'lib', 'webCsp.ts'), 'utf8');
 
+const { buildPolicyFromSource, readCspLiterals } = require('./ci/webCspPolicy.cjs');
+
+// The substituted values come from lib/webCsp.ts too, not copies of it: see
+// readCspLiterals(). Copying them was the same drift the template extraction
+// prevents, one level down.
+const literals = readCspLiterals(src);
+
 function envUrl() {
   if (process.env.EXPO_PUBLIC_SUPABASE_URL) return process.env.EXPO_PUBLIC_SUPABASE_URL;
   const envFile = path.join(root, '.env');
@@ -19,7 +26,7 @@ function envUrl() {
   return m ? m[1].trim().replace(/^["']|["']$/g, '') : undefined;
 }
 
-let origin = 'https://*.supabase.co';
+let origin = literals.supabaseWildcard;
 try {
   const u = envUrl();
   if (u) origin = new URL(u).origin;
@@ -27,10 +34,9 @@ try {
 
 // Captcha origins are added only when a site key is configured, matching
 // captchaCspOrigins() in lib/webCsp.ts (#49).
-const captcha = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ? ' https://challenges.cloudflare.com' : '';
-const frameSrc = captcha ? 'frame-src https://challenges.cloudflare.com; ' : '';
+const captcha = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ? literals.captchaOrigins : '';
+const frameSrc = captcha ? literals.captchaFrameSrc : '';
 
-const { buildPolicyFromSource } = require('./ci/webCspPolicy.cjs');
 const csp = buildPolicyFromSource(src, { origin, captcha, frameSrc });
 if (!csp.includes("script-src 'self'")) throw new Error('injectWebCsp: unexpected policy');
 

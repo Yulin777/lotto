@@ -1,14 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildWebCsp, captchaFrameSrc } from '../../lib/webCsp';
+import { buildWebCsp, captchaCspOrigins, captchaFrameSrc, supabaseOrigin } from '../../lib/webCsp';
 
 // Shared with scripts/injectWebCsp.mjs: the same extraction the shipped page uses.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { buildPolicyFromSource } = require('./webCspPolicy.cjs') as {
+const { buildPolicyFromSource, readCspLiterals } = require('./webCspPolicy.cjs') as {
   buildPolicyFromSource: (
     source: string,
     values: { origin: string; captcha: string; frameSrc: string },
   ) => string;
+  readCspLiterals: (source: string) => {
+    supabaseWildcard: string;
+    captchaOrigins: string;
+    captchaFrameSrc: string;
+  };
 };
 
 // #48: the web session lives in localStorage, so the web page ships a
@@ -39,6 +44,13 @@ describe('web Content-Security-Policy (#48)', () => {
       });
       expect(injected).toBe(policyFor(captcha));
     }
+  });
+
+  it("substitutes the app's own literals instead of copies (#49 review follow-up)", () => {
+    const literals = readCspLiterals(html);
+    expect(literals.captchaOrigins).toBe(captchaCspOrigins(true));
+    expect(literals.captchaFrameSrc).toBe(captchaFrameSrc(captchaCspOrigins(true)));
+    expect(literals.supabaseWildcard).toBe(supabaseOrigin(undefined));
   });
 
   it('carries the Turnstile origins when captcha is configured', () => {
@@ -83,6 +95,12 @@ describe('exported HTML carries the CSP (#48)', () => {
   it('puts the policy first in head and reads it from lib/webCsp.ts', () => {
     expect(inject).toMatch(/<head/);
     expect(inject).toMatch(/lib', 'webCsp\.ts'/);
+  });
+
+  it('reads those literals from lib/webCsp.ts rather than keeping its own copies', () => {
+    expect(inject).toMatch(/readCspLiterals/);
+    expect(inject).not.toContain('challenges.cloudflare.com');
+    expect(inject).not.toContain('*.supabase.co');
   });
 
   it('limits images to this site and Google profile photos, and blocks base and forms', () => {
