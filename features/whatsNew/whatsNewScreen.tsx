@@ -1,7 +1,7 @@
 import { ScrollView, Text, View, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { X } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTheme } from '@/lib/theme';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
@@ -34,7 +34,7 @@ export function WhatsNewScreen() {
           accessibilityLabel={t('common.close')}
           style={[styles.close, { backgroundColor: colors.surfaceSecondary }]}
         >
-          <X size={18} color={colors.textSecondary} />
+          <icons.X size={18} color={colors.textSecondary} />
         </Pressable>
       </View>
 

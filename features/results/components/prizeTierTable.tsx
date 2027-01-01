@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { formatJackpotFull } from '@/lib/jackpotFormat';
@@ -23,7 +23,7 @@ export function PrizeTierTable({ drawNumber }: { drawNumber: number | null }) {
   const { views, isLoading, isError } = useDrawPrizes(drawNumber);
   const { jackpot } = useJackpot();
 
-  const ChevronIcon = expanded ? ChevronUp : ChevronDown;
+  const ChevronIcon = expanded ? icons.ChevronUp : icons.ChevronDown;
   // The 6 + Strong row is the jackpot line above the columns, so the columns start at 6.
   const payoutRows = views.filter((view) => view.tier !== '6+strong');
   // Every lotto draw carries every tier, so the samples are close; the smallest one

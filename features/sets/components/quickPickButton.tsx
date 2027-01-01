@@ -1,6 +1,6 @@
 import { useTranslation } from '@/lib/i18n';
 import { Pressable, Text } from 'react-native';
-import { Dices } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
@@ -33,7 +33,7 @@ export function QuickPickButton({ onQuickPick, disabled }: QuickPickButtonProps)
         opacity: disabled ? 0.4 : 1,
       }}
     >
-      <Dices size={17} color={colors.primaryText} strokeWidth={2}  />
+      <icons.Dices size={17} color={colors.primaryText} strokeWidth={2}  />
       <Text style={{ fontSize: 15, fontWeight: '600', color: colors.primaryText }}>
         {t('common.quickPick')}
       </Text>

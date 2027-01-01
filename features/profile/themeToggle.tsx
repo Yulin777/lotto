@@ -7,14 +7,14 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Monitor, Sun, Moon } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTheme, type ThemeMode } from '@/lib/theme';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 
-const options: { labelKey: TranslationKey; value: ThemeMode; icon: typeof Sun }[] = [
-  { labelKey: 'theme.system', value: 'system', icon: Monitor },
-  { labelKey: 'theme.light', value: 'light', icon: Sun },
-  { labelKey: 'theme.dark', value: 'dark', icon: Moon },
+const options: { labelKey: TranslationKey; value: ThemeMode; icon: typeof icons.Sun }[] = [
+  { labelKey: 'theme.system', value: 'system', icon: icons.Monitor },
+  { labelKey: 'theme.light', value: 'light', icon: icons.Sun },
+  { labelKey: 'theme.dark', value: 'dark', icon: icons.Moon },
 ];
 
 export function ThemeToggle() {

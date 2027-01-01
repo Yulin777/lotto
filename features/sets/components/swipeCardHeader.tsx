@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { Sparkles } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { AppliedFiltersList } from './filterDetails';
@@ -59,7 +59,7 @@ export function SwipeCardHeader({
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
           >
-            <Sparkles size={12} color={colors.accent} />
+            <icons.Sparkles size={12} color={colors.accent} />
             <Text
               style={{
                 color: showFilters ? colors.text : colors.textSecondary,
@@ -73,7 +73,7 @@ export function SwipeCardHeader({
           </Pressable>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Sparkles size={12} color={colors.accent} />
+            <icons.Sparkles size={12} color={colors.accent} />
             <Text
               style={{
                 color: colors.textSecondary,

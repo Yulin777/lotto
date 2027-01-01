@@ -1,6 +1,6 @@
 import { useTranslation } from '@/lib/i18n';
 import { View, Text, Pressable } from 'react-native';
-import { Bell } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { registerForPushNotifications } from './notificationService';
 import { useUIStore } from '@/features/ui/uiStore';
 import { useTheme } from '@/lib/theme';
@@ -41,7 +41,7 @@ export function NotificationPrompt({ onDismiss }: NotificationPromptProps) {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <Bell size={18} color={colors.accent} />
+        <icons.Bell size={18} color={colors.accent} />
         <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '600', flex: 1 }}>
           {t('notifications.prompt')}
         </Text>

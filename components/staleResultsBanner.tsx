@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { CircleAlert } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
@@ -29,7 +29,7 @@ export function StaleResultsBanner() {
       accessibilityRole="alert"
       style={[styles.bar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}
     >
-      <CircleAlert size={13} color={colors.textSecondary} />
+      <icons.CircleAlert size={13} color={colors.textSecondary} />
       <Text style={[styles.text, { color: colors.textSecondary }]}>
         {t('common.staleResultsBanner')}
       </Text>

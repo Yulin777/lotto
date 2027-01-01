@@ -28,8 +28,25 @@ In-app first (#85), extract later (#93). Decision record:
   The checker also bans computed `require()`/`import()` specifiers
   in non-spec code (variable/concatenation/template substitution),
   which would otherwise evade the deep-import ban by indirection.
+- App-side lucide ban (DS-9, #217; D3): no file outside
+  `design-system/icons.ts` imports `lucide-react-native` — app code
+  and specs consume glyphs through `icons.*` from the barrel
+  (`CircleAlert` joined the curated set for the stale-results
+  banner). `jest.mock('lucide-react-native', ...)` in specs is not
+  an import and stays legal: it mocks the one module `icons.ts`
+  re-exports. Enforced by the ESLint gate above plus the boundary
+  checker (`app-lucide-outside-icons`), both with positive-control
+  fixtures, and both cover `e2e/` and `scripts/` too (tooling has
+  no glyph business; fixture strings naming the package are not
+  imports). A `node_modules/lucide-react-native` path segment in a
+  relative/alias specifier counts as importing the package — the
+  checker half catches that spelling, which ESLint patterns
+  cannot express.
 - `lib/theme.ts` is a transition shim re-exporting DS tokens/theme for
-  unmigrated screens. It shrinks as screens migrate and is deleted in DS-9.
+  unmigrated screens. It was slated for deletion in DS-9, but 74
+  files still import it and most screens are unmigrated, so it
+  stays until migration actually empties it; DS-9 does not claim
+  otherwise.
 
 ## Tokens
 
@@ -48,9 +65,9 @@ store into the provider in `app/_layout.tsx`.
 
 `Text`, `Button`, `IconButton`, plus the `Icon` wrapper for the curated
 lucide set (D3). Composition-first: children/icon slots, variant props,
-no `iconName` strings. Note D3 curation is enforced inside the DS by
-boundary lint; app code can still import lucide directly until the
-DS-9 ratchet bans it outside the barrel — migrate through `icons.*`.
+no `iconName` strings. D3 curation is enforced on both sides since DS-9: inside the DS by
+boundary lint, and app-side by the lucide ban above — glyphs come
+through `icons.*` or not at all.
 
 - `Text variant tone align weight` — type-scale step + semantic tone +
   logical alignment (`start` default, follows injected direction).
@@ -380,6 +397,45 @@ one decorator each (in `design-system/stories/`, outside the shipped
 primitives); a render-smoke spec renders every story export and pins the story
 name set + rendered node count per story, so dropping a variant/state
 from a matrix fails the spec.
+
+## DS-9 ratchet (#217)
+
+- Migrated screens are locked in by `scripts/ci/checkDsUsage.cjs`
+  (`npm run lint:ds-usage`, in CI via its Jest spec): the list is
+  exactly `app/modal/upgrade.tsx` (DS-5 proof) and
+  `features/sets/components/deleteConfirmSheet.tsx` (DS-7 shell,
+  DS-9 content on DS Text/Button). A migrated file must
+  value-import Text from the barrel (a type-only import or a
+  re-export renders nothing and does not count), must not import
+  raw RN Text in any direct spelling (named, aliased,
+  re-exported, default/namespace member or bracket access
+  (incl. parenthesized `(RN).Text` and `RN['Text' as const]`),
+  namespace/require-destructured (incl. the assignment form
+  `({ Text: Raw } = require(...))`), `require(...).Text`, compact
+  `import{Text}from'...'`, literal dynamic
+  `import('react-native')`, or a `node_modules/` path specifier
+  with dot segments resolved; indirect dataflow taint is an
+  accepted residual of the regex checker), and must hold no
+  `inlineStyleBaseline.json` entry, so the inline-style gate
+  fails on the first new over-budget style. Screens that merely
+  consume a primitive (guruFilterCards' sliders) or the
+  ThemeProvider (`app/_layout.tsx`) are not migrated and stay off
+  the list until their content moves. Baselines only shrank:
+  inline styles 150 -> 147 (delete-confirm's 3), full-ESLint
+  ratchet 101 -> 100 (setCard's unused Sparkles import).
+- Expo-template leftovers (`Themed`, `StyledText`,
+  `EditScreenInfo`) were already deleted in #60; DS-9 verified
+  no callers remain and `scripts/ci/noDeadCode.spec.ts` keeps
+  them out. `components/themedPressable.tsx` is a live app
+  component, not a template leftover, and stays until its
+  callers migrate to Button.
+- Standalone typecheck: `design-system/tsconfig.json` +
+  `npm run typecheck:ds` type-checks the shipped DS surface
+  (specs/stories excluded) with no `@/` paths and no ambient
+  app/Jest types — extraction insurance for #93. It runs in CI
+  through `scripts/ci/dsStandaloneTsc.spec.ts` under Jest
+  (ci.yml has no step for it and the PAT cannot edit workflows),
+  with a positive-control fixture that must fail.
 
 ## Storybook (DS-4, #212)
 

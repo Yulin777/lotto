@@ -57,6 +57,96 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('rejects app-side lucide imports outside icons.ts (DS-9, D3)', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.tsx', "import { User } from 'lucide-react-native';"),
+      file('app/(tabs)/_layout.tsx', "import { Plus } from 'lucide-react-native/dist/esm/icons/plus';"),
+      file('components/proGate.tsx', "const { Lock } = require('lucide-react-native');"),
+      file('features/profile/profileScreen.spec.tsx', "import { User } from 'lucide-react-native';"),
+      file('.rnstorybook/preview.tsx', "import { X } from 'lucide-react-native';"),
+      file('design-system/primitives/Icon.tsx', "import { Check } from 'lucide-react-native/dist/esm/icons/check';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'ds-lucide-outside-icons',
+    ]);
+  });
+
+  it('rejects lucide via node_modules path specifiers (review R1)', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.tsx', "import { User } from '../../node_modules/lucide-react-native';"),
+      file('features/profile/profileScreen.tsx', "import { User } from '@/node_modules/lucide-react-native';"),
+      file('app/(tabs)/_layout.tsx', "import { Plus } from '../../node_modules/lucide-react-native/dist/esm/icons/plus';"),
+      file('design-system/primitives/Button.tsx', "import { Check } from '../../node_modules/lucide-react-native';"),
+      // The one sanctioned importer stays sanctioned in any spelling.
+      file('design-system/icons.ts', "export { Check } from '../node_modules/lucide-react-native';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'ds-lucide-outside-icons',
+    ]);
+  });
+
+  it('resolves dot/empty/.. segments after node_modules (review R2)', () => {
+    const v = findViolations([
+      file('scripts/thing.cjs', "const { User } = require('../../node_modules/./lucide-react-native');"),
+      file('features/profile/profileScreen.tsx', "import { User } from '../../node_modules//lucide-react-native';"),
+      file('app/x.tsx', "const m = await import('../../node_modules/react-native/../lucide-react-native');\nvoid m;"),
+      // The sanctioned importer stays sanctioned in dot-segment
+      // spelling, and DS peer identity is judged the same way:
+      // Screen may import safe-area through a dot segment, Card
+      // may not through a popped segment.
+      file('design-system/icons.ts', "export { Check } from '../node_modules/./lucide-react-native';"),
+      file('design-system/primitives/Screen.tsx', "import { SafeAreaView } from '../../node_modules/./react-native-safe-area-context';"),
+      file('design-system/primitives/Card.tsx', "import { SafeAreaView } from '../../node_modules/foo/../react-native-safe-area-context';"),
+      // Escaping above the package root is not lucide: the
+      // icons.ts traversal actually imports lib/theme and is a
+      // forbidden DS import, not a sanctioned lucide import;
+      // the app-side form names no banned package at all.
+      file('design-system/icons.ts', "export { x } from '../node_modules/lucide-react-native/../../lib/theme';"),
+      file('features/profile/profileScreen.tsx', "import { x } from '../../node_modules/lucide-react-native/../../lib/theme';"),
+    ]);
+    expect(v.map((x: { path: string; rule: string }) => [x.path, x.rule])).toEqual([
+      ['scripts/thing.cjs', 'app-lucide-outside-icons'],
+      ['features/profile/profileScreen.tsx', 'app-lucide-outside-icons'],
+      ['app/x.tsx', 'app-lucide-outside-icons'],
+      ['design-system/primitives/Card.tsx', 'ds-safearea-outside-screen'],
+      ['design-system/icons.ts', 'ds-forbidden-import'],
+    ]);
+  });
+
+  it('rejects lucide imports in e2e/ and scripts/ too (review R1)', () => {
+    const v = findViolations([
+      file('e2e/flows.spec.ts', "import { User } from 'lucide-react-native';"),
+      file('scripts/thing.cjs', "const { User } = require('lucide-react-native');"),
+      file('scripts/ci/thing.spec.ts', "import { User } from '../../node_modules/lucide-react-native';"),
+      // Fixture strings naming the package are not imports.
+      file('scripts/ci/thing.spec.ts', 'const s = "import { User } from \'lucide-react-native\'";\nvoid s;'),
+      // The deep-import tooling exemption is unchanged.
+      file('scripts/fixture.ts', "import { spacing } from '@/design-system/tokens/scales';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+    ]);
+  });
+
+  it('allows icons.* barrel consumption and jest.mock of the lucide module (DS-9)', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.tsx', "import { icons } from '@/design-system';\nconst u = icons.User;"),
+      file('features/sets/components/saveButton.spec.tsx', "jest.mock('lucide-react-native', () => ({}));"),
+      file('design-system/icons.ts', "export { Check } from 'lucide-react-native';"),
+    ]);
+    expect(v).toEqual([]);
+  });
+
   it('rejects app deep imports into the DS', () => {
     const v = findViolations([
       file('features/profile/profileScreen.tsx', "import { spacing } from '@/design-system/tokens/scales';"),
@@ -261,6 +351,11 @@ describe('checkDsBoundary', () => {
       );
       fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true });
       fs.writeFileSync(path.join(tmp, 'scripts', 'fixture.ts'), "import { spacing } from '@/design-system/tokens/scales';");
+      // e2e/ and scripts/ are collected for the lucide ban even
+      // though deep imports there stay exempt (review R1).
+      fs.writeFileSync(path.join(tmp, 'scripts', 'glyph.cjs'), "const { User } = require('lucide-react-native');");
+      fs.mkdirSync(path.join(tmp, 'e2e'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'e2e', 'glyph.spec.ts'), "import { User } from 'lucide-react-native';");
       // .rnstorybook is scanned despite the dot prefix (DS-4).
       fs.mkdirSync(path.join(tmp, '.rnstorybook'), { recursive: true });
       fs.writeFileSync(
@@ -271,7 +366,9 @@ describe('checkDsBoundary', () => {
       expect(v.map((x: { path: string }) => x.path).sort()).toEqual([
         '.rnstorybook/evil.tsx',
         'design-system/docs/evil.ts',
+        'e2e/glyph.spec.ts',
         'features/scripts/evil.ts',
+        'scripts/glyph.cjs',
       ]);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
@@ -329,5 +426,32 @@ describe('checkDsBoundary review-round-3 JSX closing tags', () => {
       ['app/c.tsx', 'dynamic-import-specifier'],
       ['app/d.tsx', 'dynamic-import-specifier'],
     ]);
+  });
+});
+
+describe('specifierIdentity (shared by both DS gates, review R2)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { effectiveSpecifier } = require('./specifierIdentity.cjs');
+
+  it('resolves the segment stack after node_modules', () => {
+    expect(effectiveSpecifier('../../node_modules/lucide-react-native')).toBe('lucide-react-native');
+    expect(effectiveSpecifier('../../node_modules/./lucide-react-native')).toBe('lucide-react-native');
+    expect(effectiveSpecifier('../../node_modules//lucide-react-native')).toBe('lucide-react-native');
+    expect(effectiveSpecifier('../../node_modules/foo/../lucide-react-native')).toBe('lucide-react-native');
+    expect(effectiveSpecifier('../../node_modules/react-native/../lucide-react-native/dist/x')).toBe(
+      'lucide-react-native/dist/x',
+    );
+    expect(effectiveSpecifier('..\\node_modules\\.\\lucide-react-native')).toBe('lucide-react-native');
+  });
+
+  it('escaping above the package root is not that package', () => {
+    expect(effectiveSpecifier('../node_modules/lucide-react-native/../../lib/theme')).toBe('../lib/theme');
+    expect(effectiveSpecifier('../../node_modules/foo/../../lib/theme')).toBe('../lib/theme');
+  });
+
+  it('leaves specifiers without node_modules separator-normalized only', () => {
+    expect(effectiveSpecifier('lucide-react-native')).toBe('lucide-react-native');
+    expect(effectiveSpecifier('../tokens')).toBe('../tokens');
+    expect(effectiveSpecifier('@/design-system')).toBe('@/design-system');
   });
 });

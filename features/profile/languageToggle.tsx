@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, Modal, Pressable, View } from 'react-native';
-import { ChevronDown } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/lib/theme';
 import { useTranslation, SUPPORTED_LANGUAGES, type AppLanguage } from '@/lib/i18n';
@@ -55,7 +55,7 @@ export function LanguageToggle() {
         }}
       >
         <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>{current}</Text>
-        <ChevronDown size={16} color={colors.textSecondary} strokeWidth={1.8} />
+        <icons.ChevronDown size={16} color={colors.textSecondary} strokeWidth={1.8} />
       </ThemedPressable>
 
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>

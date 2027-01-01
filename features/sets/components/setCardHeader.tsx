@@ -1,5 +1,5 @@
 import { View, Text, Pressable } from 'react-native';
-import { Pin, Sparkles } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTheme } from '@/lib/theme';
 import type { CounterProps } from './filterDetails';
 
@@ -61,7 +61,7 @@ export function SetCardHeader({
             delayLongPress={400}
             style={badgeStyle}
           >
-            {isGuruPick && <Sparkles size={11} color={colors.accent} />}
+            {isGuruPick && <icons.Sparkles size={11} color={colors.accent} />}
             <Text
               style={{
                 fontSize: 11.5,
@@ -74,7 +74,7 @@ export function SetCardHeader({
           </Pressable>
         ) : (
           <View style={badgeStyle}>
-            {isGuruPick && <Sparkles size={11} color={colors.accent} />}
+            {isGuruPick && <icons.Sparkles size={11} color={colors.accent} />}
             <Text
               style={{
                 fontSize: 11.5,
@@ -86,7 +86,7 @@ export function SetCardHeader({
             </Text>
           </View>
         )}
-        {isPinned && <Pin size={13} color={colors.strong} />}
+        {isPinned && <icons.Pin size={13} color={colors.strong} />}
       </View>
       <Text
         style={{

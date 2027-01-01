@@ -2,7 +2,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { Alert, Linking, Platform, StyleSheet } from 'react-native';
-import { User as UserIcon } from 'lucide-react-native';
+import { icons } from '@/design-system';
 
 import { ProfileScreen } from './profileScreen';
 import { unregisterPushNotifications } from '@/features/notifications';
@@ -122,7 +122,7 @@ describe('ProfileScreen', () => {
       expect(image.props.source).toEqual({ uri: photo });
       expect(image.props.style.borderRadius).toBe(21);
       fireEvent(image, 'load');
-      expect(view.UNSAFE_queryAllByType(UserIcon)).toHaveLength(0);
+      expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(0);
     });
 
     it('shows linked Google details in Hebrew with right-aligned web text', () => {
@@ -142,7 +142,7 @@ describe('ProfileScreen', () => {
       expect(image.props.style.borderRadius).toBe('50%');
       fireEvent(image, 'error');
       expect(view.UNSAFE_queryAllByProps({ referrerPolicy: 'no-referrer' })).toHaveLength(0);
-      expect(view.UNSAFE_queryAllByType(UserIcon)).toHaveLength(1);
+      expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
     });
 
     it('falls back to the placeholder when the photo fails and retries for another account', () => {
@@ -156,7 +156,7 @@ describe('ProfileScreen', () => {
       expect(view.getAllByText('test@example.com')).toHaveLength(1);
       fireEvent(view.getByTestId('profile-avatar'), 'error', { nativeEvent: { error: 'failed' } });
       expect(view.queryByTestId('profile-avatar')).toBeNull();
-      expect(view.UNSAFE_queryAllByType(UserIcon)).toHaveLength(1);
+      expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
 
       setUser({ ...first, id: 'user-2', user_metadata: { avatar_url: photo + '2' } });
       view.rerender(withQueryClient(<ProfileScreen />));
@@ -170,7 +170,7 @@ describe('ProfileScreen', () => {
       });
       view.rerender(withQueryClient(<ProfileScreen />));
       expect(view.queryByTestId('profile-avatar')).toBeNull();
-      expect(view.UNSAFE_queryAllByType(UserIcon)).toHaveLength(1);
+      expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
     });
   });
 

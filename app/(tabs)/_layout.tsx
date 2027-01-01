@@ -2,7 +2,7 @@ import React from 'react';
 import { Tabs, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
-import { Bookmark, Trophy, Plus, BarChart3, User } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { DrawDayBanner } from '@/features/drawDay/components/drawDayBanner';
 import { isLatestDrawMissingAfterWindow, useDrawDayState } from '@/features/drawDay/useDrawDayState';
 import { useSetStore } from '@/features/sets/setStore';
@@ -58,21 +58,21 @@ export default function TabLayout() {
           name="my-sets"
           options={{
             title: t('tabs.mySets'),
-            tabBarIcon: ({ color, size }) => <Bookmark size={size - 4} color={color} />,
+            tabBarIcon: ({ color, size }) => <icons.Bookmark size={size - 4} color={color} />,
           }}
         />
         <Tabs.Screen
           name="results"
           options={{
             title: t('tabs.results'),
-            tabBarIcon: ({ color, size }) => <Trophy size={size - 4} color={color} />,
+            tabBarIcon: ({ color, size }) => <icons.Trophy size={size - 4} color={color} />,
           }}
         />
         <Tabs.Screen
           name="index"
           options={{
             title: t('tabs.build'),
-            tabBarIcon: ({ color, size }) => <Plus size={size - 2} color={color} />,
+            tabBarIcon: ({ color, size }) => <icons.Plus size={size - 2} color={color} />,
             tabBarLabel: () => null,
             tabBarAccessibilityLabel: t('tabs.build'),
           }}
@@ -81,14 +81,14 @@ export default function TabLayout() {
           name="analytics"
           options={{
             title: t('tabs.analytics'),
-            tabBarIcon: ({ color, size }) => <BarChart3 size={size - 4} color={color} />,
+            tabBarIcon: ({ color, size }) => <icons.BarChart3 size={size - 4} color={color} />,
           }}
         />
         <Tabs.Screen
           name="profile"
           options={{
             title: t('tabs.profile'),
-            tabBarIcon: ({ color, size }) => <User size={size - 4} color={color} />,
+            tabBarIcon: ({ color, size }) => <icons.User size={size - 4} color={color} />,
           }}
         />
       </Tabs>

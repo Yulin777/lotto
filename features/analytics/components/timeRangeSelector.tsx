@@ -1,6 +1,6 @@
 import { useTranslation } from '@/lib/i18n';
 import { ScrollView, Pressable, Text } from 'react-native';
-import { Lock } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import * as Haptics from 'expo-haptics';
 import { TIME_RANGES, PRO_TIME_RANGES } from '../types';
 import type { TranslationKey } from '@/lib/i18n';
@@ -63,7 +63,7 @@ export function TimeRangeSelector({ value, onChange }: TimeRangeSelectorProps) {
               borderColor: isActive ? colors.primary : colors.border,
             }}
           >
-            {isPro && <Lock size={11} color={isActive ? colors.primaryText : colors.accent} />}
+            {isPro && <icons.Lock size={11} color={isActive ? colors.primaryText : colors.accent} />}
             <Text
               style={{
                 fontSize: 12.5,

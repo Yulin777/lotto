@@ -14,6 +14,7 @@ export {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  CircleAlert,
   Crown,
   Dices,
   Info,

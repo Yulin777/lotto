@@ -7,7 +7,7 @@ import Animated, {
   interpolateColor,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { Info } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
@@ -83,7 +83,7 @@ export const FilterCard = React.memo(function FilterCard({ name, description, is
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={{ padding: 2 }}
         >
-          <Info size={14} color={showTooltip ? colors.text : colors.textMuted} />
+          <icons.Info size={14} color={showTooltip ? colors.text : colors.textMuted} />
         </Pressable>
       </View>
       {showTooltip && (

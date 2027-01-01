@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, Text, Image, ScrollView, Switch, ActivityIndicator, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { User, Bell, LogOut, Trash2, ChevronRight } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import Constants from 'expo-constants';
 import { useAuth } from '@/features/auth';
 import { useTheme } from '@/lib/theme';
@@ -29,7 +29,7 @@ function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
 
   return (
     <>
-      {(!showPhoto || !loaded) && <User size={19} color={color} strokeWidth={1.8} />}
+      {(!showPhoto || !loaded) && <icons.User size={19} color={color} strokeWidth={1.8} />}
       {showPhoto &&
         // React Native Web uses background images and does not apply a referrer policy.
         (Platform.OS === 'web' ? (
@@ -220,7 +220,7 @@ export function ProfileScreen() {
               <Text style={{ fontSize: 14, fontWeight: '600', color: colors.primaryText }}>
                 {t('profile.signInSync')}
               </Text>
-              <ChevronRight
+              <icons.ChevronRight
                 size={15}
                 color={colors.primaryText}
                 style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
@@ -245,7 +245,7 @@ export function ProfileScreen() {
                 gap: 8,
               }}
             >
-              <LogOut size={15} color={colors.danger} />
+              <icons.LogOut size={15} color={colors.danger} />
               <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '500' }}>
                 {t('profile.signOut')}
               </Text>
@@ -272,7 +272,7 @@ export function ProfileScreen() {
               {isDeletingAccount ? (
                 <ActivityIndicator size="small" color={colors.danger} />
               ) : (
-                <Trash2 size={15} color={colors.danger} />
+                <icons.Trash2 size={15} color={colors.danger} />
               )}
               <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '500' }}>
                 {isDeletingAccount ? t('profile.deletingAccount') : t('profile.deleteAccount')}
@@ -378,7 +378,7 @@ export function ProfileScreen() {
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Bell size={17} color={colors.textSecondary} strokeWidth={1.8} />
+                <icons.Bell size={17} color={colors.textSecondary} strokeWidth={1.8} />
                 <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
                   {t('profile.notifications')}
                 </Text>

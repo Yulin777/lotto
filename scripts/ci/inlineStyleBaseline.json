@@ -41,7 +41,6 @@
     "features/sets/components/buildHeader.tsx": 2,
     "features/sets/components/clearButton.tsx": 1,
     "features/sets/components/combinationBadge.tsx": 1,
-    "features/sets/components/deleteConfirmSheet.tsx": 3,
     "features/sets/components/emptyState.tsx": 4,
     "features/sets/components/filterCard.tsx": 1,
     "features/sets/components/filterDetails.tsx": 2,
