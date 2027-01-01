@@ -151,6 +151,8 @@ test('checking a saved ticket against a fixture draw counts matches and the stro
 test('language and theme survive a reload', async ({ page }) => {
   await mockSupabase(page);
   await page.goto('/profile');
+  // #194 replaced the two-button toggle with a select that opens a sheet.
+  await page.getByTestId('language-select').click();
   await page.getByTestId('language-option-he').click();
   await page.getByRole('radio', { name: 'מצב כהה' }).click();
   await page.reload();

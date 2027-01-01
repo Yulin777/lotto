@@ -4,13 +4,17 @@ import { join } from 'node:path';
 
 // #36 review: the Pro gate is a row policy, so it can only be trusted if it is the
 // only permissive SELECT policy on the table and re-applying the migration leaves one.
-const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, stop, psql, isolatedDatabase, dropIsolated } = require('./sqlTestDb.cjs');
 const migration = readFileSync(
   join(__dirname, '..', '..', 'supabase', 'migrations', '025_gate_pro_analytics_ranges.sql'),
   'utf8',
 );
 
-const conn = requireConnection();
+// Its own database: these suites create the same tables and run in parallel (#127).
+const conn = (() => {
+  const base = requireConnection();
+  return base ? isolatedDatabase(base) : null;
+})();
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[analyticsGateSql] no Postgres available; behavioral SQL test skipped');
 
@@ -43,7 +47,10 @@ const policyCount = () =>
 
 maybe('Pro analytics gate (#36)', () => {
   beforeAll(() => psql(conn, setup));
-  afterAll(() => stop());
+  afterAll(() => {
+    dropIsolated();
+    stop();
+  });
 
   it('replaces the public-read policy with the gated one', () => {
     psql(conn, migration);

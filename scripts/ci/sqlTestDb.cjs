@@ -56,7 +56,44 @@ function stop() {
   }
 }
 
-function psql(conn, sql, db = 'postgres') {
+/**
+ * One database per suite. The behavioral SQL specs each create the same tables
+ * (`subscriptions`, `sets`, ...) and Jest runs suites in parallel workers, so a shared
+ * database makes them collide with "already exists" errors that have nothing to do with
+ * the code under test (#127). The connecting role therefore needs CREATEDB: in CI it is
+ * `postgres`, but a local Postgres whose user lacks the privilege throws here instead of
+ * skipping.
+ */
+const isolated = [];
+
+function swapDatabase(url, name) {
+  const parsed = new URL(url);
+  parsed.pathname = '/' + name;
+  return parsed.toString();
+}
+
+function isolatedDatabase(conn, prefix = 'lotto_test') {
+  const name = `${prefix}_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
+  psql(conn, `create database ${name}`);
+  const child = conn.url ? { url: swapDatabase(conn.url, name) } : { ...conn, db: name };
+  isolated.push({ conn, name });
+  return child;
+}
+
+/** Drop every database this process created. Call from afterAll. */
+function dropIsolated() {
+  for (const { conn, name } of isolated.splice(0)) {
+    try {
+      psql(conn, `drop database if exists ${name} with (force)`);
+    } catch {
+      // A leftover test database is not worth failing a green run over, but say
+      // so: otherwise a local run leaves lotto_test_* databases behind silently.
+      console.warn(`could not drop the isolated test database ${name}`);
+    }
+  }
+}
+
+function psql(conn, sql, db = conn.db || 'postgres') {
   // A URL already names its database; passing -d beside it makes psql read the
   // URL as a role name.
   const args = conn.url
@@ -87,4 +124,4 @@ function requireConnection(env = process.env, connectFn = connect) {
   return null;
 }
 
-module.exports = { connect, requireConnection, postgresBinDirs, stop, psql };
+module.exports = { connect, requireConnection, postgresBinDirs, stop, psql, isolatedDatabase, dropIsolated };

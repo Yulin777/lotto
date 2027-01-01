@@ -6,13 +6,17 @@ import { join } from 'node:path';
 // ranges with the anon key. This runs the migration on a throwaway Postgres and
 // asks the database itself, as three different callers, what each can see.
 // Skipped locally when no database is available; fails in CI, where one is (#127).
-const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, stop, psql, isolatedDatabase, dropIsolated } = require('./sqlTestDb.cjs');
 const migration = readFileSync(
   join(__dirname, '..', '..', 'supabase', 'migrations', '025_gate_pro_analytics_ranges.sql'),
   'utf8',
 );
 
-const conn = requireConnection();
+// Its own database: these suites create the same tables and run in parallel (#127).
+const conn = (() => {
+  const base = requireConnection();
+  return base ? isolatedDatabase(base) : null;
+})();
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[analyticsRangesSql] no Postgres available; behavioral SQL test skipped');
 
@@ -90,7 +94,10 @@ maybe('Pro analytics ranges are gated (#36)', () => {
     psql(conn, migration);
   });
 
-  afterAll(() => stop());
+  afterAll(() => {
+    dropIsolated();
+    stop();
+  });
 
   it('still shows the free ranges to a signed-out caller', () => {
     expect(visibleRanges('anon')).toEqual(['last_30_days', 'last_6_months']);
