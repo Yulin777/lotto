@@ -24,8 +24,8 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-function renderUpgrade(mode: 'light' | 'dark' = 'light', direction: Direction = 'ltr') {
-  return render(
+async function renderUpgrade(mode: 'light' | 'dark' = 'light', direction: Direction = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       <UpgradeModal />
     </ThemeProvider>,
@@ -52,8 +52,8 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     useUIStore.setState({ language: 'en' });
   });
 
-  it('renders the paywall content with unchanged copy and prices', () => {
-    const { getByText } = renderUpgrade();
+  it('renders the paywall content with unchanged copy and prices', async () => {
+    const { getByText } = await renderUpgrade();
     expect(getByText('Upgrade to Pro')).toBeTruthy();
     expect(getByText('Unlock the full power of Lotto Expert')).toBeTruthy();
     expect(getByText('Unlimited sets')).toBeTruthy();
@@ -68,8 +68,8 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(getByText('Restore Purchase')).toBeTruthy();
   });
 
-  it('keeps every control labelled with the pre-migration accessible name', () => {
-    const { getByTestId } = renderUpgrade();
+  it('keeps every control labelled with the pre-migration accessible name', async () => {
+    const { getByTestId } = await renderUpgrade();
     const expected: [string, string][] = [
       ['upgrade-close', 'Close'],
       ['upgrade-trial', 'Start 7-Day Free Trial'],
@@ -86,13 +86,13 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(getByTestId('upgrade-title').props.accessibilityRole).toBe('header');
   });
 
-  it('close still navigates back; purchase/restore alerts are unchanged', () => {
-    const { getByTestId } = renderUpgrade();
-    fireEvent.press(getByTestId('upgrade-close'));
+  it('close still navigates back; purchase/restore alerts are unchanged', async () => {
+    const { getByTestId } = await renderUpgrade();
+    await fireEvent.press(getByTestId('upgrade-close'));
     expect(mockBack).toHaveBeenCalledTimes(1);
 
     for (const testID of ['upgrade-trial', 'upgrade-monthly', 'upgrade-yearly']) {
-      fireEvent.press(getByTestId(testID));
+      await fireEvent.press(getByTestId(testID));
     }
     expect(mockShowAlert).toHaveBeenCalledTimes(3);
     expect(mockShowAlert).toHaveBeenCalledWith(
@@ -100,16 +100,16 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
       'Coming soon — IAP integration requires store setup',
     );
 
-    fireEvent.press(getByTestId('upgrade-restore'));
+    await fireEvent.press(getByTestId('upgrade-restore'));
     expect(mockShowAlert).toHaveBeenLastCalledWith(
       'Restore Purchase',
       'No previous purchases found',
     );
   });
 
-  it('light parity: Screen/Card/Button tokens and rounded geometry', () => {
+  it('light parity: Screen/Card/Button tokens and rounded geometry', async () => {
     const { getByTestId, getByText, UNSAFE_getAllByProps, UNSAFE_getAllByType, UNSAFE_getByType } =
-      renderUpgrade('light');
+      await renderUpgrade('light');
 
     const screen = getByTestId('upgrade-screen');
     expect(flat(screen).backgroundColor).toBe(lightColors.bg);
@@ -284,8 +284,8 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(UNSAFE_getByType(icons.X).props.color).toBe(lightColors.text);
   });
 
-  it('dark parity: dark tokens, same geometry', () => {
-    const { getByTestId, getByText, UNSAFE_getByType } = renderUpgrade('dark');
+  it('dark parity: dark tokens, same geometry', async () => {
+    const { getByTestId, getByText, UNSAFE_getByType } = await renderUpgrade('dark');
     expect(flat(getByTestId('upgrade-screen')).backgroundColor).toBe(darkColors.bg);
     expect(flat(getByTestId('upgrade-medallion')).backgroundColor).toBe(darkColors.accentSubtle);
     expect(flat(getByTestId('upgrade-medallion')).borderColor).toBe(darkColors.border);
@@ -360,9 +360,9 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(UNSAFE_getByType(icons.X).props.color).toBe(darkColors.text);
   });
 
-  it('Hebrew RTL: Hebrew copy/labels and rtl direction through the DS', () => {
+  it('Hebrew RTL: Hebrew copy/labels and rtl direction through the DS', async () => {
     useUIStore.setState({ language: 'he' });
-    const { getByTestId, getByText } = renderUpgrade('light', 'rtl');
+    const { getByTestId, getByText } = await renderUpgrade('light', 'rtl');
     expect(getByText('שדרוג ל-Pro')).toBeTruthy();
     expect(getByText('פתחו את כל היכולות של Lotto Expert')).toBeTruthy();
     expect(getByText('סטים ללא הגבלה')).toBeTruthy();

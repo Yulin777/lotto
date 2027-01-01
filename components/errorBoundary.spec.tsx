@@ -17,8 +17,8 @@ beforeAll(() => { console.error = jest.fn(); });
 afterAll(() => { console.error = originalError; });
 
 describe('ErrorBoundary', () => {
-  it('renders children when no error', () => {
-    const { getByText } = render(
+  it('renders children when no error', async () => {
+    const { getByText } = await render(
       <ErrorBoundary>
         <GoodChild />
       </ErrorBoundary>
@@ -26,8 +26,8 @@ describe('ErrorBoundary', () => {
     expect(getByText('Content renders')).toBeTruthy();
   });
 
-  it('renders fallback when child throws', () => {
-    const { getByText } = render(
+  it('renders fallback when child throws', async () => {
+    const { getByText } = await render(
       <ErrorBoundary>
         <ThrowingChild />
       </ErrorBoundary>
@@ -36,8 +36,8 @@ describe('ErrorBoundary', () => {
     expect(getByText('Try Again')).toBeTruthy();
   });
 
-  it('resets error state when Try Again is pressed', () => {
-    const { getByText, queryByText, rerender } = render(
+  it('resets error state when Try Again is pressed', async () => {
+    const { getByText, queryByText, rerender } = await render(
       <ErrorBoundary>
         <ThrowingChild />
       </ErrorBoundary>
@@ -45,7 +45,7 @@ describe('ErrorBoundary', () => {
     expect(getByText('Something went wrong')).toBeTruthy();
 
     // After pressing Try Again, the boundary resets but the same child will throw again
-    fireEvent.press(getByText('Try Again'));
+    await fireEvent.press(getByText('Try Again'));
     // The boundary re-renders children — ThrowingChild throws again → fallback shown again
     expect(getByText('Something went wrong')).toBeTruthy();
   });

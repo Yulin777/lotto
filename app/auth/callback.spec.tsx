@@ -109,7 +109,7 @@ test.each([
   ['hash', `/auth/callback#error=server_error&error_code=identity_already_exists&error_description=Identity+is+already+linked+to+another+user`],
 ])('web: identity already linked in the %s starts plain Google sign-in', async (_where, path) => {
   setLocation(path);
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
 
   await waitFor(() => expect(assign).toHaveBeenCalledWith(GOOGLE_URL));
   expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
@@ -125,7 +125,7 @@ test('web: a callback carrying only error_code shows a translated message, not t
   // the raw code in the app's own error styling (#67 review).
   sessionStorage.setItem('lotto.oauth.existingAccountFallback', '1');
   setLocation('/auth/callback?error_code=identity_already_exists');
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
 
   await waitFor(() => expect(screen.getAllByText('Sign-in failed. Please try again.').length).toBeGreaterThan(0));
   expect(screen.queryByText('identity_already_exists')).toBeNull();
@@ -134,7 +134,7 @@ test('web: a callback carrying only error_code shows a translated message, not t
 test('web: returning from the fallback with a code signs in and opens Profile', async () => {
   sessionStorage.setItem('lotto.oauth.existingAccountFallback', '1');
   setLocation('/auth/callback?code=abc');
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
 
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile'));
   expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('abc');
@@ -144,7 +144,7 @@ test('web: returning from the fallback with a code signs in and opens Profile', 
 test('web: fallback error coming back a second time is shown, no loop', async () => {
   sessionStorage.setItem('lotto.oauth.existingAccountFallback', '1');
   setLocation(`/auth/callback?${LINKED_ERROR}`);
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
 
   expect(await screen.findByText('Identity is already linked to another user')).toBeTruthy();
   expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
@@ -153,7 +153,7 @@ test('web: fallback error coming back a second time is shown, no loop', async ()
 
 test('web: a later linking URL update does not restart the callback', async () => {
   setLocation('/auth/callback?code=abc');
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
   await waitFor(() => expect(mockReplace).toHaveBeenCalled());
   const calls = mockReplace.mock.calls.length;
   await act(async () => {
@@ -165,7 +165,7 @@ test('web: a later linking URL update does not restart the callback', async () =
 
 test('web: implicit-flow tokens in the callback are refused, never setSession', async () => {
   setLocation('/auth/callback#access_token=attacker-at&refresh_token=attacker-rt');
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
 
   expect((await screen.findAllByText('Sign-in failed. Please try again.')).length).toBeGreaterThan(0);
   expect(supabase.auth.setSession).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ test('web: implicit-flow tokens in the callback are refused, never setSession', 
 
 test('web: the scrub keeps a sub-path deployment inside the app (#109)', async () => {
   setLocation('/lotto/auth/callback?error=access_denied&error_description=Nope&code=leftover');
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
 
   expect(await screen.findByText('Nope')).toBeTruthy();
   expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/lotto/auth/callback');
@@ -186,7 +186,7 @@ test('web: a successful callback leaves the destination to the router (#109)', a
     mockSession = { user: { is_anonymous: false } };
     return { data: {}, error: null };
   });
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
 
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile'));
   // The scrub is the security point: assert it ran with the current path, not
@@ -196,7 +196,7 @@ test('web: a successful callback leaves the destination to the router (#109)', a
 
 test('web: a failed callback scrubs code and tokens from the address bar', async () => {
   setLocation(`/auth/callback?error=access_denied&error_description=Nope&code=leftover`);
-  render(<AuthCallbackScreen />);
+  await render(<AuthCallbackScreen />);
 
   expect(await screen.findByText('Nope')).toBeTruthy();
   expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/auth/callback');

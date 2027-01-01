@@ -11,17 +11,17 @@ jest.mock('expo-router', () => {
 // Modal screens sit inside the same error boundary as the tabs, so a crash in
 // one of them shows the retry screen instead of a blank modal (#67).
 describe('modal layout (#67)', () => {
-  it('wraps the modal stack in the error boundary', () => {
-    const { getByTestId } = render(<ModalLayout />);
+  it('wraps the modal stack in the error boundary', async () => {
+    const { getByTestId } = await render(<ModalLayout />);
     expect(getByTestId('modal-stack')).toBeTruthy();
   });
 
-  it('shows the fallback when a modal screen throws', () => {
+  it('shows the fallback when a modal screen throws', async () => {
     const Boom = () => {
       throw new Error('boom');
     };
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const { getByText } = render(
+    const { getByText } = await render(
       <ErrorBoundary>
         <Boom />
       </ErrorBoundary>,

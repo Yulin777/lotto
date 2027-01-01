@@ -17,12 +17,12 @@ jest.mock('./supabase', () => ({
   },
 }));
 
-const renderEntitlements = () => {
+const renderEntitlements = async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useEntitlements(), { wrapper });
+  return await renderHook(() => useEntitlements(), { wrapper });
 };
 
 const originalOverride = process.env.EXPO_PUBLIC_DISABLE_DEV_PRO;
@@ -49,7 +49,7 @@ describe('Pro comes from the server only (#38)', () => {
     );
     mockSubscriptionRow.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderEntitlements();
+    const { result } = await renderEntitlements();
 
     await waitFor(() => expect(mockSubscriptionRow).toHaveBeenCalled());
     await waitFor(() => expect(result.current.isPro).toBe(false));
@@ -59,7 +59,7 @@ describe('Pro comes from the server only (#38)', () => {
   it('grants Pro from an active server subscription', async () => {
     mockSubscriptionRow.mockResolvedValue({ data: { status: 'active', expires_at: null }, error: null });
 
-    const { result } = renderEntitlements();
+    const { result } = await renderEntitlements();
 
     await waitFor(() => expect(result.current.isPro).toBe(true));
     expect(result.current.setLimit).toBe(Infinity);
@@ -71,7 +71,7 @@ describe('Pro comes from the server only (#38)', () => {
       error: null,
     });
 
-    const { result } = renderEntitlements();
+    const { result } = await renderEntitlements();
 
     await waitFor(() => expect(mockSubscriptionRow).toHaveBeenCalled());
     expect(result.current.isPro).toBe(false);
@@ -86,7 +86,7 @@ describe('Pro comes from the server only (#38)', () => {
     delete process.env.EXPO_PUBLIC_DISABLE_DEV_PRO;
     mockSubscriptionRow.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderEntitlements();
+    const { result } = await renderEntitlements();
 
     await waitFor(() => expect(mockSubscriptionRow).toHaveBeenCalled());
     expect(result.current.isPro).toBe(false);
@@ -98,7 +98,7 @@ describe('Pro comes from the server only (#38)', () => {
     delete process.env.EXPO_PUBLIC_DISABLE_DEV_PRO;
     mockSubscriptionRow.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderEntitlements();
+    const { result } = await renderEntitlements();
 
     await waitFor(() => expect(mockSubscriptionRow).toHaveBeenCalled());
     expect(result.current.isPro).toBe(true);
