@@ -281,6 +281,7 @@ export const ru: Record<TranslationKey, string> = {
   'profile.deleteAccountConfirm': 'Удалить навсегда',
   'profile.deleteAccountFailed': 'Не удалось удалить аккаунт. Попробуйте ещё раз.',
   'profile.deleteAccountFreshSignInTitle': 'Войдите снова, чтобы удалить',
+  'profile.deleteAccountFreshSignInAction': 'Войти снова',
   'profile.deleteAccountFreshSignInBody':
     'Для удаления аккаунта нужен недавний вход. Войдите снова и удалите аккаунт с этого экрана.',
   'profile.deleteAccountDoneTitle': 'Аккаунт удалён',

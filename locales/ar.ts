@@ -278,6 +278,7 @@ export const ar: Record<TranslationKey, string> = {
   'profile.deleteAccountConfirm': 'حذف نهائي',
   'profile.deleteAccountFailed': 'تعذّر حذف حسابك. حاول مرة أخرى.',
   'profile.deleteAccountFreshSignInTitle': 'سجّل الدخول من جديد للحذف',
+  'profile.deleteAccountFreshSignInAction': 'تسجيل الدخول من جديد',
   'profile.deleteAccountFreshSignInBody':
     'حذف الحساب يحتاج إلى تسجيل دخول حديث. سجّل الدخول من جديد ثم احذف الحساب من هذه الشاشة.',
   'profile.deleteAccountDoneTitle': 'تم حذف الحساب',
