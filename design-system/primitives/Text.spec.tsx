@@ -8,6 +8,7 @@ import {
   type Direction,
   type ThemeMode,
 } from '../index';
+import { TEXT_OMITTED_STYLE_KEYS } from './layoutStyle';
 import { Text, type TextTone, type TextVariant } from './Text';
 
 const VARIANTS = Object.keys(typography) as TextVariant[];
@@ -179,7 +180,25 @@ describe('design-system Text', () => {
       // @ts-expect-error style cannot set a foreign fontFamily
       <Text style={{ fontFamily: 'Comic Sans MS' }}>x</Text>
     );
-    expect(bad && bad2 && bad3 && bad4 && bad5).toBeTruthy();
+    // #229 round 3 probe: these compiled with no cast and survived.
+    const bad6 = (
+      // @ts-expect-error style cannot hide text via transform scale
+      <Text style={{ transform: [{ scale: 0 }] }}>x</Text>
+    );
+    const bad7 = (
+      // @ts-expect-error fontStyle is type-owned, not a layout hatch
+      <Text style={{ fontStyle: 'italic' }}>x</Text>
+    );
+    const bad8 = (
+      // @ts-expect-error background highlight is type-owned
+      <Text style={{ backgroundColor: 'red' }}>x</Text>
+    );
+    const bad9 = (
+      // @ts-expect-error textDecoration is type-owned
+      <Text style={{ textDecorationLine: 'underline' }}>x</Text>
+    );
+    const ok = <Text style={{ display: 'none', marginTop: 4 }}>x</Text>;
+    expect(bad && bad2 && bad3 && bad4 && bad5 && bad6 && bad7 && bad8 && bad9 && ok).toBeTruthy();
   });
 
   it('caller style cannot override variant size or tone color at runtime', () => {
@@ -199,6 +218,26 @@ describe('design-system Text', () => {
     expect(style.color).toBe(lightColors.text);
     expect(style.opacity).toBe(1);
     expect(style.fontFamily).toBeUndefined();
+  });
+
+  it('every omitted key is cast-clamped, layout keys still apply', () => {
+    const sentinel = Object.fromEntries(
+      TEXT_OMITTED_STYLE_KEYS.map((key) => [key, 999]),
+    );
+    const { getByTestId } = renderText(
+      <Text testID="t" style={{ ...sentinel, marginTop: 7 } as never}>
+        x
+      </Text>,
+    );
+    const style = flatStyle(getByTestId('t')) as Record<string, unknown>;
+    for (const key of TEXT_OMITTED_STYLE_KEYS) {
+      expect(style[key]).not.toBe(999);
+    }
+    expect(style.transform).toBeUndefined();
+    expect(style.fontStyle).toBeUndefined();
+    expect(style.backgroundColor).toBeUndefined();
+    expect(style.textDecorationLine).toBeUndefined();
+    expect(style.marginTop).toBe(7);
   });
 
   it('tone contrast guard: AA tones pass, success pinned, muted excluded', () => {

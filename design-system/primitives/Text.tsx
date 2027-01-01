@@ -4,30 +4,16 @@ import {
   Text as RNText,
   type StyleProp,
   type TextProps as RNTextProps,
-  type TextStyle,
 } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import type { TypeStepName } from '../tokens';
+import { TEXT_STYLE_CLAMP, type TextLayoutStyle } from './layoutStyle';
 import { LabelToneContext, toneColor, type Tone } from './tone';
 
 export type TextVariant = TypeStepName;
 export type TextTone = Tone;
 /** Logical alignment: `start`/`end` follow the injected direction. */
 export type TextAlign = 'start' | 'center' | 'end';
-
-/** Visual props variant/tone/align own; caller style cannot override. */
-type TextLayoutStyle = Omit<
-  TextStyle,
-  | 'fontSize'
-  | 'fontWeight'
-  | 'lineHeight'
-  | 'letterSpacing'
-  | 'textTransform'
-  | 'color'
-  | 'textAlign'
-  | 'opacity'
-  | 'fontFamily'
->;
 
 export interface TextProps
   extends Omit<
@@ -64,7 +50,8 @@ export interface TextProps
    * labels. Inherited by nested Text unless restated.
    */
   weight?: '500' | '600';
-  /** Layout escape hatch (margins, flex). Size/color stay variant/tone-owned. */
+  /** Layout only (margins, flex, box dims); type visuals are
+   * variant/tone-owned — see layoutStyle.ts. */
   style?: StyleProp<TextLayoutStyle>;
   children: ReactNode;
 }
@@ -106,17 +93,17 @@ export function Text({ variant, tone, align, weight, style, children, ...rest }:
     () =>
       StyleSheet.create({
         text: {
-          // Explicit undefined first: steps without letterSpacing/
-          // textTransform must still clamp a cast caller style, and
-          // opacity/fontFamily are variant/tone-owned, not layout.
-          letterSpacing: undefined,
-          textTransform: undefined,
+          // Clamp every omitted key first (layoutStyle.ts drives
+          // both lists): steps without letterSpacing/textTransform
+          // must still reset a cast caller style, and transform/
+          // fontStyle/background are type-owned, not layout
+          // (#229 round 3). Variant/tone values below re-assert.
+          ...TEXT_STYLE_CLAMP,
           ...theme.typography[resolvedVariant],
           ...(resolvedWeight ? { fontWeight: resolvedWeight } : null),
           color: toneColor(theme.colors, resolvedTone),
           textAlign,
           opacity: 1,
-          fontFamily: undefined,
         },
       }),
     [theme, resolvedVariant, resolvedTone, textAlign, resolvedWeight],

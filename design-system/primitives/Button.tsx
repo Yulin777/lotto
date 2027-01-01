@@ -6,7 +6,6 @@ import {
   View,
   type GestureResponderEvent,
   type StyleProp,
-  type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { iconSizes, radius, spacing } from '../tokens';
@@ -21,31 +20,12 @@ import {
   resolveButtonVariant,
   type ButtonVariant,
 } from './buttonVariants';
+import { BUTTON_STYLE_CLAMP, type ButtonLayoutStyle } from './layoutStyle';
 import { Text, type TextVariant } from './Text';
 import { LabelToneContext, toneColor } from './tone';
 
 export type { ButtonVariant };
 export type ButtonSize = 'sm' | 'md' | 'lg';
-
-/**
- * Layout escape hatch (flex, margins, width). The >=44pt target and
- * variant visuals are non-negotiable: they are omitted here and also
- * applied after caller style at runtime, so neither typing nor a cast
- * can shrink the target or recolor the variant.
- */
-type ButtonLayoutStyle = Omit<
-  ViewStyle,
-  | 'minHeight'
-  | 'minWidth'
-  | 'maxHeight'
-  | 'maxWidth'
-  | 'backgroundColor'
-  | 'borderColor'
-  | 'borderWidth'
-  | 'opacity'
-  | 'direction'
-  | 'transform'
->;
 
 interface ButtonBaseProps {
   variant?: ButtonVariant;
@@ -68,6 +48,8 @@ interface ButtonBaseProps {
   onPress: (event: GestureResponderEvent) => void;
   accessibilityHint?: string;
   testID?: string;
+  /** Layout only (flex/margins/enlarging dims); variant visuals and
+   * the >=44pt target are owned — see layoutStyle.ts. */
   style?: StyleProp<ButtonLayoutStyle>;
 }
 
@@ -127,19 +109,23 @@ export function Button({
     () =>
       StyleSheet.create({
         constraints: {
+          // Clamp every omitted key at runtime too (layoutStyle.ts
+          // drives both lists), so a cast cannot shrink the target
+          // or restyle the variant via sibling keys (#229 round 3).
+          // Variant/size values below re-assert the keys Button sets;
+          // pressed scale is applied after this and still wins.
+          ...BUTTON_STYLE_CLAMP,
           minHeight: dims.minHeight,
           minWidth: MIN_TOUCH_TARGET,
-          // Clamp every omitted key at runtime too, so a cast cannot
-          // shrink the target via max dims or a scale transform, or
-          // restyle the variant border (#229 round 2). Pressed scale
-          // is applied after this and still wins while pressed.
-          maxHeight: undefined,
-          maxWidth: undefined,
-          transform: undefined,
           paddingHorizontal: dims.paddingHorizontal,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: spacing.sm,
           backgroundColor: palette.backgroundColor,
           borderColor: palette.borderColor,
           borderWidth: BUTTON_BORDER_WIDTH,
+          borderRadius: radius.md,
           direction: theme.direction,
           opacity: isDisabled ? DISABLED_OPACITY : 1,
         },

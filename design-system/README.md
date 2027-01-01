@@ -79,11 +79,18 @@ DS-9 ratchet bans it outside the barrel — migrate through `icons.*`.
   accepted and documented in `buttonVariants.ts`. Primitive-local
   constants (heights, pressed scale, disabled opacity, border width)
   are named in `buttonVariants.ts`.
-- `style` props are layout escape hatches only: size/visual props are
-  omitted from their types (incl. `transform` on Button/IconButton and
-  `opacity`/`fontFamily` on Text) and every omitted key is also clamped
-  after caller style at runtime, so neither typing nor a cast can
-  shrink the >=44pt target or override variant/type visuals. Pressed
+- `style` props are layout escape hatches only (flex sizing, margins,
+  position, `display` for conditional hiding, enlarging dims on
+  Button). Every size/visual key is omitted from their types and
+  clamped after caller style at runtime — per-side/per-corner border
+  width/color/radius, background fill/image, shadow/elevation,
+  filter/outline/opacity/transform, internal icon+label arrangement,
+  and on Text the font/text keys (`fontStyle`, `textDecoration*`,
+  `textShadow*`, background, transform included) — so neither typing
+  nor a cast can shrink the >=44pt target or override variant/type
+  visuals. One key list per primitive in
+  `primitives/layoutStyle.ts` drives both the `Omit` and the runtime
+  clamp, so they cannot drift (round-3 sibling-key leak). Pressed
   scale is applied after the clamp and still wins while pressed.
 
 Direction is injected into `ThemeProvider` (`direction` prop, wired

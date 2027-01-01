@@ -10,6 +10,7 @@ import {
 } from '../index';
 import { Button, type ButtonSize, type ButtonVariant } from './Button';
 import { Icon } from './Icon';
+import { BUTTON_OMITTED_STYLE_KEYS } from './layoutStyle';
 import { Text } from './Text';
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'destructive'];
@@ -264,6 +265,48 @@ describe('design-system Button', () => {
       .props.style;
     expect(StyleSheet.flatten(styleFn({ pressed: true })).transform).toEqual([{ scale: 0.98 }]);
     expect(StyleSheet.flatten(styleFn({ pressed: false })).transform).toBeUndefined();
+  });
+
+  it('per-side border/shadow siblings do not typecheck; every omitted key is cast-clamped', () => {
+    // #229 round 3 probe: these compiled with no cast and survived.
+    const bad = (
+      // @ts-expect-error per-side border width is variant-owned
+      <Button onPress={jest.fn()} style={{ borderTopWidth: 0 }}>x</Button>
+    );
+    const bad2 = (
+      // @ts-expect-error per-side border color is variant-owned
+      <Button onPress={jest.fn()} style={{ borderBottomColor: 'red' }}>x</Button>
+    );
+    const bad3 = (
+      // @ts-expect-error corner radius is variant-owned
+      <Button onPress={jest.fn()} style={{ borderTopLeftRadius: 0 }}>x</Button>
+    );
+    const bad4 = (
+      // @ts-expect-error shadow/elevation contradict the flat variant (D6)
+      <Button onPress={jest.fn()} style={{ elevation: 8 }}>x</Button>
+    );
+    const ok = (
+      // display:none is legitimate conditional hiding, layout stays open.
+      <Button onPress={jest.fn()} style={{ display: 'none', marginTop: 4 }}>x</Button>
+    );
+    expect(bad && bad2 && bad3 && bad4 && ok).toBeTruthy();
+    // Exhaustive cast case: sentinel on EVERY omitted key, none survives.
+    const sentinel = Object.fromEntries(
+      BUTTON_OMITTED_STYLE_KEYS.map((key) => [key, 999]),
+    );
+    const { getByTestId } = renderButton(
+      <Button testID="b" onPress={jest.fn()} style={{ ...sentinel, marginTop: 7 } as never}>
+        Save
+      </Button>,
+    );
+    const style = flat(getByTestId('b')) as Record<string, unknown>;
+    for (const key of BUTTON_OMITTED_STYLE_KEYS) {
+      expect(style[key]).not.toBe(999);
+    }
+    expect(style.borderTopWidth).toBeUndefined();
+    expect(style.borderBottomColor).toBeUndefined();
+    expect(style.borderWidth).toBe(1);
+    expect(style.marginTop).toBe(7); // layout escape hatch still works
   });
 
   it('nested Text inside Button inherits the outer Text tone, not the label tone', () => {

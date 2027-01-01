@@ -5,7 +5,6 @@ import {
   StyleSheet,
   type GestureResponderEvent,
   type StyleProp,
-  type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { radius, type IconSize } from '../tokens';
@@ -21,32 +20,14 @@ import {
   type ButtonVariant,
 } from './buttonVariants';
 import { Icon } from './Icon';
+import {
+  ICON_BUTTON_STYLE_CLAMP,
+  type IconButtonLayoutStyle,
+} from './layoutStyle';
 import { toneColor } from './tone';
 
 export type IconButtonVariant = ButtonVariant;
 export type IconButtonSize = 'sm' | 'md' | 'lg';
-
-/**
- * Layout escape hatch (margins, alignSelf). The >=44pt box and variant
- * visuals are omitted here and also applied after caller style at
- * runtime, so neither typing nor a cast can shrink the target or
- * recolor the variant.
- */
-type IconButtonLayoutStyle = Omit<
-  ViewStyle,
-  | 'width'
-  | 'height'
-  | 'minWidth'
-  | 'minHeight'
-  | 'maxWidth'
-  | 'maxHeight'
-  | 'backgroundColor'
-  | 'borderColor'
-  | 'borderWidth'
-  | 'opacity'
-  | 'transform'
-  | 'direction'
->;
 
 export interface IconButtonProps {
   /**
@@ -70,6 +51,8 @@ export interface IconButtonProps {
   onPress: (event: GestureResponderEvent) => void;
   accessibilityHint?: string;
   testID?: string;
+  /** Layout only (margins/alignSelf/flex); box and variant visuals
+   * are owned — see layoutStyle.ts. */
   style?: StyleProp<IconButtonLayoutStyle>;
 }
 
@@ -108,18 +91,21 @@ export function IconButton({
     () =>
       StyleSheet.create({
         constraints: {
+          // Runtime-clamp every omitted key (see Button/layoutStyle):
+          // a cast must not shrink the >=44pt box or restyle the
+          // variant via sibling keys. Values below re-assert the
+          // keys IconButton sets; pressed scale still wins.
+          ...ICON_BUTTON_STYLE_CLAMP,
           width: dims.box,
           height: dims.box,
           minWidth: MIN_TOUCH_TARGET,
           minHeight: MIN_TOUCH_TARGET,
-          // Runtime-clamp every omitted key (see Button): a cast
-          // maxWidth/transform must not shrink the >=44pt box.
-          maxWidth: undefined,
-          maxHeight: undefined,
-          transform: undefined,
+          alignItems: 'center',
+          justifyContent: 'center',
           backgroundColor: palette.backgroundColor,
           borderColor: palette.borderColor,
           borderWidth: BUTTON_BORDER_WIDTH,
+          borderRadius: radius.md,
           direction: theme.direction,
           opacity: isDisabled ? DISABLED_OPACITY : 1,
         },

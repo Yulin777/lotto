@@ -9,6 +9,7 @@ import {
   type ThemeMode,
 } from '../index';
 import { IconButton, type IconButtonSize, type IconButtonVariant } from './IconButton';
+import { ICON_BUTTON_OMITTED_STYLE_KEYS } from './layoutStyle';
 
 const VARIANTS: IconButtonVariant[] = ['primary', 'secondary', 'ghost', 'destructive'];
 const SIZES: IconButtonSize[] = ['sm', 'md', 'lg'];
@@ -186,6 +187,45 @@ describe('design-system IconButton', () => {
       .props.style;
     expect(StyleSheet.flatten(styleFn({ pressed: true })).transform).toEqual([{ scale: 0.98 }]);
     expect(StyleSheet.flatten(styleFn({ pressed: false })).transform).toBeUndefined();
+  });
+
+  it('per-side border siblings do not typecheck; every omitted key is cast-clamped', () => {
+    // #229 round 3 probe: borderLeftWidth compiled with no cast.
+    const bad = (
+      // @ts-expect-error per-side border width is variant-owned
+      <IconButton icon={icons.X} accessibilityLabel="Close" onPress={jest.fn()} style={{ borderLeftWidth: 0 }} />
+    );
+    const bad2 = (
+      // @ts-expect-error per-side border color is variant-owned
+      <IconButton icon={icons.X} accessibilityLabel="Close" onPress={jest.fn()} style={{ borderEndColor: 'red' }} />
+    );
+    const bad3 = (
+      // @ts-expect-error shadow contradicts the flat variant (D6)
+      <IconButton icon={icons.X} accessibilityLabel="Close" onPress={jest.fn()} style={{ shadowOpacity: 1 }} />
+    );
+    const ok = (
+      <IconButton icon={icons.X} accessibilityLabel="Close" onPress={jest.fn()} style={{ display: 'none', marginTop: 4 }} />
+    );
+    expect(bad && bad2 && bad3 && ok).toBeTruthy();
+    const sentinel = Object.fromEntries(
+      ICON_BUTTON_OMITTED_STYLE_KEYS.map((key) => [key, 999]),
+    );
+    const { getByTestId } = renderIconButton(
+      <IconButton
+        testID="ib"
+        icon={icons.X}
+        accessibilityLabel="Close"
+        onPress={jest.fn()}
+        style={{ ...sentinel, marginTop: 7 } as never}
+      />,
+    );
+    const style = flat(getByTestId('ib')) as Record<string, unknown>;
+    for (const key of ICON_BUTTON_OMITTED_STYLE_KEYS) {
+      expect(style[key]).not.toBe(999);
+    }
+    expect(style.borderLeftWidth).toBeUndefined();
+    expect(style.borderWidth).toBe(1);
+    expect(style.marginTop).toBe(7);
   });
 
   it('pressed feedback is scale-only, opacity stays 1', () => {
