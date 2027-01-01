@@ -1,0 +1,137 @@
+/**
+ * Positive controls for the DS boundary gate (DS-1): every rule is proven
+ * against a fixture that must fail, plus the real tree must pass. A guard
+ * that cannot fail is not a guard.
+ */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { findViolations, collectFiles } = require('./checkDsBoundary.cjs');
+
+const file = (path: string, content: string) => ({ path, content });
+
+describe('checkDsBoundary', () => {
+  it('rejects DS importing app code via alias', () => {
+    const v = findViolations([
+      file('design-system/primitives/Text.tsx', "import { useUIStore } from '@/features/ui/uiStore';"),
+    ]);
+    expect(v).toEqual([
+      { path: 'design-system/primitives/Text.tsx', spec: '@/features/ui/uiStore', rule: 'ds-forbidden-import' },
+    ]);
+  });
+
+  it('rejects DS escaping via relative import', () => {
+    const v = findViolations([
+      file('design-system/theme/ThemeProvider.tsx', "import { x } from '../../lib/i18n';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['ds-relative-escape']);
+  });
+
+  it('rejects lucide imports inside DS outside icons.ts', () => {
+    const v = findViolations([
+      file('design-system/primitives/Button.tsx', "import { Check } from 'lucide-react-native';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['ds-lucide-outside-icons']);
+  });
+
+  it('rejects app deep imports into the DS', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.tsx', "import { spacing } from '@/design-system/tokens/scales';"),
+      file('lib/theme.ts', "import { spacing } from '../design-system/tokens/scales';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-deep-ds-import',
+      'app-deep-ds-import',
+    ]);
+  });
+
+  it('allows barrel imports, DS-internal relative imports, icons.ts lucide', () => {
+    const v = findViolations([
+      file('app/_layout.tsx', "import { ThemeProvider } from '@/design-system';"),
+      file('design-system/theme/ThemeProvider.tsx', "import { spacing } from '../tokens';\nimport { useColorScheme } from 'react-native';"),
+      file('design-system/icons.ts', "export { Check } from 'lucide-react-native';"),
+      file('design-system/index.ts', "export * from './tokens';"),
+    ]);
+    expect(v).toEqual([]);
+  });
+
+  it('rejects template-literal and comment-obfuscated specifiers', () => {
+    const v = findViolations([
+      file('design-system/primitives/Text.tsx', 'const m = await import(`@/features/ui/uiStore`);'),
+      file('design-system/primitives/Text.tsx', "import { x } from /* sneaky */ '@/lib/i18n';"),
+      file('design-system/primitives/Text.tsx', 'const m = await import(`../../features/${name}`);'),
+      file('app/index.tsx', 'const m = await import(`@/design-system/${name}`);'),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'ds-forbidden-import',
+      'ds-forbidden-import',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+    ]);
+  });
+
+  it('rejects deep imports from specs too (matches ESLint)', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.spec.tsx', "import { spacing } from '@/design-system/tokens/scales';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['app-deep-ds-import']);
+  });
+
+  it('rejects deep imports from any top-level dir or repo root', () => {
+    const v = findViolations([
+      file('locales/en.ts', "import { spacing } from '@/design-system/tokens/scales';"),
+      file('rootThing.ts', "import { spacing } from './design-system/tokens/scales';"),
+      file('future-dir/thing.mjs', "import { spacing } from '@/design-system/tokens/scales';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-deep-ds-import',
+      'app-deep-ds-import',
+      'app-deep-ds-import',
+    ]);
+  });
+
+  it('rejects non-literal dynamic import/require inside DS', () => {
+    const v = findViolations([
+      file('design-system/primitives/Text.tsx', 'const m = await import(spec);'),
+      file('design-system/primitives/Text.tsx', 'const m = require(name);'),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+    ]);
+  });
+
+  it('collectFiles does not exempt nested dirs with exempt basenames', () => {
+    // findViolations alone cannot catch a walk() skip; build a temp tree.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('node:fs');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const os = require('node:os');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const path = require('node:path');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-boundary-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'design-system', 'docs'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmp, 'design-system', 'docs', 'evil.ts'),
+        "import { x } from '../../../lib/i18n';",
+      );
+      fs.mkdirSync(path.join(tmp, 'features', 'scripts'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmp, 'features', 'scripts', 'evil.ts'),
+        "import { spacing } from '../../design-system/tokens/scales';",
+      );
+      fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'scripts', 'fixture.ts'), "import { spacing } from '@/design-system/tokens/scales';");
+      const v = findViolations(collectFiles(tmp));
+      expect(v.map((x: { path: string }) => x.path).sort()).toEqual([
+        'design-system/docs/evil.ts',
+        'features/scripts/evil.ts',
+      ]);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('real tree is clean', () => {
+    expect(findViolations(collectFiles())).toEqual([]);
+  });
+});

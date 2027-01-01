@@ -1,4 +1,4 @@
-// Fails when non-test source under app/, features/, lib/, components/ or supabase/
+// Fails when non-test source under app/, features/, lib/, components/, supabase/ or design-system/
 // changed but no test or snapshot file changed, unless every such commit message
 // contains "[no-test]" followed by a reason.
 const { execSync } = require('node:child_process');
@@ -27,7 +27,7 @@ try {
 }
 
 const isTest = (f) => /\.(spec|test)\.[jt]sx?$/.test(f) || /(^|\/)__snapshots__\//.test(f) || /^e2e\/.*\.(png|ts)$/.test(f) || /\.snap$/.test(f);
-const isSource = (f) => /^(app|features|lib|components|supabase)\//.test(f) && !isTest(f) && !/\.(md|png|jpg)$/.test(f);
+const isSource = (f) => /^(app|features|lib|components|supabase|design-system)\//.test(f) && !isTest(f) && !/\.(md|png|jpg)$/.test(f);
 
 const sourceChanged = files.filter(isSource);
 const testsChanged = files.filter(isTest);

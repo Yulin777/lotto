@@ -3,6 +3,7 @@ import { render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import * as RN from 'react-native';
 import { lightColors, darkColors, getNavigationTheme, useTheme } from './theme';
+import { ThemeProvider } from '@/design-system';
 import { useUIStore } from '@/features/ui/uiStore';
 
 function ThemeProbe() {
@@ -53,6 +54,21 @@ describe('lib/theme', () => {
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('light');
     useUIStore.setState({ colorScheme: 'dark' });
     rerender(<ThemeProbe />);
+    expect(JSON.parse(getByTestId('probe').props.children)).toEqual({
+      mode: 'dark',
+      resolvedScheme: 'dark',
+      isDark: true,
+      bg: darkColors.bg,
+    });
+  });
+
+  it('provider wins over the store fallback when both are present (DS-1 shim)', () => {
+    useUIStore.setState({ colorScheme: 'light' });
+    const { getByTestId } = render(
+      <ThemeProvider mode="dark" onModeChange={jest.fn()}>
+        <ThemeProbe />
+      </ThemeProvider>,
+    );
     expect(JSON.parse(getByTestId('probe').props.children)).toEqual({
       mode: 'dark',
       resolvedScheme: 'dark',

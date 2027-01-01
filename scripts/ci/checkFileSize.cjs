@@ -20,7 +20,7 @@ const { readFileSync, readdirSync, statSync, writeFileSync } = require('node:fs'
 const { join, relative } = require('node:path');
 
 const LIMIT = 300;
-const CHECKED_DIRS = ['app', 'features', 'lib', 'components'];
+const CHECKED_DIRS = ['app', 'features', 'lib', 'components', 'design-system'];
 const root = join(__dirname, '..', '..');
 const baselinePath = join(__dirname, 'fileSizeBaseline.json');
 

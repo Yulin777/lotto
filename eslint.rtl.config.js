@@ -12,6 +12,7 @@ module.exports = [
       'features/**/*.{ts,tsx}',
       'components/**/*.{ts,tsx}',
       'lib/**/*.{ts,tsx}',
+      'design-system/**/*.{ts,tsx,js,jsx}',
       // Edge functions are Deno TypeScript. They carry no React Native layout, but
       // they still have to be parsed rather than skipped by location (#100 review).
       'supabase/**/*.{ts,tsx}',
@@ -21,6 +22,42 @@ module.exports = [
     // The rule reads eslint-disable comments itself so it can require a reason.
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'off' },
     rules: { 'lotto/no-physical-direction': 'error' },
+  },
+  {
+    // DS boundary (DS-1, #209): DS imports only react/react-native/itself;
+    // lucide only via design-system/icons.ts. Relative escapes are caught by
+    // scripts/ci/checkDsBoundary.cjs (npm run lint:ds-boundary).
+    files: ['design-system/**/*.{ts,tsx,js,jsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*'], message: 'design-system must not import app code or app dependencies; see design-system/README.md' },
+      ] }],
+      'no-restricted-syntax': ['error',
+        { selector: "ImportExpression[source.type!='Literal']", message: 'Dynamic import specifiers cannot be proven boundary-safe in design-system' },
+        { selector: "CallExpression[callee.name='require'][arguments.0.type!='Literal']", message: 'Dynamic require specifiers cannot be proven boundary-safe in design-system' },
+      ],
+    },
+  },
+  {
+    files: ['design-system/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['design-system/icons.ts', 'design-system/**/*.spec.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*'], message: 'design-system must not import app code or app dependencies; see design-system/README.md' },
+        { group: ['lucide-react-native'], message: 'Import icons via the curated set in design-system/icons.ts (D3)' },
+      ] }],
+    },
+  },
+  {
+    // App code imports the DS only via the barrel (DS-1).
+    files: ['**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+    ignores: ['design-system/**', 'scripts/**', 'e2e/**', 'node_modules/**', 'dist/**'],
+    languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['@/design-system/*'], message: 'Deep design-system imports are banned; import from @/design-system (barrel)' },
+      ] }],
+    },
   },
   {
     files: ['**/*.spec.{ts,tsx}', '**/*.test.{ts,tsx}'],

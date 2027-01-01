@@ -7,7 +7,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { ThemeProvider } from '@react-navigation/native';
+import { ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
+import { ThemeProvider as DesignSystemThemeProvider } from '@/design-system';
 import { StatusBar } from 'expo-status-bar';
 import { Providers } from '@/components/providers';
 import { PersistentTabBar } from '@/components/persistentTabBar';
@@ -117,13 +118,23 @@ body, #root, #lotto-web-frame {
 }
 
 function ThemedShell() {
+  const mode = useUIStore((s) => s.colorScheme);
+  const setMode = useUIStore((s) => s.setColorScheme);
+  return (
+    <DesignSystemThemeProvider mode={mode} onModeChange={setMode}>
+      <ThemedShellInner />
+    </DesignSystemThemeProvider>
+  );
+}
+
+function ThemedShellInner() {
   const { isDark, colors } = useTheme();
   const { isRTL } = useTranslation();
   const navTheme = useMemo(() => getNavigationTheme(isDark), [isDark]);
   useWebBrowserChrome(colors.primary);
 
   return (
-    <ThemeProvider value={navTheme}>
+    <NavigationThemeProvider value={navTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <WebFrame>
         <View style={{ flex: 1, backgroundColor: colors.bg, direction: isRTL ? 'rtl' : 'ltr' }}>
@@ -150,7 +161,7 @@ function ThemedShell() {
           <PersistentTabBar />
         </View>
       </WebFrame>
-    </ThemeProvider>
+    </NavigationThemeProvider>
   );
 }
 
