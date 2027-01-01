@@ -7,7 +7,6 @@
     "app/auth/callback.tsx": 2,
     "app/modal/bulkReview.tsx": 3,
     "app/modal/guruPick.tsx": 11,
-    "app/modal/upgrade.tsx": 9,
     "components/errorBoundary.tsx": 2,
     "components/proGate.tsx": 2,
     "features/analytics/components/cardInfoButton.tsx": 2,
