@@ -73,9 +73,9 @@ Internal tables the app never queries: `notification_runs` (the per-draw claim t
 notification idempotent), `pipeline_health`, `lotto_maintenance_log`.
 
 `pipeline_health` is the server-side record of pipeline checks. `lotto_check_pipeline()` writes
-its rows at 05:30 UTC, and the half-hourly snapshot writes the `http_sends` rows. Two things read
-it: the GitHub pipeline-health workflow, through REST RPCs, and a person with SQL when something
-looks wrong.
+its rows at 05:30 UTC, including the `http_sends` summary, and the half-hourly snapshot writes the
+`http_sends_window` rows that summary is built from. Two things read it: the GitHub pipeline-health
+workflow, through REST RPCs, and a person with SQL when something looks wrong.
 
 Types for all of this are generated from the migrations: `npm run gen:dbtypes`, checked in CI by
 `npm run check:dbtypes`. Do not hand-edit the Tables block in `lib/database.types.ts`.
@@ -84,18 +84,21 @@ Types for all of this are generated from the migrations: `npm run gen:dbtypes`, 
 
 On pull requests to `main`:
 
-- `ci.yml`, two jobs. `checks` runs the gates: a test with every source change, a changelog
-  fragment, `deno check` on the edge functions, typecheck, lint, the ESLint ratchet, the 300-line
-  file-size ratchet, the inline-style budget, the audit allowlist, the accessibility labels, the
-  DB types check, then jest. `playwright` builds the web export and runs the browser specs,
-  including the screenshot comparisons.
+- `ci.yml`, two jobs. `checks` runs, in this order: the test-with-every-source-change gate, the
+  changelog fragment gate, typecheck, lint, the ESLint ratchet, the 300-line file-size ratchet, the
+  inline-style budget, the DB types check, the audit allowlist, the accessibility labels, then jest,
+  and last the `deno check` of the edge functions. `playwright` builds the web export and runs the
+  browser specs, including the screenshot comparisons.
 - `unresolved-comments.yml` fails a pull request that still has unresolved review threads.
 
 On a schedule:
 
-- `draw-freshness.yml` at 07:00 UTC: did a new draw arrive?
+- `draw-freshness.yml` at 07:00 UTC: did a new draw arrive? It runs one step with only
+  `SUPABASE_URL` and `SUPABASE_ANON_KEY`, so a stale draw fails the run and tells nobody: no issue,
+  no token, no notification. It is a red mark in the Actions tab unless someone is watching.
 - `pipeline-health.yml` at 08:10 UTC: matches, notification run, analytics freshness, and failed
-  `pg_net` sends. Both open, or comment on, a labelled GitHub issue when they fail.
+  `pg_net` sends. This one does alert: it has `issues: write`, and it opens a labelled issue, or
+  comments on the open one, when a check fails.
 
 ## Nuances worth knowing on day one
 
