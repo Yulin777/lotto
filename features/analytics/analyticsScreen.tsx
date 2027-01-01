@@ -29,6 +29,7 @@ export function AnalyticsScreen() {
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const { latestDraw, pastDraws, isLoading: drawsLoading, isError: drawsError, refetch: refetchDraws } = useDraws();
 
+  const { isPro } = useEntitlements();
   const allDraws = latestDraw ? [latestDraw, ...pastDraws] : pastDraws;
 
   const {
@@ -36,7 +37,11 @@ export function AnalyticsScreen() {
     isLoading: analyticsLoading,
     isError: analyticsError,
     refetch: refetchAnalytics,
-  } = useRangeAnalytics(allDraws, timeRange);
+  } = useRangeAnalytics(allDraws, timeRange, {
+    // Per range, not per user: a free user keeps the offline fallback on the ranges they
+    // are entitled to, and loses it only where the numbers must come from the server (#36 review).
+    allowLocalFallback: isPro || !PRO_TIME_RANGES.includes(timeRange),
+  });
   const [retrying, setRetrying] = useState(false);
   // Stats failed to load and there are no local draws to compute them from (#41).
   const loadFailed = !drawsLoading && !analyticsLoading && analytics.frequency.totalDraws === 0 && (drawsError || analyticsError);
@@ -52,7 +57,6 @@ export function AnalyticsScreen() {
 
   const isLoading = drawsLoading || analyticsLoading;
 
-  const { isPro } = useEntitlements();
   const isProTimeRange = PRO_TIME_RANGES.includes(timeRange);
 
   const handleNumberPress = useCallback((n: number) => {
