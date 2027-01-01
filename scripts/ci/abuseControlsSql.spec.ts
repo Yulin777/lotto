@@ -111,6 +111,16 @@ maybe('abuse controls (migration 031, #49)', () => {
     expect(psql(conn, 'select count(*) from public.push_tokens;')).toBe('1');
   });
 
+  it('lets authenticated call the registration function and refuses anon', () => {
+    // The grant boundary, not the row scoping: the function is security definer, so the only
+    // thing standing between an anonymous caller and it is the EXECUTE grant.
+    expect(() =>
+      psql(conn, `set role anon; select public.lotto_register_push_token('ExponentPushToken[abc]', 'ios');`),
+    ).toThrow(/permission denied/i);
+    psql(conn, `set role authenticated; set request.jwt.claim.sub = '${ALICE}'; select public.lotto_register_push_token('ExponentPushToken[abc]', 'ios');`);
+    expect(psql(conn, `select count(*) from public.push_tokens where user_id = '${ALICE}';`)).toBe('1');
+  });
+
   it('refuses to register a token without a session or with a bad platform', () => {
     expect(() => asUser(ALICE, "select public.lotto_register_push_token('ExponentPushToken[abc]', 'web');"))
       .toThrow(/invalid platform/);

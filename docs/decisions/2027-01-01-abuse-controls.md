@@ -8,8 +8,10 @@ sign-in (a site key plus a Supabase Auth setting) and the Auth rate limits and s
 
 - **Size limits, in the database.** `events.payload` (8 KB), `sets.filter_config` (4 KB) and
   `push_tokens.token` (512 chars). They were unbounded, written straight from the client, and
-  nothing prunes them. `not valid`, like migration 021: existing rows must not fail a
-  production migration, and every new row is checked.
+  nothing prunes them. All three are added `NOT VALID` and stay that way: existing rows must not
+  fail a production migration, and every new row is still checked. Migration 021 is a different
+  shape (it adds NOT VALID and then VALIDATEs after a backfill); there is no backfill here, so
+  unvalidated is the intent.
 - **One device token, one account.** `push_tokens` was unique only per `(user_id, token)`, so
   one device could be registered under any number of accounts and keep receiving the previous
   one's pushes. Duplicates are deleted (newest wins, because that is the device's current
@@ -17,9 +19,13 @@ sign-in (a site key plus a Supabase Auth setting) and the Auth rate limits and s
   `lotto_register_push_token`, which deletes the other account's row and upserts the caller's.
   A plain upsert would fail on the index instead, and the device would silently stop getting
   pushes.
-- **A daily ceiling on event writes**, 5,000 rows per account, enforced by a trigger that
-  counts the last 24 hours on the existing `(user_id, created_at)` index. Far above what the
-  app sends, far below what a loop can write.
+- **A daily ceiling on event writes**, 5,000 rows per account, enforced by **two** triggers.
+  A `BEFORE ROW` trigger stamps `created_at` with `now()`, because the column is client-writable
+  and a backdated row would sit outside the window forever. An `AFTER STATEMENT` trigger with a
+  transition table counts the window once for the accounts the statement touched: a per-row
+  trigger cannot see rows the same statement already inserted, so one JSON array through
+  PostgREST - one statement - walked straight past a per-row count. Counting per statement also
+  turns n range scans into one.
 
 What this does not cover: server-side rate limits on the edge functions, and anything that
 needs a CAPTCHA token. Both are in the issue as the remaining work.
