@@ -22,11 +22,11 @@ const draws: DrawResult[] = [
 
 const activeConfig = { ...DEFAULT_FILTER_CONFIG, primeBias: true };
 
-function setup(overrides: Partial<Parameters<typeof useGuruGeneration>[0]> = {}) {
+async function setup(overrides: Partial<Parameters<typeof useGuruGeneration>[0]> = {}) {
   const recordUsage = jest.fn();
   const onSave = jest.fn();
   const onBulkReady = jest.fn();
-  const hook = renderHook(() =>
+  const hook = await renderHook(() =>
     useGuruGeneration({
       config: activeConfig,
       draws,
@@ -63,7 +63,7 @@ describe('localizeFilterError', () => {
 
 describe('useGuruGeneration', () => {
   test('generates a set, reveals it and records the usage', async () => {
-    const { result, recordUsage } = setup();
+    const { result, recordUsage } = await setup();
 
     await act(() => result.current.generate(t));
 
@@ -76,7 +76,7 @@ describe('useGuruGeneration', () => {
   });
 
   test('reports an error instead of generating when there is no history', async () => {
-    const { result, recordUsage } = setup({ draws: [], config: { ...DEFAULT_FILTER_CONFIG, avoidPastWinners: true } });
+    const { result, recordUsage } = await setup({ draws: [], config: { ...DEFAULT_FILTER_CONFIG, avoidPastWinners: true } });
 
     await act(() => result.current.generate(t));
 
@@ -87,7 +87,7 @@ describe('useGuruGeneration', () => {
   });
 
   test('does nothing while the user cannot generate', async () => {
-    const { result, recordUsage } = setup({ canGenerate: false });
+    const { result, recordUsage } = await setup({ canGenerate: false });
 
     await act(() => result.current.generate(t));
 
@@ -96,7 +96,7 @@ describe('useGuruGeneration', () => {
   });
 
   test('hands twenty sets to the bulk review', async () => {
-    const { result, onBulkReady, recordUsage } = setup();
+    const { result, onBulkReady, recordUsage } = await setup();
 
     await act(() => result.current.generateBulkSets(t));
 
@@ -106,7 +106,7 @@ describe('useGuruGeneration', () => {
   });
 
   test('saves the generated set through the caller', async () => {
-    const { result, onSave } = setup();
+    const { result, onSave } = await setup();
 
     await act(() => result.current.generate(t));
     await act(() => result.current.save());
@@ -116,7 +116,7 @@ describe('useGuruGeneration', () => {
   });
 
   test('does not save before a set exists', async () => {
-    const { result, onSave } = setup();
+    const { result, onSave } = await setup();
 
     await act(() => result.current.save());
 

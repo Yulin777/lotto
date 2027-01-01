@@ -86,18 +86,18 @@ async function renderCard(overrides: Partial<React.ComponentProps<typeof SwipeCa
   return { ...utils, onSave, onDismiss };
 }
 
-function layoutCard(utils: ReturnType<typeof render>, height: number) {
+async function layoutCard(utils: Awaited<ReturnType<typeof render>>, height: number) {
   const outer = utils.UNSAFE_root.findAll(
     (node: any) => typeof node.props?.onLayout === 'function',
   )[0];
-  act(() => {
-    fireEvent(outer, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } });
+  await act(async () => {
+    await fireEvent(outer, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 320, height } } });
   });
 }
 
-function finishLastTiming() {
+async function finishLastTiming() {
   const last = mockTimings[mockTimings.length - 1];
-  act(() => {
+  await act(() => {
     last.cb?.(true);
   });
   return last;
@@ -148,7 +148,7 @@ describe('SwipeCard', () => {
 
   it('slides off-screen, then collapses before calling onSave on a right swipe', async () => {
     const utils = await renderCard();
-    layoutCard(utils, 120);
+    await layoutCard(utils, 120);
     mockTimings.length = 0;
 
     await act(() => {
@@ -158,19 +158,19 @@ describe('SwipeCard', () => {
     expect(utils.onSave).not.toHaveBeenCalled();
 
     // Slide-off finished: collapse starts, onSave is deferred.
-    finishLastTiming();
+    await finishLastTiming();
     expect(utils.onSave).not.toHaveBeenCalled();
     expect(mockTimings[mockTimings.length - 1].to).toBe(0);
 
     // Collapse finished: now the card is removed from the list.
-    finishLastTiming();
+    await finishLastTiming();
     expect(utils.onSave).toHaveBeenCalledTimes(1);
     expect(utils.onDismiss).not.toHaveBeenCalled();
   });
 
   it('slides off-screen, then collapses before calling onDismiss on a left swipe', async () => {
     const utils = await renderCard();
-    layoutCard(utils, 120);
+    await layoutCard(utils, 120);
     mockTimings.length = 0;
 
     await act(() => {
@@ -178,17 +178,17 @@ describe('SwipeCard', () => {
     });
     expect(mockTimings[0].to).toBeLessThan(0);
 
-    finishLastTiming();
+    await finishLastTiming();
     expect(utils.onDismiss).not.toHaveBeenCalled();
 
-    finishLastTiming();
+    await finishLastTiming();
     expect(utils.onDismiss).toHaveBeenCalledTimes(1);
     expect(utils.onSave).not.toHaveBeenCalled();
   });
 
   it('ignores further swipes once the card has been dismissed', async () => {
     const utils = await renderCard();
-    layoutCard(utils, 120);
+    await layoutCard(utils, 120);
     mockTimings.length = 0;
 
     await act(() => {
@@ -201,8 +201,8 @@ describe('SwipeCard', () => {
     });
     expect(mockTimings.length).toBe(countAfterFirst);
 
-    finishLastTiming();
-    finishLastTiming();
+    await finishLastTiming();
+    await finishLastTiming();
     expect(utils.onSave).toHaveBeenCalledTimes(1);
     expect(utils.onDismiss).not.toHaveBeenCalled();
   });
@@ -214,33 +214,33 @@ describe('SwipeCard', () => {
     await act(() => {
       mockPanHandlers.onEnd?.({ translationX: 140 });
     });
-    finishLastTiming();
+    await finishLastTiming();
     expect(utils.onSave).toHaveBeenCalledTimes(1);
   });
 
   it('calls onDismiss immediately after the slide-off when reduce motion is enabled', async () => {
     mockReduceMotion.value = true;
     const utils = await renderCard();
-    layoutCard(utils, 120);
+    await layoutCard(utils, 120);
     mockTimings.length = 0;
 
     await act(() => {
       mockPanHandlers.onEnd?.({ translationX: -140 });
     });
-    finishLastTiming();
+    await finishLastTiming();
     expect(utils.onDismiss).toHaveBeenCalledTimes(1);
   });
 
   it('springs back without dismissing when the swipe is below the threshold', async () => {
     const utils = await renderCard();
-    layoutCard(utils, 120);
+    await layoutCard(utils, 120);
     mockTimings.length = 0;
 
     await act(() => {
       mockPanHandlers.onEnd?.({ translationX: 30 });
     });
     expect(mockTimings[0].to).toBe(0);
-    finishLastTiming();
+    await finishLastTiming();
     expect(mockTimings.length).toBe(1);
     expect(utils.onSave).not.toHaveBeenCalled();
     expect(utils.onDismiss).not.toHaveBeenCalled();
