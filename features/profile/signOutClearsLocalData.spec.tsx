@@ -1,9 +1,18 @@
 import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { ProfileScreen } from './profileScreen';
 import { useSetStore } from '@/features/sets/setStore';
+
+// ProfileScreen's notification switch is a mutation now (#101), so the screen needs a
+// query client like every other mutation host.
+function withQueryClient(ui: React.ReactElement) {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false }, queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{ui}</QueryClientProvider>;
+}
+
 
 const mockUseAuth = jest.fn();
 jest.mock('@/features/auth', () => ({ useAuth: () => mockUseAuth() }));
@@ -36,7 +45,7 @@ const seedLocalData = () => {
 
 const confirmSignOut = async () => {
   const alertSpy = jest.spyOn(Alert, 'alert');
-  const { getByText } = render(<ProfileScreen />);
+  const { getByText } = render(withQueryClient(<ProfileScreen />));
   fireEvent.press(getByText('Sign Out'));
   const buttons = (alertSpy.mock.calls.at(-1)?.[2] ?? []) as AlertButton[];
   const confirm = buttons.find((b) => b.text === 'Sign Out');

@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { showAlert } from '@/lib/alert';
-import { useTranslation } from '@/lib/i18n';
+import { useMutationError } from '@/lib/mutationError';
 import { useSetStore } from './setStore';
 import { deleteSetRemote, updatePinRemote } from './setRepository';
 import type { LottoSet } from '@/lib/types';
@@ -14,16 +13,6 @@ import type { LottoSet } from '@/lib/types';
  * puts the store back the way it was. The tombstone-based sync engine in
  * `useSyncSets` is untouched: it is not CRUD and keeps its own retry path.
  */
-
-function useMutationError() {
-  const { t } = useTranslation();
-  return (what: 'pin' | 'delete') => {
-    showAlert(
-      t('common.error'),
-      what === 'pin' ? t('sets.pinFailed') : t('sets.deleteFailed'),
-    );
-  };
-}
 
 export function useTogglePin() {
   const setPinned = useSetStore((s) => s.setPinned);
@@ -57,7 +46,7 @@ export function useTogglePin() {
     onError: (_error, { id }) => {
       inFlight.current[id] = Math.max(0, (inFlight.current[id] ?? 1) - 1);
       if ((inFlight.current[id] ?? 0) === 0) setPinned(id, beforeBurst.current[id] ?? false);
-      reportError('pin');
+      reportError('pin', _error);
     },
   });
 }
@@ -81,7 +70,7 @@ export function useDeleteSet() {
       // Restore the set and drop the tombstone: it was never deleted remotely.
       mergeSets([set]);
       clearPendingDelete(set.id);
-      reportError('delete');
+      reportError('delete', _error);
     },
   });
 }

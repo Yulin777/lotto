@@ -1,6 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { useSetStore } from '@/features/sets/setStore';
+import { useMutationError } from './mutationError';
 import type { TimeRange } from '@/features/analytics/types';
 
 const FREE_SET_LIMIT = 10;
@@ -108,24 +110,36 @@ function useSmartPickUsage() {
   });
 }
 
-/** Record one Expert Pick for the signed-in user in the server's current week. */
+/** Record one Expert Pick for the signed-in user in the server's current week.
+ * Throws when the write fails, so the mutation that owns it reports the failure (#101). */
 export async function recordSmartPickUsage(): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user?.id) return;
 
   const { error } = await supabase.rpc('increment_smart_picks');
-  if (error) {
-    console.warn('[entitlements] Failed to record Expert Pick usage:', error.message);
-  }
+  if (error) throw new Error(error.message);
 }
 
-/** Hook returning a function that records usage and invalidates the cache. */
-export function useRecordSmartPick() {
+/**
+ * Record an Expert Pick as a mutation (#101): the count is refetched once the write
+ * settles, whatever the outcome, and a failure is reported through the shared surface
+ * instead of a `console.warn` nobody reads.
+ *
+ * The returned function keeps the shape the generators already take, so a pick is
+ * fire-and-forget from their point of view.
+ */
+export function useRecordSmartPick(): () => void {
   const queryClient = useQueryClient();
-  return async () => {
-    await recordSmartPickUsage();
-    await queryClient.invalidateQueries({ queryKey: ['usage', 'smartPicks'] });
-  };
+  const reportError = useMutationError();
+  const mutation = useMutation({
+    mutationFn: recordSmartPickUsage,
+    onError: (error) => reportError('recordSmartPick', error),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['usage', 'smartPicks'] });
+    },
+  });
+  const { mutate } = mutation;
+  return useCallback(() => mutate(), [mutate]);
 }
 
 /**

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { View, Text, Image, ScrollView, Switch, ActivityIndicator, Platform } from 'react-native';
-import { showAlert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { User, Bell, LogOut, Trash2, ChevronRight } from 'lucide-react-native';
@@ -11,7 +10,7 @@ import { ThemeToggle } from './themeToggle';
 import { LanguageToggle, LANGUAGE_NAMES } from './languageToggle';
 import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
-import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
+import { useNotificationToggle } from '@/features/notifications/useNotificationToggle';
 import { ThemedPressable } from '@/components/themedPressable';
 import { getGoogleProfile } from './googleProfile';
 import { AboutSection } from './aboutSection';
@@ -83,6 +82,7 @@ export function ProfileScreen() {
   const router = useRouter();
   const notificationsEnabled = useUIStore((s) => s.notificationsEnabled);
   const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
+  const notificationsToggle = useNotificationToggle(notificationsEnabled, setNotificationsEnabled);
 
   const profile = getGoogleProfile(!isLoading && !isAnonymous ? user : null);
   // Web infers text direction from its content; native follows the root layout direction.
@@ -387,19 +387,7 @@ export function ProfileScreen() {
                 value={notificationsEnabled}
                 trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor={colors.surface}
-                onValueChange={async (value) => {
-                  try {
-                    if (value) {
-                      const result = await registerForPushNotifications();
-                      setNotificationsEnabled(result.granted);
-                    } else {
-                      await unregisterPushNotifications();
-                      setNotificationsEnabled(false);
-                    }
-                  } catch {
-                    showAlert(t('common.error'), t('profile.notificationsError'));
-                  }
-                }}
+                onValueChange={(value) => notificationsToggle.mutate(value)}
                 accessibilityLabel={t('profile.toggleNotifications')}
               />
             </View>
