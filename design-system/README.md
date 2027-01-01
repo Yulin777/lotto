@@ -202,11 +202,24 @@ StyleSheet; Screen's single padding token conflates header and
 content insets (upgrade's 16 header / 24 content became xl for
 both); ghost Button is the text-button, so a secondary-toned
 restore link becomes accent; Button labels cannot carry
-`fontVariant: tabular-nums` (Text clamps it). Sheet/Chip/Badge
+`fontVariant: tabular-nums` (Text clamps it). Button also brings
+internal geometry the old pressables lacked — `paddingHorizontal`
+(lg 16 at md, md 12 at sm, vs 0), a 1dp border on every variant
+(transparent on ghost), and `minWidth` 44 — invisible at default
+font scale with centered labels, but the padding narrows the
+label content box (trial −32dp, plans −24dp, plus borders) and
+moves the wrap/overflow threshold for long localized labels at
+large Dynamic Type; Button's label `Text` has no `flexShrink`,
+so a half-width plan label may overflow rather than wrap-and-grow
+as the old column pressable did. Later migrations with long or
+half-width labels need a largest-font-size device check (upgrade's
+is on #214) before assuming parity. Sheet/Chip/Badge
 were not applicable: a full-screen modal route is not a sheet,
 and nothing on the screen is selectable or a status pill.
-Equidistant off-scale values rounded down on this screen (DS
-line-heights and the 44pt floor already add height), documented
+Equidistant off-scale values split by kind on this screen:
+spacing and heights rounded down (DS line-heights and the 44pt
+floor already add height), while icon sizes (benefit/close
+18→md 20) and tile radius (10→md 12) rounded up, documented
 in the file; device parity screenshots remain open on #214.
 
 Direction is injected into `ThemeProvider` (`direction` prop, wired

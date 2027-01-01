@@ -49,16 +49,18 @@ function handleRestore() {
  * nothing here is selectable or a status pill.
  *
  * Off-scale pre-migration values round to the nearest token
- * (DS-3 position). Equidistant values round DOWN on this screen,
- * deliberately: DS line-heights and the >=44pt target floor already
- * add height, so rounding spacing down preserves the screen's
- * overall rhythm (title margin 6->xs, subtitle/card margin 28->xl,
- * benefit gap 14->md, plan gap 10->sm, plan-row margin 20->lg;
- * CTA height 50->md 48 and plan height 46->sm 44 follow the same
- * rule, and their labels land on the nearer type step). The tile
- * radius 10->md is the one equidistant rounding up, to sit in the
- * same radius family as the buttons. Intentional deltas beyond
- * rounding are listed in the PR body.
+ * (DS-3 position). Equidistant values split by kind on this screen:
+ * spacing and heights round DOWN, deliberately, because DS
+ * line-heights and the >=44pt target floor already add height, so
+ * rounding spacing down preserves the screen's overall rhythm
+ * (title margin 6->xs, subtitle/card margin 28->xl, benefit gap
+ * 14->md, plan gap 10->sm, plan-row margin 20->lg; CTA height
+ * 50->md 48 and plan height 46->sm 44 follow the same rule, and
+ * their labels land on the nearer type step). Icon sizes and
+ * radius round UP instead: benefit icons 18->md 20, the close X
+ * 18->20 (IconButton sm's md glyph), and tile radius 10->md 12,
+ * the last to sit in the same radius family as the buttons.
+ * Intentional deltas beyond rounding are listed in the PR body.
  */
 export default function UpgradeModal() {
   const { colors } = useTheme();
@@ -116,9 +118,9 @@ export default function UpgradeModal() {
         </Text>
 
         <Card testID="upgrade-benefits" padding="lg" gap="lg" style={styles.benefits}>
-          {BENEFITS.map(({ icon, labelKey, detailKey }) => (
-            <Row key={labelKey} gap="md" align="center">
-              <View style={[styles.tile, themed.tile]}>
+          {BENEFITS.map(({ icon, labelKey, detailKey }, index) => (
+            <Row key={labelKey} testID={`upgrade-benefit-${index}`} gap="md" align="center">
+              <View testID={`upgrade-benefit-tile-${index}`} style={[styles.tile, themed.tile]}>
                 <Icon icon={icon} size="md" tone="accent" />
               </View>
               <Stack style={styles.benefitText}>
@@ -144,7 +146,7 @@ export default function UpgradeModal() {
           {t('upgrade.trial')}
         </Button>
 
-        <Row gap="sm" style={styles.plans}>
+        <Row testID="upgrade-plans" gap="sm" style={styles.plans}>
           <Button
             testID="upgrade-monthly"
             variant="secondary"
@@ -208,7 +210,9 @@ const styles = StyleSheet.create({
   },
   benefitText: { flex: 1 },
   trial: { width: '100%', marginBottom: spacing.md },
-  plans: { width: '100%', marginBottom: spacing.lg },
+  // Row takes no margins (DS-3 clamp): the plan-row spacing below it
+  // (20 equidistant -> lg) lives on restore's marginTop instead.
+  plans: { width: '100%' },
   plan: { flex: 1 },
-  restore: { marginBottom: spacing.xl },
+  restore: { marginTop: spacing.lg, marginBottom: spacing.xl },
 });

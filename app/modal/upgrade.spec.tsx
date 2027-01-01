@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { cleanup, fireEvent, render } from '@testing-library/react-native';
-import { ThemeProvider, darkColors, lightColors, type Direction } from '@/design-system';
+import { ThemeProvider, darkColors, icons, lightColors, type Direction } from '@/design-system';
 import { useUIStore } from '@/features/ui/uiStore';
 import UpgradeModal from './upgrade';
 
@@ -108,7 +108,8 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
   });
 
   it('light parity: Screen/Card/Button tokens and rounded geometry', () => {
-    const { getByTestId, getByText } = renderUpgrade('light');
+    const { getByTestId, getByText, UNSAFE_getAllByProps, UNSAFE_getAllByType, UNSAFE_getByType } =
+      renderUpgrade('light');
 
     const screen = getByTestId('upgrade-screen');
     expect(flat(screen).backgroundColor).toBe(lightColors.bg);
@@ -128,15 +129,26 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(medallion.backgroundColor).toBe(lightColors.accentSubtle);
     expect(medallion.borderColor).toBe(lightColors.border);
     expect(medallion.borderWidth).toBe(1);
+    expect(medallion.borderRadius).toBe(999); // pill, the old circle
     expect(medallion.marginBottom).toBe(16);
 
     const title = flat(getByTestId('upgrade-title'));
     expect(title.fontSize).toBe(28); // display step, nearest to 26
     expect(title.fontWeight).toBe('600');
+    expect(title.lineHeight).toBe(34);
     expect(title.letterSpacing).toBe(-0.6);
     expect(title.color).toBe(lightColors.text);
     expect(title.textAlign).toBe('center');
-    expect(title.marginBottom).toBe(4); // 6 equidistant, rounded down
+    expect(title.marginBottom).toBe(4); // 6 equidistant spacing, down
+
+    // Subtitle: body step (15/500 lh 21), secondary tone.
+    const subtitle = flat(getByText('Unlock the full power of Lotto Expert'));
+    expect(subtitle.fontSize).toBe(15);
+    expect(subtitle.fontWeight).toBe('500');
+    expect(subtitle.lineHeight).toBe(21);
+    expect(subtitle.color).toBe(lightColors.textSecondary);
+    expect(subtitle.textAlign).toBe('center');
+    expect(subtitle.marginBottom).toBe(24); // 28 equidistant spacing, down
 
     const card = flat(getByTestId('upgrade-benefits'));
     expect(card.backgroundColor).toBe(lightColors.surface);
@@ -145,64 +157,230 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(card.padding).toBe(16);
     expect(card.gap).toBe(16);
     expect(card.width).toBe('100%');
-    expect(card.marginBottom).toBe(24); // 28 equidistant, rounded down
+    expect(card.marginBottom).toBe(24); // 28 equidistant spacing, down
 
+    // Benefit rows/tiles: gap 14->md 12 (spacing down); tile 36 exact,
+    // radius 10->md 12 (radius up), surfaceSecondary shell.
+    for (let i = 0; i < 4; i++) {
+      const row = flat(getByTestId(`upgrade-benefit-${i}`));
+      expect(row.flexDirection).toBe('row');
+      expect(row.gap).toBe(12);
+      expect(row.alignItems).toBe('center');
+      const tile = flat(getByTestId(`upgrade-benefit-tile-${i}`));
+      expect(tile.width).toBe(36);
+      expect(tile.height).toBe(36);
+      expect(tile.borderRadius).toBe(12);
+      expect(tile.backgroundColor).toBe(lightColors.surfaceSecondary);
+      expect(tile.alignItems).toBe('center');
+      expect(tile.justifyContent).toBe('center');
+    }
+    // Benefit icons 18->md 20 (icon size equidistant, up), accent tone;
+    // hero Crown is the lg 24 instance of the same glyph.
+    for (const glyph of [icons.Sparkles, icons.BarChart3, icons.Star]) {
+      expect(UNSAFE_getByType(glyph).props.size).toBe(20);
+      expect(UNSAFE_getByType(glyph).props.color).toBe(lightColors.accent);
+    }
+    const crowns = UNSAFE_getAllByType(icons.Crown);
+    expect(crowns.map((n) => n.props.size).sort()).toEqual([20, 24]);
+    for (const crown of crowns) expect(crown.props.color).toBe(lightColors.accent);
+    // Every glyph (hero, 4 benefits, close) is decorative-hidden; the
+    // accessible name lives on the surrounding control/copy.
+    const decorative = UNSAFE_getAllByProps({
+      importantForAccessibility: 'no-hide-descendants',
+    }).filter((n) => typeof n.type === 'string');
+    expect(decorative).toHaveLength(6);
+    for (const node of decorative) expect(node.props.accessible).toBe(false);
+
+    // Benefit label body exact (lh 21 added); detail captionSm
+    // 12.5/500 lh 18 in secondary — the textMuted->secondary AA delta.
+    const benefitLabel = flat(getByText('Unlimited sets'));
+    expect(benefitLabel.fontSize).toBe(15);
+    expect(benefitLabel.fontWeight).toBe('500');
+    expect(benefitLabel.lineHeight).toBe(21);
+    expect(benefitLabel.color).toBe(lightColors.text);
+    for (const detailText of ['Free: 10', 'Free: 3/week']) {
+      const detail = flat(getByText(detailText));
+      expect(detail.fontSize).toBe(12.5);
+      expect(detail.fontWeight).toBe('500');
+      expect(detail.lineHeight).toBe(18);
+      expect(detail.color).toBe(lightColors.textSecondary);
+    }
+
+    // Button-internal geometry the old pressables lacked (delta list):
+    // paddingHorizontal lg 16 / md 12 (was 0), 1dp border on every
+    // variant, minWidth 44; explicit label line-heights.
     const trial = flat(getByTestId('upgrade-trial'));
     expect(trial.backgroundColor).toBe(lightColors.primary);
+    expect(trial.borderColor).toBe(lightColors.primary);
+    expect(trial.borderWidth).toBe(1);
     expect(trial.borderRadius).toBe(12);
-    expect(trial.minHeight).toBe(48); // md, 50 equidistant rounded down
+    expect(trial.minHeight).toBe(48); // md, 50 equidistant height, down
+    expect(trial.minWidth).toBe(44);
+    expect(trial.paddingHorizontal).toBe(16);
     expect(trial.width).toBe('100%');
     expect(trial.marginBottom).toBe(12);
     const trialLabel = flat(getByText('Start 7-Day Free Trial'));
     expect(trialLabel.color).toBe(lightColors.primaryText);
     expect(trialLabel.fontSize).toBe(15);
     expect(trialLabel.fontWeight).toBe('600');
+    expect(trialLabel.lineHeight).toBe(21);
 
-    for (const testID of ['upgrade-monthly', 'upgrade-yearly']) {
+    const plans = flat(getByTestId('upgrade-plans'));
+    expect(plans.flexDirection).toBe('row');
+    expect(plans.gap).toBe(8); // 10 equidistant spacing, down
+    expect(plans.width).toBe('100%');
+    for (const [testID, labelText] of [
+      ['upgrade-monthly', 'Monthly ₪9.90'],
+      ['upgrade-yearly', 'Yearly ₪89.90'],
+    ] as const) {
       const plan = flat(getByTestId(testID));
       expect(plan.backgroundColor).toBe(lightColors.surface);
       expect(plan.borderColor).toBe(lightColors.borderStrong);
+      expect(plan.borderWidth).toBe(1);
       expect(plan.borderRadius).toBe(12);
       expect(plan.minHeight).toBe(44); // sm floor, 46 equidistant down
+      expect(plan.minWidth).toBe(44);
+      expect(plan.paddingHorizontal).toBe(12);
       expect(plan.flex).toBe(1);
+      const planLabel = flat(getByText(labelText));
+      expect(planLabel.color).toBe(lightColors.text);
+      expect(planLabel.fontSize).toBe(13.5);
+      expect(planLabel.fontWeight).toBe('600');
+      expect(planLabel.lineHeight).toBe(19);
     }
 
     const restore = flat(getByTestId('upgrade-restore'));
     expect(restore.backgroundColor).toBe('transparent'); // ghost
+    expect(restore.borderColor).toBe('transparent');
+    expect(restore.borderWidth).toBe(1);
+    expect(restore.borderRadius).toBe(12);
     expect(restore.minHeight).toBe(44);
+    expect(restore.minWidth).toBe(44);
+    expect(restore.paddingHorizontal).toBe(12);
+    // Plan-row spacing 20 equidistant -> lg, on restore's marginTop
+    // (Row clamps margins, so it cannot live on the plans Row).
+    expect(restore.marginTop).toBe(16);
     // xl scroll padding + xl margin = the old 48dp scroll-end inset.
     expect(restore.marginBottom).toBe(24);
+    // Restore label: ghost accent/600 bodySm (was textSecondary 400).
+    const restoreLabel = flat(getByText('Restore Purchase'));
+    expect(restoreLabel.color).toBe(lightColors.accent);
+    expect(restoreLabel.fontSize).toBe(13.5);
+    expect(restoreLabel.fontWeight).toBe('600');
+    expect(restoreLabel.lineHeight).toBe(19);
 
     const close = flat(getByTestId('upgrade-close'));
     expect(close.width).toBe(44); // >=44pt floor, was 36
     expect(close.height).toBe(44);
+    expect(close.minWidth).toBe(44);
+    expect(close.minHeight).toBe(44);
+    expect(close.borderRadius).toBe(12); // md rounded square, was r18 circle
+    expect(close.borderWidth).toBe(1);
     expect(close.backgroundColor).toBe(lightColors.surface); // secondary
     expect(close.borderColor).toBe(lightColors.borderStrong);
+    // Close X 18->md 20 (icon size equidistant, up), default text tone
+    // (was textSecondary).
+    expect(UNSAFE_getByType(icons.X).props.size).toBe(20);
+    expect(UNSAFE_getByType(icons.X).props.color).toBe(lightColors.text);
   });
 
   it('dark parity: dark tokens, same geometry', () => {
-    const { getByTestId, getByText } = renderUpgrade('dark');
+    const { getByTestId, getByText, UNSAFE_getByType } = renderUpgrade('dark');
     expect(flat(getByTestId('upgrade-screen')).backgroundColor).toBe(darkColors.bg);
     expect(flat(getByTestId('upgrade-medallion')).backgroundColor).toBe(darkColors.accentSubtle);
     expect(flat(getByTestId('upgrade-medallion')).borderColor).toBe(darkColors.border);
     expect(flat(getByTestId('upgrade-title')).color).toBe(darkColors.text);
     expect(flat(getByTestId('upgrade-title')).fontSize).toBe(28);
+    // Subtitle/detail keep body/captionSm steps in dark secondary.
+    const subtitle = flat(getByText('Unlock the full power of Lotto Expert'));
+    expect(subtitle.fontSize).toBe(15);
+    expect(subtitle.lineHeight).toBe(21);
+    expect(subtitle.color).toBe(darkColors.textSecondary);
+    for (const detailText of ['Free: 10', 'Free: 3/week']) {
+      const detail = flat(getByText(detailText));
+      expect(detail.fontSize).toBe(12.5);
+      expect(detail.lineHeight).toBe(18);
+      expect(detail.color).toBe(darkColors.textSecondary);
+    }
     const card = flat(getByTestId('upgrade-benefits'));
     expect(card.backgroundColor).toBe(darkColors.surface);
     expect(card.borderColor).toBe(darkColors.border);
     expect(card.padding).toBe(16);
-    expect(flat(getByTestId('upgrade-trial')).backgroundColor).toBe(darkColors.primary);
-    expect(flat(getByText('Start 7-Day Free Trial')).color).toBe(darkColors.primaryText);
-    expect(flat(getByTestId('upgrade-monthly')).borderColor).toBe(darkColors.borderStrong);
-    expect(flat(getByTestId('upgrade-close')).backgroundColor).toBe(darkColors.surface);
+    expect(card.gap).toBe(16);
+    // Benefit row/tile/icon geometry and tones carry over in dark.
+    expect(flat(getByTestId('upgrade-benefit-0')).gap).toBe(12);
+    const tile = flat(getByTestId('upgrade-benefit-tile-0'));
+    expect(tile.width).toBe(36);
+    expect(tile.height).toBe(36);
+    expect(tile.borderRadius).toBe(12);
+    expect(tile.backgroundColor).toBe(darkColors.surfaceSecondary);
+    expect(UNSAFE_getByType(icons.Sparkles).props.size).toBe(20);
+    expect(UNSAFE_getByType(icons.Sparkles).props.color).toBe(darkColors.accent);
+    expect(flat(getByTestId('upgrade-plans')).gap).toBe(8);
+    const trial = flat(getByTestId('upgrade-trial'));
+    expect(trial.backgroundColor).toBe(darkColors.primary);
+    expect(trial.borderColor).toBe(darkColors.primary);
+    expect(trial.paddingHorizontal).toBe(16);
+    expect(trial.minHeight).toBe(48);
+    const trialLabel = flat(getByText('Start 7-Day Free Trial'));
+    expect(trialLabel.color).toBe(darkColors.primaryText);
+    expect(trialLabel.lineHeight).toBe(21);
+    for (const [testID, labelText] of [
+      ['upgrade-monthly', 'Monthly ₪9.90'],
+      ['upgrade-yearly', 'Yearly ₪89.90'],
+    ] as const) {
+      const plan = flat(getByTestId(testID));
+      expect(plan.backgroundColor).toBe(darkColors.surface);
+      expect(plan.borderColor).toBe(darkColors.borderStrong);
+      expect(plan.paddingHorizontal).toBe(12);
+      expect(plan.minHeight).toBe(44);
+      const planLabel = flat(getByText(labelText));
+      expect(planLabel.color).toBe(darkColors.text);
+      expect(planLabel.fontSize).toBe(13.5);
+      expect(planLabel.fontWeight).toBe('600');
+      expect(planLabel.lineHeight).toBe(19);
+    }
+    const restore = flat(getByTestId('upgrade-restore'));
+    expect(restore.backgroundColor).toBe('transparent');
+    expect(restore.borderColor).toBe('transparent');
+    expect(restore.paddingHorizontal).toBe(12);
+    expect(restore.marginTop).toBe(16);
+    const restoreLabel = flat(getByText('Restore Purchase'));
+    expect(restoreLabel.color).toBe(darkColors.accent);
+    expect(restoreLabel.fontSize).toBe(13.5);
+    expect(restoreLabel.fontWeight).toBe('600');
+    expect(restoreLabel.lineHeight).toBe(19);
+    const close = flat(getByTestId('upgrade-close'));
+    expect(close.backgroundColor).toBe(darkColors.surface);
+    expect(close.borderColor).toBe(darkColors.borderStrong);
+    expect(close.borderRadius).toBe(12);
+    expect(close.width).toBe(44);
+    expect(close.height).toBe(44);
+    expect(UNSAFE_getByType(icons.X).props.size).toBe(20);
+    expect(UNSAFE_getByType(icons.X).props.color).toBe(darkColors.text);
   });
 
   it('Hebrew RTL: Hebrew copy/labels and rtl direction through the DS', () => {
     useUIStore.setState({ language: 'he' });
     const { getByTestId, getByText } = renderUpgrade('light', 'rtl');
     expect(getByText('שדרוג ל-Pro')).toBeTruthy();
+    expect(getByText('פתחו את כל היכולות של Lotto Expert')).toBeTruthy();
     expect(getByText('סטים ללא הגבלה')).toBeTruthy();
     expect(getByTestId('upgrade-close').props.accessibilityLabel).toBe('סגירה');
+    // Hebrew CTA copy and accessible names, trial + both plans.
+    expect(getByText('התחילו 7 ימי ניסיון חינם')).toBeTruthy();
+    expect(getByTestId('upgrade-trial').props.accessibilityLabel).toBe(
+      'התחילו 7 ימי ניסיון חינם',
+    );
+    expect(getByText('חודשי ₪9.90')).toBeTruthy();
+    expect(getByTestId('upgrade-monthly').props.accessibilityLabel).toBe(
+      'מסלול חודשי ב-9.90 שקלים',
+    );
+    expect(getByText('שנתי ₪89.90')).toBeTruthy();
+    expect(getByTestId('upgrade-yearly').props.accessibilityLabel).toBe(
+      'מסלול שנתי ב-89.90 שקלים',
+    );
+    expect(getByText('שחזור רכישה')).toBeTruthy();
     expect(getByTestId('upgrade-restore').props.accessibilityLabel).toBe('שחזור רכישה');
     expect(flat(getByTestId('upgrade-screen')).direction).toBe('rtl');
     // Logical start/end edges resolve to physical sides under RTL.
