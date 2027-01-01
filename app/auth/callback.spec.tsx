@@ -58,7 +58,7 @@ Object.defineProperty(globalThis, 'sessionStorage', {
 });
 const assign = jest.fn();
 const replaceState = jest.fn();
-Object.defineProperty(globalThis, 'history', { configurable: true, value: { replaceState } });
+Object.defineProperty(globalThis, 'history', { configurable: true, value: { replaceState, state: { router: 'kept' } } });
 function setLocation(pathAndQuery: string) {
   Object.defineProperty(window, 'location', {
     configurable: true,
@@ -66,10 +66,18 @@ function setLocation(pathAndQuery: string) {
       origin: ORIGIN,
       href: ORIGIN + pathAndQuery,
       pathname: pathAndQuery.split(/[?#]/)[0],
+      search: pathAndQuery.includes('?') ? '?' + pathAndQuery.split('?')[1].split('#')[0] : '',
+      hash: pathAndQuery.includes('#') ? '#' + pathAndQuery.split('#')[1] : '',
       assign,
     },
   });
 }
+
+// The scrub must actually move the address bar, or a callback that scrubbed
+// before reading its params would leave location untouched and every test below
+// would still pass (#270 review). With this wired, the exchange assertion in the
+// ?code= test becomes an ordering guard: scrub first and the code is gone.
+replaceState.mockImplementation((_state: unknown, _title: string, path: string) => setLocation(path));
 
 const originalOS = Platform.OS;
 beforeEach(() => {
@@ -89,7 +97,10 @@ beforeEach(() => {
     return { data: {}, error: null };
   });
 });
-afterEach(() => {
+afterEach(async () => {
+  // Let the screen's re-assert timers fire while the environment is still whole;
+  // otherwise a late timer touches Platform after the mocks are torn down.
+  await new Promise((resolve) => setTimeout(resolve, 300));
   Platform.OS = originalOS;
 });
 
@@ -166,7 +177,7 @@ test('web: the scrub keeps a sub-path deployment inside the app (#109)', async (
   render(<AuthCallbackScreen />);
 
   expect(await screen.findByText('Nope')).toBeTruthy();
-  expect(replaceState).toHaveBeenCalledWith(null, '', '/lotto/auth/callback');
+  expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/lotto/auth/callback');
 });
 
 test('web: a successful callback leaves the destination to the router (#109)', async () => {
@@ -180,7 +191,7 @@ test('web: a successful callback leaves the destination to the router (#109)', a
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile'));
   // The scrub is the security point: assert it ran with the current path, not
   // only that some other destination was not used (#109).
-  expect(replaceState).toHaveBeenCalledWith(null, '', '/lotto/auth/callback');
+  expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/lotto/auth/callback');
 });
 
 test('web: a failed callback scrubs code and tokens from the address bar', async () => {
@@ -188,5 +199,5 @@ test('web: a failed callback scrubs code and tokens from the address bar', async
   render(<AuthCallbackScreen />);
 
   expect(await screen.findByText('Nope')).toBeTruthy();
-  expect(replaceState).toHaveBeenCalledWith(null, '', '/auth/callback');
+  expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/auth/callback');
 });

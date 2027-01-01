@@ -87,11 +87,12 @@ export function useAccountActions() {
       }
       if (!data?.deleted) throw new Error('Account deletion failed');
       await clearLocalUserData();
-      try {
-        await supabase.auth.signOut();
-      } catch {
-        // The server account is already gone; a stale local session will fail on next use.
-      }
+      // Local scope on purpose: the server account was just deleted, so a
+      // server-side sign-out can only be rejected, and since 2.119 that leaves
+      // the local session in place - no SIGNED_OUT, no re-anonymisation, and the
+      // device stays signed in as a deleted account until the token expires.
+      // Local scope never calls the server and always clears.
+      await supabase.auth.signOut({ scope: 'local' });
       if (!tokenRemoved) {
         console.warn('[profile] This device push token may have outlived the deleted account.');
       }

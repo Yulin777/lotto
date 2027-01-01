@@ -14,24 +14,13 @@ import {
   isSignInFlowActive,
 } from '@/features/auth/signInScreen';
 import { useTheme } from '@/lib/theme';
+import { scrubAuthParamsFromUrl } from '@/lib/authCallbackUrl';
+import { useCallbackScrub } from '@/features/auth/useCallbackScrub';
 import { useTranslation } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
 
 const NATIVE_WAIT_MS = 4000;
 const isSignedIn = (session: Session | null | undefined) => !!session && !session.user?.is_anonymous;
-
-/**
- * Drops the OAuth query and hash from the address bar while staying on the same
- * path (#109). A web export served under a sub-path must not be rewritten to a
- * root-relative literal, or the user lands outside the app.
- */
-function scrubAuthParamsFromUrl() {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-  // `pathname` is never empty in a browser (the minimum is "/"), so a fallback
-  // literal here would only re-teach the root-relative path this avoids (#109).
-  const path = window.location.pathname;
-  window.history.replaceState(null, '', path);
-}
 
 /** Latest native deep link. getLinkingURL() is updated on Android warm resumes (onNewIntent). */
 function latestNativeLinkingUrl(): string | null {
@@ -51,6 +40,7 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  useCallbackScrub();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Every failure also drops code/tokens from the address bar and history (web).
   const setError = (message: string | null) => {
@@ -194,6 +184,11 @@ export default function AuthCallbackScreen() {
           url = hookUrl ?? latestNativeLinkingUrl() ?? (await Linking.getInitialURL()) ?? '';
         }
         const params = parseAuthCallbackParams(url);
+        // Drop the tokens from the address bar as soon as they are read (#109).
+        // Every branch below can return early - and one of them now does on the
+        // bumped client - so a URL that is only scrubbed on the error path leaves
+        // someone else's tokens sitting in the bar and in history.
+        if (isWeb) scrubAuthParamsFromUrl();
         const paramError = callbackError(params);
 
         if (paramError && isIdentityAlreadyLinkedError(params)) {

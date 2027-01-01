@@ -11,6 +11,10 @@ test('web: callback with implicit-flow tokens is refused and scrubbed', async ({
   });
   await page.goto('/auth/callback#access_token=attacker-at&refresh_token=attacker-rt&expires_in=3600&token_type=bearer');
   await expect(page.getByText('Sign-in failed. Please try again.').first()).toBeVisible();
+  // Give the router a beat before asserting the URL: it syncs history on mount,
+  // so a scrub that a later sync undoes would pass this test and still leave the
+  // tokens in the bar (#270).
+  await page.waitForTimeout(500);
   expect(new URL(page.url()).hash).toBe('');
   const stored = await page.evaluate(() =>
     Object.keys(localStorage).filter((k) => k.includes('auth-token')).map((k) => localStorage.getItem(k) ?? ''),

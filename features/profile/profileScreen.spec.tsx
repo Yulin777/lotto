@@ -426,6 +426,10 @@ describe('ProfileScreen', () => {
       pressButton(1, 'Delete permanently');
 
       await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+      // Local scope on purpose: the account is already deleted, so a global
+      // sign-out can only be rejected, and since supabase-js 2.119 a rejected
+      // global sign-out leaves the local session in place (#270).
+      expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
       expect(mockInvoke).toHaveBeenCalledWith('deleteAccount', { method: 'POST' });
       expect(mockQueryClear).toHaveBeenCalled();
       expect(mockRemoveClient).toHaveBeenCalled();
