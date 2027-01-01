@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { requestCaptchaToken } from '@/lib/captcha';
 import type { Session, User } from '@supabase/supabase-js';
 
 interface AuthContextType {
@@ -18,6 +19,17 @@ const AuthContext = createContext<AuthContextType>({
 
 export function useAuth() {
   return useContext(AuthContext);
+}
+
+/**
+ * Anonymous sign-in with a captcha token when one is configured (#49). With no
+ * site key `requestCaptchaToken` resolves to null at once and this is exactly the
+ * call it used to be, so nothing changes until the dashboard toggle is flipped.
+ */
+function signInAnonymously() {
+  return requestCaptchaToken().then((captchaToken) =>
+    supabase.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined),
+  );
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -40,15 +52,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (restored) {
           settle(restored);
         } else {
-          return supabase.auth.signInAnonymously().then(({ data }) => {
+          return signInAnonymously().then(({ data }) => {
             settle(data.session ?? null);
           });
         }
       })
       .catch(() => {
         // Restore failed — fallback to anonymous sign-in
-        supabase.auth
-          .signInAnonymously()
+        signInAnonymously()
           .then(({ data }) => {
             settle(data.session ?? null);
           })
@@ -71,7 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Guard prevents infinite loop: SIGNED_OUT → signInAnonymously → SIGNED_IN → …
         if (event === 'SIGNED_OUT' && !reCreatingAnonymous) {
           reCreatingAnonymous = true;
-          supabase.auth.signInAnonymously().then(({ data }) => {
+          signInAnonymously().then(({ data }) => {
             setSession(data.session ?? null);
           }).catch(() => {
             // Offline — app still works without auth

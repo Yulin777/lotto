@@ -2,6 +2,7 @@ import React from 'react';
 import { render, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { AuthProvider, useAuth } from './authProvider';
+import { deliverCaptchaToken, pendingCaptchaRequestId, resetCaptchaState } from '@/lib/captcha';
 
 // Mock supabase
 const mockGetSession = jest.fn();
@@ -193,5 +194,52 @@ describe('AuthProvider', () => {
 
     unmount();
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AuthProvider captcha (#49)', () => {
+  const ENV_KEY = 'EXPO_PUBLIC_TURNSTILE_SITE_KEY';
+
+  afterEach(() => {
+    delete process.env[ENV_KEY];
+    resetCaptchaState();
+  });
+
+  it('signs in without a captcha token while no site key is configured', async () => {
+    delete process.env[ENV_KEY];
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
+
+    const { getByTestId } = render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(getByTestId('loading').props.children).toBe('false'));
+    expect(mockSignInAnonymously).toHaveBeenCalledWith(undefined);
+    expect(pendingCaptchaRequestId()).toBeNull();
+  });
+
+  it('passes the token the widget returns once a site key is configured', async () => {
+    process.env[ENV_KEY] = 'site-key';
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
+
+    render(
+      <AuthProvider>
+        <AuthConsumer />
+      </AuthProvider>,
+    );
+
+    // The provider waits on the widget before signing in.
+    await waitFor(() => expect(pendingCaptchaRequestId()).not.toBeNull());
+    expect(mockSignInAnonymously).not.toHaveBeenCalled();
+
+    deliverCaptchaToken(pendingCaptchaRequestId() as number, 'turnstile-token');
+
+    await waitFor(() =>
+      expect(mockSignInAnonymously).toHaveBeenCalledWith({ options: { captchaToken: 'turnstile-token' } }),
+    );
   });
 });
