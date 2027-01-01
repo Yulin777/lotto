@@ -18,7 +18,8 @@
 
 create table if not exists public.match_jobs (
   draw_number integer not null references public.draws(draw_number) on delete cascade,
-  batch_offset integer not null check (batch_offset >= 0),
+  -- The batch's ordinal, not a row offset: batch k covers rows k*100 .. k*100+99.
+  batch_index integer not null check (batch_index >= 0),
   -- From the invocation that planned the draw: a catch-up backfill stays silent (#108).
   notify boolean not null default true,
   status text not null default 'pending' check (status in ('pending', 'running', 'done', 'failed')),
@@ -27,7 +28,7 @@ create table if not exists public.match_jobs (
   claimed_at timestamptz,
   finished_at timestamptz,
   created_at timestamptz not null default now(),
-  primary key (draw_number, batch_offset)
+  primary key (draw_number, batch_index)
 );
 
 -- The drain reads open work newest draw first; the partial index keeps it off the done rows.
@@ -59,10 +60,10 @@ create or replace function public.lotto_enqueue_match_jobs(
 ) returns integer
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.match_jobs (draw_number, batch_offset, notify)
+  insert into public.match_jobs (draw_number, batch_index, notify)
   select p_draw_number, g, p_notify
   from generate_series(0, greatest(p_batches - 1, 0)) as g
-  on conflict (draw_number, batch_offset) do nothing;
+  on conflict (draw_number, batch_index) do nothing;
 
   return (select count(*)::integer from public.match_jobs where draw_number = p_draw_number);
 end;
@@ -79,8 +80,8 @@ language sql security definer set search_path = public as $$
          attempts = attempts + 1,
          claimed_at = now(),
          last_error = null
-   where (draw_number, batch_offset) = (
-     select j.draw_number, j.batch_offset
+   where (draw_number, batch_index) = (
+     select j.draw_number, j.batch_index
      from public.match_jobs j
      where j.draw_number = p_draw_number
        and j.attempts < public.lotto_match_job_max_attempts()
@@ -88,7 +89,7 @@ language sql security definer set search_path = public as $$
          j.status = 'pending'
          or (j.status = 'running' and j.claimed_at < now() - public.lotto_match_job_claim_timeout())
        )
-     order by j.batch_offset
+     order by j.batch_index
      limit 1
      for update skip locked
    )
@@ -100,7 +101,7 @@ $$;
 -- way, so the reason a draw is incomplete is in the database and not only in a log.
 create or replace function public.lotto_finish_match_job(
   p_draw_number integer,
-  p_batch_offset integer,
+  p_batch_index integer,
   p_error text default null
 ) returns text
 language plpgsql security definer set search_path = public as $$
@@ -115,7 +116,7 @@ begin
          end,
          last_error = p_error,
          finished_at = case when p_error is null then now() else finished_at end
-   where draw_number = p_draw_number and batch_offset = p_batch_offset
+   where draw_number = p_draw_number and batch_index = p_batch_index
    returning status into v_status;
 
   return v_status;
@@ -145,6 +146,16 @@ revoke all on function public.lotto_claim_next_match_job(integer) from public, a
 revoke all on function public.lotto_finish_match_job(integer, integer, text) from public, anon, authenticated;
 revoke all on function public.lotto_match_job_progress(integer) from public, anon, authenticated;
 
+-- Service role only, explicitly: the revokes above leave a function executable by whoever
+-- owns it, and the edge function runs as service_role. Naming the grant means a future
+-- `revoke ... from public` cannot take the queue away from the only caller it has.
+grant execute on function public.lotto_match_job_max_attempts() to service_role;
+grant execute on function public.lotto_match_job_claim_timeout() to service_role;
+grant execute on function public.lotto_enqueue_match_jobs(integer, integer, boolean) to service_role;
+grant execute on function public.lotto_claim_next_match_job(integer) to service_role;
+grant execute on function public.lotto_finish_match_job(integer, integer, text) to service_role;
+grant execute on function public.lotto_match_job_progress(integer) to service_role;
+
 -- Resume a draw whose chain died (#54).
 --
 -- This is the piece the old self-invoke could not provide: nothing ran after a failed
@@ -156,13 +167,15 @@ do $$
 declare
   cmd text := $cmd$
     with stale as (
+      -- Three draws per tick, not one: a catch-up that backfilled several draws would
+      -- otherwise take five minutes per draw to finish.
       select distinct j.draw_number
       from public.match_jobs j
       where j.status in ('pending', 'running')
         and j.attempts < public.lotto_match_job_max_attempts()
         and (j.status = 'pending' or j.claimed_at < now() - public.lotto_match_job_claim_timeout())
       order by j.draw_number desc
-      limit 1
+      limit 3
     )
     select net.http_post(
       url := 'https://mkzrxovaigxuhtuuwros.supabase.co/functions/v1/computeMatches',

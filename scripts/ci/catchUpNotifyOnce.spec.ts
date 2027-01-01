@@ -25,7 +25,7 @@ describe('a catch-up notifies only for the newest draw (#108)', () => {
 
   it('announces the draw only when the queue says every batch is done and the plan allows it', () => {
     // One gate for every batch, including the empty draw: no separate final-batch path.
-    expect(computeMatches).toMatch(/const outcome = matchJobOutcome\(progress\);/);
+    expect(computeMatches).toMatch(/let outcome = matchJobOutcome\(progress\);/);
     expect(computeMatches).toMatch(/if \(outcome === 'notify'\)/);
     expect(computeMatches).toMatch(/notify: progressRows\[0\]\.notify as boolean/);
     expect(computeMatches).not.toMatch(/if \(!hasMore && shouldNotify\)/);

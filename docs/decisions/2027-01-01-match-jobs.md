@@ -29,6 +29,18 @@ flag that came from the invocation which planned it. All four are read by the re
 by the notification gate; a message queue would hold them in message bodies that nothing
 can query.
 
+The queue stores the batch's **ordinal**, not a row offset, and `batchRange()` in
+`matchJobQueue.ts` is the only place the two units meet. Handing the ordinal straight to
+PostgREST's `.range()` made batch k read rows [k, k+99] instead of [k*100, k*100+99]: the
+batches overlapped, sets past the first hundred or so never got a match row, and every
+batch still reported done, so the completion gate would have announced the draw anyway.
+The spec now asserts that the batches of a 2,536-set draw cover every row exactly once.
+
+The plan is also a snapshot of the set count at planning time. Sets saved while a draw is
+being computed fall outside every batch, so before announcing a draw the function recounts
+and appends whatever batches the growth needs. And the resume posts up to three draws per
+tick, so a catch-up of several draws does not take five minutes per draw.
+
 Two consequences worth knowing:
 
 - An invocation now computes for up to 25 seconds and then returns with work left. The

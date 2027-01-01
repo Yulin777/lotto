@@ -28,6 +28,29 @@ export function planBatchCount(setCount: number, batchSize: number = MATCH_BATCH
   return Math.max(1, Math.ceil(setCount / batchSize));
 }
 
+export interface BatchRange {
+  /** First row of the batch, inclusive. */
+  from: number;
+  /** Last row of the batch, inclusive. */
+  to: number;
+}
+
+/**
+ * The rows a batch covers. The queue stores the batch's ordinal, not a row offset, so this
+ * multiplication is the only place the two units meet (#54 review).
+ *
+ * Getting it wrong is silent in every direction: batch k would read rows [k, k+99] instead
+ * of [k*100, k*100+99], the batches would overlap, sets past the first hundred or so would
+ * never get a match row, and every batch would still report done.
+ */
+export function batchRange(batchIndex: number, batchSize: number = MATCH_BATCH_SIZE): BatchRange {
+  if (!Number.isInteger(batchIndex) || batchIndex < 0 || !Number.isInteger(batchSize) || batchSize <= 0) {
+    throw new Error(`Invalid batch range: batchIndex=${batchIndex} batchSize=${batchSize}`);
+  }
+  const from = batchIndex * batchSize;
+  return { from, to: from + batchSize - 1 };
+}
+
 export interface MatchJobProgress {
   total: number;
   done: number;

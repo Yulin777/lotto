@@ -20,6 +20,7 @@ const setup = `
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
+  if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
 end $$;
 create schema cron;
 create table cron.jobs (jobname text primary key, schedule text, command text);
@@ -53,7 +54,7 @@ maybe('match-job queue (migration 029, #54)', () => {
     // The chain can be replayed by a resume or a redeploy; the plan must not grow.
     expect(psql(conn, 'select public.lotto_enqueue_match_jobs(3999, 26, true);')).toBe('26');
     expect(psql(conn, 'select count(*) from public.match_jobs where draw_number = 3999;')).toBe('26');
-    expect(psql(conn, 'select count(*) from public.match_jobs where batch_offset = 25;')).toBe('1');
+    expect(psql(conn, 'select count(*) from public.match_jobs where batch_index = 25;')).toBe('1');
   });
 
   it('keeps the notify flag of the first plan, so a replay cannot turn a backfill into a push', () => {
@@ -64,15 +65,15 @@ maybe('match-job queue (migration 029, #54)', () => {
 
   it('claims the lowest offset, spends an attempt and clears the last error', () => {
     psql(conn, 'select public.lotto_enqueue_match_jobs(3999, 3, true);');
-    psql(conn, "update public.match_jobs set last_error = 'boom', status = 'pending' where batch_offset = 0;");
+    psql(conn, "update public.match_jobs set last_error = 'boom', status = 'pending' where batch_index = 0;");
 
-    expect(psql(conn, 'select batch_offset from public.lotto_claim_next_match_job(3999);')).toBe('0');
-    expect(psql(conn, 'select status from public.match_jobs where batch_offset = 0;')).toBe('running');
-    expect(psql(conn, 'select attempts from public.match_jobs where batch_offset = 0;')).toBe('1');
-    expect(psql(conn, 'select last_error is null from public.match_jobs where batch_offset = 0;')).toBe('t');
+    expect(psql(conn, 'select batch_index from public.lotto_claim_next_match_job(3999);')).toBe('0');
+    expect(psql(conn, 'select status from public.match_jobs where batch_index = 0;')).toBe('running');
+    expect(psql(conn, 'select attempts from public.match_jobs where batch_index = 0;')).toBe('1');
+    expect(psql(conn, 'select last_error is null from public.match_jobs where batch_index = 0;')).toBe('t');
 
     // The next claim is the next batch, not the one already running.
-    expect(psql(conn, 'select batch_offset from public.lotto_claim_next_match_job(3999);')).toBe('1');
+    expect(psql(conn, 'select batch_index from public.lotto_claim_next_match_job(3999);')).toBe('1');
   });
 
   it('leaves a running batch alone until its claim times out', () => {
@@ -83,9 +84,9 @@ maybe('match-job queue (migration 029, #54)', () => {
     expect(psql(conn, 'select count(*) from public.lotto_claim_next_match_job(3999);')).toBe('1');
 
     // A killed invocation never reports back: after the claim timeout the batch is claimable again.
-    psql(conn, "update public.match_jobs set claimed_at = now() - interval '11 minutes' where batch_offset = 0;");
-    expect(psql(conn, 'select batch_offset from public.lotto_claim_next_match_job(3999);')).toBe('0');
-    expect(psql(conn, 'select attempts from public.match_jobs where batch_offset = 0;')).toBe('2');
+    psql(conn, "update public.match_jobs set claimed_at = now() - interval '11 minutes' where batch_index = 0;");
+    expect(psql(conn, 'select batch_index from public.lotto_claim_next_match_job(3999);')).toBe('0');
+    expect(psql(conn, 'select attempts from public.match_jobs where batch_index = 0;')).toBe('2');
   });
 
   it('puts a failed batch back with its error, and fails it once the attempts are spent', () => {
@@ -93,14 +94,14 @@ maybe('match-job queue (migration 029, #54)', () => {
 
     psql(conn, 'select public.lotto_claim_next_match_job(3999);');
     expect(psql(conn, "select public.lotto_finish_match_job(3999, 0, 'database error');")).toBe('pending');
-    expect(psql(conn, "select last_error from public.match_jobs where batch_offset = 0;")).toBe('database error');
+    expect(psql(conn, "select last_error from public.match_jobs where batch_index = 0;")).toBe('database error');
 
     psql(conn, 'select public.lotto_claim_next_match_job(3999);');
     expect(psql(conn, "select public.lotto_finish_match_job(3999, 0, 'database error');")).toBe('pending');
 
     psql(conn, 'select public.lotto_claim_next_match_job(3999);');
     expect(psql(conn, "select public.lotto_finish_match_job(3999, 0, 'database error');")).toBe('failed');
-    expect(psql(conn, 'select attempts from public.match_jobs where batch_offset = 0;')).toBe('3');
+    expect(psql(conn, 'select attempts from public.match_jobs where batch_index = 0;')).toBe('3');
     // A failed batch is not retried again.
     expect(psql(conn, 'select count(*) from public.lotto_claim_next_match_job(3999);')).toBe('0');
   });
@@ -109,7 +110,7 @@ maybe('match-job queue (migration 029, #54)', () => {
     psql(conn, 'select public.lotto_enqueue_match_jobs(3999, 3, true);');
     psql(conn, 'select public.lotto_claim_next_match_job(3999);');
     expect(psql(conn, 'select public.lotto_finish_match_job(3999, 0, null);')).toBe('done');
-    expect(psql(conn, 'select finished_at is not null from public.match_jobs where batch_offset = 0;')).toBe('t');
+    expect(psql(conn, 'select finished_at is not null from public.match_jobs where batch_index = 0;')).toBe('t');
 
     expect(psql(conn, 'select total || \':\' || done || \':\' || open || \':\' || failed from public.lotto_match_job_progress(3999);'))
       .toBe('3:1:2:0');
@@ -123,6 +124,8 @@ maybe('match-job queue (migration 029, #54)', () => {
   it('schedules the five-minute resume and keeps the secret check', () => {
     expect(psql(conn, "select schedule from cron.jobs where jobname = 'lotto-match-jobs-resume';")).toBe('*/5 * * * *');
     expect(psql(conn, "select command like '%computeMatches%' from cron.jobs where jobname = 'lotto-match-jobs-resume';")).toBe('t');
+    // A catch-up of several draws drains three per tick instead of one.
+    expect(psql(conn, "select command like '%limit 3%' from cron.jobs where jobname = 'lotto-match-jobs-resume';")).toBe('t');
   });
 
   it('refuses to schedule the resume without the vault secret', () => {

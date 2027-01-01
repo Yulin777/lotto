@@ -6,7 +6,7 @@ import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
 import { createLogger, type Logger } from '../_shared/log.ts';
 import { functionTelemetry } from '../_shared/telemetry.ts';
-import { matchJobOutcome, planBatchCount, MATCH_BATCH_SIZE } from '../_shared/matchJobQueue.ts';
+import { batchRange, matchJobOutcome, planBatchCount } from '../_shared/matchJobQueue.ts';
 
 /**
  * Compute the matches for one draw, one queued batch at a time (#54).
@@ -108,18 +108,19 @@ interface BatchResult {
   error?: string;
 }
 
-/** Compute and store one batch of sets. */
+/** Compute and store one batch of sets. `batchIndex` is the queue's ordinal, not a row offset. */
 async function runBatch(
   log: Logger,
   drawNumber: number,
   draw: DrawResult,
-  offset: number,
+  batchIndex: number,
 ): Promise<BatchResult> {
+  const { from, to } = batchRange(batchIndex);
   const { data: setRows, error: setsError } = await supabaseAdmin
     .from('sets')
     .select('id, numbers, strong_number, set_size')
     .order('id', { ascending: true })
-    .range(offset, offset + MATCH_BATCH_SIZE - 1);
+    .range(from, to);
 
   if (setsError) {
     return { processed: 0, inserted: 0, computeErrors: 0, error: `Failed to fetch sets: ${setsError.message}` };
@@ -271,17 +272,17 @@ Deno.serve(async (req) => {
       if (!job) break;
 
       claimed++;
-      const batch = await runBatch(log, drawNumber, draw, job.batch_offset as number);
+      const batch = await runBatch(log, drawNumber, draw, job.batch_index as number);
 
       const { error: finishError } = await supabaseAdmin.rpc('lotto_finish_match_job', {
         p_draw_number: drawNumber,
-        p_batch_offset: job.batch_offset as number,
+        p_batch_index: job.batch_index as number,
         p_error: batch.error ?? null,
       });
       if (finishError) {
         // The batch is done but the queue does not know: leave the claim to time out and be
         // retried, rather than reporting success for a draw that still shows as open.
-        log.error(`Failed to report batch ${job.batch_offset}: ${finishError.message}`);
+        log.error(`Failed to report batch ${job.batch_index}: ${finishError.message}`);
         break;
       }
 
@@ -289,7 +290,7 @@ Deno.serve(async (req) => {
       inserted += batch.inserted;
       computeErrors += batch.computeErrors;
       log.info(
-        `batch=${job.batch_offset} attempt=${job.attempts} processed=${batch.processed} ` +
+        `batch=${job.batch_index} attempt=${job.attempts} processed=${batch.processed} ` +
         `inserted=${batch.inserted} errors=${batch.computeErrors}${batch.error ? ` error=${batch.error}` : ''}`,
       );
 
@@ -313,7 +314,32 @@ Deno.serve(async (req) => {
       failed: progressRows[0].failed as number,
       notify: progressRows[0].notify as boolean,
     };
-    const outcome = matchJobOutcome(progress);
+    let outcome = matchJobOutcome(progress);
+
+    // The plan is a snapshot of the set count at planning time. Sets saved while the draw
+    // was being computed fall outside every batch, so a draw that looks finished can still
+    // be missing rows. Before announcing it, recount and append whatever the growth needs;
+    // those batches are computed by this loop's next run or by the resume (#54 review).
+    if (outcome === 'notify') {
+      const latestSetCount = await countSets(log);
+      const neededBatches = latestSetCount === null ? progress.total : planBatchCount(latestSetCount);
+      if (neededBatches > progress.total) {
+        const { error: replanError } = await supabaseAdmin.rpc('lotto_enqueue_match_jobs', {
+          p_draw_number: drawNumber,
+          p_batches: neededBatches,
+          p_notify: progress.notify,
+        });
+        if (replanError) {
+          log.error(`Failed to extend the match plan: ${replanError.message}`);
+          outcome = 'wait';
+        } else {
+          log.info(`set count grew: plan extended from ${progress.total} to ${neededBatches} batches`);
+          progress.total = neededBatches;
+          progress.open = neededBatches - progress.done;
+          outcome = 'wait';
+        }
+      }
+    }
 
     log.info(
       `plan=${progress.total} done=${progress.done} open=${progress.open} ` +
