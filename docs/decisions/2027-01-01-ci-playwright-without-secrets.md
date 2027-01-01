@@ -35,6 +35,12 @@ keep the value honest:
   the CSP specs assert against the injected policy, so the placeholder
   has to be a real origin rather than a bare string.
 
+The anon key is a public client value by design - it ships inside every
+app and web bundle and is only ever a rate-limited identity, with row
+level security doing the real work - so seeing it in a build artifact or
+a test trace is expected, not an incident. The service role key is the
+opposite and must never appear here.
+
 Verified locally by exporting with the placeholder values and running
 `scripts/injectWebCsp.mjs`: the policy came out as
 `connect-src 'self' https://ci-placeholder.supabase.co`, which is what
@@ -45,6 +51,10 @@ the CSP specs expect from whatever URL the build used.
 - Skip the job when the secret is absent: dependency bumps would lose
   the only test that renders the app, which is the check that catches
   a broken icon or layout change.
+- Letting the fallback stand on `main` too: a push build that quietly
+  used the placeholder project would stay green while proving nothing
+  about the real deployment, so the job fails when a push run resolves to
+  the placeholder.
 - `pull_request_target` to reach the secrets: it runs the base branch's
   workflow with secrets in scope, which is the setup that leaks secrets
   to fork code. Not for a job that only needs a placeholder.

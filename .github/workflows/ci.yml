@@ -99,6 +99,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The fallback above must never hide a missing secret on main: a push build
+      # that quietly ships the placeholder project would pass every test and prove
+      # nothing about the real deployment.
+      - name: Refuse the placeholder on a push build
+        if: github.event_name == 'push' && env.EXPO_PUBLIC_SUPABASE_URL == 'https://ci-placeholder.supabase.co'
+        run: |
+          echo "::error::SUPABASE_URL is not set for this push run, so the bundle would be built against the placeholder project."
+          exit 1
       - run: npx expo export --platform web --output-dir dist
       - run: node scripts/injectWebCsp.mjs
       - run: npx playwright test
