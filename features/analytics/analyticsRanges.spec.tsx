@@ -84,9 +84,9 @@ const CHIP_LABEL: Record<TimeRange, string> = {
   all_time: 'All Time',
 };
 
-function renderScreen() {
+async function renderScreen() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  return await render(
     <QueryClientProvider client={client}>
       <AnalyticsScreen />
     </QueryClientProvider>,
@@ -103,9 +103,9 @@ afterEach(() => {
 
 describe('analytics widgets follow the selected chip', () => {
   it.each(TIME_RANGES as readonly TimeRange[])('%s', async (range) => {
-    renderScreen();
+    await renderScreen();
     const chip = await screen.findByText(CHIP_LABEL[range]);
-    fireEvent.press(chip);
+    await fireEvent.press(chip);
     const stats = statsByRange[range];
 
     expect(await screen.findByText(`Based on ${stats.frequency.totalDraws} draws`)).toBeTruthy();
@@ -132,7 +132,7 @@ describe('analytics widgets follow the selected chip', () => {
     expect(screen.getAllByText(String(top.a).padStart(2, '0')).length).toBeGreaterThan(0);
     expect(screen.getAllByText(`${top.count}x`).length).toBeGreaterThan(0);
 
-    fireEvent.press(screen.getByLabelText(`Number 19, appeared ${stats.frequency.frequencies[19]} times`));
+    await fireEvent.press(screen.getByLabelText(`Number 19, appeared ${stats.frequency.frequencies[19]} times`));
     const detail = stats.number_details[19];
     expect(await screen.findByTestId('number-detail-ball')).toBeTruthy();
     expect(screen.getByText(`Appeared ${detail.frequency} times total`)).toBeTruthy();

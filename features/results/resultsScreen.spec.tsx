@@ -76,8 +76,8 @@ beforeEach(() => {
 });
 
 describe('ResultsScreen', () => {
-  it('shows a loading bar instead of skeletons until loading finishes', () => {
-    const { getByTestId, queryByTestId, queryByText, rerender } = render(<ResultsScreen />, {
+  it('shows a loading bar instead of skeletons until loading finishes', async () => {
+    const { getByTestId, queryByTestId, queryByText, rerender } = await render(<ResultsScreen />, {
       wrapper: createWrapper(),
     });
 
@@ -88,22 +88,22 @@ describe('ResultsScreen', () => {
     expect(queryByText('No draw results yet')).toBeNull();
 
     mockDraws = { ...mockDraws, isLoading: false };
-    rerender(<ResultsScreen />);
+    await rerender(<ResultsScreen />);
     expect(getByTestId('results-loading-bar')).toBeTruthy();
 
     mockJackpot = { ...mockJackpot, isLoading: false };
-    rerender(<ResultsScreen />);
+    await rerender(<ResultsScreen />);
     expect(queryByTestId('results-loading-bar')).toBeNull();
   });
 
-  it('renders draw cards when data available', () => {
+  it('renders draw cards when data available', async () => {
     // Pin to a non-draw day (Wednesday) so the 'Latest Draw' section is shown
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-12-23T10:00:00+02:00'));
     mockDraws = { latestDraw: sampleDraw, pastDraws: [sampleDraw2], isLoading: false, refetch: mockRefetchDraws };
     mockJackpot = { jackpot: 22000000, drawNumber: '3908', displayDate: '22/03/26', isLoading: false, refetch: mockRefetchJackpot };
 
-    const { getByText } = render(<ResultsScreen />, { wrapper: createWrapper() });
+    const { getByText } = await render(<ResultsScreen />, { wrapper: createWrapper() });
 
     expect(getByText('Draw #3907')).toBeTruthy();
     expect(getByText('Latest Draw')).toBeTruthy();
@@ -115,14 +115,14 @@ describe('ResultsScreen', () => {
     mockDraws = { latestDraw: sampleDraw, pastDraws: [], isLoading: false, refetch: mockRefetchDraws };
     mockJackpot = { jackpot: 22000000, drawNumber: '3908', displayDate: null, isLoading: false, refetch: mockRefetchJackpot };
 
-    const { UNSAFE_getByType } = render(<ResultsScreen />, { wrapper: createWrapper() });
+    const { UNSAFE_getByType } = await render(<ResultsScreen />, { wrapper: createWrapper() });
 
     const { RefreshControl } = require('react-native');
     const refreshControl = UNSAFE_getByType(RefreshControl);
     expect(refreshControl.props.colors).toEqual([lightColors.primary]);
     expect(refreshControl.props.tintColor).toBe(lightColors.primary);
     expect(refreshControl.props.progressBackgroundColor).toBe(lightColors.surface);
-    fireEvent(refreshControl, 'refresh');
+    await fireEvent(refreshControl, 'refresh');
 
     await waitFor(() => {
       expect(mockRefetchDraws).toHaveBeenCalled();

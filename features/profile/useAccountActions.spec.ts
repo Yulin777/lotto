@@ -72,9 +72,9 @@ describe('delete account', () => {
   test('asks twice, then deletes, signs out and wipes local data', async () => {
     mockInvoke.mockResolvedValue({ data: { deleted: true }, error: null });
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmDeleteAccount());
+    await act(() => result.current.confirmDeleteAccount());
     expect(alertSpy.mock.calls[0][0]).toBe('Delete Account');
 
     await pressAlertButton(alertSpy, 0, 'Continue');
@@ -94,9 +94,9 @@ describe('delete account', () => {
   test('reports a failure and keeps the session when the server refuses', async () => {
     mockInvoke.mockResolvedValue({ data: { deleted: false }, error: null });
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmDeleteAccount());
+    await act(() => result.current.confirmDeleteAccount());
     await pressAlertButton(alertSpy, 0, 'Continue');
     await pressAlertButton(alertSpy, 1, 'Delete permanently');
 
@@ -112,9 +112,9 @@ describe('delete account', () => {
     };
     mockInvoke.mockResolvedValue({ data: null, error: refusal });
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmDeleteAccount());
+    await act(() => result.current.confirmDeleteAccount());
     await pressAlertButton(alertSpy, 0, 'Continue');
     await pressAlertButton(alertSpy, 1, 'Delete permanently');
 
@@ -132,9 +132,9 @@ describe('delete account', () => {
 describe('sign out', () => {
   test('confirms, signs out and wipes the local data', async () => {
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmSignOut());
+    await act(() => result.current.confirmSignOut());
     expect(alertSpy.mock.calls[0][0]).toBe('Sign Out');
 
     await pressAlertButton(alertSpy, 0, 'Sign Out');
@@ -151,9 +151,9 @@ describe('sign out', () => {
       .mockResolvedValueOnce({ error: new Error('offline') })
       .mockResolvedValueOnce({ error: null });
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmSignOut());
+    await act(() => result.current.confirmSignOut());
     await pressAlertButton(alertSpy, 0, 'Sign Out');
 
     expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
@@ -164,9 +164,9 @@ describe('sign out', () => {
   test('keeps the local data when even the local sign-out fails', async () => {
     mockSignOut.mockResolvedValue({ error: new Error('offline') });
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmSignOut());
+    await act(() => result.current.confirmSignOut());
     await pressAlertButton(alertSpy, 0, 'Sign Out');
 
     expect(mockQueryClear).not.toHaveBeenCalled();
@@ -178,9 +178,9 @@ describe('push-token ordering and re-entry (#96/#107)', () => {
   test('sign-out warns when the token row could not be removed', async () => {
     mockUnregister.mockResolvedValue(false);
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmSignOut());
+    await act(() => result.current.confirmSignOut());
     await pressAlertButton(alertSpy, 0, 'Sign Out');
 
     expect(mockSignOut).toHaveBeenCalled();
@@ -192,9 +192,9 @@ describe('push-token ordering and re-entry (#96/#107)', () => {
     mockUnregister.mockResolvedValue(false);
     mockInvoke.mockResolvedValue({ data: { deleted: true }, error: null });
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmDeleteAccount());
+    await act(() => result.current.confirmDeleteAccount());
     await pressAlertButton(alertSpy, 0, 'Continue');
     await pressAlertButton(alertSpy, 1, 'Delete permanently');
 
@@ -206,9 +206,9 @@ describe('push-token ordering and re-entry (#96/#107)', () => {
     let resolveInvoke: (value: unknown) => void = () => undefined;
     mockInvoke.mockReturnValue(new Promise((resolve) => { resolveInvoke = resolve; }));
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
+    const { result } = await renderHook(() => useAccountActions());
 
-    act(() => result.current.confirmDeleteAccount());
+    await act(() => result.current.confirmDeleteAccount());
     await pressAlertButton(alertSpy, 0, 'Continue');
     const buttons = (alertSpy.mock.calls[1]?.[2] ?? []) as AlertButton[];
     const confirm = buttons.find((b) => b.text === 'Delete permanently');
@@ -235,8 +235,8 @@ describe('sign in again after a freshness refusal (#46 review 187-1/187-3)', () 
   const startRefusal = async () => {
     mockInvoke.mockResolvedValue({ data: null, error: refusal });
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { result } = renderHook(() => useAccountActions());
-    act(() => result.current.confirmDeleteAccount());
+    const { result } = await renderHook(() => useAccountActions());
+    await act(() => result.current.confirmDeleteAccount());
     await pressAlertButton(alertSpy, 0, 'Continue');
     await pressAlertButton(alertSpy, 1, 'Delete permanently');
     return alertSpy;

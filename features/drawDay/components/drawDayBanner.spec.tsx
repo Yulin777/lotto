@@ -10,40 +10,40 @@ jest.mock('expo-linear-gradient', () => {
 });
 
 describe('DrawDayBanner', () => {
-  it('renders as invisible (height 0) when phase is inactive', () => {
-    const { getByTestId } = render(
+  it('renders as invisible (height 0) when phase is inactive', async () => {
+    const { getByTestId } = await render(
       <DrawDayBanner phase="inactive" bannerText="" />,
     );
     // Banner exists but is animated to 0 height/opacity
     expect(getByTestId('draw-day-banner')).toBeTruthy();
   });
 
-  it('renders banner with countdown text', () => {
-    const { getByTestId } = render(
+  it('renders banner with countdown text', async () => {
+    const { getByTestId } = await render(
       <DrawDayBanner phase="countdown" bannerText="Draw in 14h 35m" />,
     );
     expect(getByTestId('draw-day-banner')).toBeTruthy();
     expect(getByTestId('draw-day-banner-text').props.children).toBe('Sales close in 14h 35m');
   });
 
-  it('renders results window text', () => {
-    const { getByTestId } = render(
+  it('renders results window text', async () => {
+    const { getByTestId } = await render(
       <DrawDayBanner phase="resultsWindow" bannerText="Draw happening now..." />,
     );
     expect(getByTestId('draw-day-banner-text').props.children).toBe('Draw happening now...');
   });
 
-  it('renders results ready text with sets', () => {
+  it('renders results ready text with sets', async () => {
     const text = 'Results are in \u2014 reveal your sets';
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <DrawDayBanner phase="resultsReady" bannerText={text} />,
     );
     expect(getByTestId('draw-day-banner-text').props.children).toBe(text);
   });
 
-  it('renders results ready text without sets', () => {
+  it('renders results ready text without sets', async () => {
     const text = 'Results are in \u2014 check the winning numbers';
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <DrawDayBanner phase="resultsReady" bannerText={text} />,
     );
     expect(getByTestId('draw-day-banner-text').props.children).toBe(text);
@@ -67,8 +67,8 @@ describe('DrawDayBanner safe-area top inset', () => {
     mockInsets.top = 47;
   });
 
-  it('pads the visible banner below the status bar and extends its height by the top inset', () => {
-    const { getByTestId } = render(
+  it('pads the visible banner below the status bar and extends its height by the top inset', async () => {
+    const { getByTestId } = await render(
       <DrawDayBanner phase="resultsReady" bannerText="Results are in \u2014 reveal your sets" />,
     );
     expect(flatten(getByTestId('draw-day-banner-content').props.style).paddingTop).toBe(47);
@@ -76,8 +76,8 @@ describe('DrawDayBanner safe-area top inset', () => {
     expect(container.height).toBe(47 + 40);
   });
 
-  it('reserves the top inset as a spacer (not the red banner) when inactive', () => {
-    const { getByTestId } = render(<DrawDayBanner phase="inactive" bannerText="" />);
+  it('reserves the top inset as a spacer (not the red banner) when inactive', async () => {
+    const { getByTestId } = await render(<DrawDayBanner phase="inactive" bannerText="" />);
     const container = flatten(getByTestId('draw-day-banner').props.style);
     expect(container.height).toBe(47);
     // Spacer uses the screen background, not the banner red.
@@ -87,9 +87,9 @@ describe('DrawDayBanner safe-area top inset', () => {
     expect(flatten(getByTestId('draw-day-banner-content').props.style).paddingTop).toBe(47);
   });
 
-  it('keeps the original 40px height when there is no top inset', () => {
+  it('keeps the original 40px height when there is no top inset', async () => {
     mockInsets.top = 0;
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <DrawDayBanner phase="countdown" bannerText="Draw in 14h 35m" />,
     );
     expect(flatten(getByTestId('draw-day-banner').props.style).height).toBe(40);
@@ -100,22 +100,22 @@ describe('DrawDayBanner safe-area top inset', () => {
 describe('DrawDayBanner jackpot', () => {
   const jackpot = { jackpot: 5_000_000, doubleJackpot: 10_000_000 };
 
-  it('shows the short jackpot before the countdown, without Double Lotto', () => {
-    const { getByTestId } = render(
+  it('shows the short jackpot before the countdown, without Double Lotto', async () => {
+    const { getByTestId } = await render(
       <DrawDayBanner phase="countdown" bannerText="Draw in 11h 20m" jackpot={jackpot} />,
     );
     expect(getByTestId('draw-day-banner-text').props.children).toBe('₪5M · Sales close in 11h 20m');
   });
-  it('does not show the jackpot once results are in', () => {
+  it('does not show the jackpot once results are in', async () => {
     const text = 'Results are in \u2014 check the winning numbers';
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <DrawDayBanner phase="resultsReady" bannerText={text} jackpot={jackpot} />,
     );
     expect(getByTestId('draw-day-banner-text').props.children).toBe(text);
   });
 
-  it('shows only the countdown when the jackpot is missing', () => {
-    const { getByTestId } = render(
+  it('shows only the countdown when the jackpot is missing', async () => {
+    const { getByTestId } = await render(
       <DrawDayBanner phase="countdown" bannerText="Draw in 11h 20m" jackpot={null} />,
     );
     expect(getByTestId('draw-day-banner-text').props.children).toBe('Sales close in 11h 20m');

@@ -52,17 +52,17 @@ const mockMatch: Match = {
 const reanimated = require('react-native-reanimated');
 
 describe('RevealCard', () => {
-  it('renders with reveal-card testID', () => {
+  it('renders with reveal-card testID', async () => {
     const onComplete = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
     );
     expect(getByTestId('reveal-card')).toBeTruthy();
   });
 
-  it('renders all numbers', () => {
+  it('renders all numbers', async () => {
     const onComplete = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
     );
     // Numbers should be visible (in mocked reanimated, opacity resolves immediately)
@@ -71,44 +71,44 @@ describe('RevealCard', () => {
     }
   });
 
-  it('renders strong number', () => {
+  it('renders strong number', async () => {
     const onComplete = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
     );
     expect(getByText(String(mockSet.strongNumber))).toBeTruthy();
   });
 
-  it('renders summary text', () => {
+  it('renders summary text', async () => {
     const onComplete = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
     );
     expect(getByTestId('reveal-summary')).toBeTruthy();
   });
 
-  it('renders draw number in header', () => {
+  it('renders draw number in header', async () => {
     const onComplete = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
     );
     expect(getByText('Draw #3900')).toBeTruthy();
   });
 
-  it('renders source badge', () => {
+  it('renders source badge', async () => {
     const onComplete = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
     );
     expect(getByText('Manual')).toBeTruthy();
   });
 
-  it('calls onComplete immediately when reduce motion is enabled', () => {
+  it('calls onComplete immediately when reduce motion is enabled', async () => {
     const original = reanimated.useReducedMotion;
     reanimated.useReducedMotion = () => true;
     try {
       const onComplete = jest.fn();
-      render(
+      await render(
         <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
       );
       expect(onComplete).toHaveBeenCalledWith('set-1', 'match-1');
@@ -117,15 +117,15 @@ describe('RevealCard', () => {
     }
   });
 
-  it('calls onComplete on unmount if not already called', () => {
+  it('calls onComplete on unmount if not already called', async () => {
     const onComplete = jest.fn();
-    const { unmount } = render(
+    const { unmount } = await render(
       <RevealCard set={mockSet} match={mockMatch} onComplete={onComplete} />,
     );
     // In mocked reanimated, withDelay/withTiming resolve instantly,
     // but setTimeout callbacks haven't fired yet
     onComplete.mockClear();
-    unmount();
+    await unmount();
     // fireComplete should be called in cleanup
     expect(onComplete).toHaveBeenCalledWith('set-1', 'match-1');
   });
@@ -133,8 +133,8 @@ describe('RevealCard', () => {
 
 // The reveal card is a fixed layout with tabular numbers; it caps the OS scale
 // so a 200% setting cannot push the numbers out of their row (#92).
-it('caps the OS font scale on the numbers', () => {
-  const { UNSAFE_root } = render(
+it('caps the OS font scale on the numbers', async () => {
+  const { UNSAFE_root } = await render(
     <RevealCard set={mockSet} match={mockMatch} onComplete={jest.fn()} />,
   );
 

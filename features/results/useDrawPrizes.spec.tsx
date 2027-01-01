@@ -41,12 +41,12 @@ describe('useDrawPrizes', () => {
       error: null,
     });
 
-    const { getByText } = render(<Probe drawNumber={3999} />, { wrapper });
+    const { getByText } = await render(<Probe drawNumber={3999} />, { wrapper });
     await waitFor(() => expect(getByText('125000|true')).toBeTruthy());
   });
 
-  it('does not query without a draw number', () => {
-    render(<Probe drawNumber={null} />, { wrapper });
+  it('does not query without a draw number', async () => {
+    await render(<Probe drawNumber={null} />, { wrapper });
     expect(mockSelect).not.toHaveBeenCalled();
     expect(mockRpc).not.toHaveBeenCalled();
   });
@@ -55,7 +55,7 @@ describe('useDrawPrizes', () => {
     mockSelect.mockResolvedValue({ data: [], error: null });
     mockRpc.mockResolvedValue({ data: [], error: null });
 
-    const { getByText } = render(<Probe drawNumber={4000} />, { wrapper });
+    const { getByText } = await render(<Probe drawNumber={4000} />, { wrapper });
     await waitFor(() => expect(getByText('none|false')).toBeTruthy());
   });
 });

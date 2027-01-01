@@ -89,20 +89,20 @@ describe('computeDrawDayState with a mocked clock', () => {
 });
 
 describe('useDrawDayState hook', () => {
-  it('recomputes every minute as the clock passes 22:45', () => {
+  it('recomputes every minute as the clock passes 22:45', async () => {
     jest.setSystemTime(il('2026-12-29T22:44:30', 2));
-    const { result } = renderHook(() => useDrawDayState(false, '2026-12-26'));
+    const { result } = await renderHook(() => useDrawDayState(false, '2026-12-26'));
     expect(result.current.phase).toBe('countdown');
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(60_000);
     });
     expect(result.current.phase).toBe('resultsWindow');
     expect(result.current.bannerText).toBe('Draw happening now...');
   });
 
-  it('uses the current clock on Saturday too', () => {
+  it('uses the current clock on Saturday too', async () => {
     jest.setSystemTime(il('2026-12-26T09:45:00', 2));
-    const { result } = renderHook(() => useDrawDayState(false, '2026-12-22'));
+    const { result } = await renderHook(() => useDrawDayState(false, '2026-12-22'));
     expect(result.current).toEqual({ phase: 'countdown', bannerText: 'Draw in 13h 0m' });
   });
 });

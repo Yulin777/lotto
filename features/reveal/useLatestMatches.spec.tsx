@@ -36,12 +36,12 @@ const row = (setId: string, drawNumber: number): Row => ({
   created_at: '2026-12-30T20:00:00Z',
 });
 
-const renderLatest = (setIds: string[]) => {
+const renderLatest = async (setIds: string[]) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useLatestMatches(setIds), { wrapper });
+  return await renderHook(() => useLatestMatches(setIds), { wrapper });
 };
 
 beforeEach(() => {
@@ -54,7 +54,7 @@ describe('useLatestMatches (#91)', () => {
   it('reads one row per set from the matches_latest view', async () => {
     mockRows = () => [row('a', 4001), row('b', 4001)];
 
-    const { result } = renderLatest(['a', 'b']);
+    const { result } = await renderLatest(['a', 'b']);
 
     await waitFor(() => expect(result.current.matchesBySet.size).toBe(2));
     expect(mockCalls[0].table).toBe('matches_latest');
@@ -68,7 +68,7 @@ describe('useLatestMatches (#91)', () => {
     // returns its draw-4000 row instead of dropping the set entirely.
     mockRows = () => [row('a', 4001), row('b', 4000)];
 
-    const { result } = renderLatest(['a', 'b']);
+    const { result } = await renderLatest(['a', 'b']);
 
     await waitFor(() => expect(result.current.matchesBySet.size).toBe(2));
     expect(result.current.matchesBySet.get('b')?.drawNumber).toBe(4000);
@@ -78,14 +78,14 @@ describe('useLatestMatches (#91)', () => {
     const setIds = Array.from({ length: 250 }, (_, i) => `set-${i}`);
     mockRows = (ids) => ids.map((id) => row(id, 4001));
 
-    const { result } = renderLatest(setIds);
+    const { result } = await renderLatest(setIds);
 
     await waitFor(() => expect(result.current.matchesBySet.size).toBe(250));
     expect(mockCalls.map((call) => call.ids.length)).toEqual([100, 100, 50]);
   });
 
   it('does not query when there are no sets', async () => {
-    const { result } = renderLatest([]);
+    const { result } = await renderLatest([]);
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(mockCalls).toEqual([]);
@@ -98,7 +98,7 @@ describe('useLatestMatches error handling (#91)', () => {
     mockRows = (ids) => ids.map((id) => row(id, 4001));
     mockErrorFor = (ids) => (ids.includes('c') ? new Error('chunk failed') : null);
 
-    const { result } = renderLatest(['a', 'b', 'c']);
+    const { result } = await renderLatest(['a', 'b', 'c']);
 
     // The map stays empty rather than showing the two chunks that succeeded.
     await waitFor(() => expect(result.current.isLoading).toBe(false));

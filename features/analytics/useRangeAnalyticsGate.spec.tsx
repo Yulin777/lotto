@@ -43,9 +43,9 @@ function Probe({ range, allow }: { range: 'all_time' | 'last_30_days'; allow: bo
   );
 }
 
-function renderProbe(range: 'all_time' | 'last_30_days', allow: boolean) {
+async function renderProbe(range: 'all_time' | 'last_30_days', allow: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  return await render(
     <QueryClientProvider client={client}>
       <Probe range={range} allow={allow} />
     </QueryClientProvider>,
@@ -58,17 +58,17 @@ describe('Pro ranges are not computed on the client for a free user (#36)', () =
   it('returns nothing for a Pro range when the gated cache has no rows', async () => {
     // An empty result is what a free caller gets from analytics_cache: RLS filters the
     // Pro rows out rather than erroring.
-    const { getByText } = renderProbe('all_time', false);
+    const { getByText } = await renderProbe('all_time', false);
     await waitFor(() => expect(getByText('draws=0 pairs=0 freq=0')).toBeTruthy());
   });
 
   it('still computes the Pro range locally for a Pro user, so their screen works offline', async () => {
-    const { getByText } = renderProbe('all_time', true);
+    const { getByText } = await renderProbe('all_time', true);
     await waitFor(() => expect(getByText(/draws=12 /)).toBeTruthy());
   });
 
   it('keeps the offline fallback for a free user on a free range (#36 review)', async () => {
-    const { getByText } = renderProbe('last_30_days', true);
+    const { getByText } = await renderProbe('last_30_days', true);
     await waitFor(() => expect(getByText(/draws=12 /)).toBeTruthy());
   });
 
@@ -83,7 +83,7 @@ describe('Pro ranges are not computed on the client for a free user (#36)', () =
       ],
       error: null,
     });
-    const { getByText } = renderProbe('all_time', false);
+    const { getByText } = await renderProbe('all_time', false);
     await waitFor(() => expect(getByText(/draws=2965 pairs=0 freq=1/)).toBeTruthy());
   });
 });

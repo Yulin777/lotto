@@ -29,7 +29,7 @@ describe('useFullDrawHistory without a network (#159)', () => {
   it('falls back to the bundled snapshot instead of handing back nothing', async () => {
     // A first launch offline used to leave Expert Pick with no draws and a blocked
     // Generate button.
-    const { getByText } = render(<Probe />, { wrapper });
+    const { getByText } = await render(<Probe />, { wrapper });
     await waitFor(() => expect(getByText('history|true')).toBeTruthy());
   });
 
@@ -37,7 +37,7 @@ describe('useFullDrawHistory without a network (#159)', () => {
     // A database that answers with zero rows used to leave the screen blocked with
     // nothing explaining it, because the offline banner is gated on the error case.
     mockFetch = () => Promise.resolve([]);
-    const { getByText } = render(<Probe />, { wrapper });
+    const { getByText } = await render(<Probe />, { wrapper });
     await waitFor(() => expect(getByText('history|true')).toBeTruthy());
   });
 
@@ -45,7 +45,7 @@ describe('useFullDrawHistory without a network (#159)', () => {
     mockFetch = () => Promise.resolve([
       { drawNumber: 3999, date: '2026-12-29', time: '23:15', numbers: [5, 13, 19, 24, 31, 34], strongNumber: 5, totalPrizes: 0 },
     ]);
-    const { getByText } = render(<Probe />, { wrapper });
+    const { getByText } = await render(<Probe />, { wrapper });
     await waitFor(() => expect(getByText('none|false')).toBeTruthy());
   });
 });

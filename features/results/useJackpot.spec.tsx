@@ -39,7 +39,7 @@ describe('the announced close reaches the schedule (#90)', () => {
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-    const { result } = renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
 
     await waitFor(() => expect(result.current.announcedClose?.toISOString()).toBe('2026-12-31T20:30:00.000Z'));
     expect(getAnnouncedSalesClose()?.toISOString()).toBe('2026-12-31T20:30:00.000Z');
@@ -58,7 +58,7 @@ describe('the announced close reaches the schedule (#90)', () => {
     });
     mockMaybeSingle.mockImplementation(() => new Promise(() => {}));
 
-    const { result } = renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
 
     await waitFor(() => expect(getAnnouncedSalesClose()?.toISOString()).toBe('2026-12-31T20:30:00.000Z'));
     expect(result.current.announcedClose?.toISOString()).toBe('2026-12-31T20:30:00.000Z');
@@ -75,7 +75,7 @@ describe('the announced close reaches the schedule (#90)', () => {
     });
     mockMaybeSingle.mockImplementation(() => new Promise(() => {}));
 
-    const { result } = renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
 
     await waitFor(() => expect(result.current.announcedClose).toBeNull());
     expect(getAnnouncedSalesClose()).toBeNull();

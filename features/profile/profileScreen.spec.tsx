@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 describe('ProfileScreen', () => {
-  it('renders "Guest account" for anonymous users', () => {
+  it('renders "Guest account" for anonymous users', async () => {
     mockUseAuth.mockReturnValue({
       user: { id: 'anon-1', is_anonymous: true },
       isLoading: false,
@@ -79,11 +79,11 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByText } = render(withQueryClient(<ProfileScreen />));
+    const { getByText } = await render(withQueryClient(<ProfileScreen />));
     expect(getByText('Guest account')).toBeTruthy();
   });
 
-  it('renders user email for authenticated users', () => {
+  it('renders user email for authenticated users', async () => {
     mockUseAuth.mockReturnValue({
       user: { id: 'user-1', email: 'test@example.com', is_anonymous: false },
       isLoading: false,
@@ -91,7 +91,7 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByText } = render(withQueryClient(<ProfileScreen />));
+    const { getByText } = await render(withQueryClient(<ProfileScreen />));
     expect(getByText('test@example.com')).toBeTruthy();
   });
 
@@ -108,24 +108,24 @@ describe('ProfileScreen', () => {
       mockUseAuth.mockReturnValue({ user, isLoading: false, isAnonymous: false, session: null, ...overrides });
     };
 
-    it('shows the Google name prominently with the email as a secondary line', () => {
+    it('shows the Google name prominently with the email as a secondary line', async () => {
       setUser({
         id: 'user-1',
         email: 'test@example.com',
         user_metadata: { full_name: 'Ivan Yulin', avatar_url: photo },
       });
-      const view = render(withQueryClient(<ProfileScreen />));
+      const view = await render(withQueryClient(<ProfileScreen />));
       const name = view.getByText('Ivan Yulin');
       const email = view.getByText('test@example.com');
       expect(name.props.style.fontSize).toBeGreaterThan(email.props.style.fontSize);
       const image = view.getByTestId('profile-avatar');
       expect(image.props.source).toEqual({ uri: photo });
       expect(image.props.style.borderRadius).toBe(21);
-      fireEvent(image, 'load');
+      await fireEvent(image, 'load');
       expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(0);
     });
 
-    it('shows linked Google details in Hebrew with right-aligned web text', () => {
+    it('shows linked Google details in Hebrew with right-aligned web text', async () => {
       Platform.OS = 'web';
       mockLanguage = 'he';
       setUser({
@@ -134,32 +134,32 @@ describe('ProfileScreen', () => {
         user_metadata: {},
         identities: [{ provider: 'google', identity_data: { name: 'איוון', picture: photo } }],
       });
-      const view = render(withQueryClient(<ProfileScreen />));
+      const view = await render(withQueryClient(<ProfileScreen />));
       expect(view.getByText('איוון').props.style.textAlign).toBe('right');
       expect(view.getByText('test@example.com').props.style.textAlign).toBe('right');
       const image = view.UNSAFE_getByProps({ referrerPolicy: 'no-referrer' });
       expect(image.props.src).toBe(photo);
       expect(image.props.style.borderRadius).toBe('50%');
-      fireEvent(image, 'error');
+      await fireEvent(image, 'error');
       expect(view.UNSAFE_queryAllByProps({ referrerPolicy: 'no-referrer' })).toHaveLength(0);
       expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
     });
 
-    it('falls back to the placeholder when the photo fails and retries for another account', () => {
+    it('falls back to the placeholder when the photo fails and retries for another account', async () => {
       const first = {
         id: 'user-1',
         email: 'test@example.com',
         user_metadata: { avatar_url: photo },
       };
       setUser(first);
-      const view = render(withQueryClient(<ProfileScreen />));
+      const view = await render(withQueryClient(<ProfileScreen />));
       expect(view.getAllByText('test@example.com')).toHaveLength(1);
-      fireEvent(view.getByTestId('profile-avatar'), 'error', { nativeEvent: { error: 'failed' } });
+      await fireEvent(view.getByTestId('profile-avatar'), 'error', { nativeEvent: { error: 'failed' } });
       expect(view.queryByTestId('profile-avatar')).toBeNull();
       expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
 
       setUser({ ...first, id: 'user-2', user_metadata: { avatar_url: photo + '2' } });
-      view.rerender(withQueryClient(<ProfileScreen />));
+      await view.rerender(withQueryClient(<ProfileScreen />));
       expect(view.getByTestId('profile-avatar').props.source).toEqual({ uri: photo + '2' });
 
       mockUseAuth.mockReturnValue({
@@ -168,13 +168,13 @@ describe('ProfileScreen', () => {
         isAnonymous: true,
         session: null,
       });
-      view.rerender(withQueryClient(<ProfileScreen />));
+      await view.rerender(withQueryClient(<ProfileScreen />));
       expect(view.queryByTestId('profile-avatar')).toBeNull();
       expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
     });
   });
 
-  it('displays the exact disclaimer text', () => {
+  it('displays the exact disclaimer text', async () => {
     mockUseAuth.mockReturnValue({
       user: null,
       isLoading: false,
@@ -182,7 +182,7 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByText } = render(withQueryClient(<ProfileScreen />));
+    const { getByText } = await render(withQueryClient(<ProfileScreen />));
     expect(
       getByText(
         'This app is not affiliated with, endorsed by or sponsored by Mifal HaPais. It does not sell lottery tickets. For entertainment only. 18+.',
@@ -198,10 +198,10 @@ describe('ProfileScreen', () => {
       mockLanguage = 'en';
     });
 
-    it('shows the Hebrew disclaimer with affiliation, entertainment and 18+', () => {
+    it('shows the Hebrew disclaimer with affiliation, entertainment and 18+', async () => {
       guest();
       mockLanguage = 'he';
-      const { getByText } = render(withQueryClient(<ProfileScreen />));
+      const { getByText } = await render(withQueryClient(<ProfileScreen />));
       expect(
         getByText(
           'האפליקציה אינה קשורה למפעל הפיס, אינה מאושרת על ידו ואינה בחסותו. היא אינה מוכרת כרטיסי לוטו. לבידור בלבד. 18+.',
@@ -215,24 +215,24 @@ describe('ProfileScreen', () => {
       }
     });
 
-    it('links the published privacy policy', () => {
+    it('links the published privacy policy', async () => {
       guest();
       const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-      const { getByText } = render(withQueryClient(<ProfileScreen />));
-      fireEvent.press(getByText('Privacy Policy'));
+      const { getByText } = await render(withQueryClient(<ProfileScreen />));
+      await fireEvent.press(getByText('Privacy Policy'));
       expect(open).toHaveBeenCalledWith('https://lotto-legal.apps.grok.bot/privacy');
       open.mockRestore();
     });
 
-    it('spaces the disclaimer box with flex gap', () => {
+    it('spaces the disclaimer box with flex gap', async () => {
       guest();
-      const { getByTestId } = render(withQueryClient(<ProfileScreen />));
+      const { getByTestId } = await render(withQueryClient(<ProfileScreen />));
       const style = StyleSheet.flatten(getByTestId('profile-disclaimer').props.style);
       expect(style.gap).toBe(8);
     });
   });
 
-  it('displays app version', () => {
+  it('displays app version', async () => {
     mockUseAuth.mockReturnValue({
       user: null,
       isLoading: false,
@@ -240,11 +240,11 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByText } = render(withQueryClient(<ProfileScreen />));
+    const { getByText } = await render(withQueryClient(<ProfileScreen />));
     expect(getByText('Version 1.2.3')).toBeTruthy();
   });
 
-  it('shows sign-in button for anonymous users and hides for authenticated', () => {
+  it('shows sign-in button for anonymous users and hides for authenticated', async () => {
     mockUseAuth.mockReturnValue({
       user: { id: 'anon-1', is_anonymous: true },
       isLoading: false,
@@ -252,7 +252,7 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByLabelText, rerender, queryByLabelText } = render(withQueryClient(<ProfileScreen />));
+    const { getByLabelText, rerender, queryByLabelText } = await render(withQueryClient(<ProfileScreen />));
     expect(getByLabelText('Sign in to sync across devices')).toBeTruthy();
 
     mockUseAuth.mockReturnValue({
@@ -262,11 +262,11 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    rerender(withQueryClient(<ProfileScreen />));
+    await rerender(withQueryClient(<ProfileScreen />));
     expect(queryByLabelText('Sign in to sync across devices')).toBeNull();
   });
 
-  it('shows "Offline mode" when auth fails completely', () => {
+  it('shows "Offline mode" when auth fails completely', async () => {
     mockUseAuth.mockReturnValue({
       user: null,
       isLoading: false,
@@ -274,11 +274,11 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByText } = render(withQueryClient(<ProfileScreen />));
+    const { getByText } = await render(withQueryClient(<ProfileScreen />));
     expect(getByText('Offline mode')).toBeTruthy();
   });
 
-  it('shows loading state while auth resolves', () => {
+  it('shows loading state while auth resolves', async () => {
     mockUseAuth.mockReturnValue({
       user: null,
       isLoading: true,
@@ -286,12 +286,12 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByText, queryByText } = render(withQueryClient(<ProfileScreen />));
+    const { getByText, queryByText } = await render(withQueryClient(<ProfileScreen />));
     expect(getByText('Loading...')).toBeTruthy();
     expect(queryByText('Guest account')).toBeNull();
   });
 
-  it('shows sign in button for guest users that is not disabled', () => {
+  it('shows sign in button for guest users that is not disabled', async () => {
     mockUseAuth.mockReturnValue({
       user: { id: 'anon-1', is_anonymous: true },
       isLoading: false,
@@ -299,13 +299,13 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByLabelText } = render(withQueryClient(<ProfileScreen />));
+    const { getByLabelText } = await render(withQueryClient(<ProfileScreen />));
     const signInButton = getByLabelText('Sign in to sync across devices');
     expect(signInButton).toBeTruthy();
     expect(signInButton.props.accessibilityState?.disabled).not.toBe(true);
   });
 
-  it('shows sign out for authenticated users', () => {
+  it('shows sign out for authenticated users', async () => {
     mockUseAuth.mockReturnValue({
       user: { id: 'user-1', email: 'test@example.com', is_anonymous: false },
       isLoading: false,
@@ -313,7 +313,7 @@ describe('ProfileScreen', () => {
       session: null,
     });
 
-    const { getByText } = render(withQueryClient(<ProfileScreen />));
+    const { getByText } = await render(withQueryClient(<ProfileScreen />));
     expect(getByText('Sign Out')).toBeTruthy();
   });
 
@@ -333,8 +333,8 @@ describe('ProfileScreen', () => {
       return { error: null };
     });
     const alertSpy = jest.spyOn(Alert, 'alert');
-    const { getAllByText } = render(withQueryClient(<ProfileScreen />));
-    fireEvent.press(getAllByText('Sign Out')[0]);
+    const { getAllByText } = await render(withQueryClient(<ProfileScreen />));
+    await fireEvent.press(getAllByText('Sign Out')[0]);
     const calls = alertSpy.mock.calls;
     const buttons = (calls[calls.length - 1]?.[2] ?? []) as { text?: string; onPress?: () => void }[];
     const confirm = buttons.find((b) => b.text === 'Sign Out');
@@ -356,11 +356,11 @@ describe('ProfileScreen', () => {
     type AlertButton = { text?: string; style?: string; onPress?: () => void };
     const alertSpy = jest.spyOn(Alert, 'alert');
 
-    const pressButton = (callIndex: number, text: string) => {
+    const pressButton = async (callIndex: number, text: string) => {
       const buttons = (alertSpy.mock.calls[callIndex]?.[2] ?? []) as AlertButton[];
       const button = buttons.find((b) => b.text === text);
       if (!button) throw new Error('Button "' + text + '" not found in alert ' + callIndex);
-      act(() => {
+      await act(async () => {
         button.onPress?.();
       });
     };
@@ -370,49 +370,49 @@ describe('ProfileScreen', () => {
       mockSignOut.mockResolvedValue({ error: null });
     });
 
-    it('shows the Delete Account action for signed-in users', () => {
+    it('shows the Delete Account action for signed-in users', async () => {
       mockUseAuth.mockReturnValue(signedIn);
-      const { getByLabelText } = render(withQueryClient(<ProfileScreen />));
+      const { getByLabelText } = await render(withQueryClient(<ProfileScreen />));
       expect(getByLabelText('Delete your account and all your data')).toBeTruthy();
     });
 
-    it('shows the Delete Account action for guest (anonymous) users', () => {
+    it('shows the Delete Account action for guest (anonymous) users', async () => {
       mockUseAuth.mockReturnValue({
         user: { id: 'anon-1', is_anonymous: true },
         isLoading: false,
         isAnonymous: true,
         session: null,
       });
-      const { getByLabelText } = render(withQueryClient(<ProfileScreen />));
+      const { getByLabelText } = await render(withQueryClient(<ProfileScreen />));
       expect(getByLabelText('Delete your account and all your data')).toBeTruthy();
     });
 
-    it('hides the Delete Account action when there is no session', () => {
+    it('hides the Delete Account action when there is no session', async () => {
       mockUseAuth.mockReturnValue({ user: null, isLoading: false, isAnonymous: false, session: null });
-      const { queryByLabelText } = render(withQueryClient(<ProfileScreen />));
+      const { queryByLabelText } = await render(withQueryClient(<ProfileScreen />));
       expect(queryByLabelText('Delete your account and all your data')).toBeNull();
     });
 
-    it('asks for confirmation twice before deleting', () => {
+    it('asks for confirmation twice before deleting', async () => {
       mockUseAuth.mockReturnValue(signedIn);
-      const { getByLabelText } = render(withQueryClient(<ProfileScreen />));
-      fireEvent.press(getByLabelText('Delete your account and all your data'));
+      const { getByLabelText } = await render(withQueryClient(<ProfileScreen />));
+      await fireEvent.press(getByLabelText('Delete your account and all your data'));
 
       expect(alertSpy).toHaveBeenCalledTimes(1);
       expect(alertSpy.mock.calls[0][0]).toBe('Delete Account');
       expect(mockInvoke).not.toHaveBeenCalled();
 
-      pressButton(0, 'Continue');
+      await pressButton(0, 'Continue');
       expect(alertSpy).toHaveBeenCalledTimes(2);
       expect(alertSpy.mock.calls[1][0]).toBe('Delete account permanently?');
       expect(mockInvoke).not.toHaveBeenCalled();
     });
 
-    it('does not delete when the first confirmation is cancelled', () => {
+    it('does not delete when the first confirmation is cancelled', async () => {
       mockUseAuth.mockReturnValue(signedIn);
-      const { getByLabelText } = render(withQueryClient(<ProfileScreen />));
-      fireEvent.press(getByLabelText('Delete your account and all your data'));
-      pressButton(0, 'Cancel');
+      const { getByLabelText } = await render(withQueryClient(<ProfileScreen />));
+      await fireEvent.press(getByLabelText('Delete your account and all your data'));
+      await pressButton(0, 'Cancel');
       expect(alertSpy).toHaveBeenCalledTimes(1);
       expect(mockInvoke).not.toHaveBeenCalled();
     });
@@ -420,10 +420,10 @@ describe('ProfileScreen', () => {
     it('deletes the account, clears local data and signs out after both confirmations', async () => {
       mockUseAuth.mockReturnValue(signedIn);
       mockInvoke.mockResolvedValue({ data: { deleted: true }, error: null });
-      const { getByLabelText } = render(withQueryClient(<ProfileScreen />));
-      fireEvent.press(getByLabelText('Delete your account and all your data'));
-      pressButton(0, 'Continue');
-      pressButton(1, 'Delete permanently');
+      const { getByLabelText } = await render(withQueryClient(<ProfileScreen />));
+      await fireEvent.press(getByLabelText('Delete your account and all your data'));
+      await pressButton(0, 'Continue');
+      await pressButton(1, 'Delete permanently');
 
       await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
       // Local scope on purpose: the account is already deleted, so a global
@@ -445,10 +445,10 @@ describe('ProfileScreen', () => {
         json: async () => ({ reason: 'Fresh sign-in required' }),
       };
       mockInvoke.mockResolvedValue({ data: null, error: refusal });
-      const { getByLabelText } = render(withQueryClient(<ProfileScreen />));
-      fireEvent.press(getByLabelText('Delete your account and all your data'));
-      pressButton(0, 'Continue');
-      pressButton(1, 'Delete permanently');
+      const { getByLabelText } = await render(withQueryClient(<ProfileScreen />));
+      await fireEvent.press(getByLabelText('Delete your account and all your data'));
+      await pressButton(0, 'Continue');
+      await pressButton(1, 'Delete permanently');
 
       await waitFor(() =>
         expect(alertSpy.mock.calls.some((c) => c[0] === 'Sign in again to delete')).toBe(true),
@@ -459,10 +459,10 @@ describe('ProfileScreen', () => {
     it('shows an error and keeps local data when deletion fails', async () => {
       mockUseAuth.mockReturnValue(signedIn);
       mockInvoke.mockResolvedValue({ data: null, error: new Error('boom') });
-      const { getByLabelText } = render(withQueryClient(<ProfileScreen />));
-      fireEvent.press(getByLabelText('Delete your account and all your data'));
-      pressButton(0, 'Continue');
-      pressButton(1, 'Delete permanently');
+      const { getByLabelText } = await render(withQueryClient(<ProfileScreen />));
+      await fireEvent.press(getByLabelText('Delete your account and all your data'));
+      await pressButton(0, 'Continue');
+      await pressButton(1, 'Delete permanently');
 
       await waitFor(() =>
         expect(alertSpy.mock.calls.some((c) => c[1] === 'Could not delete your account. Please try again.')).toBe(true),

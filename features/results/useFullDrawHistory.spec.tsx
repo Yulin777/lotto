@@ -54,7 +54,7 @@ describe('useFullDrawHistory (#65)', () => {
       return { data: Array.from({ length: 536 }, (_, i) => row(1999 - i)), error: null };
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { getByText } = render(
+    const { getByText } = await render(
       <QueryClientProvider client={client}>
         <Probe />
       </QueryClientProvider>,

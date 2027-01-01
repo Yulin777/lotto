@@ -35,8 +35,8 @@ const sampleMatch: Match = {
 };
 
 describe('PreRevealCard', () => {
-  it('renders "?" placeholders for all numbers', () => {
-    const { getAllByText } = render(
+  it('renders "?" placeholders for all numbers', async () => {
+    const { getAllByText } = await render(
       <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={jest.fn()} />,
     );
 
@@ -44,45 +44,45 @@ describe('PreRevealCard', () => {
     expect(getAllByText('?').length).toBe(7);
   });
 
-  it('renders "Tap to reveal" text', () => {
-    const { getByText } = render(
+  it('renders "Tap to reveal" text', async () => {
+    const { getByText } = await render(
       <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={jest.fn()} />,
     );
 
     expect(getByText('Tap to reveal')).toBeTruthy();
   });
 
-  it('shows draw number', () => {
-    const { getByText } = render(
+  it('shows draw number', async () => {
+    const { getByText } = await render(
       <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={jest.fn()} />,
     );
 
     expect(getByText('Draw #3907')).toBeTruthy();
   });
 
-  it('calls onReveal with setId and match when tapped', () => {
+  it('calls onReveal with setId and match when tapped', async () => {
     const onReveal = jest.fn();
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={onReveal} />,
     );
 
-    fireEvent.press(getByTestId('pre-reveal-card'));
+    await fireEvent.press(getByTestId('pre-reveal-card'));
 
     expect(onReveal).toHaveBeenCalledWith('set-1', sampleMatch);
   });
 
-  it('shows source label for quick pick', () => {
+  it('shows source label for quick pick', async () => {
     const quickPickSet = { ...sampleSet, source: 'quick_pick' as const };
-    const { getByText } = render(
+    const { getByText } = await render(
       <PreRevealCard set={quickPickSet} match={sampleMatch} onReveal={jest.fn()} />,
     );
 
     expect(getByText('Quick Pick')).toBeTruthy();
   });
 
-  it('renders 7 placeholders for systematic set (6 regular + 1 strong)', () => {
+  it('renders 7 placeholders for systematic set (6 regular + 1 strong)', async () => {
     const systematicSet = { ...sampleSet, numbers: [1, 2, 3, 4, 5, 6, 7, 8], setSize: 8 as const };
-    const { getAllByText } = render(
+    const { getAllByText } = await render(
       <PreRevealCard set={systematicSet} match={sampleMatch} onReveal={jest.fn()} />,
     );
 
@@ -91,8 +91,8 @@ describe('PreRevealCard', () => {
   });
 });
 
-test('the whole card is one labelled button, not just a hint', () => {
-  const { getByLabelText } = render(
+test('the whole card is one labelled button, not just a hint', async () => {
+  const { getByLabelText } = await render(
     <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={jest.fn()} />,
   );
 
@@ -100,10 +100,10 @@ test('the whole card is one labelled button, not just a hint', () => {
   expect(card.props.accessibilityRole).toBe('button');
 });
 
-test('the label does not announce the result before the reveal', () => {
+test('the label does not announce the result before the reveal', async () => {
   // A screen reader reads the label as soon as the card is focused, so a count
   // in it spoils the set the card exists to hide (#92 review).
-  const { getByTestId } = render(
+  const { getByTestId } = await render(
     <PreRevealCard set={sampleSet} match={sampleMatch} onReveal={jest.fn()} />,
   );
 

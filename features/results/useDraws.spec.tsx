@@ -43,7 +43,7 @@ describe('useDraws cache', () => {
       { drawNumber: 3996, date: '2026-12-19', time: '23:10', numbers: [], strongNumber: 1, totalPrizes: 0 },
     ], { updatedAt: Date.now() - 3 * 24 * 60 * 60 * 1000 });
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <QueryClientProvider client={client}>
         <Probe />
       </QueryClientProvider>,
@@ -73,7 +73,7 @@ describe('useDraws failed refresh (#41)', () => {
     client.setQueryData(['draws', 'history'], [
       { drawNumber: 3996, date: '2026-12-19', time: '23:10', numbers: [], strongNumber: 1, totalPrizes: 0 },
     ]);
-    const { getByText } = render(
+    const { getByText } = await render(
       <QueryClientProvider client={client}>
         <ErrorProbe />
       </QueryClientProvider>,
@@ -94,7 +94,7 @@ describe('useDraws failed refresh (#41)', () => {
     client.setQueryData(['draws', 'history'], [
       { drawNumber: 3996, date: '2026-12-19', time: '23:10', numbers: [], strongNumber: 1, totalPrizes: 0 },
     ]);
-    const { getByText } = render(
+    const { getByText } = await render(
       <QueryClientProvider client={client}>
         <ErrorProbe />
       </QueryClientProvider>,
@@ -111,7 +111,7 @@ describe('useDraws failed refresh (#41)', () => {
   it('reports an error when the fetch fails and nothing is cached', async () => {
     mockOrder.mockResolvedValue({ data: null, error: { message: 'offline' } });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { getByText } = render(
+    const { getByText } = await render(
       <QueryClientProvider client={client}>
         <ErrorProbe />
       </QueryClientProvider>,

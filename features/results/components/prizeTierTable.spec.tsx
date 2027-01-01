@@ -40,15 +40,15 @@ beforeEach(() => {
 });
 
 describe('PrizeTierTable', () => {
-  it('renders the header and keeps the content collapsed', () => {
-    const { getByText, queryByTestId } = render(<PrizeTierTable drawNumber={3999} />);
+  it('renders the header and keeps the content collapsed', async () => {
+    const { getByText, queryByTestId } = await render(<PrizeTierTable drawNumber={3999} />);
     expect(getByText('Prize Tiers')).toBeTruthy();
     expect(queryByTestId('prize-tier-content')).toBeNull();
   });
 
-  it('shows the last draw payout and the typical value per tier', () => {
-    const { getByTestId, getByText } = render(<PrizeTierTable drawNumber={3999} />);
-    fireEvent.press(getByTestId('prize-tier-header'));
+  it('shows the last draw payout and the typical value per tier', async () => {
+    const { getByTestId, getByText } = await render(<PrizeTierTable drawNumber={3999} />);
+    await fireEvent.press(getByTestId('prize-tier-header'));
 
     expect(getByTestId('prize-tier-content')).toBeTruthy();
     expect(getByText('Last draw')).toBeTruthy();
@@ -60,56 +60,56 @@ describe('PrizeTierTable', () => {
     expect(getByText('Winners: 2')).toBeTruthy();
   });
 
-  it('shows the current jackpot on the 6 + Strong line, not a past payout', () => {
-    const { getByTestId } = render(<PrizeTierTable drawNumber={3999} />);
-    fireEvent.press(getByTestId('prize-tier-header'));
+  it('shows the current jackpot on the 6 + Strong line, not a past payout', async () => {
+    const { getByTestId } = await render(<PrizeTierTable drawNumber={3999} />);
+    await fireEvent.press(getByTestId('prize-tier-header'));
 
     const jackpotRow = getByTestId('prize-tier-jackpot');
     expect(jackpotRow).toBeTruthy();
     expect(jackpotRow.props.children).toBeTruthy();
   });
 
-  it('falls back to the varies wording when no jackpot is known', () => {
+  it('falls back to the varies wording when no jackpot is known', async () => {
     mockJackpot = null;
-    const { getByTestId, getByText } = render(<PrizeTierTable drawNumber={3999} />);
-    fireEvent.press(getByTestId('prize-tier-header'));
+    const { getByTestId, getByText } = await render(<PrizeTierTable drawNumber={3999} />);
+    await fireEvent.press(getByTestId('prize-tier-header'));
     expect(getByText('Jackpot (varies)')).toBeTruthy();
   });
 
-  it('shows a dash where the last draw paid nothing in a tier', () => {
+  it('shows a dash where the last draw paid nothing in a tier', async () => {
     mockViews = [view('6', 6, false, null, 150_000, 0), view('5', 5, false, null, null)];
-    const { getByTestId, getAllByText } = render(<PrizeTierTable drawNumber={3999} />);
-    fireEvent.press(getByTestId('prize-tier-header'));
+    const { getByTestId, getAllByText } = await render(<PrizeTierTable drawNumber={3999} />);
+    await fireEvent.press(getByTestId('prize-tier-header'));
     expect(getAllByText('–').length).toBeGreaterThan(0);
   });
 
-  it('collapses on the second press', () => {
-    const { getByTestId, queryByTestId } = render(<PrizeTierTable drawNumber={3999} />);
-    fireEvent.press(getByTestId('prize-tier-header'));
+  it('collapses on the second press', async () => {
+    const { getByTestId, queryByTestId } = await render(<PrizeTierTable drawNumber={3999} />);
+    await fireEvent.press(getByTestId('prize-tier-header'));
     expect(getByTestId('prize-tier-content')).toBeTruthy();
-    fireEvent.press(getByTestId('prize-tier-header'));
+    await fireEvent.press(getByTestId('prize-tier-header'));
     expect(queryByTestId('prize-tier-content')).toBeNull();
   });
 
-  it('says so when the prize data could not be loaded, instead of eight dashes', () => {
+  it('says so when the prize data could not be loaded, instead of eight dashes', async () => {
     mockIsError = true;
     mockViews = [];
-    const { getByTestId, getByText, queryByText } = render(<PrizeTierTable drawNumber={3999} />);
-    fireEvent.press(getByTestId('prize-tier-header'));
+    const { getByTestId, getByText, queryByText } = await render(<PrizeTierTable drawNumber={3999} />);
+    await fireEvent.press(getByTestId('prize-tier-header'));
     expect(getByText('Could not load the prize data')).toBeTruthy();
     expect(queryByText('–')).toBeNull();
   });
 
-  it('says how many draws the typical values stand on', () => {
-    const { getByTestId, getByText } = render(<PrizeTierTable drawNumber={3999} />);
-    fireEvent.press(getByTestId('prize-tier-header'));
+  it('says how many draws the typical values stand on', async () => {
+    const { getByTestId, getByText } = await render(<PrizeTierTable drawNumber={3999} />);
+    await fireEvent.press(getByTestId('prize-tier-header'));
     expect(getByText('Typical is the median over the last 52 draws.')).toBeTruthy();
   });
 
-  it('shows the loading line while the draw data is on its way', () => {
+  it('shows the loading line while the draw data is on its way', async () => {
     mockLoading = true;
-    const { getByTestId, getByText } = render(<PrizeTierTable drawNumber={3999} />);
-    fireEvent.press(getByTestId('prize-tier-header'));
+    const { getByTestId, getByText } = await render(<PrizeTierTable drawNumber={3999} />);
+    await fireEvent.press(getByTestId('prize-tier-header'));
     expect(getByText('Loading...')).toBeTruthy();
   });
 });
