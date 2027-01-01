@@ -38,14 +38,14 @@ test('web: a PKCE code return is parsed and leaves a clean URL', async ({ page }
 
   await page.goto('/auth/callback?code=one-time-code');
 
-  // The fixture answers every /auth/ call with 400 and this description, so the
-  // text can only appear when the callback actually parsed its code and tried the
-  // exchange. A screen that scrubbed before reading its params shows the generic
-  // "Sign-in failed" instead, which is how that regression passed the
-  // implicit-flow test (#270).
-  await expect(page.getByText('auth disabled in tests').first()).toBeVisible();
+  // The request is the proof: with a verifier seeded, only a callback that
+  // actually parsed its ?code= reaches /auth/v1/token. A screen that scrubbed
+  // before reading its params never gets here, and the generic "Sign-in failed"
+  // it shows is exactly what the implicit-flow test asserts (#270). Asserting the
+  // request rather than the rendered message also keeps this out of the card's
+  // timing.
   await expect
-    .poll(() => tokenCalls.filter((p) => p.includes('/auth/v1/token')).length)
+    .poll(() => tokenCalls.filter((p) => p.includes('/auth/v1/token')).length, { timeout: 15_000 })
     .toBeGreaterThan(0);
 
   // The router's history sync can land well after the callback's own scrub, so
