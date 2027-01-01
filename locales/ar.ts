@@ -180,7 +180,7 @@ export const ar: Record<TranslationKey, string> = {
   'results.systematicA11y': 'جوائز التذكرة المنهجية',
   'results.systematicSubtitle': 'ما تدفعه تذكرة من {{count}} أرقام لكل عدد من التطابقات.',
   'results.systematicMatches': '{{count}} تطابقات',
-  'results.systematicCombos': '{{count}} تذاكر فائزة',
+  'results.systematicCombos': 'التذاكر الفائزة: {{count}}',
   'results.systematicStrong': 'الرقم القوي',
   'results.systematicOn': 'متطابق',
   'results.systematicOff': 'غير متطابق',

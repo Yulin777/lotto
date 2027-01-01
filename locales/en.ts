@@ -182,7 +182,7 @@ export const en = {
   'results.systematicA11y': 'Systematic ticket prizes',
   'results.systematicSubtitle': 'What a ticket of {{count}} numbers pays for each number of matches.',
   'results.systematicMatches': '{{count}} matches',
-  'results.systematicCombos': '{{count}} winning tickets',
+  'results.systematicCombos': 'Winning tickets: {{count}}',
   'results.systematicStrong': 'Strong number',
   'results.systematicOn': 'Matched',
   'results.systematicOff': 'Not matched',

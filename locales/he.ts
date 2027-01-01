@@ -183,7 +183,7 @@ export const he: Record<TranslationKey, string> = {
   'results.systematicA11y': 'פרסים בטופס שיטתי',
   'results.systematicSubtitle': 'מה משלם טופס של {{count}} מספרים לכל מספר התאמות.',
   'results.systematicMatches': '{{count}} התאמות',
-  'results.systematicCombos': '{{count}} טופסים זוכים',
+  'results.systematicCombos': 'טופסים זוכים: {{count}}',
   'results.systematicStrong': 'מספר חזק',
   'results.systematicOn': 'פגע',
   'results.systematicOff': 'לא פגע',
