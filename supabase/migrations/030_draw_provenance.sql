@@ -71,7 +71,9 @@ create table if not exists public.draw_corrections (
   old_strong_number integer not null,
   new_strong_number integer not null,
   old_source text,
-  sources text[] not null,
+  -- Feed identities, same vocabulary as draws.source and draw_sources.source: an audit row
+  -- that says "pais-relay" would be recording a parse path as if it were a feed (#50 review).
+  sources text[] not null check (sources <@ array['pais', 'lotto-yashir', 'seed', 'manual']::text[]),
   reason text,
   corrected_at timestamptz not null default now()
 );
@@ -167,6 +169,23 @@ begin
   -- corrected draw keeps rows that say a set won numbers that were never drawn.
   delete from public.matches where draw_number = p_draw_number;
   delete from public.match_jobs where draw_number = p_draw_number;
+
+  -- 100 is MATCH_BATCH_SIZE in supabase/functions/_shared/matchJobQueue.ts: the queue is the
+  -- owner of the batch size, and a plan that disagrees with the function would leave rows the
+  -- function never claims.
+  -- Plan the recompute here, not in the caller (#50 review). The caller's invoke is now an
+  -- accelerator: if it is lost, the draw still has open job rows, so lotto-match-jobs-resume
+  -- posts it within five minutes and computeMatches recomputes and announces it. Without
+  -- this the corrected draw would have no matches, no plan and no notification claim, and
+  -- nothing would ever pick it up - the feeds agree with the stored row from then on, so no
+  -- second correction would come either.
+  insert into public.match_jobs (draw_number, batch_index, notify)
+  select p_draw_number, g, true
+  from generate_series(
+    0,
+    greatest(1, ceil((select count(*) from public.sets)::numeric / 100))::integer - 1
+  ) as g
+  on conflict (draw_number, batch_index) do nothing;
 
   -- The draw was announced with the old numbers. Clearing the claim is what lets the
   -- corrected results be announced again: sendNotifications refuses a draw it has already

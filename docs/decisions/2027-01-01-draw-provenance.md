@@ -38,7 +38,12 @@ a feed has one identity, so `feedIdentity()` maps the parse paths to it: 'relay-
 rejects anything else. Stored as parse paths they would have written two rows for one relay,
 those rows would have agreed with each other, and one feed could have corrected a draw alone.
 
-**A correction is announced.** The correction deletes the draw's `notification_runs` row,
+**A correction is announced, and it is planned in the database.** `lotto_apply_draw_correction`
+writes the draw's `match_jobs` rows itself, so the five-minute resume owns the recompute and
+the caller's `computeMatches` invoke is only an accelerator. A lost invoke used to strand a
+corrected draw: no matches, no plan, no notification claim, and nothing left to pick it up,
+because the feeds agree with the stored row from then on. The correction deletes the draw's
+`notification_runs` row,
 which is what lets `sendNotifications` send for it again - without that, the claim it writes
 on the first send would silently swallow the correction. Users were told numbers that were
 wrong; being told again is the point. The recompute that follows the correction passes

@@ -39,8 +39,11 @@ create table public.matches (
 create table public.match_jobs (
   draw_number integer not null,
   batch_index integer not null,
+  notify boolean not null default true,
   primary key (draw_number, batch_index)
 );
+create table public.sets (id uuid primary key default gen_random_uuid());
+insert into public.sets (id) select gen_random_uuid() from generate_series(1, 250);
 insert into public.draws (draw_number, date, numbers, strong_number)
 values (3999, '2026-12-29', '{5,13,19,24,31,34}', 5);
 insert into public.matches (set_id, draw_number) values ('00000000-0000-0000-0000-000000000001', 3999);
@@ -104,15 +107,16 @@ maybe('draw provenance and correction (migration 030, #50)', () => {
 
   it('replaces the draw, drops the matches computed from the old numbers, and keeps an audit row', () => {
     psql(conn, "update public.draws set source = 'pais' where draw_number = 3999;");
-    expect(psql(conn, "select public.lotto_apply_draw_correction(3999, '2026-12-29', '{5,13,19,24,31,35}', 5, '{lotto-yashir,pais-relay}', 'numbers 5,13,19,24,31,34 -> 5,13,19,24,31,35');")).toBe('t');
+    expect(psql(conn, "select public.lotto_apply_draw_correction(3999, '2026-12-29', '{5,13,19,24,31,35}', 5, '{lotto-yashir,pais}', 'numbers 5,13,19,24,31,34 -> 5,13,19,24,31,35');")).toBe('t');
     expect(psql(conn, 'select numbers from public.draws where draw_number = 3999;')).toBe('{5,13,19,24,31,35}');
-    // Matches and the job plan were computed against the old numbers, so both are gone and
-    // the draw is recomputed instead of keeping rows that say a set won undrawn numbers.
+    // Matches computed against the old numbers are gone, and the recompute is planned here so
+    // the resume cron owns it: 250 sets is 3 batches of 100.
     expect(psql(conn, 'select count(*) from public.matches where draw_number = 3999;')).toBe('0');
-    expect(psql(conn, 'select count(*) from public.match_jobs where draw_number = 3999;')).toBe('0');
+    expect(psql(conn, 'select count(*) from public.match_jobs where draw_number = 3999;')).toBe('3');
+    expect(psql(conn, 'select bool_and(notify) from public.match_jobs where draw_number = 3999;')).toBe('t');
     expect(psql(conn, "select old_numbers || '->' || new_numbers from public.draw_corrections where draw_number = 3999;"))
       .toBe('{5,13,19,24,31,34}->{5,13,19,24,31,35}');
-    expect(psql(conn, "select sources from public.draw_corrections where draw_number = 3999;")).toBe('{lotto-yashir,pais-relay}');
+    expect(psql(conn, "select sources from public.draw_corrections where draw_number = 3999;")).toBe('{lotto-yashir,pais}');
     // The stored values now come from an agreeing feed, and the feed that supplied the old
     // ones is kept in the audit row instead of being lost (#50 review).
     expect(psql(conn, 'select coalesce(source, \'none\') from public.draws where draw_number = 3999;')).toBe('lotto-yashir');
@@ -123,7 +127,7 @@ maybe('draw provenance and correction (migration 030, #50)', () => {
   });
 
   it('corrects the date as well as the numbers', () => {
-    psql(conn, "select public.lotto_apply_draw_correction(3999, '2026-12-30', '{5,13,19,24,31,34}', 5, '{a,b}', null);");
+    psql(conn, "select public.lotto_apply_draw_correction(3999, '2026-12-30', '{5,13,19,24,31,34}', 5, '{pais,lotto-yashir}', null);");
     expect(psql(conn, 'select date from public.draws where draw_number = 3999;')).toBe('2026-12-30');
     expect(psql(conn, 'select old_date || \'->\' || new_date from public.draw_corrections;')).toBe('2026-12-29->2026-12-30');
   });
@@ -135,8 +139,15 @@ maybe('draw provenance and correction (migration 030, #50)', () => {
     expect(record('pais', '{5,13,19,24,31,34}')).toBe('pais');
   });
 
+  it('refuses an audit row whose sources are not feed identities', () => {
+    expect(() =>
+      psql(conn, "select public.lotto_apply_draw_correction(3999, '2026-12-29', '{5,13,19,24,31,35}', 5, '{pais-relay,pais}', null);"),
+    ).toThrow(/draw_corrections_sources_check|violates check constraint/i);
+    expect(psql(conn, 'select count(*) from public.draw_corrections;')).toBe('0');
+  });
+
   it('reports a correction for a draw that does not exist instead of inventing one', () => {
-    expect(psql(conn, "select public.lotto_apply_draw_correction(1, '2026-01-01', '{1,2,3,4,5,6}', 1, '{a,b}', null);")).toBe('f');
+    expect(psql(conn, "select public.lotto_apply_draw_correction(1, '2026-01-01', '{1,2,3,4,5,6}', 1, '{pais,lotto-yashir}', null);")).toBe('f');
     expect(psql(conn, 'select count(*) from public.draw_corrections;')).toBe('0');
   });
 
