@@ -130,6 +130,13 @@ describe('recordSmartPickUsage', () => {
     expect(mockRpc.mock.calls[0]).toEqual(['increment_smart_picks']);
   });
 
+  it('throws when the write fails, so the mutation can report it (#101)', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'user-1' } } } });
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'rpc failed' } });
+
+    await expect(recordSmartPickUsage()).rejects.toThrow('rpc failed');
+  });
+
   it('does nothing when nobody is signed in', async () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
 
