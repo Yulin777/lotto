@@ -5,6 +5,13 @@ import { en } from '@/locales/en';
 import type { TranslateFn } from '@/lib/i18n';
 import type { DrawResult } from '@/lib/types';
 
+// Expert Pick now draws from the CSPRNG like Quick Pick (#88); a stub that returns
+// zeros would make every generated set identical and defeat the distinctness check.
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => 'mock-uuid-' + Math.random().toString(36).slice(2),
+  getRandomValues: <T extends ArrayBufferView | null>(array: T) => globalThis.crypto.getRandomValues(array as never) as T,
+}));
+
 const t: TranslateFn = ((key: string, vars?: Record<string, unknown>) =>
   String(vars?.count ?? vars?.size ?? key)) as TranslateFn;
 

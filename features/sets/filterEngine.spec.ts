@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { generateFilteredSet, generateBulk, PRIMES } from './filterEngine';
 import type { FilterConfig } from './types';
 import { DEFAULT_FILTER_CONFIG } from './types';
@@ -5,12 +6,15 @@ import type { DrawResult } from '../../lib/types';
 
 // --- Seeded PRNG for deterministic tests ---
 
-function seededRandom(seed: number): () => number {
+function seededRandom(seed: number): (maxExclusive: number) => number {
   let s = seed;
-  return () => {
+  const next = () => {
     s = (s * 1664525 + 1013904223) % 2 ** 32;
     return (s >>> 0) / 2 ** 32;
   };
+  // The engine takes an integer source (the CSPRNG by default); the seeded sequence
+  // stays deterministic, so every existing expectation still holds.
+  return (maxExclusive: number) => Math.floor(next() * maxExclusive);
 }
 
 // --- Mock draw data ---
@@ -477,5 +481,33 @@ describe('blacklist & whitelist edge cases', () => {
         expect(result.data.numbers).not.toContain(banned);
       }
     }
+  });
+});
+
+describe('Expert Pick randomness (#88)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('draws from the CSPRNG by default, not Math.random', () => {
+    const cryptoSpy = jest.spyOn(Crypto, 'getRandomValues');
+    const mathSpy = jest.spyOn(Math, 'random');
+    const result = generateFilteredSet(DEFAULT_FILTER_CONFIG, 6, mockDraws);
+    expect(result.ok).toBe(true);
+    expect(cryptoSpy).toHaveBeenCalled();
+    expect(mathSpy).not.toHaveBeenCalled();
+  });
+
+  it('draws from the CSPRNG in bulk generation too', () => {
+    const cryptoSpy = jest.spyOn(Crypto, 'getRandomValues');
+    const result = generateBulk(DEFAULT_FILTER_CONFIG, 3, mockDraws, 6);
+    expect(result.ok).toBe(true);
+    expect(cryptoSpy).toHaveBeenCalled();
+  });
+
+  it('still honours an injected source, so the seeded tests stay deterministic', () => {
+    const first = generateFilteredSet(DEFAULT_FILTER_CONFIG, 6, mockDraws, seededRandom(7));
+    const second = generateFilteredSet(DEFAULT_FILTER_CONFIG, 6, mockDraws, seededRandom(7));
+    expect(first.ok && second.ok && first.data.numbers).toEqual(second.ok ? second.data.numbers : []);
   });
 });

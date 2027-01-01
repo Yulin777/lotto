@@ -11,7 +11,8 @@ jest.mock('expo-haptics', () => ({
 
 jest.mock('expo-crypto', () => ({
   randomUUID: () => 'mock-uuid',
-}));
+
+  getRandomValues: <T extends ArrayBufferView | null>(array: T) => globalThis.crypto.getRandomValues(array as never) as T,}));
 
 jest.mock('../../../lib/supabase', () => ({
   supabase: {
