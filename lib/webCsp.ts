@@ -43,14 +43,21 @@ export function captchaCspOrigins(enabled: boolean = captchaEnabled()): string {
   return enabled ? ' https://challenges.cloudflare.com' : '';
 }
 
+/** `frame-src` is only needed, and only allowed, when the widget can render. */
+export function captchaFrameSrc(captcha: string): string {
+  return captcha ? 'frame-src https://challenges.cloudflare.com; ' : '';
+}
+
+/**
+ * The whole policy in one template literal on purpose: `scripts/injectWebCsp.mjs`
+ * writes it into the exported HTML and `scripts/ci/webCsp.spec.ts` asserts the two
+ * agree, so every conditional piece has to be a `${placeholder}` the injector can
+ * substitute. Expressing one as a variable concatenation silently drops it from
+ * the shipped page (#49 review).
+ */
 export function buildWebCsp(origin: string = supabaseOrigin(), captcha: string = captchaCspOrigins()): string {
-  const frameSrc = captcha ? 'frame-src https://challenges.cloudflare.com; ' : '';
-  return (
-    "default-src 'self'; script-src 'self'" + captcha + "; style-src 'self' 'unsafe-inline'; " +
-    "img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; " +
-    frameSrc +
-    `connect-src 'self' ${origin}${captcha}; object-src 'none'; base-uri 'none'; form-action 'none'`
-  );
+  const frameSrc = captchaFrameSrc(captcha);
+  return `default-src 'self'; script-src 'self'${captcha}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; ${frameSrc}connect-src 'self' ${origin}${captcha}; object-src 'none'; base-uri 'none'; form-action 'none'`;
 }
 
 export const WEB_CSP = buildWebCsp();

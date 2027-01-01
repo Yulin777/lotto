@@ -3,6 +3,9 @@
 // The policy text is read from lib/webCsp.ts so there is one source of truth.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const htmlPath = path.join(root, process.argv[2] || 'dist', 'index.html');
@@ -22,15 +25,13 @@ try {
   if (u) origin = new URL(u).origin;
 } catch {}
 
-const tpl = /export function buildWebCsp[\s\S]*?return \(([\s\S]*?)\);\n}/.exec(src);
-if (!tpl) throw new Error('injectWebCsp: could not read the policy from lib/webCsp.ts');
 // Captcha origins are added only when a site key is configured, matching
 // captchaCspOrigins() in lib/webCsp.ts (#49).
 const captcha = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ? ' https://challenges.cloudflare.com' : '';
-const parts = [...tpl[1].matchAll(/"([^"]*)"|`([^`]*)`/g)].map((m) =>
-  (m[1] ?? m[2]).replace('${origin}', origin).replace('${captcha}', captcha),
-);
-const csp = parts.join('');
+const frameSrc = captcha ? 'frame-src https://challenges.cloudflare.com; ' : '';
+
+const { buildPolicyFromSource } = require('./ci/webCspPolicy.cjs');
+const csp = buildPolicyFromSource(src, { origin, captcha, frameSrc });
 if (!csp.includes("script-src 'self'")) throw new Error('injectWebCsp: unexpected policy');
 
 let html = fs.readFileSync(htmlPath, 'utf8');
