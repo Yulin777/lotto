@@ -1,0 +1,56 @@
+# Dependency updates (#94).
+#
+# `npm audit --omit=dev` is gated in CI (scripts/ci/checkAudit.cjs with a written allowlist),
+# so a new advisory fails the build. That stops the list growing silently but does not shrink
+# it: the allowlist only gets shorter when someone bumps a package. Dependabot is the mechanism
+# that keeps proposing those bumps.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Jerusalem
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    labels:
+      - dependencies
+    # One PR per group rather than one per package: the lockfile is large and a dozen
+    # separate installs a week is more churn than a small team reviews properly.
+    groups:
+      production-patches:
+        dependency-type: production
+        update-types:
+          - patch
+          - minor
+      dev-tooling:
+        dependency-type: development
+    ignore:
+      # npm audit's only "fix" for the css-select/domutils advisories under react-native-svg
+      # is react-native-svg 10.0.0, which is a downgrade across two majors (#94). A major
+      # bump of the drawing library is a deliberate migration, not a dependency update.
+      - dependency-name: react-native-svg
+        update-types:
+          - version-update:semver-major
+      # Expo SDK majors move the whole toolchain; they are planned, not automated.
+      - dependency-name: expo
+        update-types:
+          - version-update:semver-major
+      - dependency-name: react-native
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Jerusalem
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - dependencies
