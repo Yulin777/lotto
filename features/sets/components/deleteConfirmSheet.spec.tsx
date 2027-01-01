@@ -85,7 +85,7 @@ describe('DeleteConfirmSheet', () => {
       ['light', lightColors],
       ['dark', darkColors],
     ] as const) {
-      const { getByTestId, getByText, unmount } = await renderSheet(
+      const { getByTestId, getByText } = await renderSheet(
         <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />,
         mode,
       );
@@ -131,7 +131,6 @@ describe('DeleteConfirmSheet', () => {
       expect(cancelLabel.fontWeight).toBe('600');
       expect(cancelLabel.lineHeight).toBe(21);
       expect(cancelLabel.color).toBe(colors.text);
-      unmount();
     }
   });
 

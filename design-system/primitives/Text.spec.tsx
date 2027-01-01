@@ -44,7 +44,7 @@ describe('design-system Text', () => {
       expect(style.lineHeight).toBe(typography[variant].lineHeight);
       expect(style.fontWeight).toBe(typography[variant].fontWeight);
       expect(style.color).toBe(colors.text);
-      unmount();
+      await unmount();
     }
   });
 
@@ -80,7 +80,7 @@ describe('design-system Text', () => {
         mode,
       );
       expect(flatStyle(getByTestId('t')).color).toBe(expected);
-      unmount();
+      await unmount();
     }
     // Positive control: the schemes really do differ, so the loop above
     // cannot pass against a hard-coded palette.
@@ -283,7 +283,7 @@ describe('design-system Text', () => {
         const style = flatStyle(getByTestId('t'));
         expect(style.color).toBe(colors.text);
         expect(style.textAlign).toBe(direction === 'rtl' ? 'right' : 'left');
-        unmount();
+        await unmount();
       }
     }
   });

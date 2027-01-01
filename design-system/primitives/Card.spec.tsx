@@ -41,7 +41,7 @@ describe('design-system Card', () => {
     );
     expect(flat(getByTestId('c')).padding).toBe(8);
     expect(flat(getByTestId('c')).gap).toBe(12);
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <Card testID="c" padding="none"><View /></Card>
       </ThemeProvider>,
@@ -89,7 +89,7 @@ describe('design-system Card borderTone/clip (#235 R1)', () => {
   it('clip hides overflow; default visible', async () => {
     const { getByTestId, rerender } = await renderCard(<Card testID="c" clip><View /></Card>);
     expect(flat(getByTestId('c')).overflow).toBe('hidden');
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <Card testID="c"><View /></Card>
       </ThemeProvider>,
