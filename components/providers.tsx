@@ -4,6 +4,7 @@ import { focusManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, asyncStoragePersister, persistMaxAge, persistBuster, shouldPersistQuery } from '@/lib/queryClient';
 import { AuthProvider } from '@/features/auth';
+import { CaptchaGate } from '@/features/auth/captchaGate';
 
 // React Native has no window focus events; map app foreground to query focus so
 // refetchOnWindowFocus runs when the app comes back to the foreground.
@@ -37,7 +38,11 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider>
+        {children}
+        {/* Answers the sign-in captcha request when EXPO_PUBLIC_TURNSTILE_SITE_KEY is set (#49). */}
+        <CaptchaGate />
+      </AuthProvider>
     </PersistQueryClientProvider>
   );
 }

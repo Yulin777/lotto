@@ -1,5 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { buildWebCsp, captchaFrameSrc } from '../../lib/webCsp';
+
+// Shared with scripts/injectWebCsp.mjs: the same extraction the shipped page uses.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { buildPolicyFromSource } = require('./webCspPolicy.cjs') as {
+  buildPolicyFromSource: (
+    source: string,
+    values: { origin: string; captcha: string; frameSrc: string },
+  ) => string;
+};
 
 // #48: the web session lives in localStorage, so the web page ships a
 // Content-Security-Policy that limits scripts, network calls and plugins.
@@ -7,13 +17,35 @@ const root = join(__dirname, '..', '..');
 const html = readFileSync(join(root, 'lib', 'webCsp.ts'), 'utf8');
 const entry = readFileSync(join(root, 'app', '_layout.tsx'), 'utf8');
 
+const ORIGIN = 'https://projectref.supabase.co';
+const CAPTCHA = ' https://challenges.cloudflare.com';
+
+/** The policy as the app builds it, for a given captcha state. */
+const policyFor = (captcha: string) => buildWebCsp(ORIGIN, captcha);
+
 describe('web Content-Security-Policy (#48)', () => {
-  // The policy is built by buildWebCsp(); join its string pieces.
-  const tpl = /export function buildWebCsp[\s\S]*?return \(([\s\S]*?)\);\n}/.exec(html)?.[1] ?? '';
-  const csp = [...tpl.matchAll(/"([^"]*)"|`([^`]*)`/g)].map((m) => m[1] ?? m[2]).join('');
+  const csp = policyFor('');
 
   it('is set on the web page', () => {
     expect(csp).not.toBe('');
+  });
+
+  it('is exactly what the injector writes, with captcha off and on (#49 review)', () => {
+    for (const captcha of ['', CAPTCHA]) {
+      const injected = buildPolicyFromSource(html, {
+        origin: ORIGIN,
+        captcha,
+        frameSrc: captchaFrameSrc(captcha),
+      });
+      expect(injected).toBe(policyFor(captcha));
+    }
+  });
+
+  it('carries the Turnstile origins when captcha is configured', () => {
+    const withCaptcha = policyFor(CAPTCHA);
+    expect(withCaptcha).toContain(`script-src 'self' ${CAPTCHA.trim()}`);
+    expect(withCaptcha).toContain('frame-src https://challenges.cloudflare.com');
+    expect(withCaptcha).toContain(`connect-src 'self' ${ORIGIN}${CAPTCHA}`);
   });
 
   it('is imported first in the root layout as a fallback', () => {
@@ -30,7 +62,7 @@ describe('web Content-Security-Policy (#48)', () => {
   });
 
   it('allows network calls only to this site and this app Supabase project', () => {
-    expect(csp).toMatch(/connect-src 'self' \$\{origin\}(;|$)/);
+    expect(csp).toContain(`connect-src 'self' ${ORIGIN};`);
     expect(html).toMatch(/new URL\(url\)\.origin/);
   });
 
