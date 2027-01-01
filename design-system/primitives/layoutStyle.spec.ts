@@ -26,6 +26,10 @@ import {
   SHEET_STYLE_CLAMP,
   SKELETON_OMITTED_STYLE_KEYS,
   SKELETON_STYLE_CLAMP,
+  ROW_OMITTED_STYLE_KEYS,
+  ROW_STYLE_CLAMP,
+  TOGGLE_OMITTED_STYLE_KEYS,
+  type RowLayoutStyle,
   type SkeletonLayoutStyle,
   type SheetLayoutStyle,
   type BadgeLayoutStyle,
@@ -356,6 +360,40 @@ const EXPECTED_SHEET_OMITTED_KEYS = [
   'zIndex', 'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf',
 ] as const;
 
+// DS-8 rows/controls (#216): height/min/max-height + border/background/
+// effect/arrangement/padding. Independent literal, as above.
+const EXPECTED_ROW_OMITTED_KEYS = [
+  'height', 'minHeight', 'maxHeight',
+  'borderWidth', 'borderTopWidth', 'borderRightWidth',
+  'borderBottomWidth', 'borderLeftWidth', 'borderStartWidth',
+  'borderEndWidth', 'borderColor', 'borderTopColor',
+  'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'borderStartColor', 'borderEndColor', 'borderBlockColor',
+  'borderBlockStartColor', 'borderBlockEndColor', 'borderRadius',
+  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius',
+  'borderBottomRightRadius', 'borderTopStartRadius', 'borderTopEndRadius',
+  'borderBottomStartRadius', 'borderBottomEndRadius', 'borderStartStartRadius',
+  'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius',
+  'borderStyle', 'borderCurve', 'backgroundColor',
+  'backgroundImage', 'backgroundPosition', 'backgroundRepeat',
+  'backgroundSize', 'experimental_backgroundImage', 'experimental_backgroundPosition',
+  'experimental_backgroundRepeat', 'experimental_backgroundSize', 'opacity',
+  'transform', 'transformOrigin', 'filter',
+  'mixBlendMode', 'isolation', 'backfaceVisibility',
+  'shadowColor', 'shadowOffset', 'shadowOpacity',
+  'shadowRadius', 'elevation', 'boxShadow',
+  'outlineColor', 'outlineOffset', 'outlineStyle',
+  'outlineWidth', 'overflow', 'boxSizing',
+  'direction', 'flexDirection', 'alignItems',
+  'justifyContent', 'alignContent', 'flexWrap',
+  'gap', 'rowGap', 'columnGap',
+  'padding', 'paddingHorizontal', 'paddingVertical',
+  'paddingTop', 'paddingBottom', 'paddingLeft',
+  'paddingRight', 'paddingStart', 'paddingEnd',
+  'paddingBlock', 'paddingBlockStart', 'paddingBlockEnd',
+  'paddingInline', 'paddingInlineStart', 'paddingInlineEnd',
+] as const;
+
 type BadgeAllowedKey =
   | 'pointerEvents' | 'cursor' | 'display'
   | 'bottom' | 'end' | 'left'
@@ -503,6 +541,22 @@ type SheetAllowedKey =
   | 'marginStart' | 'marginTop' | 'marginVertical'
   | 'aspectRatio';
 
+type RowAllowedKey =
+  | 'pointerEvents' | 'cursor' | 'display'
+  | 'width' | 'minWidth' | 'maxWidth'
+  | 'bottom' | 'end' | 'left' | 'right'
+  | 'start' | 'top' | 'inset' | 'insetBlock'
+  | 'insetBlockEnd' | 'insetBlockStart' | 'insetInline'
+  | 'insetInlineEnd' | 'insetInlineStart' | 'margin'
+  | 'marginBlock' | 'marginBlockEnd' | 'marginBlockStart'
+  | 'marginBottom' | 'marginEnd' | 'marginHorizontal'
+  | 'marginInline' | 'marginInlineEnd' | 'marginInlineStart'
+  | 'marginLeft' | 'marginRight' | 'marginStart'
+  | 'marginTop' | 'marginVertical' | 'position'
+  | 'alignSelf' | 'flex' | 'flexGrow'
+  | 'flexShrink' | 'flexBasis' | 'aspectRatio'
+  | 'zIndex';
+
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
@@ -523,7 +577,8 @@ export const LAYOUT_KEY_TYPE_PINS: [
   Expect<Equal<keyof BadgeLayoutStyle, BadgeAllowedKey>>,
   Expect<Equal<keyof SkeletonLayoutStyle, SkeletonAllowedKey>>,
   Expect<Equal<keyof SheetLayoutStyle, SheetAllowedKey>>,
-] = [true, true, true, true, true, true, true, true, true, true, true];
+  Expect<Equal<keyof RowLayoutStyle, RowAllowedKey>>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true];
 
 describe('layoutStyle omitted-key completeness', () => {
   it.each([
@@ -542,6 +597,7 @@ describe('layoutStyle omitted-key completeness', () => {
     ['Badge', BADGE_OMITTED_STYLE_KEYS, EXPECTED_BADGE_OMITTED_KEYS],
     ['Skeleton', SKELETON_OMITTED_STYLE_KEYS, EXPECTED_SKELETON_OMITTED_KEYS],
     ['Sheet', SHEET_OMITTED_STYLE_KEYS, EXPECTED_SHEET_OMITTED_KEYS],
+    ['Row', ROW_OMITTED_STYLE_KEYS, EXPECTED_ROW_OMITTED_KEYS],
   ] as const)('%s omitted keys match the pinned list exactly', (_name, actual, expected) => {
     expect([...actual]).toEqual([...expected]);
     expect(new Set(actual).size).toBe(actual.length);
@@ -559,6 +615,7 @@ describe('layoutStyle omitted-key completeness', () => {
     ['Badge', BADGE_STYLE_CLAMP, EXPECTED_BADGE_OMITTED_KEYS],
     ['Skeleton', SKELETON_STYLE_CLAMP, EXPECTED_SKELETON_OMITTED_KEYS],
     ['Sheet', SHEET_STYLE_CLAMP, EXPECTED_SHEET_OMITTED_KEYS],
+    ['Row', ROW_STYLE_CLAMP, EXPECTED_ROW_OMITTED_KEYS],
   ] as const)('%s runtime clamp resets every pinned key', (_name, clamp, expected) => {
     expect(Object.keys(clamp).sort()).toEqual([...expected].sort());
     expect(Object.values(clamp)).toEqual(expected.map(() => undefined));
@@ -567,6 +624,8 @@ describe('layoutStyle omitted-key completeness', () => {
   it('DS-6 aliases share their pinned lists by reference', () => {
     expect(CHIP_OMITTED_STYLE_KEYS).toBe(BUTTON_OMITTED_STYLE_KEYS);
     expect(EMPTY_STATE_OMITTED_STYLE_KEYS).toBe(STACK_OMITTED_STYLE_KEYS);
+    // Toggle shares IconButton's fixed-box list (DS-8).
+    expect(TOGGLE_OMITTED_STYLE_KEYS).toBe(ICON_BUTTON_OMITTED_STYLE_KEYS);
     // Sheet has its own list (DS-7 review): placement keys Card
     // allows must not leak onto a modal surface.
     expect(SHEET_OMITTED_STYLE_KEYS).not.toBe(CARD_OMITTED_STYLE_KEYS);

@@ -19,9 +19,10 @@ describe('refs that handlers read are written in effects, not during render (#97
   });
 
   it('the slider keeps its latest-value ref out of the render body', () => {
-    // The slider split (#102) moved the gesture core into customSlider.tsx, so
+    // The slider split (#102) moved the gesture core into customSlider.tsx
+    // and DS-8 (#216) adopted it into the design system as SliderTrack, so
     // the guard follows the code rather than a filename (#97 review).
-    const src = read('features/sets/components/customSlider.tsx');
+    const src = read('design-system/primitives/SliderTrack.tsx');
     // The one ref the component still needs, written from an effect.
     expect(src).toMatch(/const onValueChangeRef = React\.useRef\(onValueChange\)/);
     expect(src).toMatch(/React\.useEffect\(\(\) => \{\s*onValueChangeRef\.current = onValueChange;/);

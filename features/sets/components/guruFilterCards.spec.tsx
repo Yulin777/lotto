@@ -1,8 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
+import { RangeSlider, Slider, ThemeProvider } from '@/design-system';
 import { GuruFilterCards } from './guruFilterCards';
-import { Slider } from './slider';
-import { RangeSlider } from './rangeSlider';
 import { useUIStore } from '@/features/ui/uiStore';
 
 beforeEach(() => {
@@ -13,7 +12,13 @@ beforeEach(() => {
 // split that component into `Slider` and `RangeSlider`, so this pins the three
 // call sites to the components that replaced them (#96).
 test('renders two single sliders and one range slider', () => {
-  const { UNSAFE_getAllByType } = render(<GuruFilterCards />);
+  // DS Slider/RangeSlider/Toggle (DS-8) read the DS ThemeProvider the
+  // app root supplies; bare renders need it wrapped here.
+  const { UNSAFE_getAllByType } = render(
+    <ThemeProvider mode="light" onModeChange={jest.fn()}>
+      <GuruFilterCards />
+    </ThemeProvider>,
+  );
 
   expect(UNSAFE_getAllByType(Slider)).toHaveLength(2);
   expect(UNSAFE_getAllByType(RangeSlider)).toHaveLength(1);

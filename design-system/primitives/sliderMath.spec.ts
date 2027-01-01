@@ -1,6 +1,8 @@
-import { snapWorklet, formatValue } from './customSlider';
+import { formatValue, snapWorklet } from './sliderMath';
 
-describe('filterSlider snapWorklet & formatValue', () => {
+// Traveled from features/sets/components/customSlider.spec.ts (DS-8):
+// the snap/format contract is adopted unchanged.
+describe('SliderTrack snapWorklet & formatValue', () => {
   it('clamps raw values to [min, max]', () => {
     expect(snapWorklet(-10, 0, 100, 5)).toBe(0);
     expect(snapWorklet(150, 0, 100, 5)).toBe(100);
@@ -33,3 +35,4 @@ describe('filterSlider snapWorklet & formatValue', () => {
     expect(formatValue(Number.NaN, 1)).toBe('0');
   });
 });
+

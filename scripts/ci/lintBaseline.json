@@ -42,7 +42,7 @@
     "features/sets/buildScreen.spec.tsx @typescript-eslint/no-require-imports": 3,
     "features/sets/buildScreen.spec.tsx inline-directive": 1,
     "features/sets/components/clearButton.tsx @typescript-eslint/no-unused-vars": 1,
-    "features/sets/components/customSlider.tsx react-hooks/set-state-in-effect": 1,
+    "design-system/primitives/SliderTrack.tsx react-hooks/set-state-in-effect": 1,
     "features/sets/components/emptyState.spec.tsx @typescript-eslint/no-require-imports": 1,
     "features/sets/components/emptyState.tsx @typescript-eslint/no-unused-vars": 1,
     "features/sets/components/filterPreset.tsx @typescript-eslint/no-unused-vars": 1,

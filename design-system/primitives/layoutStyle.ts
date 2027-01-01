@@ -203,6 +203,26 @@ export const SHEET_OMITTED_STYLE_KEYS = [
   'zIndex', 'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf',
 ] as const satisfies readonly (keyof ViewStyle)[];
 
+
+// DS-8 rows/controls (#216): ListRow, SwitchRow, SegmentedControl and
+// the adopted Slider/RangeSlider containers share one list. Height is
+// owned (the >=44pt row/item floor and the slider track stack must not
+// shrink or clip at large Dynamic Type — maxHeight clips the same
+// way), internal arrangement and padding are primitive-owned, and
+// margins/width/flex stay caller layout as on Button/Chip. minWidth/
+// maxWidth stay caller-owned: a row may legitimately cap its width in
+// a wide shell, unlike a Button whose label must not be squeezed.
+export const ROW_OMITTED_STYLE_KEYS = [
+  'height', 'minHeight', 'maxHeight',
+  ...BORDER_KEYS, ...BACKGROUND_KEYS, ...EFFECT_KEYS,
+  ...ARRANGEMENT_KEYS, ...PADDING_KEYS,
+] as const satisfies readonly (keyof ViewStyle)[];
+
+// Toggle is the compact filter switch adopted with the sliders
+// (DS-8): a fixed box like IconButton, so it shares IconButton's
+// pinned list by reference — one pin covers both.
+export const TOGGLE_OMITTED_STYLE_KEYS = ICON_BUTTON_OMITTED_STYLE_KEYS;
+
 export const TEXT_OMITTED_STYLE_KEYS = [
   ...BORDER_KEYS, ...BACKGROUND_KEYS, ...EFFECT_KEYS, ...TEXT_TYPE_KEYS,
 ] as const satisfies readonly (keyof TextStyle)[];
@@ -241,6 +261,11 @@ export type EmptyStateLayoutStyle = StackLayoutStyle;
 export type SheetLayoutStyle = Omit<ViewStyle, (typeof SHEET_OMITTED_STYLE_KEYS)[number]>;
 
 /** Layout escape hatch for Text: margins, flex, box dims. */
+/** Layout escape hatch for DS-8 rows/controls: margins, width, flex. */
+export type RowLayoutStyle = Omit<ViewStyle, (typeof ROW_OMITTED_STYLE_KEYS)[number]>;
+/** Layout escape hatch for Toggle: identical to IconButton's. */
+export type ToggleLayoutStyle = IconButtonLayoutStyle;
+
 export type TextLayoutStyle = Omit<
   TextStyle,
   (typeof TEXT_OMITTED_STYLE_KEYS)[number]
@@ -271,3 +296,5 @@ export const BADGE_STYLE_CLAMP = clampOf(BADGE_OMITTED_STYLE_KEYS);
 export const SKELETON_STYLE_CLAMP = clampOf(SKELETON_OMITTED_STYLE_KEYS);
 export const EMPTY_STATE_STYLE_CLAMP = STACK_STYLE_CLAMP;
 export const SHEET_STYLE_CLAMP = clampOf(SHEET_OMITTED_STYLE_KEYS);
+export const ROW_STYLE_CLAMP = clampOf(ROW_OMITTED_STYLE_KEYS);
+export const TOGGLE_STYLE_CLAMP = ICON_BUTTON_STYLE_CLAMP;
