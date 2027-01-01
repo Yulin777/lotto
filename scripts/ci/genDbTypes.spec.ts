@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- the generator is CommonJS (.cjs), so it is required rather than imported */
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -53,6 +53,32 @@ describe('genDbTypes', () => {
   it('leaves the internal tables out', () => {
     const dir = migrations('create table pipeline_health (\n  id bigserial primary key\n);');
     expect(tablesFromMigrations(dir).has('pipeline_health')).toBe(false);
+  });
+
+  it('reads a create table written on one line', () => {
+    const dir = migrations('create table t (id integer primary key, name text);');
+    expect([...tablesFromMigrations(dir).get('t').keys()]).toEqual(['id', 'name']);
+  });
+
+  it('fails loudly on a column it cannot read through alter table', () => {
+    const dir = migrations(
+      'create table t (\n  id integer primary key\n);',
+      'alter table t add column odd mystery_type not null;',
+    );
+    expect(() => tablesFromMigrations(dir)).toThrow(/cannot parse the column "odd mystery_type not null" added to t/);
+  });
+
+  it('fails loudly when a create table cannot be read at all', () => {
+    const dir = migrations('create table t as select 1 as id;');
+    expect(() => tablesFromMigrations(dir)).toThrow(/could not read its columns/);
+  });
+
+  it('is the check CI actually runs', () => {
+    const pkg = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8'));
+    expect(pkg.scripts['check:dbtypes']).toBe('node scripts/ci/genDbTypes.cjs --check');
+    expect(pkg.scripts['gen:dbtypes']).toBe('node scripts/ci/genDbTypes.cjs');
+    const ci = readFileSync(join(__dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    expect(ci).toContain('npm run check:dbtypes');
   });
 
   it('fails loudly on a type it cannot read instead of dropping the column', () => {

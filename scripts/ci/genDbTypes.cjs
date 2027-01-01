@@ -92,7 +92,7 @@ function tablesFromMigrations(dir = MIGRATIONS) {
   for (const file of files) {
     const sql = stripComments(fs.readFileSync(path.join(dir, file), 'utf8'));
     for (const match of sql.matchAll(
-      /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(([\s\S]*?)\n\s*\)\s*;/gi,
+      /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(([\s\S]*?)\)\s*;/gi,
     )) {
       const [, table, body] = match;
       if (IGNORED_TABLES.has(table)) continue;
@@ -107,6 +107,15 @@ function tablesFromMigrations(dir = MIGRATIONS) {
       }
       tables.set(table, columns);
     }
+    // A create table the column-list pattern could not read (one line without the
+    // usual layout, or `create table ... as select`) must not vanish silently.
+    for (const named of sql.matchAll(
+      /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi,
+    )) {
+      const table = named[1];
+      if (IGNORED_TABLES.has(table) || tables.has(table)) continue;
+      throw new Error(`${file}: found create table ${table} but could not read its columns`);
+    }
     for (const match of sql.matchAll(
       /alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+([\s\S]*?);/gi,
     )) {
@@ -114,8 +123,15 @@ function tablesFromMigrations(dir = MIGRATIONS) {
       if (IGNORED_TABLES.has(table)) continue;
       const columns = tables.get(table) ?? new Map();
       for (const add of body.matchAll(/add\s+column\s+(?:if\s+not\s+exists\s+)?([^,;]+)/gi)) {
-        const column = parseColumn(add[1]);
-        if (column) columns.set(column.name, column);
+        const item = add[1].trim();
+        if (/^(constraint|primary\s+key|unique|check|foreign|exclude)\b/i.test(item)) continue;
+        const column = parseColumn(item);
+        // Same rule as the create path: an unreadable column is an error, not a
+        // column that quietly stops existing.
+        if (!column) {
+          throw new Error(`${file}: cannot parse the column "${item}" added to ${table}`);
+        }
+        columns.set(column.name, column);
       }
       for (const drop of body.matchAll(/drop\s+column\s+(?:if\s+exists\s+)?([a-z_][a-z0-9_]*)/gi)) {
         columns.delete(drop[1]);
