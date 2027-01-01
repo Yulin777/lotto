@@ -161,8 +161,8 @@ only in `alignSelf` — all pinned in layoutStyle.spec.ts):
   OS reduced motion live (RN core Animated; reanimated stays
   app-side). Dims are props, not style.
 
-DS-7 modal primitive (#213), same style-clamp discipline (Sheet
-shares Card's pinned list by reference):
+DS-7 modal primitive (#213), same style-clamp discipline, with
+its own pinned list (not Card's — placement keys are clamped):
 
 - `Sheet visible onClose accessibilityLabel placement padding gap
   maxHeight scroll bottomInset elevated dismissOnBackdropPress

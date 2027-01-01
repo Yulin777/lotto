@@ -232,6 +232,39 @@ describe('design-system Sheet', () => {
     spy.mockRestore();
   });
 
+  it('invalid maxHeight throws in dev (non-positive, >100%, NaN)', () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    for (const maxHeight of ['0%', -1, 0, '101%', Number.NaN] as const) {
+      expect(() => renderSheet(sheet({ maxHeight }))).toThrow(
+        /maxHeight must be a positive number or a percentage up to 100%/,
+      );
+    }
+    spy.mockRestore();
+  });
+
+  it('production: invalid maxHeight falls back to 100% with a warning', async () => {
+    const dev = (globalThis as { __DEV__?: boolean }).__DEV__;
+    (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      for (const maxHeight of ['101%', -1, Number.NaN] as const) {
+        const r = renderSheet(sheet({ maxHeight }));
+        await act(async () => {});
+        expect(flat(r.getByTestId('s')).maxHeight).toBe('100%');
+        r.unmount();
+      }
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Sheet: maxHeight'));
+      // A valid cap is untouched in production too.
+      const ok = renderSheet(sheet({ maxHeight: 300 }));
+      await act(async () => {});
+      expect(flat(ok.getByTestId('s')).maxHeight).toBe(300);
+      ok.unmount();
+    } finally {
+      (globalThis as { __DEV__?: boolean }).__DEV__ = dev;
+      warn.mockRestore();
+    }
+  });
+
   it('maxHeight prop caps the sheet; typed width/maxWidth style still applies', async () => {
     const r = renderSheet(
       sheet({ placement: 'center', maxHeight: '80%', style: { width: 300, maxWidth: 310 } }),
