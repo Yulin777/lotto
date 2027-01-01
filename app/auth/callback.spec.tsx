@@ -9,8 +9,13 @@ const LINKED_ERROR =
 const GOOGLE_URL = 'https://mkzrxovaigxuhtuuwros.supabase.co/auth/v1/authorize?provider=google';
 
 const mockReplace = jest.fn();
-const mockRouter = { replace: mockReplace };
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+const mockSetParams = jest.fn();
+const mockRouter = { replace: mockReplace, setParams: mockSetParams };
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+}));
 
 // Mirrors expo-linking's useURL(): null on first render, then the initial URL.
 let mockUrlListener: ((url: string | null) => void) | null = null;
@@ -85,6 +90,7 @@ beforeEach(() => {
   Platform.OS = 'web';
   sessionStorage.clear();
   mockSession = { user: { is_anonymous: true } };
+  mockParams = {};
   supabase.auth.signInWithOAuth.mockImplementation(
     () => new Promise((res) => setTimeout(() => res({ data: { url: GOOGLE_URL }, error: null }), 20))
   );
@@ -98,8 +104,8 @@ beforeEach(() => {
   });
 });
 afterEach(async () => {
-  // Let the screen's re-assert timers fire while the environment is still whole;
-  // otherwise a late timer touches Platform after the mocks are torn down.
+  // Let the screen's deferred work settle while the environment is still whole;
+  // otherwise a late callback touches Platform after the mocks are torn down.
   await new Promise((resolve) => setTimeout(resolve, 300));
   Platform.OS = originalOS;
 });
@@ -192,6 +198,38 @@ test('web: a successful callback leaves the destination to the router (#109)', a
   // The scrub is the security point: assert it ran with the current path, not
   // only that some other destination was not used (#109).
   expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/lotto/auth/callback');
+});
+
+test('web: the router holds no callback params after the scrub, so its sync cannot restore them (#289)', async () => {
+  setLocation('/auth/callback?code=abc123&state=st-1');
+  mockParams = { code: 'abc123', state: 'st-1' };
+  await render(<AuthCallbackScreen />);
+  await waitFor(() => expect(mockSetParams).toHaveBeenCalled());
+  // Every param the router parsed is cleared: with its location matching the
+  // scrubbed URL there is nothing for a later history sync to write back.
+  expect(mockSetParams).toHaveBeenCalledWith({ code: undefined, state: undefined });
+});
+
+test('web: params that arrive after the first pass are still cleared (#289 review)', async () => {
+  setLocation('/auth/callback?code=late');
+  mockParams = {};
+  const view = await render(<AuthCallbackScreen />);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  // First pass found nothing to clear; it must not be recorded as done.
+  expect(mockSetParams).not.toHaveBeenCalled();
+  mockParams = { code: 'late' };
+  await view.rerender(<AuthCallbackScreen />);
+  await waitFor(() => expect(mockSetParams).toHaveBeenCalledWith({ code: undefined }));
+});
+
+test('native: the router params are left alone, there is no address bar to clean', async () => {
+  Platform.OS = 'ios';
+  setLocation('/auth/callback?code=abc123');
+  mockParams = { code: 'abc123' };
+  await render(<AuthCallbackScreen />);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(mockSetParams).not.toHaveBeenCalled();
+  expect(replaceState).not.toHaveBeenCalled();
 });
 
 test('web: a failed callback scrubs code and tokens from the address bar', async () => {

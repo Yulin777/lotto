@@ -15,8 +15,3 @@ export function scrubAuthParamsFromUrl(): void {
   window.history.replaceState(window.history.state, '', path);
 }
 
-/**
- * Scrub immediately and once more after the router has had its turn. See
- * features/auth/useCallbackScrub.ts for why the second pass is load-bearing.
- */
-export const SCRUB_REASSERT_DELAYS_MS = [0, 250] as const;
