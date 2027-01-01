@@ -93,6 +93,8 @@ describe('sendNotifications uses the paged reads (#53)', () => {
   it('checks the sendNotifications response in computeMatches and retries once', () => {
     const compute = readFileSync(join(root, 'supabase/functions/computeMatches/index.ts'), 'utf8');
     expect(compute).toMatch(/attempt <= 2/);
-    expect((compute.match(/notifyDrawResults\(log, drawNumber, serviceRoleKey\)/g) ?? []).length).toBe(2);
+    // One call site now, behind the queue's completion gate (#54), instead of a final-batch
+    // and an empty-batch path that could drift apart.
+    expect((compute.match(/await notifyDrawResults\(log, drawNumber, serviceRoleKey\)/g) ?? []).length).toBe(1);
   });
 });

@@ -23,7 +23,7 @@ it off. The values are recorded per function in `supabase/config.toml`, and
 | Function | What it does | Called by | Credential |
 |---|---|---|---|
 | `fetchDrawResults` | Fetches the results and the next jackpot, inserts new draws | `pg_cron` (three schedules), `scripts/relayPaisResults.py` | Vault secret, `CRON_SECRET`, or the relay's local `.secret` |
-| `computeMatches` | Computes every user's sets against a draw | `fetchDrawResults` | Service role key, `CRON_SECRET` |
+| `computeMatches` | Computes every user's sets against a draw, batch by batch, from the `match_jobs` queue | `fetchDrawResults`, `lotto-match-jobs-resume` | Service role key, `CRON_SECRET` |
 | `sendNotifications` | Sends the results push for a draw, claiming the draw first so a replay cannot notify twice | `computeMatches`, the retry cron | Service role key, Vault secret |
 | `precomputeAnalytics` | Rebuilds `analytics_cache` | `pg_cron` (daily) | Service role key, `CRON_SECRET`, Vault secret |
 | `seedHistoricalDraws` | Manual backfill, not scheduled | a person with `curl` | `CRON_SECRET` |
@@ -57,7 +57,7 @@ draw-night windows are widened to cover both.
 ### Draw night, in order
 
 A draw closes on Tuesday or Saturday evening Israel time, inside the 19:00-23:59 UTC window.
-`fetchDrawResults` inserts the draw and calls `computeMatches`, which calls `sendNotifications`.
+`fetchDrawResults` inserts the draw and calls `computeMatches`, which plans the draw's batches in `match_jobs`, computes what it can in one invocation, and calls `sendNotifications` once every batch is done (migration 029, #54). Anything left open is resumed by the five-minute `lotto-match-jobs-resume` job.
 The early hours of the following day are covered by the late job, and `lotto-sync-hourly` is the
 catch-up for anything that was missed. If a notification run dies part way, the ten-minute retry
 picks it up. `precomputeAnalytics` refreshes the analytics cache on its own daily schedule, so a

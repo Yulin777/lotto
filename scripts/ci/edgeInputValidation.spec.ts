@@ -24,8 +24,11 @@ describe('privileged Edge Function input validation (#45)', () => {
     }
   });
 
-  it('computeMatches requires a whole offset of 0 or more', () => {
-    expect(read('computeMatches/index.ts')).toMatch(/if \(!isNonNegativeInt\(offset\)\)/);
+  it('computeMatches still validates an offset a caller sends, and ignores it', () => {
+    // Batches come from the match_jobs queue now (#54); the field stays validated so an
+    // old caller or a replay gets the same answer it used to instead of a 500.
+    expect(read('computeMatches/index.ts')).toMatch(/if \(body\.offset !== undefined && !isNonNegativeInt\(body\.offset\)\)/);
+    expect(read('computeMatches/index.ts')).not.toMatch(/\.range\(offset, offset \+ BATCH_SIZE - 1\)/);
   });
 
   it('fetchDrawResults answers 400 for a non-empty body that is not a JSON object or has wrong-typed html', () => {
