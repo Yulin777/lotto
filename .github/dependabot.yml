@@ -29,45 +29,40 @@ updates:
       dev-tooling:
         dependency-type: development
     ignore:
-      # npm audit's only "fix" for the css-select/domutils advisories under react-native-svg
-      # is react-native-svg 10.0.0, which is a downgrade across two majors (#94). A major
-      # bump of the drawing library is a deliberate migration, not a dependency update.
-      - dependency-name: react-native-svg
-        update-types:
-          - version-update:semver-major
-      # Expo SDK majors move the whole toolchain; they are planned, not automated.
-      - dependency-name: expo
-        update-types:
-          - version-update:semver-major
+      # The Expo SDK owns these versions outright, and `expo install` puts them back: every one
+      # of them is listed in expo/bundledNativeModules.json, which for SDK 58 pins reanimated at
+      # 4.7.1, worklets at 0.13.3, screens at ~4.31.0, gesture-handler at ~3.3.0,
+      # safe-area-context at ~5.11.1, svg at 15.16.0 and async-storage at exactly 2.2.0 - all of
+      # which is what the repo has.
+      #
+      # Ignoring only majors was not enough: the first production group arrived with
+      # react-native 0.88 -> 0.89, reanimated 4.7.1 -> 4.9.0, worklets 0.13.3 -> 0.15.0 and
+      # gesture-handler 3.3.0 -> 3.5.2, because those are minors to semver and majors to the
+      # SDK. A native module one minor ahead of the SDK is the same break as one major ahead,
+      # and CI cannot see it. These move only in an SDK upgrade, in a migration that also
+      # deletes the ignore entry it no longer needs.
       - dependency-name: react-native
-        update-types:
-          - version-update:semver-major
-      # These are pinned to the Expo SDK, not to semver: the SDK names the compatible range for
-      # each of them, and a major that npm considers valid is routinely one the SDK has not
-      # moved to yet. Bumping one alone breaks the native build, and the failure shows up in a
-      # build we do not run in CI. Same rule as expo and react-native: planned, not automated.
       - dependency-name: react-native-reanimated
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native-worklets
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native-screens
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native-gesture-handler
-        update-types:
-          - version-update:semver-major
       - dependency-name: react-native-safe-area-context
-        update-types:
-          - version-update:semver-major
-      # Async storage is on the same list, and this one is checkable rather than a judgement
-      # call: expo/bundledNativeModules.json for SDK 58 pins
-      # @react-native-async-storage/async-storage at exactly 2.2.0, which is what the repo has.
-      # 3.x is a native-module break, and `expo install` would put it back.
+      - dependency-name: react-native-svg
       - dependency-name: "@react-native-async-storage/async-storage"
-        update-types:
-          - version-update:semver-major
+      # The same file pins the web/react triple: react-native-web at ~0.21.4 and react and
+      # react-dom at exactly 19.3.0. Bumping one of those alone breaks the web build or the
+      # renderer in a way nothing in CI exercises.
+      - dependency-name: react-native-web
+      - dependency-name: react
+      - dependency-name: react-dom
+      # Not an SDK pin, but it must equal the react-native version above, or the jest preset
+      # transforms a renderer the app does not run.
+      - dependency-name: "@react-native/jest-preset"
+      # Expo itself is the same rule, one level up: an SDK major moves the whole toolchain.
+      - dependency-name: expo
+      # npm audit's only "fix" for the css-select/domutils advisories under react-native-svg is
+      # react-native-svg 10.0.0, a two-major downgrade (#94). Covered by the ignore above, kept
+      # in mind here because the allowlist entry in scripts/ci/auditAllowlist.json depends on it.
 
   - package-ecosystem: github-actions
     directory: "/"
