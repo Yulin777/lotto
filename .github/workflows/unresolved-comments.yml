@@ -32,7 +32,7 @@ jobs:
       # Run the trusted copy of the gate, not the PR's: on `pull_request` a plain
       # checkout gets the merge commit, so a PR could edit the script to exit 0
       # and certify itself. The base is what the check is supposed to police.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
