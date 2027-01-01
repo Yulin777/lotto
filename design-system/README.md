@@ -192,6 +192,23 @@ its own pinned list (not Card's — placement keys are clamped):
   allows are clamped here. First migration: the delete-confirm
   sheet, content/padding unchanged (parity by construction).
 
+DS-5 proof migration (#214): `app/modal/upgrade.tsx` is the first
+full screen on DS primitives (Screen/IconButton/Text/Card/Button/
+Row/Stack/Icon, zero inline styles, baseline entry removed).
+Findings for later migrations: the hero medallion and benefit icon
+tiles have no primitive yet (EmptyState is title/body; benefit rows
+are DS-8's ListRow), so they stay token-styled in a co-located
+StyleSheet; Screen's single padding token conflates header and
+content insets (upgrade's 16 header / 24 content became xl for
+both); ghost Button is the text-button, so a secondary-toned
+restore link becomes accent; Button labels cannot carry
+`fontVariant: tabular-nums` (Text clamps it). Sheet/Chip/Badge
+were not applicable: a full-screen modal route is not a sheet,
+and nothing on the screen is selectable or a status pill.
+Equidistant off-scale values rounded down on this screen (DS
+line-heights and the 44pt floor already add height), documented
+in the file; device parity screenshots remain open on #214.
+
 Direction is injected into `ThemeProvider` (`direction` prop, wired
 from language in `app/_layout.tsx`) because the app drives RTL from
 language, not `I18nManager`; primitives read `theme.direction` /

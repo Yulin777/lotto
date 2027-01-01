@@ -1,17 +1,28 @@
-import { View, Text, Pressable, ScrollView } from 'react-native';
-import { showAlert } from '@/lib/alert';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Crown, Sparkles, BarChart3, Star, X } from 'lucide-react-native';
-import { useTheme } from '@/lib/theme';
+import {
+  Button,
+  Card,
+  Icon,
+  IconButton,
+  Row,
+  Screen,
+  Stack,
+  Text,
+  icons,
+  radius,
+  spacing,
+  useTheme,
+} from '@/design-system';
+import { showAlert } from '@/lib/alert';
 import { useTranslation, translate, type TranslationKey } from '@/lib/i18n';
-import { ThemedPressable } from '@/components/themedPressable';
 
-const BENEFITS: { icon: typeof Sparkles; labelKey: TranslationKey; detailKey?: TranslationKey }[] = [
-  { icon: Sparkles, labelKey: 'upgrade.unlimitedSets', detailKey: 'upgrade.free10' },
-  { icon: Crown, labelKey: 'upgrade.unlimitedGuru', detailKey: 'upgrade.free3week' },
-  { icon: BarChart3, labelKey: 'upgrade.fullHistory' },
-  { icon: Star, labelKey: 'upgrade.prioritySupport' },
+const BENEFITS: { icon: typeof icons.Sparkles; labelKey: TranslationKey; detailKey?: TranslationKey }[] = [
+  { icon: icons.Sparkles, labelKey: 'upgrade.unlimitedSets', detailKey: 'upgrade.free10' },
+  { icon: icons.Crown, labelKey: 'upgrade.unlimitedGuru', detailKey: 'upgrade.free3week' },
+  { icon: icons.BarChart3, labelKey: 'upgrade.fullHistory' },
+  { icon: icons.Star, labelKey: 'upgrade.prioritySupport' },
 ];
 
 function handlePurchase() {
@@ -22,200 +33,182 @@ function handleRestore() {
   showAlert(translate('upgrade.restore'), translate('upgrade.noPurchases'));
 }
 
+/**
+ * Upgrade / paywall modal (DS-5 proof migration, #214): the whole
+ * screen composes DS primitives — Screen (safe-area + bg + scroll),
+ * IconButton close, Text type steps, Card benefits shell, Button
+ * CTAs — with zero inline styles. Purchase/restore handlers are
+ * unchanged alert stubs; no IAP or entitlement logic lives here.
+ *
+ * The only hand-rolled pieces are the hero medallion and the benefit
+ * icon tiles: no DS primitive owns an icon-in-a-shape yet (EmptyState
+ * is a title/body composition; benefit rows are the ListRow pattern
+ * DS-8 #216 adopts). They are token-styled in the co-located
+ * StyleSheet below, not inline. Sheet/Chip/Badge are deliberately
+ * not used: this is a full-screen modal route, not a sheet, and
+ * nothing here is selectable or a status pill.
+ *
+ * Off-scale pre-migration values round to the nearest token
+ * (DS-3 position). Equidistant values round DOWN on this screen,
+ * deliberately: DS line-heights and the >=44pt target floor already
+ * add height, so rounding spacing down preserves the screen's
+ * overall rhythm (title margin 6->xs, subtitle/card margin 28->xl,
+ * benefit gap 14->md, plan gap 10->sm, plan-row margin 20->lg;
+ * CTA height 50->md 48 and plan height 46->sm 44 follow the same
+ * rule, and their labels land on the nearer type step). The tile
+ * radius 10->md is the one equidistant rounding up, to sit in the
+ * same radius family as the buttons. Intentional deltas beyond
+ * rounding are listed in the PR body.
+ */
 export default function UpgradeModal() {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const themed = useMemo(
+    () =>
+      StyleSheet.create({
+        medallion: {
+          backgroundColor: colors.accentSubtle,
+          borderColor: colors.border,
+        },
+        tile: {
+          backgroundColor: colors.surfaceSecondary,
+        },
+      }),
+    [colors],
+  );
 
   return (
-    <SafeAreaView style={{ backgroundColor: colors.bg, flex: 1 }}>
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          paddingHorizontal: 16,
-          paddingVertical: 10,
-        }}
-      >
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            backgroundColor: colors.surfaceSecondary,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <X size={18} color={colors.textSecondary} />
-        </Pressable>
-      </View>
-
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: 24,
-          paddingBottom: 48,
-          alignItems: 'center',
-        }}
-      >
-        <View
-          style={{
-            width: 60,
-            height: 60,
-            borderRadius: 30,
-            backgroundColor: colors.accentSubtle,
-            borderWidth: 1,
-            borderColor: colors.border,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <Crown size={28} color={colors.accent} />
+    <Screen
+      testID="upgrade-screen"
+      scroll
+      padding="xl"
+      edges={['top', 'bottom', 'start', 'end']}
+      header={
+        <Row justify="end">
+          <IconButton
+            testID="upgrade-close"
+            icon={icons.X}
+            variant="secondary"
+            size="sm"
+            accessibilityLabel={t('common.close')}
+            onPress={() => router.back()}
+          />
+        </Row>
+      }
+    >
+      <Stack align="center">
+        <View testID="upgrade-medallion" style={[styles.medallion, themed.medallion]}>
+          <Icon icon={icons.Crown} size="lg" tone="accent" />
         </View>
 
         <Text
-          style={{
-            color: colors.text,
-            fontSize: 26,
-            fontWeight: '600',
-            letterSpacing: -0.5,
-            textAlign: 'center',
-            marginBottom: 6,
-          }}
+          testID="upgrade-title"
+          variant="display"
+          align="center"
+          accessibilityRole="header"
+          style={styles.title}
         >
           {t('upgrade.title')}
         </Text>
 
-        <Text
-          style={{
-            color: colors.textSecondary,
-            fontSize: 15,
-            textAlign: 'center',
-            marginBottom: 28,
-          }}
-        >
+        <Text variant="body" tone="secondary" align="center" style={styles.subtitle}>
           {t('upgrade.subtitle')}
         </Text>
 
-        {/* Benefits card */}
-        <View
-          style={{
-            width: '100%',
-            borderRadius: 16,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.border,
-            padding: 16,
-            gap: 16,
-            marginBottom: 28,
-          }}
-        >
-          {BENEFITS.map(({ icon: Icon, labelKey, detailKey }) => (
-            <View key={labelKey} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  backgroundColor: colors.surfaceSecondary,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Icon size={18} color={colors.accent} />
+        <Card testID="upgrade-benefits" padding="lg" gap="lg" style={styles.benefits}>
+          {BENEFITS.map(({ icon, labelKey, detailKey }) => (
+            <Row key={labelKey} gap="md" align="center">
+              <View style={[styles.tile, themed.tile]}>
+                <Icon icon={icon} size="md" tone="accent" />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontSize: 15, fontWeight: '500' }}>
-                  {t(labelKey)}
-                </Text>
-                {detailKey && (
-                  <Text style={{ color: colors.textMuted, fontSize: 12.5, marginTop: 1 }}>
+              <Stack style={styles.benefitText}>
+                <Text variant="body">{t(labelKey)}</Text>
+                {detailKey ? (
+                  <Text variant="captionSm" tone="secondary">
                     {t(detailKey)}
                   </Text>
-                )}
-              </View>
-            </View>
+                ) : null}
+              </Stack>
+            </Row>
           ))}
-        </View>
+        </Card>
 
-        {/* Primary CTA */}
-        <ThemedPressable
-          onPress={handlePurchase}
-          accessibilityRole="button"
+        <Button
+          testID="upgrade-trial"
+          variant="primary"
+          size="md"
           accessibilityLabel={t('upgrade.trial')}
-          style={{
-            width: '100%',
-            minHeight: 50,
-            borderRadius: 12,
-            backgroundColor: colors.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 12,
-          }}
+          onPress={handlePurchase}
+          style={styles.trial}
         >
-          <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 15.5 }}>
-            {t('upgrade.trial')}
-          </Text>
-        </ThemedPressable>
+          {t('upgrade.trial')}
+        </Button>
 
-        {/* Secondary plan buttons */}
-        <View style={{ flexDirection: 'row', gap: 10, width: '100%', marginBottom: 20 }}>
-          <ThemedPressable
-            onPress={handlePurchase}
-            accessibilityRole="button"
+        <Row gap="sm" style={styles.plans}>
+          <Button
+            testID="upgrade-monthly"
+            variant="secondary"
+            size="sm"
             accessibilityLabel={t('upgrade.monthlyA11y', { price: '9.90' })}
-            style={{
-              flex: 1,
-              minHeight: 46,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: colors.borderStrong,
-              backgroundColor: colors.surface,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'] }}>
-              {t('upgrade.monthly', { price: '9.90' })}
-            </Text>
-          </ThemedPressable>
-
-          <ThemedPressable
             onPress={handlePurchase}
-            accessibilityRole="button"
-            accessibilityLabel={t('upgrade.yearlyA11y', { price: '89.90' })}
-            style={{
-              flex: 1,
-              minHeight: 46,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: colors.borderStrong,
-              backgroundColor: colors.surface,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={styles.plan}
           >
-            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'] }}>
-              {t('upgrade.yearly', { price: '89.90' })}
-            </Text>
-          </ThemedPressable>
-        </View>
+            {t('upgrade.monthly', { price: '9.90' })}
+          </Button>
+          <Button
+            testID="upgrade-yearly"
+            variant="secondary"
+            size="sm"
+            accessibilityLabel={t('upgrade.yearlyA11y', { price: '89.90' })}
+            onPress={handlePurchase}
+            style={styles.plan}
+          >
+            {t('upgrade.yearly', { price: '89.90' })}
+          </Button>
+        </Row>
 
-        <Pressable
-          onPress={handleRestore}
-          accessibilityRole="button"
+        <Button
+          testID="upgrade-restore"
+          variant="ghost"
+          size="sm"
           accessibilityLabel={t('upgrade.restore')}
-          style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+          onPress={handleRestore}
+          style={styles.restore}
         >
-          <Text style={{ color: colors.textSecondary, fontSize: 13.5 }}>{t('upgrade.restore')}</Text>
-        </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+          {t('upgrade.restore')}
+        </Button>
+      </Stack>
+    </Screen>
   );
 }
+
+// Layout only, on DS tokens; the medallion/tile diameters (60/36)
+// have no spacing-scale step and stay exact, like delete-confirm's
+// shell padding in DS-7. Restore's bottom margin plus Screen's xl
+// scroll padding reproduce the pre-migration 48dp scroll-end inset.
+const styles = StyleSheet.create({
+  medallion: {
+    width: 60,
+    height: 60,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.lg,
+  },
+  title: { marginBottom: spacing.xs },
+  subtitle: { marginBottom: spacing.xl },
+  benefits: { width: '100%', marginBottom: spacing.xl },
+  tile: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  benefitText: { flex: 1 },
+  trial: { width: '100%', marginBottom: spacing.md },
+  plans: { width: '100%', marginBottom: spacing.lg },
+  plan: { flex: 1 },
+  restore: { marginBottom: spacing.xl },
+});
