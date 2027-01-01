@@ -77,6 +77,17 @@ updates:
       # Not an SDK pin, but it must equal the react-native version above, or the jest preset
       # transforms a renderer the app does not run.
       - dependency-name: "@react-native/jest-preset"
+      # SDK-pinned native module (#254): bundledNativeModules.json has 12.0.1 for SDK 58, so
+      # `expo install` puts a Dependabot bump straight back.
+      - dependency-name: "@react-native-community/netinfo"
+      # Storybook is one matched pair at an exact version (#279,
+      # docs/decisions/2027-01-01-storybook.md). A bump of `storybook` alone leaves
+      # @storybook/react-native on the older minor against the same addons and decorators, and
+      # the reverse is just as wrong, so neither moves here. The aligned upgrade is a hand PR
+      # once the RN package publishes the same minor: as of 2027-01-02 `storybook` is 11.1.2
+      # and @storybook/react-native is still 11.0.1.
+      - dependency-name: storybook
+      - dependency-name: "@storybook/react-native"
 
   - package-ecosystem: github-actions
     directory: "/"
