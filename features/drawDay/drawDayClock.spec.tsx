@@ -108,52 +108,52 @@ describe('useDrawDayState hook', () => {
 });
 
 describe('PrizeCard on draw days', () => {
-  const label = () => render(<PrizeCard />);
+  const label = async () => await render(<PrizeCard />);
 
-  it('shows the upcoming draw on Tuesday before close', () => {
+  it('shows the upcoming draw on Tuesday before close', async () => {
     jest.setSystemTime(il('2026-12-29T18:00:00', 2));
     mockLatest = { drawNumber: 3998, date: '2026-12-26' };
     mockJackpot = { ...mockJackpot, drawNumber: 3999 };
-    expect(label().getByTestId('prize-card-label').props.children).toBe('First prize · Draw 3999');
+    expect((await label()).getByTestId('prize-card-label').props.children).toBe('First prize · Draw 3999');
   });
 
-  it('shows the upcoming draw on Saturday before close', () => {
+  it('shows the upcoming draw on Saturday before close', async () => {
     jest.setSystemTime(il('2027-01-02T18:00:00', 2));
     mockLatest = { drawNumber: 3999, date: '2026-12-29' };
     mockJackpot = { ...mockJackpot, drawNumber: 4000 };
-    expect(label().getByTestId('prize-card-label').props.children).toBe('First prize · Draw 4000');
+    expect((await label()).getByTestId('prize-card-label').props.children).toBe('First prize · Draw 4000');
   });
 
-  it('is hidden on non-draw days', () => {
+  it('is hidden on non-draw days', async () => {
     jest.setSystemTime(il('2026-12-30T12:00:00', 2));
-    expect(label().queryByTestId('prize-card')).toBeNull();
+    expect((await label()).queryByTestId('prize-card')).toBeNull();
   });
 
-  it('hides a stale jackpot whose draw already has results', () => {
+  it('hides a stale jackpot whose draw already has results', async () => {
     jest.setSystemTime(il('2026-12-29T23:30:00', 2));
     mockLatest = { drawNumber: 3999, date: '2026-12-29' };
     mockJackpot = { ...mockJackpot, drawNumber: 3999 };
-    expect(label().queryByTestId('prize-card')).toBeNull();
+    expect((await label()).queryByTestId('prize-card')).toBeNull();
   });
 
-        it('still shows the draw in progress while its results are pending (Tue 23:30)', () => {
+        it('still shows the draw in progress while its results are pending (Tue 23:30)', async () => {
     jest.setSystemTime(il('2026-12-29T23:30:00', 2));
     mockLatest = { drawNumber: 3998, date: '2026-12-26' };
     mockJackpot = { ...mockJackpot, drawNumber: 3999 };
-    expect(label().getByTestId('prize-card-label').props.children).toBe('First prize · Draw 3999');
+    expect((await label()).getByTestId('prize-card-label').props.children).toBe('First prize · Draw 3999');
   });
 
-  it('never shows a next_draw from an earlier draw day (Saturday, next_draw is Tuesday 3999, latest 3998)', () => {
+  it('never shows a next_draw from an earlier draw day (Saturday, next_draw is Tuesday 3999, latest 3998)', async () => {
     jest.setSystemTime(il('2027-01-02T12:00:00', 2));
     mockLatest = { drawNumber: 3998, date: '2026-12-26' };
     mockJackpot = { ...mockJackpot, drawNumber: 3999 };
-    expect(label().queryByTestId('prize-card')).toBeNull();
+    expect((await label()).queryByTestId('prize-card')).toBeNull();
   });
 
-  it('after midnight, the draw still waiting for results stays shown', () => {
+  it('after midnight, the draw still waiting for results stays shown', async () => {
           jest.setSystemTime(il('2026-12-30T00:30:00', 2));
     mockLatest = { drawNumber: 3998, date: '2026-12-26' };
     mockJackpot = { ...mockJackpot, drawNumber: 3999 };
-    expect(label().getByTestId('prize-card-label').props.children).toBe('First prize · Draw 3999');
+    expect((await label()).getByTestId('prize-card-label').props.children).toBe('First prize · Draw 3999');
   });
 });
