@@ -23,7 +23,7 @@ module.exports = [
     ],
   },
   {
-    files: ['app/**/*.{ts,tsx}', 'features/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}', 'design-system/**/*.{ts,tsx}'],
+    files: ['app/**/*.{ts,tsx}', 'features/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}', 'design-system/**/*.{ts,tsx}', '.rnstorybook/**/*.{ts,tsx}'],
     languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
     plugins: { lotto: { rules: { 'inline-style-budget': inlineStyleBudget } } },
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'off' },

@@ -13,6 +13,8 @@ module.exports = [
       'components/**/*.{ts,tsx}',
       'lib/**/*.{ts,tsx}',
       'design-system/**/*.{ts,tsx,js,jsx}',
+      // Storybook config (DS-4): dev-only, but held to the same RTL rule.
+      '.rnstorybook/**/*.{ts,tsx}',
       // Edge functions are Deno TypeScript. They carry no React Native layout, but
       // they still have to be parsed rather than skipped by location (#100 review).
       'supabase/**/*.{ts,tsx}',

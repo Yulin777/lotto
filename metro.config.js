@@ -15,4 +15,20 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return context.resolveRequest(context, moduleName, platform);
 };
 
-module.exports = config;
+// Storybook for React Native (DS-4, #212) is dev-only. The package is
+// required lazily, only when STORYBOOK_ENABLED=true (`npm run
+// storybook`): production Metro never loads it, so the production
+// bundle contains no Storybook code and a production install without
+// devDependencies still bundles. When enabled, withStorybook swaps
+// the app entry (expo-router/entry) for .rnstorybook/index.tsx and
+// regenerates .rnstorybook/storybook.requires.ts from main.ts.
+if (process.env.STORYBOOK_ENABLED === 'true') {
+  process.env.STORYBOOK_DISABLE_TELEMETRY ??= 'true';
+  const { withStorybook } = require('@storybook/react-native/withStorybook');
+  module.exports = withStorybook(config, {
+    enabled: true,
+    configPath: path.resolve(__dirname, '.rnstorybook'),
+  });
+} else {
+  module.exports = config;
+}

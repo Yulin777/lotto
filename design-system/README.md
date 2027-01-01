@@ -6,7 +6,10 @@ In-app first (#85), extract later (#93). Decision record:
 ## Boundary rules (lint-enforced, DS-1)
 
 - App code imports the DS only via the barrel: `@/design-system`.
-  Deep imports (`@/design-system/tokens/...`) are banned.
+  Deep imports (`@/design-system/tokens/...`) are banned. One scoped
+  exception (DS-4): `.rnstorybook/` may deep-import
+  `design-system/stories/*` (stories-only env context, never in the
+  barrel); primitives/tokens still go through the barrel there.
 - `design-system/` imports only `react`, `react-native`,
   `lucide-react-native` (only in `icons.ts`),
   `react-native-safe-area-context` (only in `primitives/Screen.tsx`,
@@ -141,6 +144,38 @@ dark-RTL. Stories are dependency-free CSF-shaped modules with exactly
 one decorator each (in `design-system/stories/`, outside the shipped
 primitives); a render-smoke spec renders every story export and pins the story
 name set + rendered node count per story, so dropping a variant/state
-from a matrix fails the spec. Storybook
-itself lands in DS-4 (#212) and picks them up; until then they
-typecheck, lint and render in Jest but do not run in a catalog.
+from a matrix fails the spec.
+
+## Storybook (DS-4, #212)
+
+Run it on device with `npm run storybook` (sets
+`STORYBOOK_ENABLED=true`, then `expo start`; open the dev build /
+Expo Go as usual). Metro swaps the app entry for
+`.rnstorybook/index.tsx` only under that flag — production Metro
+never loads the Storybook package (lazy require in `metro.config.js`),
+so the production bundle contains no Storybook code. Config lives in
+`.rnstorybook/` (`main.ts` story glob, `preview.tsx` global
+decorator, generated `storybook.requires.ts` — committed so a fresh
+clone typechecks, regenerated on every Storybook start; do not edit
+it by hand). Versions are pinned exact in devDependencies
+(`@storybook/react-native` + `storybook` 11.0.1,
+`@gorhom/bottom-sheet` 5.2.14 — the Storybook UI imports it directly
+despite the optional peer; Controls/Actions are built into v11).
+Decision record: `docs/decisions/2027-01-01-storybook.md`.
+
+The global decorator (`.rnstorybook/StoryEnvDecorator.tsx`, outside
+the DS so it can supply `SafeAreaProvider` for `Screen`) adds
+scheme (Story/Light/Dark), direction (Story/LTR/RTL) and font-scale
+(85–200%) toggles above every story. "Story" keeps the story's baked
+matrix cell; the others override it via `StoryEnv`
+(`design-system/stories/storyDecorator.tsx` — the one sanctioned
+deep import, scoped by the boundary checker). Font scale simulates
+OS text scaling through `ThemeProvider`'s `fontScale` typography
+multiplier, since RN cannot override the OS scale; OS scaling still
+applies on top, so catalog percentages are relative.
+
+Stories are part of each primitive's definition of done, enforced by
+`scripts/ci/checkDsStories.cjs` (`npm run check:ds-stories`, and in
+CI via its Jest spec): every primitive file needs a sibling
+`*.stories.tsx` with a CSF title, at least three stories including
+dark and RTL variants, registered in the render-smoke spec.

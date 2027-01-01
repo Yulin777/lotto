@@ -98,6 +98,31 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('allows .rnstorybook to deep-import only design-system/stories/* (DS-4)', () => {
+    const allowed = findViolations([
+      file(
+        '.rnstorybook/StoryEnvDecorator.tsx',
+        "import { StoryEnvProvider } from '../design-system/stories/storyDecorator';",
+      ),
+      file('.rnstorybook/preview.tsx', "import { Text } from '@/design-system';"),
+    ]);
+    expect(allowed).toEqual([]);
+    const rejected = findViolations([
+      file(
+        '.rnstorybook/StoryEnvDecorator.tsx',
+        "import { Text } from '../design-system/primitives/Text';",
+      ),
+      file(
+        'app/storybook.tsx',
+        "import { StoryEnvProvider } from '../design-system/stories/storyDecorator';",
+      ),
+    ]);
+    expect(rejected.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-deep-ds-import',
+      'app-deep-ds-import',
+    ]);
+  });
+
   it('rejects non-literal dynamic import/require inside DS', () => {
     const v = findViolations([
       file('design-system/primitives/Text.tsx', 'const m = await import(spec);'),
@@ -131,8 +156,15 @@ describe('checkDsBoundary', () => {
       );
       fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true });
       fs.writeFileSync(path.join(tmp, 'scripts', 'fixture.ts'), "import { spacing } from '@/design-system/tokens/scales';");
+      // .rnstorybook is scanned despite the dot prefix (DS-4).
+      fs.mkdirSync(path.join(tmp, '.rnstorybook'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmp, '.rnstorybook', 'evil.tsx'),
+        "import { Text } from '../design-system/primitives/Text';",
+      );
       const v = findViolations(collectFiles(tmp));
       expect(v.map((x: { path: string }) => x.path).sort()).toEqual([
+        '.rnstorybook/evil.tsx',
         'design-system/docs/evil.ts',
         'features/scripts/evil.ts',
       ]);

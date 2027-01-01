@@ -7,7 +7,12 @@
 //     No @/ aliases, no features/ app/ lib/ components/ stores/i18n/navigation.
 //  2. App code (app/ features/ lib/ components/) imports the DS only via the
 //     barrel '@/design-system' — deep imports are banned so the future
-//     package surface (#93) stays honest.
+//     package surface (#93) stays honest. The one sanctioned exception
+//     (DS-4, #212): .rnstorybook/ (dev-only Storybook config, outside
+//     the DS so it can supply SafeAreaProvider) may deep-import
+//     design-system/stories/* — the stories-only env context, which
+//     must not ship in the barrel. Primitives/tokens still go through
+//     the barrel there too.
 //
 // ESLint no-restricted-imports covers the alias forms in `npm run lint`;
 // this checker also catches relative escapes (../../features/...) that
@@ -83,7 +88,13 @@ function findViolations(files) {
           violations.push({ path, spec, rule: 'ds-forbidden-import' });
         }
       } else if (!EXEMPT_DIRS.has(path.split('/')[0])) {
-        if (spec.startsWith('@/design-system/') || /(^|\/)design-system\//.test(spec)) {
+        const storybookStoriesImport =
+          path.startsWith('.rnstorybook/') &&
+          /(^|\/)design-system\/stories\//.test(spec);
+        if (
+          !storybookStoriesImport &&
+          (spec.startsWith('@/design-system/') || /(^|\/)design-system\//.test(spec))
+        ) {
           violations.push({ path, spec, rule: 'app-deep-ds-import' });
         }
       }
@@ -98,7 +109,11 @@ function walk(dir, out = [], isRoot = true) {
     if (statSync(full).isDirectory()) {
       // Exemptions apply at repo root only: a nested design-system/docs/ or
       // features/scripts/ must not inherit the top-level exemption.
-      if (isRoot && (EXEMPT_DIRS.has(name) || name.startsWith('.'))) continue;
+      // .rnstorybook is scanned despite the dot prefix (DS-4): hiding
+      // the Storybook config from the gate would exempt exactly the
+      // deep import rule 2 now scopes.
+      if (isRoot && (EXEMPT_DIRS.has(name) || (name.startsWith('.') && name !== '.rnstorybook')))
+        continue;
       if (name === 'node_modules') continue;
       walk(full, out, false);
     } else if (/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)) out.push(full);
