@@ -2,6 +2,7 @@ import { act, render } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, StyleSheet, type ViewStyle } from 'react-native';
 import { ThemeProvider, darkColors, lightColors, type ThemeMode } from '../index';
 import { Skeleton } from './Skeleton';
+import { resetReduceMotionState } from './useReduceMotion';
 
 async function renderSkeleton(ui: React.ReactElement, mode: ThemeMode = 'light') {
   return await render(
@@ -17,6 +18,8 @@ const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
 
 describe('design-system Skeleton', () => {
+  beforeEach(resetReduceMotionState);
+
   let reduceMotionListener: ((enabled: boolean) => void) | undefined;
   let removeSubscription: jest.Mock;
 

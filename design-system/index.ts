@@ -56,3 +56,4 @@ export type {
   SegmentedControlProps,
   SegmentedControlItemProps,
 } from './primitives/SegmentedControl';
+export { resetReduceMotionState } from './primitives/useReduceMotion';

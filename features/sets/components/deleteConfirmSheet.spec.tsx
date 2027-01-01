@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
-import { ThemeProvider, darkColors, lightColors } from '@/design-system';
+import { ThemeProvider, darkColors, lightColors, resetReduceMotionState } from '@/design-system';
 import { DeleteConfirmSheet } from './deleteConfirmSheet';
 
 // The DS Sheet reads the strict DS ThemeProvider (app root provides
@@ -19,6 +19,8 @@ const flatText = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as TextStyle) as TextStyle;
 
 describe('DeleteConfirmSheet', () => {
+  beforeEach(resetReduceMotionState);
+
   // Sheet subscribes to reduced-motion on mount; keep the read
   // pending (flag unknown = no animation) so this suite stays
   // act()-warning-free (DS-7 review).

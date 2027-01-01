@@ -9,6 +9,7 @@ import {
 import { ThemeProvider, darkColors, icons, lightColors, type ThemeMode } from '../index';
 import { Icon } from './Icon';
 import { SegmentedControl } from './SegmentedControl';
+import { resetReduceMotionState } from './useReduceMotion';
 
 const SCHEMES = [
   { mode: 'light', colors: lightColors },
@@ -58,6 +59,8 @@ const themeControl = (onValueChange: (v: string) => void, value = 'system') => (
 );
 
 describe('design-system SegmentedControl', () => {
+  beforeEach(resetReduceMotionState);
+
   beforeEach(() => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   });

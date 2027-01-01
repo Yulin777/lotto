@@ -56,6 +56,21 @@ function subscribeReduceMotion(listener: () => void): () => void {
   };
 }
 
+/**
+ * Test-only: drop the module-level flag and subscription so specs start from
+ * the unknown state. The flag is a singleton by design (one AccessibilityInfo
+ * subscription for every animated primitive), so it outlives a spec file's
+ * mocks, and `jest.restoreAllMocks()` does not reset it — a spec that mocked
+ * the read to resolve or never settle would otherwise leak into the next test.
+ */
+export function resetReduceMotionState(): void {
+  flagSubscription?.remove();
+  flagSubscription = null;
+  flagListeners.clear();
+  reduceMotionFlag = null;
+  flagGeneration += 1;
+}
+
 export function useReduceMotion(): boolean | null {
   return useSyncExternalStore(
     subscribeReduceMotion,
