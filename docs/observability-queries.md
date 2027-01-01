@@ -5,8 +5,10 @@ Supabase SQL editor each time. Everything here reads tables the migrations alrea
 
 ## Did the chain finish for a draw?
 
-Every function logs `[<function> draw=<n>]`, so one filter on the draw number in the function
-logs shows fetch -> compute -> notify -> analytics for that draw.
+Every draw-scoped step logs `[<function> draw=<n>]`, so one filter on the draw number in the
+function logs shows fetch -> compute -> notify -> analytics for that draw. The steps before a
+draw is known - the seed's fetch and parse failures, for instance - have no draw to stamp and
+say so by carrying only the function name.
 
 ```sql
 -- Draws stored, and whether their matches were planned and finished
@@ -26,6 +28,12 @@ limit 10;
 A draw with `batches > 0` and `batches_done < batches` is work the resume is still picking up.
 `batches_failed > 0` means a batch used all three attempts: that draw's match table is
 incomplete and its push was withheld on purpose.
+
+`batches = 0` **and** `match_rows = 0` is its own shape, and a bad one: nothing was ever planned
+for that draw, so nothing will ever resume it. That is the state a correction used to produce
+before it planned its own recompute (#50, #256): matches deleted, plan deleted, and no row left
+for the resume to find. A draw that has a `notification_runs` row and no batches is worth a
+look.
 
 ## Function errors and duration per day
 
@@ -68,9 +76,10 @@ group by status_code
 order by count(*) desc;
 ```
 
-The 30-minute snapshot job (`lotto-http-failure-snapshot`) writes the count into
-`pipeline_health`, which the pipeline-health workflow reads, so this is the drill-down rather
-than the alert.
+This query only sees what `net._http_response` still holds - pg_net keeps roughly the last six
+hours - so it answers "what is failing now", not "what failed last week". The durable record is
+the 30-minute snapshot job (`lotto-http-failure-snapshot`), which writes the count into
+`pipeline_health` and is what the pipeline-health workflow reads.
 
 ## Pipeline health, newest first
 

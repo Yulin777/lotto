@@ -13,9 +13,9 @@ const MAX_CONSECUTIVE_ERRORS = 3;
 const MAX_BATCHES = 50; // Safety cap (~5000 draws)
 
 Deno.serve(async (req) => {
-  // Declared outside the try so the catch can log with it (#99).
+  // Declared outside the try so the catch can log with it (#99). withDraw returns a new logger
+  // with the draw replaced, so each batch reassigns this one instead of nesting stamps.
   let log: Logger = createLogger('seedHistoricalDraws');
-  const runLog = log;
   try {
     // Auth check
     const authHeader = req.headers.get('Authorization');
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
       // Use raw parsed count for batch termination (before filtering)
       const rawParsedCount = draws.length;
       totalFetched += rawParsedCount;
-      log = runLog.withDraw(Math.min(...draws.map((d) => d.drawNumber)));
+      log = log.withDraw(Math.min(...draws.map((d) => d.drawNumber)));
 
       // Filter to draws >= 2254 (post-Strong Number change)
       const eligible = draws.filter((d) => d.drawNumber >= MIN_DRAW_NUMBER);
