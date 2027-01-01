@@ -2,6 +2,9 @@
   "name": "lotto",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
@@ -108,10 +111,5 @@
   "private": true,
   "simple-git-hooks": {
     "pre-commit": "npm run typecheck && npm run lint && npm run check:filesize:warn && npm run lint:styles:warn && npm test -- --silent"
-  },
-  "overrides": {
-    "@supabase/realtime-js": {
-      "ws": "^8.23.4"
-    }
   }
 }
