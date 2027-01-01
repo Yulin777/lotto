@@ -72,7 +72,9 @@ export function ThemeProvider({ mode, onModeChange, children }: ThemeProviderPro
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-/** Null outside the provider; for transition shims and bare-rendered tests. */
+/** Null outside the provider. Transition-only surface for the lib/theme
+ * shim and bare-rendered tests; removed with the shim in DS-9. App code
+ * uses useTheme(). */
 export function useThemeIfProvided(): Theme | null {
   return useContext(ThemeContext);
 }

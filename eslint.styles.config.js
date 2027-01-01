@@ -23,14 +23,14 @@ module.exports = [
     ],
   },
   {
-    files: ['app/**/*.{ts,tsx}', 'features/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}'],
+    files: ['app/**/*.{ts,tsx}', 'features/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}', 'design-system/**/*.{ts,tsx}'],
     languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
     plugins: { lotto: { rules: { 'inline-style-budget': inlineStyleBudget } } },
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'off' },
     rules: { 'lotto/inline-style-budget': 'error' },
   },
   {
-    files: ['{app,features,components,lib}/**/*.{spec,test}.{ts,tsx}'],
+    files: ['{app,features,components,lib,design-system}/**/*.{spec,test}.{ts,tsx}'],
     rules: { 'lotto/inline-style-budget': 'off' },
   },
 ];

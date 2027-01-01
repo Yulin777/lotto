@@ -20,11 +20,16 @@ const { join, relative } = require('node:path');
 
 const root = join(__dirname, '..', '..');
 const DS_ALLOWED_BARE = new Set(['react', 'react-native']);
-const APP_DIRS = ['app', 'features', 'lib', 'components'];
+const APP_DIRS = ['app', 'features', 'lib', 'components', 'hooks', 'constants'];
 
 function importSpecifiers(content) {
   const specs = [];
-  const re = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
+  // Quoted and template-literal specifiers; comments may sit between the
+  // keyword and the specifier (from /* x */ '...'). A template specifier
+  // containing ${...} is returned verbatim so callers can flag it: a dynamic
+  // specifier cannot be proven boundary-safe statically.
+  const re =
+    /(?:from|import|require)(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n|\(\s*)*['"`]([^'"`]+)['"`]/g;
   let m;
   while ((m = re.exec(content)) !== null) specs.push(m[1]);
   return specs;
@@ -37,6 +42,15 @@ function findViolations(files) {
     const inDs = path.startsWith('design-system/');
     const isSpec = /\.(spec|test)\.[jt]sx?$/.test(path);
     for (const spec of importSpecifiers(content)) {
+      if (spec.includes('${')) {
+        // Dynamic specifiers cannot be proven safe: banned outright in DS,
+        // and in app code when they mention the DS (deep-import evasion).
+        // Other template text mentioning "from" is not an import.
+        if (inDs || spec.includes('design-system')) {
+          violations.push({ path, spec, rule: 'dynamic-import-specifier' });
+        }
+        continue;
+      }
       if (inDs) {
         if (spec.startsWith('./') || spec.startsWith('../')) {
           // Relative imports must stay inside design-system/.
@@ -54,7 +68,7 @@ function findViolations(files) {
         } else if (!DS_ALLOWED_BARE.has(spec)) {
           violations.push({ path, spec, rule: 'ds-forbidden-import' });
         }
-      } else if (!isSpec && APP_DIRS.some((d) => path.startsWith(`${d}/`))) {
+      } else if (APP_DIRS.some((d) => path.startsWith(`${d}/`))) {
         if (spec.startsWith('@/design-system/') || /(^|\/)design-system\//.test(spec)) {
           violations.push({ path, spec, rule: 'app-deep-ds-import' });
         }
@@ -69,7 +83,7 @@ function walk(dir, out = []) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
       if (name !== 'node_modules') walk(full, out);
-    } else if (/\.(ts|tsx)$/.test(name)) out.push(full);
+    } else if (/\.(ts|tsx|js|jsx)$/.test(name)) out.push(full);
   }
   return out;
 }
@@ -77,7 +91,14 @@ function walk(dir, out = []) {
 function collectFiles(baseDir = root) {
   const files = [];
   for (const dir of ['design-system', ...APP_DIRS]) {
-    for (const full of walk(join(baseDir, dir))) {
+    let entries;
+    try {
+      entries = walk(join(baseDir, dir));
+    } catch {
+      if (dir === 'design-system') throw new Error('design-system/ not found');
+      continue; // optional app dirs (hooks/, constants/) may not exist
+    }
+    for (const full of entries) {
       files.push({
         path: relative(baseDir, full).split('\\').join('/'),
         content: readFileSync(full, 'utf8'),

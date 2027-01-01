@@ -53,6 +53,28 @@ describe('checkDsBoundary', () => {
     expect(v).toEqual([]);
   });
 
+  it('rejects template-literal and comment-obfuscated specifiers', () => {
+    const v = findViolations([
+      file('design-system/primitives/Text.tsx', 'const m = await import(`@/features/ui/uiStore`);'),
+      file('design-system/primitives/Text.tsx', "import { x } from /* sneaky */ '@/lib/i18n';"),
+      file('design-system/primitives/Text.tsx', 'const m = await import(`../../features/${name}`);'),
+      file('app/index.tsx', 'const m = await import(`@/design-system/${name}`);'),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'ds-forbidden-import',
+      'ds-forbidden-import',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+    ]);
+  });
+
+  it('rejects deep imports from specs too (matches ESLint)', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.spec.tsx', "import { spacing } from '@/design-system/tokens/scales';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['app-deep-ds-import']);
+  });
+
   it('real tree is clean', () => {
     expect(findViolations(collectFiles())).toEqual([]);
   });

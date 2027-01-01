@@ -21,7 +21,7 @@ const { readFileSync, readdirSync, statSync } = require('node:fs');
 const { join, relative } = require('node:path');
 
 const root = join(__dirname, '..', '..');
-const CHECKED = ['app', 'features', 'components'];
+const CHECKED = ['app', 'features', 'components', 'design-system'];
 const TAGS = ['Pressable', 'TextInput', 'Switch', 'ThemedPressable'];
 // The wrapper that renders Pressable itself has no props of its own to label.
 const SKIP_FILES = ['components/themedPressable.tsx'];

@@ -12,7 +12,7 @@ module.exports = [
       'features/**/*.{ts,tsx}',
       'components/**/*.{ts,tsx}',
       'lib/**/*.{ts,tsx}',
-      'design-system/**/*.{ts,tsx}',
+      'design-system/**/*.{ts,tsx,js,jsx}',
       // Edge functions are Deno TypeScript. They carry no React Native layout, but
       // they still have to be parsed rather than skipped by location (#100 review).
       'supabase/**/*.{ts,tsx}',
@@ -27,7 +27,7 @@ module.exports = [
     // DS boundary (DS-1, #209): DS imports only react/react-native/itself;
     // lucide only via design-system/icons.ts. Relative escapes are caught by
     // scripts/ci/checkDsBoundary.cjs (npm run lint:ds-boundary).
-    files: ['design-system/**/*.{ts,tsx}'],
+    files: ['design-system/**/*.{ts,tsx,js,jsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*'], message: 'design-system must not import app code or app dependencies; see design-system/README.md' },
@@ -35,7 +35,7 @@ module.exports = [
     },
   },
   {
-    files: ['design-system/**/*.{ts,tsx}'],
+    files: ['design-system/**/*.{ts,tsx,js,jsx}'],
     ignores: ['design-system/icons.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
@@ -46,7 +46,7 @@ module.exports = [
   },
   {
     // App code imports the DS only via the barrel (DS-1).
-    files: ['app/**/*.{ts,tsx}', 'features/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}'],
+    files: ['app/**/*.{ts,tsx,js,jsx}', 'features/**/*.{ts,tsx,js,jsx}', 'components/**/*.{ts,tsx,js,jsx}', 'lib/**/*.{ts,tsx,js,jsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/design-system/*'], message: 'Deep design-system imports are banned; import from @/design-system (barrel)' },
