@@ -8,7 +8,10 @@ In-app first (#85), extract later (#93). Decision record:
 - App code imports the DS only via the barrel: `@/design-system`.
   Deep imports (`@/design-system/tokens/...`) are banned.
 - `design-system/` imports only `react`, `react-native`,
-  `lucide-react-native` (only in `icons.ts`), and itself via relative paths.
+  `lucide-react-native` (only in `icons.ts`),
+  `react-native-safe-area-context` (only in `primitives/Screen.tsx`,
+  DS-3), and itself via relative paths. Lucide and safe-area are peer
+  deps at extraction (#93).
   Never `features/`, `app/`, `lib/`, stores, i18n, or navigation.
 - Enforcement: ESLint `no-restricted-imports` in `eslint.rtl.config.js`
   (the `npm run lint` gate) plus `scripts/ci/checkDsBoundary.cjs`, whose
@@ -29,7 +32,7 @@ sizes 13.5/12.5 are named steps (D4). Flat card default, shadow opt-in (D6).
 store. `useTheme()` returns colors plus every scale. The app wires its UI
 store into the provider in `app/_layout.tsx`.
 
-## Primitives (DS-2, #210)
+## Primitives (DS-2 #210, DS-3 #211)
 
 `Text`, `Button`, `IconButton`, plus the `Icon` wrapper for the curated
 lucide set (D3). Composition-first: children/icon slots, variant props,
@@ -96,6 +99,32 @@ DS-9 ratchet bans it outside the barrel — migrate through `icons.*`.
   or an RN upgrade adding a style key fails tests/typecheck until the
   key is deliberately classified (round 4). Pressed scale is applied
   after the clamp and still wins while pressed.
+
+DS-3 layout primitives (#211), same style-clamp discipline:
+
+- `Card variant borderTone clip padding gap` — non-pressable
+  container (pressable cards compose a Pressable outside); `outline`
+  flat default (border+`surface`, radius lg), `elevated` shadow
+  opt-in (D6), `borderTone="strong"` for pinned/emphasis shells,
+  `clip` for overflow-hidden shells; padding/gap from spacing
+  tokens. Off-scale shell values round to the nearest token at
+  migration (padding 20 -> xl/lg, radius 14 -> lg) — the DS-5 proof
+  verifies each shell; that rounding is the deliberate D6/scale
+  consolidation, not a silent redesign.
+- `Screen header scroll keyboardAvoiding edges padding gap` — owns
+  safe-area insets, `bg` background and an optional header slot
+  (same horizontal padding as content); no navigation/store reads.
+  Logical `start`/`end` edges map through the injected direction.
+  Scroll and keyboard-avoiding are opt-in (Android keyboard behavior
+  is a no-op wrapper). Requires an ancestor `SafeAreaProvider`;
+  DS-4's catalog must supply one from outside `design-system/`.
+- `Stack` / `Row gap align justify wrap` — gap-token-only spacing, no
+  margin/padding props or style keys: the parent owns spacing.
+  `align`/`justify` are closed enums.
+- `SectionLabel action` — caption/600/secondary, header role,
+  optional trailing action slot, no uppercase transform (Hebrew).
+- `Divider orientation inset` — hairline in `border`, decorative for
+  accessibility (hidden from screen readers).
 
 Direction is injected into `ThemeProvider` (`direction` prop, wired
 from language in `app/_layout.tsx`) because the app drives RTL from

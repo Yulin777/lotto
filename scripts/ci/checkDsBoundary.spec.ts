@@ -32,6 +32,16 @@ describe('checkDsBoundary', () => {
     expect(v.map((x: { rule: string }) => x.rule)).toEqual(['ds-lucide-outside-icons']);
   });
 
+  it('rejects safe-area imports inside DS outside Screen.tsx, allows Screen', () => {
+    const v = findViolations([
+      file('design-system/primitives/Card.tsx', "import { SafeAreaView } from 'react-native-safe-area-context';"),
+      file('design-system/primitives/Screen.tsx', "import { SafeAreaView } from 'react-native-safe-area-context';"),
+    ]);
+    expect(v).toEqual([
+      { path: 'design-system/primitives/Card.tsx', spec: 'react-native-safe-area-context', rule: 'ds-safearea-outside-screen' },
+    ]);
+  });
+
   it('rejects app deep imports into the DS', () => {
     const v = findViolations([
       file('features/profile/profileScreen.tsx', "import { spacing } from '@/design-system/tokens/scales';"),

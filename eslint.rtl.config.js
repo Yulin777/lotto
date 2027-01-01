@@ -40,11 +40,20 @@ module.exports = [
   },
   {
     files: ['design-system/**/*.{ts,tsx,js,jsx}'],
-    ignores: ['design-system/icons.ts', 'design-system/**/*.spec.{ts,tsx}'],
+    ignores: ['design-system/icons.ts', 'design-system/primitives/Screen.tsx', 'design-system/**/*.spec.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*'], message: 'design-system must not import app code or app dependencies; see design-system/README.md' },
         { group: ['lucide-react-native'], message: 'Import icons via the curated set in design-system/icons.ts (D3)' },
+        { group: ['react-native-safe-area-context'], message: 'Safe-area is owned by design-system Screen (DS-3)' },
+      ] }],
+    },
+  },
+  {
+    files: ['design-system/primitives/Screen.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*', 'lucide-react-native'], message: 'Screen may import safe-area-context only; see design-system/README.md' },
       ] }],
     },
   },

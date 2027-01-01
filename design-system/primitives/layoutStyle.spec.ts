@@ -1,11 +1,26 @@
 import {
   BUTTON_OMITTED_STYLE_KEYS,
+  CARD_OMITTED_STYLE_KEYS,
+  CARD_STYLE_CLAMP,
+  DIVIDER_OMITTED_STYLE_KEYS,
+  DIVIDER_STYLE_CLAMP,
+  SCREEN_OMITTED_STYLE_KEYS,
+  SCREEN_STYLE_CLAMP,
+  SECTION_LABEL_OMITTED_STYLE_KEYS,
+  SECTION_LABEL_STYLE_CLAMP,
+  STACK_OMITTED_STYLE_KEYS,
+  STACK_STYLE_CLAMP,
   BUTTON_STYLE_CLAMP,
   ICON_BUTTON_OMITTED_STYLE_KEYS,
   ICON_BUTTON_STYLE_CLAMP,
   TEXT_OMITTED_STYLE_KEYS,
   TEXT_STYLE_CLAMP,
   type ButtonLayoutStyle,
+  type CardLayoutStyle,
+  type DividerLayoutStyle,
+  type ScreenLayoutStyle,
+  type SectionLabelLayoutStyle,
+  type StackLayoutStyle,
   type IconButtonLayoutStyle,
   type TextLayoutStyle,
 } from './layoutStyle';
@@ -122,6 +137,193 @@ const EXPECTED_TEXT_OMITTED_KEYS = [
   'writingDirection',
 ] as const;
 
+const EXPECTED_CARD_OMITTED_KEYS = [
+  'borderWidth', 'borderTopWidth', 'borderRightWidth',
+  'borderBottomWidth', 'borderLeftWidth', 'borderStartWidth',
+  'borderEndWidth', 'borderColor', 'borderTopColor',
+  'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'borderStartColor', 'borderEndColor', 'borderBlockColor',
+  'borderBlockStartColor', 'borderBlockEndColor', 'borderRadius',
+  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius',
+  'borderBottomRightRadius', 'borderTopStartRadius', 'borderTopEndRadius',
+  'borderBottomStartRadius', 'borderBottomEndRadius', 'borderStartStartRadius',
+  'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius',
+  'borderStyle', 'borderCurve', 'backgroundColor',
+  'backgroundImage', 'backgroundPosition', 'backgroundRepeat',
+  'backgroundSize', 'experimental_backgroundImage', 'experimental_backgroundPosition',
+  'experimental_backgroundRepeat', 'experimental_backgroundSize', 'opacity',
+  'transform', 'transformOrigin', 'filter',
+  'mixBlendMode', 'isolation', 'backfaceVisibility',
+  'shadowColor', 'shadowOffset', 'shadowOpacity',
+  'shadowRadius', 'elevation', 'boxShadow',
+  'outlineColor', 'outlineOffset', 'outlineStyle',
+  'outlineWidth', 'overflow', 'boxSizing',
+  'direction', 'padding', 'paddingHorizontal',
+  'paddingVertical', 'paddingTop', 'paddingBottom',
+  'paddingLeft', 'paddingRight', 'paddingStart',
+  'paddingEnd', 'paddingBlock', 'paddingBlockStart',
+  'paddingBlockEnd', 'paddingInline', 'paddingInlineStart',
+  'paddingInlineEnd', 'flexDirection', 'alignItems',
+  'justifyContent', 'alignContent', 'flexWrap',
+  'gap', 'rowGap', 'columnGap',
+] as const;
+
+const EXPECTED_STACK_OMITTED_KEYS = [
+  'borderWidth', 'borderTopWidth', 'borderRightWidth',
+  'borderBottomWidth', 'borderLeftWidth', 'borderStartWidth',
+  'borderEndWidth', 'borderColor', 'borderTopColor',
+  'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'borderStartColor', 'borderEndColor', 'borderBlockColor',
+  'borderBlockStartColor', 'borderBlockEndColor', 'borderRadius',
+  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius',
+  'borderBottomRightRadius', 'borderTopStartRadius', 'borderTopEndRadius',
+  'borderBottomStartRadius', 'borderBottomEndRadius', 'borderStartStartRadius',
+  'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius',
+  'borderStyle', 'borderCurve', 'backgroundColor',
+  'backgroundImage', 'backgroundPosition', 'backgroundRepeat',
+  'backgroundSize', 'experimental_backgroundImage', 'experimental_backgroundPosition',
+  'experimental_backgroundRepeat', 'experimental_backgroundSize', 'opacity',
+  'transform', 'transformOrigin', 'filter',
+  'mixBlendMode', 'isolation', 'backfaceVisibility',
+  'shadowColor', 'shadowOffset', 'shadowOpacity',
+  'shadowRadius', 'elevation', 'boxShadow',
+  'outlineColor', 'outlineOffset', 'outlineStyle',
+  'outlineWidth', 'overflow', 'boxSizing',
+  'direction', 'padding', 'paddingHorizontal',
+  'paddingVertical', 'paddingTop', 'paddingBottom',
+  'paddingLeft', 'paddingRight', 'paddingStart',
+  'paddingEnd', 'paddingBlock', 'paddingBlockStart',
+  'paddingBlockEnd', 'paddingInline', 'paddingInlineStart',
+  'paddingInlineEnd', 'margin', 'marginHorizontal',
+  'marginVertical', 'marginTop', 'marginBottom',
+  'marginLeft', 'marginRight', 'marginStart',
+  'marginEnd', 'marginBlock', 'marginBlockStart',
+  'marginBlockEnd', 'marginInline', 'marginInlineStart',
+  'marginInlineEnd', 'flexDirection', 'alignItems',
+  'justifyContent', 'alignContent', 'flexWrap',
+  'gap', 'rowGap', 'columnGap',
+] as const;
+
+const EXPECTED_SCREEN_OMITTED_KEYS = [
+  'borderWidth', 'borderTopWidth', 'borderRightWidth',
+  'borderBottomWidth', 'borderLeftWidth', 'borderStartWidth',
+  'borderEndWidth', 'borderColor', 'borderTopColor',
+  'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'borderStartColor', 'borderEndColor', 'borderBlockColor',
+  'borderBlockStartColor', 'borderBlockEndColor', 'borderRadius',
+  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius',
+  'borderBottomRightRadius', 'borderTopStartRadius', 'borderTopEndRadius',
+  'borderBottomStartRadius', 'borderBottomEndRadius', 'borderStartStartRadius',
+  'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius',
+  'borderStyle', 'borderCurve', 'backgroundColor',
+  'backgroundImage', 'backgroundPosition', 'backgroundRepeat',
+  'backgroundSize', 'experimental_backgroundImage', 'experimental_backgroundPosition',
+  'experimental_backgroundRepeat', 'experimental_backgroundSize', 'opacity',
+  'transform', 'transformOrigin', 'filter',
+  'mixBlendMode', 'isolation', 'backfaceVisibility',
+  'shadowColor', 'shadowOffset', 'shadowOpacity',
+  'shadowRadius', 'elevation', 'boxShadow',
+  'outlineColor', 'outlineOffset', 'outlineStyle',
+  'outlineWidth', 'overflow', 'boxSizing',
+  'direction', 'padding', 'paddingHorizontal',
+  'paddingVertical', 'paddingTop', 'paddingBottom',
+  'paddingLeft', 'paddingRight', 'paddingStart',
+  'paddingEnd', 'paddingBlock', 'paddingBlockStart',
+  'paddingBlockEnd', 'paddingInline', 'paddingInlineStart',
+  'paddingInlineEnd', 'margin', 'marginHorizontal',
+  'marginVertical', 'marginTop', 'marginBottom',
+  'marginLeft', 'marginRight', 'marginStart',
+  'marginEnd', 'marginBlock', 'marginBlockStart',
+  'marginBlockEnd', 'marginInline', 'marginInlineStart',
+  'marginInlineEnd', 'flexDirection', 'alignItems',
+  'justifyContent', 'alignContent', 'flexWrap',
+  'gap', 'rowGap', 'columnGap',
+  'width', 'height', 'minWidth',
+  'minHeight', 'maxWidth', 'maxHeight',
+  'aspectRatio', 'flex', 'flexGrow',
+  'flexShrink', 'flexBasis',
+  'alignSelf',
+] as const;
+
+const EXPECTED_SECTION_LABEL_OMITTED_KEYS = [
+  'borderWidth', 'borderTopWidth', 'borderRightWidth',
+  'borderBottomWidth', 'borderLeftWidth', 'borderStartWidth',
+  'borderEndWidth', 'borderColor', 'borderTopColor',
+  'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'borderStartColor', 'borderEndColor', 'borderBlockColor',
+  'borderBlockStartColor', 'borderBlockEndColor', 'borderRadius',
+  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius',
+  'borderBottomRightRadius', 'borderTopStartRadius', 'borderTopEndRadius',
+  'borderBottomStartRadius', 'borderBottomEndRadius', 'borderStartStartRadius',
+  'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius',
+  'borderStyle', 'borderCurve', 'backgroundColor',
+  'backgroundImage', 'backgroundPosition', 'backgroundRepeat',
+  'backgroundSize', 'experimental_backgroundImage', 'experimental_backgroundPosition',
+  'experimental_backgroundRepeat', 'experimental_backgroundSize', 'opacity',
+  'transform', 'transformOrigin', 'filter',
+  'mixBlendMode', 'isolation', 'backfaceVisibility',
+  'shadowColor', 'shadowOffset', 'shadowOpacity',
+  'shadowRadius', 'elevation', 'boxShadow',
+  'outlineColor', 'outlineOffset', 'outlineStyle',
+  'outlineWidth', 'overflow', 'boxSizing',
+  'direction', 'padding', 'paddingHorizontal',
+  'paddingVertical', 'paddingTop', 'paddingBottom',
+  'paddingLeft', 'paddingRight', 'paddingStart',
+  'paddingEnd', 'paddingBlock', 'paddingBlockStart',
+  'paddingBlockEnd', 'paddingInline', 'paddingInlineStart',
+  'paddingInlineEnd', 'margin', 'marginHorizontal',
+  'marginVertical', 'marginTop', 'marginBottom',
+  'marginLeft', 'marginRight', 'marginStart',
+  'marginEnd', 'marginBlock', 'marginBlockStart',
+  'marginBlockEnd', 'marginInline', 'marginInlineStart',
+  'marginInlineEnd', 'flexDirection', 'alignItems',
+  'justifyContent', 'alignContent', 'flexWrap',
+  'gap', 'rowGap', 'columnGap',
+] as const;
+
+const EXPECTED_DIVIDER_OMITTED_KEYS = [
+  'borderWidth', 'borderTopWidth', 'borderRightWidth',
+  'borderBottomWidth', 'borderLeftWidth', 'borderStartWidth',
+  'borderEndWidth', 'borderColor', 'borderTopColor',
+  'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+  'borderStartColor', 'borderEndColor', 'borderBlockColor',
+  'borderBlockStartColor', 'borderBlockEndColor', 'borderRadius',
+  'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius',
+  'borderBottomRightRadius', 'borderTopStartRadius', 'borderTopEndRadius',
+  'borderBottomStartRadius', 'borderBottomEndRadius', 'borderStartStartRadius',
+  'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius',
+  'borderStyle', 'borderCurve', 'backgroundColor',
+  'backgroundImage', 'backgroundPosition', 'backgroundRepeat',
+  'backgroundSize', 'experimental_backgroundImage', 'experimental_backgroundPosition',
+  'experimental_backgroundRepeat', 'experimental_backgroundSize', 'opacity',
+  'transform', 'transformOrigin', 'filter',
+  'mixBlendMode', 'isolation', 'backfaceVisibility',
+  'shadowColor', 'shadowOffset', 'shadowOpacity',
+  'shadowRadius', 'elevation', 'boxShadow',
+  'outlineColor', 'outlineOffset', 'outlineStyle',
+  'outlineWidth', 'overflow', 'boxSizing',
+  'direction', 'padding', 'paddingHorizontal',
+  'paddingVertical', 'paddingTop', 'paddingBottom',
+  'paddingLeft', 'paddingRight', 'paddingStart',
+  'paddingEnd', 'paddingBlock', 'paddingBlockStart',
+  'paddingBlockEnd', 'paddingInline', 'paddingInlineStart',
+  'paddingInlineEnd', 'margin', 'marginHorizontal',
+  'marginVertical', 'marginTop', 'marginBottom',
+  'marginLeft', 'marginRight', 'marginStart',
+  'marginEnd', 'marginBlock', 'marginBlockStart',
+  'marginBlockEnd', 'marginInline', 'marginInlineStart',
+  'marginInlineEnd', 'flexDirection', 'alignItems',
+  'justifyContent', 'alignContent', 'flexWrap',
+  'gap', 'rowGap', 'columnGap',
+  'width', 'height', 'minWidth',
+  'minHeight', 'maxWidth', 'maxHeight',
+  'aspectRatio',
+  'flex',
+  'flexGrow',
+  'flexShrink',
+  'flexBasis',
+] as const;
+
 type ButtonAllowedKey =
   | 'pointerEvents' | 'cursor' | 'display'
   | 'width' | 'height' | 'bottom'
@@ -181,6 +383,66 @@ type TextAllowedKey =
   | 'aspectRatio' | 'zIndex' | 'rowGap'
   | 'columnGap' | 'gap' | 'userSelect';
 
+type CardAllowedKey =
+  | 'minHeight' | 'minWidth' | 'maxHeight'
+  | 'maxWidth' | 'pointerEvents' | 'cursor'
+  | 'display' | 'width' | 'height'
+  | 'bottom' | 'end' | 'left'
+  | 'right' | 'start' | 'top'
+  | 'inset' | 'insetBlock' | 'insetBlockEnd'
+  | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
+  | 'insetInlineStart' | 'margin' | 'marginBlock'
+  | 'marginBlockEnd' | 'marginBlockStart' | 'marginBottom'
+  | 'marginEnd' | 'marginHorizontal' | 'marginInline'
+  | 'marginInlineEnd' | 'marginInlineStart' | 'marginLeft'
+  | 'marginRight' | 'marginStart' | 'marginTop'
+  | 'marginVertical' | 'position' | 'alignSelf'
+  | 'flex' | 'flexGrow' | 'flexShrink'
+  | 'flexBasis' | 'aspectRatio' | 'zIndex';
+
+type StackAllowedKey =
+  | 'minHeight' | 'minWidth' | 'maxHeight'
+  | 'maxWidth' | 'pointerEvents' | 'cursor'
+  | 'display' | 'width' | 'height'
+  | 'bottom' | 'end' | 'left'
+  | 'right' | 'start' | 'top'
+  | 'inset' | 'insetBlock' | 'insetBlockEnd'
+  | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
+  | 'insetInlineStart' | 'position' | 'alignSelf'
+  | 'flex' | 'flexGrow' | 'flexShrink'
+  | 'flexBasis' | 'aspectRatio' | 'zIndex';
+
+type ScreenAllowedKey =
+  | 'pointerEvents' | 'cursor' | 'display'
+  | 'bottom' | 'end' | 'left'
+  | 'right' | 'start' | 'top'
+  | 'inset' | 'insetBlock' | 'insetBlockEnd'
+  | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
+  | 'insetInlineStart' | 'position'
+  | 'zIndex';
+
+type SectionLabelAllowedKey =
+  | 'minHeight' | 'minWidth' | 'maxHeight'
+  | 'maxWidth' | 'pointerEvents' | 'cursor'
+  | 'display' | 'width' | 'height'
+  | 'bottom' | 'end' | 'left'
+  | 'right' | 'start' | 'top'
+  | 'inset' | 'insetBlock' | 'insetBlockEnd'
+  | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
+  | 'insetInlineStart' | 'position' | 'alignSelf'
+  | 'flex' | 'flexGrow' | 'flexShrink'
+  | 'flexBasis' | 'aspectRatio' | 'zIndex';
+
+type DividerAllowedKey =
+  | 'pointerEvents' | 'cursor' | 'display'
+  | 'bottom' | 'end' | 'left'
+  | 'right' | 'start' | 'top'
+  | 'inset' | 'insetBlock' | 'insetBlockEnd'
+  | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
+  | 'insetInlineStart' | 'position' | 'alignSelf'
+ 
+  | 'zIndex';
+
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
@@ -193,7 +455,12 @@ export const LAYOUT_KEY_TYPE_PINS: [
   Expect<Equal<keyof ButtonLayoutStyle, ButtonAllowedKey>>,
   Expect<Equal<keyof IconButtonLayoutStyle, IconButtonAllowedKey>>,
   Expect<Equal<keyof TextLayoutStyle, TextAllowedKey>>,
-] = [true, true, true];
+  Expect<Equal<keyof CardLayoutStyle, CardAllowedKey>>,
+  Expect<Equal<keyof StackLayoutStyle, StackAllowedKey>>,
+  Expect<Equal<keyof ScreenLayoutStyle, ScreenAllowedKey>>,
+  Expect<Equal<keyof SectionLabelLayoutStyle, SectionLabelAllowedKey>>,
+  Expect<Equal<keyof DividerLayoutStyle, DividerAllowedKey>>,
+] = [true, true, true, true, true, true, true, true];
 
 describe('layoutStyle omitted-key completeness', () => {
   it.each([
@@ -204,6 +471,11 @@ describe('layoutStyle omitted-key completeness', () => {
       EXPECTED_ICON_BUTTON_OMITTED_KEYS,
     ],
     ['Text', TEXT_OMITTED_STYLE_KEYS, EXPECTED_TEXT_OMITTED_KEYS],
+    ['Card', CARD_OMITTED_STYLE_KEYS, EXPECTED_CARD_OMITTED_KEYS],
+    ['Stack', STACK_OMITTED_STYLE_KEYS, EXPECTED_STACK_OMITTED_KEYS],
+    ['Screen', SCREEN_OMITTED_STYLE_KEYS, EXPECTED_SCREEN_OMITTED_KEYS],
+    ['SectionLabel', SECTION_LABEL_OMITTED_STYLE_KEYS, EXPECTED_SECTION_LABEL_OMITTED_KEYS],
+    ['Divider', DIVIDER_OMITTED_STYLE_KEYS, EXPECTED_DIVIDER_OMITTED_KEYS],
   ] as const)('%s omitted keys match the pinned list exactly', (_name, actual, expected) => {
     expect([...actual]).toEqual([...expected]);
     expect(new Set(actual).size).toBe(actual.length);
@@ -213,6 +485,11 @@ describe('layoutStyle omitted-key completeness', () => {
     ['Button', BUTTON_STYLE_CLAMP, EXPECTED_BUTTON_OMITTED_KEYS],
     ['IconButton', ICON_BUTTON_STYLE_CLAMP, EXPECTED_ICON_BUTTON_OMITTED_KEYS],
     ['Text', TEXT_STYLE_CLAMP, EXPECTED_TEXT_OMITTED_KEYS],
+    ['Card', CARD_STYLE_CLAMP, EXPECTED_CARD_OMITTED_KEYS],
+    ['Stack', STACK_STYLE_CLAMP, EXPECTED_STACK_OMITTED_KEYS],
+    ['Screen', SCREEN_STYLE_CLAMP, EXPECTED_SCREEN_OMITTED_KEYS],
+    ['SectionLabel', SECTION_LABEL_STYLE_CLAMP, EXPECTED_SECTION_LABEL_OMITTED_KEYS],
+    ['Divider', DIVIDER_STYLE_CLAMP, EXPECTED_DIVIDER_OMITTED_KEYS],
   ] as const)('%s runtime clamp resets every pinned key', (_name, clamp, expected) => {
     expect(Object.keys(clamp).sort()).toEqual([...expected].sort());
     expect(Object.values(clamp)).toEqual(expected.map(() => undefined));
