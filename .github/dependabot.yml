@@ -42,6 +42,25 @@ updates:
       - dependency-name: react-native
         update-types:
           - version-update:semver-major
+      # These are pinned to the Expo SDK, not to semver: the SDK names the compatible range for
+      # each of them, and a major that npm considers valid is routinely one the SDK has not
+      # moved to yet. Bumping one alone breaks the native build, and the failure shows up in a
+      # build we do not run in CI. Same rule as expo and react-native: planned, not automated.
+      - dependency-name: react-native-reanimated
+        update-types:
+          - version-update:semver-major
+      - dependency-name: react-native-worklets
+        update-types:
+          - version-update:semver-major
+      - dependency-name: react-native-screens
+        update-types:
+          - version-update:semver-major
+      - dependency-name: react-native-gesture-handler
+        update-types:
+          - version-update:semver-major
+      - dependency-name: react-native-safe-area-context
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: "/"
