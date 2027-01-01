@@ -90,8 +90,12 @@ DS-9 ratchet bans it outside the barrel — migrate through `icons.*`.
   nor a cast can shrink the >=44pt target or override variant/type
   visuals. One key list per primitive in
   `primitives/layoutStyle.ts` drives both the `Omit` and the runtime
-  clamp, so they cannot drift (round-3 sibling-key leak). Pressed
-  scale is applied after the clamp and still wins while pressed.
+  clamp, so they cannot drift (round-3 sibling-key leak). Completeness
+  is pinned in `primitives/layoutStyle.spec.ts` against independent
+  literal lists (plus type-level allowed-key pins), so shrinking a list
+  or an RN upgrade adding a style key fails tests/typecheck until the
+  key is deliberately classified (round 4). Pressed scale is applied
+  after the clamp and still wins while pressed.
 
 Direction is injected into `ThemeProvider` (`direction` prop, wired
 from language in `app/_layout.tsx`) because the app drives RTL from
