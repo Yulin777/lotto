@@ -15,17 +15,27 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
-const draws: DrawResult[] = Array.from({ length: 12 }, (_, i) => ({
-  drawNumber: 3900 + i,
-  date: '2026-12-' + String(1 + i).padStart(2, '0'),
-  time: '23:10',
-  numbers: [1 + (i % 5), 8, 15, 22, 29, 34],
-  strongNumber: 3,
-  totalPrizes: 0,
-}));
+/**
+ * Draws dated from today backwards, one a day, so a relative range holds all of them
+ * whatever day the suite runs on. Fixed dates made this file pass on 31 December and
+ * fail on 1 January (#36 review).
+ */
+const TODAY = new Date();
+const draws: DrawResult[] = Array.from({ length: 12 }, (_, i) => {
+  const day = new Date(TODAY);
+  day.setDate(day.getDate() - i);
+  return {
+    drawNumber: 3900 + i,
+    date: day.toISOString().slice(0, 10),
+    time: '23:10',
+    numbers: [1 + (i % 5), 8, 15, 22, 29, 34],
+    strongNumber: 3,
+    totalPrizes: 0,
+  };
+});
 
-function Probe({ allow }: { allow: boolean }) {
-  const { data } = useRangeAnalytics(draws, 'all_time' as never, { allowLocalFallback: allow });
+function Probe({ range, allow }: { range: 'all_time' | 'last_30_days'; allow: boolean }) {
+  const { data } = useRangeAnalytics(draws, range as never, { allowLocalFallback: allow });
   return (
     <Text>
       {`draws=${data.frequency.totalDraws} pairs=${data.commonPairs.length} freq=${Object.keys(data.frequency.frequencies).length}`}
@@ -33,52 +43,33 @@ function Probe({ allow }: { allow: boolean }) {
   );
 }
 
-/** What the screen passes for a free user on a free range: fallback allowed. */
-function FreeRangeProbe() {
-  const { data } = useRangeAnalytics(draws, 'last_30_days' as never, { allowLocalFallback: true });
-  return <Text>{`draws=${data.frequency.totalDraws}`}</Text>;
-}
-
-function renderProbe(allow: boolean) {
+function renderProbe(range: 'all_time' | 'last_30_days', allow: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <Probe allow={allow} />
+      <Probe range={range} allow={allow} />
     </QueryClientProvider>,
   );
 }
 
 describe('Pro ranges are not computed on the client for a free user (#36)', () => {
-  it('returns nothing for the range when the gated cache has no rows', async () => {
+  beforeEach(() => mockEq.mockResolvedValue({ data: [], error: null }));
+
+  it('returns nothing for a Pro range when the gated cache has no rows', async () => {
     // An empty result is what a free caller gets from analytics_cache: RLS filters the
     // Pro rows out rather than erroring.
-    mockEq.mockResolvedValue({ data: [], error: null });
-    const { getByText } = renderProbe(false);
+    const { getByText } = renderProbe('all_time', false);
     await waitFor(() => expect(getByText('draws=0 pairs=0 freq=0')).toBeTruthy());
   });
 
-  it('still computes locally for a Pro user, so their screen works offline', async () => {
-    mockEq.mockResolvedValue({ data: [], error: null });
-    const { getByText } = renderProbe(true);
-    await waitFor(() => expect(getByText(/draws=12/)).toBeTruthy());
+  it('still computes the Pro range locally for a Pro user, so their screen works offline', async () => {
+    const { getByText } = renderProbe('all_time', true);
+    await waitFor(() => expect(getByText(/draws=12 /)).toBeTruthy());
   });
 
   it('keeps the offline fallback for a free user on a free range (#36 review)', async () => {
-    mockEq.mockResolvedValue({ data: [], error: null });
-    const { getByText } = render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <FreeRangeProbe />
-      </QueryClientProvider>,
-    );
-    await waitFor(() => expect(getByText(/draws=12/)).toBeTruthy());
-  });
-
-  it('an empty result carries no computed numbers at all', async () => {
-    mockEq.mockResolvedValue({ data: [], error: null });
-    const { getByText } = renderProbe(false);
-    await waitFor(() => expect(getByText('draws=0 pairs=0 freq=0')).toBeTruthy());
-    // The frequencies map is empty too, not a copy of the local computation.
-    expect(getByText(/freq=/)).toBeTruthy();
+    const { getByText } = renderProbe('last_30_days', true);
+    await waitFor(() => expect(getByText(/draws=12 /)).toBeTruthy());
   });
 
   it('uses the cache when the server has it', async () => {
@@ -92,7 +83,7 @@ describe('Pro ranges are not computed on the client for a free user (#36)', () =
       ],
       error: null,
     });
-    const { getByText } = renderProbe(false);
-    await waitFor(() => expect(getByText(/draws=2965 pairs=0/)).toBeTruthy());
+    const { getByText } = renderProbe('all_time', false);
+    await waitFor(() => expect(getByText(/draws=2965 pairs=0 freq=1/)).toBeTruthy());
   });
 });
