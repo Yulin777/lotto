@@ -40,7 +40,7 @@ export default function GuruPickModal() {
   const { draws, isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useFullDrawHistory();
   // Draw-dependent filters cannot run without history. Say whether it is still
   // loading or failed, instead of the generic "Historical draw data required" (#65).
-  const historyBlocked = draws.length === 0 && (historyLoading || historyError);
+  const historyBlocked = draws.length === 0 && !historyLoading; // offline falls back to the bundled snapshot (#159)
 
   const handleSave = useCallback(
     (set: FilteredSet, savedConfig: FilterConfig) => {

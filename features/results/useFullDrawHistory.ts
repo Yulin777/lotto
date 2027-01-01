@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDrawsStaleTime } from '@/lib/drawSchedule';
 import { fetchAllDraws } from './drawsRepository';
+import { bundledDraws } from '@/lib/offlineDraws';
 
 /**
  * Full draw history for Expert Pick (#65). `useDraws` stops at the latest 50
@@ -16,10 +17,16 @@ export function useFullDrawHistory() {
     queryFn: () => fetchAllDraws(),
     staleTime: (query) => getDrawsStaleTime(query.state.data?.[0]?.date),
   });
+  // With no network and no cache there is still a history to filter: the bundled
+  // snapshot. It keeps Expert Pick working on a first offline launch instead of
+  // blocking the screen (#159). `isFallback` says the data is the snapshot, so a caller
+  // that wants to warn about staleness can.
+  const isFallback = (query.isError || query.isLoading) && !query.data;
   return {
-    draws: query.data ?? [],
+    draws: query.data ?? (isFallback ? bundledDraws() : []),
     isLoading: query.isLoading,
     isError: query.isError,
+    isFallback,
     refetch: query.refetch,
   };
 }
