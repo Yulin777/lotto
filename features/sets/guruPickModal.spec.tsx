@@ -68,8 +68,15 @@ jest.mock('@/lib/entitlements', () => ({
   useRecordSmartPick: () => mockRecordUsage,
 }));
 
+// Real history, as the hook now hands it over: it falls back to the bundled snapshot,
+// so an empty history is the rare case, not the default (#159).
+const DEFAULT_DRAWS: { drawNumber: number; date: string; time: string; numbers: number[]; strongNumber: number; totalPrizes: number }[] = [
+  { drawNumber: 3999, date: '2026-12-29', time: '23:15', numbers: [5, 13, 19, 24, 31, 34], strongNumber: 5, totalPrizes: 0 },
+  { drawNumber: 3998, date: '2026-12-26', time: '23:13', numbers: [15, 18, 21, 26, 27, 37], strongNumber: 6, totalPrizes: 0 },
+];
+let mockDraws = DEFAULT_DRAWS;
 jest.mock('@/features/results/useFullDrawHistory', () => ({
-  useFullDrawHistory: () => ({ draws: [], isLoading: mockDrawsLoading, isError: false }),
+  useFullDrawHistory: () => ({ draws: mockDraws, isLoading: mockDrawsLoading, isError: false, isFallback: false }),
 }));
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
@@ -85,6 +92,8 @@ jest.mock('@/features/sets/components/rangeSlider', () => ({
 describe('GuruPickModal', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockDraws = DEFAULT_DRAWS;
+    mockDrawsLoading = false;
     useFilterStore.getState().resetFilters();
     useSetStore.setState({ sets: [], pendingDeletes: [] });
     useBulkStore.getState().clear();
@@ -121,24 +130,15 @@ describe('GuruPickModal', () => {
     expect(UNSAFE_getAllByType(GuruFilterCards)).toHaveLength(1);
   });
 
-  it('shows an error without recording usage when a draw-dependent filter runs without draws', () => {
-    useFilterStore.getState().setFrequencyBias({ enabled: true, value: 0.5 });
-    const { getByLabelText, getByText } = render(<GuruPickModal />);
-
-    fireEvent.press(getByLabelText('Generate set with filters'));
-    expect(mockRecordUsage).not.toHaveBeenCalled();
-    expect(getByText(/Historical draw data required/i)).toBeTruthy();
-  });
-
-  it('does not generate while the draws are still loading', () => {
+  it('never blocks Generate while the draws are still loading (#159)', () => {
+    // Waiting on history used to disable the button, which is the trade-off Ivan called
+    // wrong: the filters work off cached or bundled draws, so there is no reason to make
+    // the user wait.
     mockDrawsLoading = true;
     useFilterStore.getState().setFrequencyBias({ enabled: true, value: 0.5 });
-    const { getByLabelText, queryByText } = render(<GuruPickModal />);
-    expect(getByLabelText('Generate set with filters').props.accessibilityState?.disabled).toBe(true);
-    expect(getByLabelText('Generate 20 sets').props.accessibilityState?.disabled).toBe(true);
-    fireEvent.press(getByLabelText('Generate set with filters'));
-    expect(queryByText(/Historical draw data required/i)).toBeNull();
-    expect(mockRecordUsage).not.toHaveBeenCalled();
+    const { getByLabelText } = render(<GuruPickModal />);
+    expect(getByLabelText('Generate set with filters').props.accessibilityState?.disabled).toBe(false);
+    expect(getByLabelText('Generate 20 sets').props.accessibilityState?.disabled).toBe(false);
     mockDrawsLoading = false;
   });
 
