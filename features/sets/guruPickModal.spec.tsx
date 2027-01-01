@@ -20,7 +20,8 @@ let mockEntitlements = {
 
 jest.mock('expo-crypto', () => ({
   randomUUID: () => 'mock-uuid-' + Math.random().toString(36).slice(2),
-}));
+
+  getRandomValues: <T extends ArrayBufferView | null>(array: T) => globalThis.crypto.getRandomValues(array as never) as T,}));
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),

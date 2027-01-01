@@ -7,7 +7,8 @@ import type { LottoSet } from '../../lib/types';
 let mockUuidCounter = 0;
 jest.mock('expo-crypto', () => ({
   randomUUID: () => 'fresh-uuid-' + ++mockUuidCounter,
-}));
+
+  getRandomValues: <T extends ArrayBufferView | null>(array: T) => globalThis.crypto.getRandomValues(array as never) as T,}));
 
 jest.mock('../../lib/supabase', () => ({
   supabase: {

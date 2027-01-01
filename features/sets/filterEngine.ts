@@ -3,6 +3,7 @@ import type { DrawResult } from '../../lib/types';
 import type { FilterConfig, FilteredSet, FilterError } from './types';
 import { getActiveFilterCount } from './types';
 import { MAX_NUMBER, REFERENCE_WINDOW, computeCoOccurrence, computeFrequencies, computeOverdue, weightedSelect } from './filterStats';
+import { secureRandomInt } from './quickPick';
 import {
   hasDrawDependentFilter,
   checkConsecutive,
@@ -16,6 +17,11 @@ import {
 export const PRIMES = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]);
 
 const MAX_STRONG = 7;
+/** Bound for the fraction weighted selection needs; the int source is uniform below it. */
+const FRACTION_BOUND = 2 ** 32;
+
+/** An integer source in [0, maxExclusive): the CSPRNG by default, seeded in tests. */
+export type RandomInt = (maxExclusive: number) => number;
 const MAX_RETRY = 100;
 
 // Draw statistics and acceptance rules live in filterStats.ts and filterPredicates.ts;
@@ -33,7 +39,7 @@ export function generateFilteredSet(
   config: FilterConfig,
   setSize: ValidSetSize,
   draws: DrawResult[],
-  random: () => number = Math.random,
+  randomInt: RandomInt = secureRandomInt,
 ): Result<FilteredSet, FilterError> {
   // 1. Check draw-dependent filters with no draws
   if (hasDrawDependentFilter(config) && draws.length === 0) {
@@ -48,11 +54,11 @@ export function generateFilteredSet(
     const pool = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1);
     // Fisher-Yates shuffle
     for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
+      const j = randomInt(i + 1);
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     const numbers = pool.slice(0, setSize).sort((a, b) => a - b);
-    const strongNumber = Math.floor(random() * MAX_STRONG) + 1;
+    const strongNumber = randomInt(MAX_STRONG) + 1;
     return ok({ numbers, strongNumber, appliedFilters: 0 });
   }
 
@@ -149,7 +155,10 @@ export function generateFilteredSet(
   let lastNumbers: number[] = [];
 
   for (let attempt = 0; attempt < MAX_RETRY; attempt++) {
-    const randomPicks = weightedSelect(baseWeights, remainingSlots, random, coOccurrence, draws.length);
+    // Weighted selection needs a fraction, not a bound; the same source produces it,
+    // so there is still exactly one injected randomness source per call.
+    const fraction = () => randomInt(FRACTION_BOUND) / FRACTION_BOUND;
+    const randomPicks = weightedSelect(baseWeights, remainingSlots, fraction, coOccurrence, draws.length);
     const numbers = [...whitelist, ...randomPicks];
 
     if (numbers.length < setSize) continue;
@@ -164,7 +173,7 @@ export function generateFilteredSet(
       // 7. Sort ascending
       numbers.sort((a, b) => a - b);
       // 8. Strong number
-      const strongNumber = Math.floor(random() * MAX_STRONG) + 1;
+      const strongNumber = randomInt(MAX_STRONG) + 1;
       // 9. Return
       return ok({
         numbers,
@@ -183,13 +192,13 @@ export function generateFilteredSet(
       (n) => !seeded.includes(n) && !blacklistSet.has(n),
     );
     for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
+      const j = randomInt(i + 1);
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     lastNumbers = [...seeded, ...pool.slice(0, setSize - seeded.length)].slice(0, setSize);
   }
   lastNumbers.sort((a, b) => a - b);
-  const strongNumber = Math.floor(random() * MAX_STRONG) + 1;
+  const strongNumber = randomInt(MAX_STRONG) + 1;
   return ok({
     numbers: lastNumbers,
     strongNumber,
@@ -202,14 +211,14 @@ export function generateBulk(
   count: number,
   draws: DrawResult[],
   setSize: ValidSetSize = 6,
-  random: () => number = Math.random,
+  randomInt: RandomInt = secureRandomInt,
 ): Result<FilteredSet[], FilterError> {
   const sets: FilteredSet[] = [];
   const seen = new Set<string>();
   const maxAttempts = count * 5;
 
   for (let i = 0; i < maxAttempts && sets.length < count; i++) {
-    const result = generateFilteredSet(config, setSize, draws, random);
+    const result = generateFilteredSet(config, setSize, draws, randomInt);
     if (!result.ok) return err(result.error);
     const key = result.data.numbers.join(',');
     if (!seen.has(key)) {

@@ -7,12 +7,15 @@ import type { DrawResult } from '../../lib/types';
 // so they changed strength with the window. They are now scaled to a 50-draw
 // window. These tests compare behaviour on 50 draws and on 2,500 draws.
 
-function seededRandom(seed: number): () => number {
+function seededRandom(seed: number): (maxExclusive: number) => number {
   let s = seed;
-  return () => {
+  const next = () => {
     s = (s * 1664525 + 1013904223) % 2 ** 32;
     return (s >>> 0) / 2 ** 32;
   };
+  // The engine takes an integer source (the CSPRNG by default); the seeded sequence
+  // stays deterministic, so every existing expectation still holds.
+  return (maxExclusive: number) => Math.floor(next() * maxExclusive);
 }
 
 const draw = (n: number, numbers: number[]): DrawResult => ({
