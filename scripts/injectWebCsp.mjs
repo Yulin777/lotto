@@ -24,7 +24,12 @@ try {
 
 const tpl = /export function buildWebCsp[\s\S]*?return \(([\s\S]*?)\);\n}/.exec(src);
 if (!tpl) throw new Error('injectWebCsp: could not read the policy from lib/webCsp.ts');
-const parts = [...tpl[1].matchAll(/"([^"]*)"|`([^`]*)`/g)].map((m) => (m[1] ?? m[2]).replace('${origin}', origin));
+// Captcha origins are added only when a site key is configured, matching
+// captchaCspOrigins() in lib/webCsp.ts (#49).
+const captcha = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ? ' https://challenges.cloudflare.com' : '';
+const parts = [...tpl[1].matchAll(/"([^"]*)"|`([^`]*)`/g)].map((m) =>
+  (m[1] ?? m[2]).replace('${origin}', origin).replace('${captcha}', captcha),
+);
 const csp = parts.join('');
 if (!csp.includes("script-src 'self'")) throw new Error('injectWebCsp: unexpected policy');
 

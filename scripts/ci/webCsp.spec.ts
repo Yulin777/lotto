@@ -30,8 +30,14 @@ describe('web Content-Security-Policy (#48)', () => {
   });
 
   it('allows network calls only to this site and this app Supabase project', () => {
-    expect(csp).toMatch(/connect-src 'self' \$\{origin\}(;|$)/);
+    // `${captcha}` is empty unless a Turnstile site key is configured (#49).
+    expect(csp).toMatch(/connect-src 'self' \$\{origin\}\$\{captcha\}(;|$)/);
     expect(html).toMatch(/new URL\(url\)\.origin/);
+  });
+
+  it('adds the Turnstile origins only when a site key is configured (#49)', () => {
+    expect(html).toContain("enabled ? ' https://challenges.cloudflare.com' : ''");
+    expect(html).toContain('frame-src https://challenges.cloudflare.com');
   });
 
   it('blocks plugins and base-tag overrides', () => {

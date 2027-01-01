@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { captchaEnabled } from './captcha';
 
 /**
  * Content Security Policy for the web build (#48).
@@ -32,11 +33,23 @@ export function supabaseOrigin(url: string | undefined = process.env.EXPO_PUBLIC
   }
 }
 
-export function buildWebCsp(origin: string = supabaseOrigin()): string {
+/**
+ * The Turnstile widget's origins, or an empty string when captcha is off (#49).
+ * It needs three things the policy otherwise forbids: its script, its iframe, and
+ * the call that redeems the challenge. Added only when a site key is configured,
+ * so a build without captcha keeps the tighter policy.
+ */
+export function captchaCspOrigins(enabled: boolean = captchaEnabled()): string {
+  return enabled ? ' https://challenges.cloudflare.com' : '';
+}
+
+export function buildWebCsp(origin: string = supabaseOrigin(), captcha: string = captchaCspOrigins()): string {
+  const frameSrc = captcha ? 'frame-src https://challenges.cloudflare.com; ' : '';
   return (
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+    "default-src 'self'; script-src 'self'" + captcha + "; style-src 'self' 'unsafe-inline'; " +
     "img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; " +
-    `connect-src 'self' ${origin}; object-src 'none'; base-uri 'none'; form-action 'none'`
+    frameSrc +
+    `connect-src 'self' ${origin}${captcha}; object-src 'none'; base-uri 'none'; form-action 'none'`
   );
 }
 
