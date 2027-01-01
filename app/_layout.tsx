@@ -16,6 +16,7 @@ import { useTheme, getNavigationTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
 import { captureError } from '@/lib/telemetry';
+import { applyDocumentLanguage } from '@/lib/webDocument';
 
 // A render error used to disappear into the dev console (#40). This keeps the
 // router's own boundary UI and reports the error first, tagged so it is easy to
@@ -139,7 +140,12 @@ function ThemedShell() {
 
 function ThemedShellInner() {
   const { isDark, colors } = useTheme();
-  const { isRTL } = useTranslation();
+  const { isRTL, language } = useTranslation();
+  // The document's lang and dir follow the active language on web (#225), on first
+  // load and on every switch: screen readers and browser translation read them.
+  useEffect(() => {
+    applyDocumentLanguage(language, isRTL);
+  }, [language, isRTL]);
   const navTheme = useMemo(() => getNavigationTheme(isDark), [isDark]);
   useWebBrowserChrome(colors.primary);
 
