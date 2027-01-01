@@ -40,7 +40,7 @@ sizes 13.5/12.5 are named steps (D4). Flat card default, shadow opt-in (D6).
 store. `useTheme()` returns colors plus every scale. The app wires its UI
 store into the provider in `app/_layout.tsx`.
 
-## Primitives (DS-2 #210, DS-3 #211)
+## Primitives (DS-2 #210, DS-3 #211, DS-6 #215)
 
 `Text`, `Button`, `IconButton`, plus the `Icon` wrapper for the curated
 lucide set (D3). Composition-first: children/icon slots, variant props,
@@ -133,6 +133,33 @@ DS-3 layout primitives (#211), same style-clamp discipline:
   optional trailing action slot, no uppercase transform (Hebrew).
 - `Divider orientation inset` — hairline in `border`, decorative for
   accessibility (hidden from screen readers).
+
+DS-6 status/feedback primitives (#215), same style-clamp discipline
+(Chip shares Button's pinned list and EmptyState shares Stack's by
+reference; Badge/Skeleton have sibling shrink-wrap lists differing
+only in `alignSelf` — all pinned in layoutStyle.spec.ts):
+
+- `Chip selected role disabled icon iconPosition` — selectable pill
+  for filter/time-range selectors. `selected` drives visuals and
+  accessibility state automatically (`button` role → `selected`,
+  `radio` role → `checked` for one-of-many ranges). Selected is
+  primary fill (AA both schemes), unselected surface + secondary
+  label; >=44pt target even though today's app chips are ~32pt —
+  migration grows the target, not the label. `role="radio"` chips
+  must sit in a caller-owned `radiogroup` container.
+- `Badge tone icon` — non-interactive status pill
+  (`neutral|primary|accent|success|danger|strong`), no press/role
+  in the API. Success/strong labels are default text on the subtle
+  fill because the tone color fails AA there in light; the
+  full-strength tone carries border + icon. No live region.
+- `EmptyState icon title body action` — centered zero-data
+  composition; title is a header, icon circle decorative
+  (secondary tone by default). Parity note: unlike Chip/Badge it
+  takes no `accessibilityLabel` — title/body are the text.
+- `Skeleton shape width height` — loading placeholder in the
+  `skeleton` token, decorative for assistive tech, pulse respects
+  OS reduced motion live (RN core Animated; reanimated stays
+  app-side). Dims are props, not style.
 
 Direction is injected into `ThemeProvider` (`direction` prop, wired
 from language in `app/_layout.tsx`) because the app drives RTL from

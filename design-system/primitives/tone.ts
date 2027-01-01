@@ -12,9 +12,12 @@ import type { ThemeColors } from '../tokens';
  * (inactive tab, placeholders); text that must be read uses
  * `secondary` (5.58/6.51:1). `success` is 4.10:1 in light: large
  * text, status labels and icons only there, not body copy (dark
- * passes AA at 6.76:1). Pinned by the tone-contrast spec.
+ * passes AA at 6.76:1). `strong` (2.62:1 on strongSubtle light) is
+ * icon/status-graphic only, never text — it exists so Badge's icon
+ * slot can carry the full-strength tone its label cannot (DS-6).
+ * Pinned by the tone-contrast spec.
  */
-export type Tone = 'default' | 'secondary' | 'danger' | 'success' | 'accent' | 'onPrimary';
+export type Tone = 'default' | 'secondary' | 'danger' | 'success' | 'accent' | 'onPrimary' | 'strong';
 
 const TONE_TOKENS: Record<Tone, keyof ThemeColors> = {
   default: 'text',
@@ -23,6 +26,7 @@ const TONE_TOKENS: Record<Tone, keyof ThemeColors> = {
   success: 'success',
   accent: 'accent',
   onPrimary: 'primaryText',
+  strong: 'strong',
 };
 
 export function toneColor(colors: ThemeColors, tone: Tone): string {

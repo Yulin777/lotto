@@ -158,6 +158,33 @@ export const DIVIDER_OMITTED_STYLE_KEYS = [
   'flex', 'flexGrow', 'flexShrink', 'flexBasis',
 ] as const satisfies readonly (keyof ViewStyle)[];
 
+// Chip is a selectable Button-shaped target (DS-6): same >=44pt floor,
+// variant visuals and icon+label arrangement, so it shares Button's
+// list by reference — one pin covers both, they cannot drift.
+export const CHIP_OMITTED_STYLE_KEYS = BUTTON_OMITTED_STYLE_KEYS;
+
+// Badge/Skeleton are shrink-wrap visuals (DS-6): box dims and flex
+// growth would distort the pill/placeholder (dims are Skeleton props,
+// Badge is content-sized), so both share Stack's list plus dims and
+// the flex-growth family. flexShrink stays caller-owned (truncation
+// in a crowded row is legitimate layout).
+export const SKELETON_OMITTED_STYLE_KEYS = [
+  ...STACK_OMITTED_STYLE_KEYS,
+  'width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight',
+  'aspectRatio', 'flex', 'flexGrow', 'flexBasis',
+] as const satisfies readonly (keyof ViewStyle)[];
+// Badge additionally owns alignSelf (shrink-wrap flex-start): a
+// caller alignSelf would silently lose to the themed style, so it
+// is omitted from the type instead of pretending to be layout.
+export const BADGE_OMITTED_STYLE_KEYS = [
+  ...SKELETON_OMITTED_STYLE_KEYS,
+  'alignSelf',
+] as const satisfies readonly (keyof ViewStyle)[];
+
+// EmptyState is a centered Stack composition (DS-6): parent owns
+// spacing, internal arrangement/padding are primitive-owned.
+export const EMPTY_STATE_OMITTED_STYLE_KEYS = STACK_OMITTED_STYLE_KEYS;
+
 export const TEXT_OMITTED_STYLE_KEYS = [
   ...BORDER_KEYS, ...BACKGROUND_KEYS, ...EFFECT_KEYS, ...TEXT_TYPE_KEYS,
 ] as const satisfies readonly (keyof TextStyle)[];
@@ -183,6 +210,14 @@ export type StackLayoutStyle = Omit<ViewStyle, (typeof STACK_OMITTED_STYLE_KEYS)
 export type ScreenLayoutStyle = Omit<ViewStyle, (typeof SCREEN_OMITTED_STYLE_KEYS)[number]>;
 export type SectionLabelLayoutStyle = Omit<ViewStyle, (typeof SECTION_LABEL_OMITTED_STYLE_KEYS)[number]>;
 export type DividerLayoutStyle = Omit<ViewStyle, (typeof DIVIDER_OMITTED_STYLE_KEYS)[number]>;
+/** Layout escape hatch for Chip: identical to Button's. */
+export type ChipLayoutStyle = ButtonLayoutStyle;
+/** Layout escape hatch for Badge: flexShrink, position. */
+export type BadgeLayoutStyle = Omit<ViewStyle, (typeof BADGE_OMITTED_STYLE_KEYS)[number]>;
+/** Layout escape hatch for Skeleton: alignSelf, flexShrink, position. */
+export type SkeletonLayoutStyle = Omit<ViewStyle, (typeof SKELETON_OMITTED_STYLE_KEYS)[number]>;
+/** Layout escape hatch for EmptyState: identical to Stack's. */
+export type EmptyStateLayoutStyle = StackLayoutStyle;
 
 /** Layout escape hatch for Text: margins, flex, box dims. */
 export type TextLayoutStyle = Omit<
@@ -210,3 +245,7 @@ export const STACK_STYLE_CLAMP = clampOf(STACK_OMITTED_STYLE_KEYS);
 export const SCREEN_STYLE_CLAMP = clampOf(SCREEN_OMITTED_STYLE_KEYS);
 export const SECTION_LABEL_STYLE_CLAMP = clampOf(SECTION_LABEL_OMITTED_STYLE_KEYS);
 export const DIVIDER_STYLE_CLAMP = clampOf(DIVIDER_OMITTED_STYLE_KEYS);
+export const CHIP_STYLE_CLAMP = BUTTON_STYLE_CLAMP;
+export const BADGE_STYLE_CLAMP = clampOf(BADGE_OMITTED_STYLE_KEYS);
+export const SKELETON_STYLE_CLAMP = clampOf(SKELETON_OMITTED_STYLE_KEYS);
+export const EMPTY_STATE_STYLE_CLAMP = STACK_STYLE_CLAMP;

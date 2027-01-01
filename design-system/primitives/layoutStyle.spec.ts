@@ -18,6 +18,14 @@ import {
   type ButtonLayoutStyle,
   type CardLayoutStyle,
   type DividerLayoutStyle,
+  BADGE_OMITTED_STYLE_KEYS,
+  BADGE_STYLE_CLAMP,
+  CHIP_OMITTED_STYLE_KEYS,
+  EMPTY_STATE_OMITTED_STYLE_KEYS,
+  SKELETON_OMITTED_STYLE_KEYS,
+  SKELETON_STYLE_CLAMP,
+  type SkeletonLayoutStyle,
+  type BadgeLayoutStyle,
   type ScreenLayoutStyle,
   type SectionLabelLayoutStyle,
   type StackLayoutStyle,
@@ -324,6 +332,35 @@ const EXPECTED_DIVIDER_OMITTED_KEYS = [
   'flexBasis',
 ] as const;
 
+
+const EXPECTED_SKELETON_OMITTED_KEYS = [
+  ...EXPECTED_STACK_OMITTED_KEYS,
+  'width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight',
+  'aspectRatio', 'flex', 'flexGrow', 'flexBasis',
+] as const;
+const EXPECTED_BADGE_OMITTED_KEYS = [
+  ...EXPECTED_SKELETON_OMITTED_KEYS,
+  'alignSelf',
+] as const;
+
+type BadgeAllowedKey =
+  | 'pointerEvents' | 'cursor' | 'display'
+  | 'bottom' | 'end' | 'left'
+  | 'right' | 'start' | 'top'
+  | 'inset' | 'insetBlock' | 'insetBlockEnd'
+  | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
+  | 'insetInlineStart' | 'position'
+  | 'flexShrink' | 'zIndex';
+
+type SkeletonAllowedKey =
+  | 'pointerEvents' | 'cursor' | 'display'
+  | 'bottom' | 'end' | 'left'
+  | 'right' | 'start' | 'top'
+  | 'inset' | 'insetBlock' | 'insetBlockEnd'
+  | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
+  | 'insetInlineStart' | 'position' | 'alignSelf'
+  | 'flexShrink' | 'zIndex';
+
 type ButtonAllowedKey =
   | 'pointerEvents' | 'cursor' | 'display'
   | 'width' | 'height' | 'bottom'
@@ -460,7 +497,9 @@ export const LAYOUT_KEY_TYPE_PINS: [
   Expect<Equal<keyof ScreenLayoutStyle, ScreenAllowedKey>>,
   Expect<Equal<keyof SectionLabelLayoutStyle, SectionLabelAllowedKey>>,
   Expect<Equal<keyof DividerLayoutStyle, DividerAllowedKey>>,
-] = [true, true, true, true, true, true, true, true];
+  Expect<Equal<keyof BadgeLayoutStyle, BadgeAllowedKey>>,
+  Expect<Equal<keyof SkeletonLayoutStyle, SkeletonAllowedKey>>,
+] = [true, true, true, true, true, true, true, true, true, true];
 
 describe('layoutStyle omitted-key completeness', () => {
   it.each([
@@ -476,6 +515,8 @@ describe('layoutStyle omitted-key completeness', () => {
     ['Screen', SCREEN_OMITTED_STYLE_KEYS, EXPECTED_SCREEN_OMITTED_KEYS],
     ['SectionLabel', SECTION_LABEL_OMITTED_STYLE_KEYS, EXPECTED_SECTION_LABEL_OMITTED_KEYS],
     ['Divider', DIVIDER_OMITTED_STYLE_KEYS, EXPECTED_DIVIDER_OMITTED_KEYS],
+    ['Badge', BADGE_OMITTED_STYLE_KEYS, EXPECTED_BADGE_OMITTED_KEYS],
+    ['Skeleton', SKELETON_OMITTED_STYLE_KEYS, EXPECTED_SKELETON_OMITTED_KEYS],
   ] as const)('%s omitted keys match the pinned list exactly', (_name, actual, expected) => {
     expect([...actual]).toEqual([...expected]);
     expect(new Set(actual).size).toBe(actual.length);
@@ -490,8 +531,16 @@ describe('layoutStyle omitted-key completeness', () => {
     ['Screen', SCREEN_STYLE_CLAMP, EXPECTED_SCREEN_OMITTED_KEYS],
     ['SectionLabel', SECTION_LABEL_STYLE_CLAMP, EXPECTED_SECTION_LABEL_OMITTED_KEYS],
     ['Divider', DIVIDER_STYLE_CLAMP, EXPECTED_DIVIDER_OMITTED_KEYS],
+    ['Badge', BADGE_STYLE_CLAMP, EXPECTED_BADGE_OMITTED_KEYS],
+    ['Skeleton', SKELETON_STYLE_CLAMP, EXPECTED_SKELETON_OMITTED_KEYS],
   ] as const)('%s runtime clamp resets every pinned key', (_name, clamp, expected) => {
     expect(Object.keys(clamp).sort()).toEqual([...expected].sort());
     expect(Object.values(clamp)).toEqual(expected.map(() => undefined));
   });
+
+  it('DS-6 aliases share their pinned lists by reference', () => {
+    expect(CHIP_OMITTED_STYLE_KEYS).toBe(BUTTON_OMITTED_STYLE_KEYS);
+    expect(EMPTY_STATE_OMITTED_STYLE_KEYS).toBe(STACK_OMITTED_STYLE_KEYS);
+  });
 });
+

@@ -9,6 +9,10 @@ import * as StackStories from './Stack.stories';
 import * as IconStories from './Icon.stories';
 import * as IconButtonStories from './IconButton.stories';
 import * as TextStories from './Text.stories';
+import * as BadgeStories from './Badge.stories';
+import * as ChipStories from './Chip.stories';
+import * as EmptyStateStories from './EmptyState.stories';
+import * as SkeletonStories from './Skeleton.stories';
 
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
@@ -41,6 +45,10 @@ const MODULES = [
   ['Divider', DividerStories],
   ['SectionLabel', SectionLabelStories],
   ['Screen', ScreenStories],
+  ['Chip', ChipStories],
+  ['Badge', BadgeStories],
+  ['EmptyState', EmptyStateStories],
+  ['Skeleton', SkeletonStories],
 ] as const;
 
 const EXPECTED: Record<string, Record<string, number>> = {
@@ -97,6 +105,10 @@ const EXPECTED: Record<string, Record<string, number>> = {
   Stack: { GapScale: 23, GapScaleDark: 23, GapScaleRtl: 23, GapScaleDarkRtl: 23, AlignJustify: 63, AlignJustifyDarkRtl: 63 },
   Divider: { Orientations: 13, OrientationsDark: 13, OrientationsDarkRtl: 13 },
   SectionLabel: { WithAction: 13, WithActionDark: 13, WithActionRtl: 13, WithActionDarkRtl: 13 },
+  Chip: { States: 29, StatesDark: 29, StatesDarkRtl: 29 },
+  Badge: { Tones: 29, TonesDark: 29, TonesDarkRtl: 29 },
+  EmptyState: { Variants: 14, VariantsDark: 14, VariantsDarkRtl: 14 },
+  Skeleton: { Shapes: 9, ShapesDark: 9, ShapesDarkRtl: 9 },
   Screen: { Default: 9, DefaultDark: 9, DefaultDarkRtl: 9, Scroll: 11, ScrollDarkRtl: 11, KeyboardAvoiding: 7, KeyboardAvoidingDark: 7 },
 };
 
