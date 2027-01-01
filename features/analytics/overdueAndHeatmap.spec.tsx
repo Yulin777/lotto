@@ -75,8 +75,8 @@ describe('FrequencyHeatmap layout', () => {
   const frequencies: Record<number, number> = {};
   for (let n = 1; n <= 37; n++) frequencies[n] = n % 5;
 
-  it('renders all 37 numbers in 7-column LTR rows', () => {
-    const { getByText, toJSON } = render(
+  it('renders all 37 numbers in 7-column LTR rows', async () => {
+    const { getByText, toJSON } = await render(
       <FrequencyHeatmap data={{ frequencies, totalDraws: 10 }} />,
     );
     for (let n = 1; n <= 37; n++) {
@@ -88,11 +88,11 @@ describe('FrequencyHeatmap layout', () => {
   });
 });
 
-  it('exposes one accessible node per number, named on the tappable cell (#92)', () => {
+  it('exposes one accessible node per number, named on the tappable cell (#92)', async () => {
     const onNumberPress = jest.fn();
     const counts: Record<number, number> = {};
     for (let n = 1; n <= 37; n++) counts[n] = n % 5;
-    const { getAllByLabelText } = render(
+    const { getAllByLabelText } = await render(
       <FrequencyHeatmap data={{ frequencies: counts, totalDraws: 10 }} onNumberPress={onNumberPress} />,
     );
 

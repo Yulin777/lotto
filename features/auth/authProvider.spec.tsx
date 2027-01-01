@@ -58,7 +58,7 @@ describe('AuthProvider', () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
     mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,
@@ -80,7 +80,7 @@ describe('AuthProvider', () => {
   it('restores existing session without calling signInAnonymously', async () => {
     mockGetSession.mockResolvedValue({ data: { session: mockSession() } });
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,
@@ -99,7 +99,7 @@ describe('AuthProvider', () => {
     mockGetSession.mockRejectedValue(new Error('SecureStore corrupted'));
     mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,
@@ -118,7 +118,7 @@ describe('AuthProvider', () => {
       data: { session: mockSession({ is_anonymous: false }) },
     });
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,
@@ -133,7 +133,7 @@ describe('AuthProvider', () => {
     mockGetSession.mockRejectedValue(new Error('SecureStore corrupted'));
     mockSignInAnonymously.mockRejectedValue(new Error('Network offline'));
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,
@@ -154,7 +154,7 @@ describe('AuthProvider', () => {
     });
     mockGetSession.mockResolvedValue({ data: { session: mockSession() } });
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,
@@ -180,11 +180,11 @@ describe('AuthProvider', () => {
     });
   });
 
-  it('sets up onAuthStateChange listener and cleans up', () => {
+  it('sets up onAuthStateChange listener and cleans up', async () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
     mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
 
-    const { unmount } = render(
+    const { unmount } = await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,
@@ -192,7 +192,7 @@ describe('AuthProvider', () => {
 
     expect(mockOnAuthStateChange).toHaveBeenCalledTimes(1);
 
-    unmount();
+    await unmount();
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
   });
 });
@@ -210,7 +210,7 @@ describe('AuthProvider captcha (#49)', () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
     mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
 
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,
@@ -226,7 +226,7 @@ describe('AuthProvider captcha (#49)', () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
     mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
 
-    render(
+    await render(
       <AuthProvider>
         <AuthConsumer />
       </AuthProvider>,

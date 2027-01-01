@@ -39,15 +39,15 @@ beforeEach(() => {
 });
 
 describe('PostRevealCard', () => {
-  it('renders with post-reveal-card testID', () => {
-    const { getByTestId } = render(
+  it('renders with post-reveal-card testID', async () => {
+    const { getByTestId } = await render(
       <PostRevealCard set={mockSet} match={mockMatch} />,
     );
     expect(getByTestId('post-reveal-card')).toBeTruthy();
   });
 
-  it('renders all numbers', () => {
-    const { getByText } = render(
+  it('renders all numbers', async () => {
+    const { getByText } = await render(
       <PostRevealCard set={mockSet} match={mockMatch} />,
     );
     for (const n of mockSet.numbers) {
@@ -55,56 +55,56 @@ describe('PostRevealCard', () => {
     }
   });
 
-  it('renders strong number', () => {
-    const { getByText } = render(
+  it('renders strong number', async () => {
+    const { getByText } = await render(
       <PostRevealCard set={mockSet} match={mockMatch} />,
     );
     expect(getByText(String(mockSet.strongNumber))).toBeTruthy();
   });
 
-  it('renders summary text with percentile', () => {
-    const { getByTestId } = render(
+  it('renders summary text with percentile', async () => {
+    const { getByTestId } = await render(
       <PostRevealCard set={mockSet} match={mockMatch} />,
     );
     const summary = getByTestId('post-reveal-summary');
     expect(summary).toBeTruthy();
   });
 
-  it('renders draw number in header', () => {
-    const { getByText } = render(
+  it('renders draw number in header', async () => {
+    const { getByText } = await render(
       <PostRevealCard set={mockSet} match={mockMatch} />,
     );
     expect(getByText('Draw #3900')).toBeTruthy();
   });
 
-  it('shows "Build a New Set" CTA for manual source', () => {
-    const { getByText } = render(
+  it('shows "Build a New Set" CTA for manual source', async () => {
+    const { getByText } = await render(
       <PostRevealCard set={mockSet} match={mockMatch} />,
     );
     expect(getByText('Build a New Set')).toBeTruthy();
   });
 
-  it('shows "Build a New Set" CTA for quick_pick source', () => {
+  it('shows "Build a New Set" CTA for quick_pick source', async () => {
     const qpSet = { ...mockSet, source: 'quick_pick' as const };
-    const { getByText } = render(
+    const { getByText } = await render(
       <PostRevealCard set={qpSet} match={mockMatch} />,
     );
     expect(getByText('Build a New Set')).toBeTruthy();
   });
 
-  it('shows "Refine Your Filters" CTA for smart_pick source', () => {
+  it('shows "Refine Your Filters" CTA for smart_pick source', async () => {
     const spSet = { ...mockSet, source: 'smart_pick' as const };
-    const { getByText } = render(
+    const { getByText } = await render(
       <PostRevealCard set={spSet} match={mockMatch} />,
     );
     expect(getByText('Refine Your Filters')).toBeTruthy();
   });
 
-  it('navigates to build tab on CTA press', () => {
-    const { getByTestId } = render(
+  it('navigates to build tab on CTA press', async () => {
+    const { getByTestId } = await render(
       <PostRevealCard set={mockSet} match={mockMatch} />,
     );
-    fireEvent.press(getByTestId('post-reveal-cta'));
+    await fireEvent.press(getByTestId('post-reveal-cta'));
     expect(mockNavigate).toHaveBeenCalledWith('/(tabs)');
   });
 });

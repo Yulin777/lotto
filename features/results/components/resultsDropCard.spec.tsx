@@ -27,8 +27,8 @@ const mockDraw: DrawResult = {
 };
 
 describe('ResultsDropCard', () => {
-  it('renders all 7 number balls', () => {
-    const { getAllByText } = render(<ResultsDropCard draw={mockDraw} />);
+  it('renders all 7 number balls', async () => {
+    const { getAllByText } = await render(<ResultsDropCard draw={mockDraw} />);
     // 6 regular numbers + 1 strong
     expect(getAllByText('3')).toHaveLength(1);
     expect(getAllByText('7')).toHaveLength(1);
@@ -39,30 +39,30 @@ describe('ResultsDropCard', () => {
     expect(getAllByText('5')).toHaveLength(1);
   });
 
-  it('renders draw number and date', () => {
-    const { getByText } = render(<ResultsDropCard draw={mockDraw} />);
+  it('renders draw number and date', async () => {
+    const { getByText } = await render(<ResultsDropCard draw={mockDraw} />);
     expect(getByText('Draw #3900')).toBeTruthy();
     expect(getByText('1 Apr 2026')).toBeTruthy();
   });
 
-  it('renders total prizes', () => {
-    const { getByText } = render(<ResultsDropCard draw={mockDraw} />);
+  it('renders total prizes', async () => {
+    const { getByText } = await render(<ResultsDropCard draw={mockDraw} />);
     // Hebrew locale format
     expect(getByText(/1,000,000/)).toBeTruthy();
   });
 
-  it('does not render confetti initially', () => {
-    const { getByTestId } = render(<ResultsDropCard draw={mockDraw} />);
+  it('does not render confetti initially', async () => {
+    const { getByTestId } = await render(<ResultsDropCard draw={mockDraw} />);
     expect(getByTestId('confetti-idle')).toBeTruthy();
   });
 
-  it('calls onAnimationComplete callback', () => {
+  it('calls onAnimationComplete callback', async () => {
     jest.useFakeTimers();
     const onComplete = jest.fn();
-    render(<ResultsDropCard draw={mockDraw} onAnimationComplete={onComplete} />);
+    await render(<ResultsDropCard draw={mockDraw} onAnimationComplete={onComplete} />);
 
     // Fast-forward past all animation delays
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(10000);
     });
     expect(onComplete).toHaveBeenCalledTimes(1);

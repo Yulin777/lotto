@@ -29,15 +29,15 @@ beforeEach(() => {
 });
 
 describe('SystematicTicketsCard', () => {
-  it('stays collapsed until the header is pressed', () => {
-    const { getByText, queryByTestId } = render(<SystematicTicketsCard drawNumber={3999} />);
+  it('stays collapsed until the header is pressed', async () => {
+    const { getByText, queryByTestId } = await render(<SystematicTicketsCard drawNumber={3999} />);
     expect(getByText('Systematic tickets')).toBeTruthy();
     expect(queryByTestId('systematic-content')).toBeNull();
   });
 
-  it('shows a row per paying match count for the default size', () => {
-    const { getByTestId, getByText } = render(<SystematicTicketsCard drawNumber={3999} />);
-    fireEvent.press(getByTestId('systematic-header'));
+  it('shows a row per paying match count for the default size', async () => {
+    const { getByTestId, getByText } = await render(<SystematicTicketsCard drawNumber={3999} />);
+    await fireEvent.press(getByTestId('systematic-header'));
 
     expect(getByText('What a ticket of 8 numbers pays for each number of matches.')).toBeTruthy();
     for (const matches of [3, 4, 5, 6]) {
@@ -48,10 +48,10 @@ describe('SystematicTicketsCard', () => {
     expect(getByText('₪714')).toBeTruthy();
   });
 
-  it('recomputes when another ticket size is chosen', () => {
-    const { getByTestId, getByText } = render(<SystematicTicketsCard drawNumber={3999} />);
-    fireEvent.press(getByTestId('systematic-header'));
-    fireEvent.press(getByTestId('systematic-size-12'));
+  it('recomputes when another ticket size is chosen', async () => {
+    const { getByTestId, getByText } = await render(<SystematicTicketsCard drawNumber={3999} />);
+    await fireEvent.press(getByTestId('systematic-header'));
+    await fireEvent.press(getByTestId('systematic-size-12'));
 
     // 4 of 12 drawn: C(4,3)*C(8,3)=224 threes at 15 and C(4,4)*C(8,2)=28 fours at 79,
     // so 3,360 + 2,212. The 8-number ticket paid 714 for the same four matches.
@@ -59,15 +59,15 @@ describe('SystematicTicketsCard', () => {
     expect(getByText('₪5,572')).toBeTruthy();
   });
 
-  it('pays the +strong tiers when the strong number matched', () => {
-    const { getByTestId, getByText, queryByText } = render(<SystematicTicketsCard drawNumber={3999} />);
-    fireEvent.press(getByTestId('systematic-header'));
+  it('pays the +strong tiers when the strong number matched', async () => {
+    const { getByTestId, getByText, queryByText } = await render(<SystematicTicketsCard drawNumber={3999} />);
+    await fireEvent.press(getByTestId('systematic-header'));
     expect(getByText('Not matched')).toBeTruthy();
     // Six matches on a plain 8-number ticket: 15 fours at 79, 12 fives at 963 and one
     // six at 125,000, so 137,741.
     expect(getByText('₪137,741')).toBeTruthy();
 
-    fireEvent.press(getByTestId('systematic-strong'));
+    await fireEvent.press(getByTestId('systematic-strong'));
     expect(getByText('Matched')).toBeTruthy();
     expect(queryByText('₪137,741')).toBeNull();
     // Same matches, +strong tiers instead: 15 fours at 211, 12 fives at 4,819 and the
@@ -75,11 +75,11 @@ describe('SystematicTicketsCard', () => {
     expect(getByText('₪5,060,993')).toBeTruthy();
   });
 
-  it('collapses on the second press', () => {
-    const { getByTestId, queryByTestId } = render(<SystematicTicketsCard drawNumber={3999} />);
-    fireEvent.press(getByTestId('systematic-header'));
+  it('collapses on the second press', async () => {
+    const { getByTestId, queryByTestId } = await render(<SystematicTicketsCard drawNumber={3999} />);
+    await fireEvent.press(getByTestId('systematic-header'));
     expect(getByTestId('systematic-content')).toBeTruthy();
-    fireEvent.press(getByTestId('systematic-header'));
+    await fireEvent.press(getByTestId('systematic-header'));
     expect(queryByTestId('systematic-content')).toBeNull();
   });
 });

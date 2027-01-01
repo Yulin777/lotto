@@ -29,29 +29,29 @@ beforeEach(() => {
 });
 
 describe('ThemeToggle', () => {
-  it('calls setColorScheme("dark") when Dark is pressed', () => {
-    const { getByText } = render(<ThemeToggle />);
-    fireEvent.press(getByText('Dark'));
+  it('calls setColorScheme("dark") when Dark is pressed', async () => {
+    const { getByText } = await render(<ThemeToggle />);
+    await fireEvent.press(getByText('Dark'));
     expect(mockSetColorScheme).toHaveBeenCalledWith('dark');
   });
 
-  it('calls setColorScheme("light") when Light is pressed', () => {
-    const { getByText } = render(<ThemeToggle />);
-    fireEvent.press(getByText('Light'));
+  it('calls setColorScheme("light") when Light is pressed', async () => {
+    const { getByText } = await render(<ThemeToggle />);
+    await fireEvent.press(getByText('Light'));
     expect(mockSetColorScheme).toHaveBeenCalledWith('light');
   });
 
-  it('calls setColorScheme("system") when System is pressed', () => {
+  it('calls setColorScheme("system") when System is pressed', async () => {
     mockState.colorScheme = 'dark';
-    const { getByText } = render(<ThemeToggle />);
-    fireEvent.press(getByText('System'));
+    const { getByText } = await render(<ThemeToggle />);
+    await fireEvent.press(getByText('System'));
     expect(mockSetColorScheme).toHaveBeenCalledWith('system');
   });
 
-  it('reflects active state for current colorScheme', () => {
+  it('reflects active state for current colorScheme', async () => {
     mockState.colorScheme = 'dark';
 
-    const { getByLabelText } = render(<ThemeToggle />);
+    const { getByLabelText } = await render(<ThemeToggle />);
     const darkButton = getByLabelText('Dark');
     expect(darkButton.props.accessibilityState).toMatchObject({ checked: true });
 

@@ -12,45 +12,45 @@ beforeEach(() => {
 });
 
 describe('LanguageToggle', () => {
-  it('shows the current language on the button', () => {
-    const { getByTestId } = render(<LanguageToggle />);
+  it('shows the current language on the button', async () => {
+    const { getByTestId } = await render(<LanguageToggle />);
     expect(getByTestId('language-select')).toBeTruthy();
   });
 
-  it('lists all four languages when opened (#72)', () => {
-    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
-    fireEvent.press(getByTestId('language-select'));
+  it('lists all four languages when opened (#72)', async () => {
+    const { getByTestId, getByLabelText } = await render(<LanguageToggle />);
+    await fireEvent.press(getByTestId('language-select'));
     for (const name of Object.values(LANGUAGE_NAMES)) {
       expect(getByLabelText(name)).toBeTruthy();
     }
   });
 
-  it('marks the current language as selected', () => {
-    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
-    fireEvent.press(getByTestId('language-select'));
+  it('marks the current language as selected', async () => {
+    const { getByTestId, getByLabelText } = await render(<LanguageToggle />);
+    await fireEvent.press(getByTestId('language-select'));
     expect(getByLabelText('English').props.accessibilityState).toMatchObject({ checked: true });
     expect(getByLabelText('Русский').props.accessibilityState).toMatchObject({ checked: false });
   });
 
-  it('switches to Russian and closes the list', () => {
-    const { getByTestId, getByLabelText, queryByLabelText } = render(<LanguageToggle />);
-    fireEvent.press(getByTestId('language-select'));
-    fireEvent.press(getByLabelText('Русский'));
+  it('switches to Russian and closes the list', async () => {
+    const { getByTestId, getByLabelText, queryByLabelText } = await render(<LanguageToggle />);
+    await fireEvent.press(getByTestId('language-select'));
+    await fireEvent.press(getByLabelText('Русский'));
     expect(useUIStore.getState().language).toBe('ru');
     expect(queryByLabelText('Русский')).toBeNull();
   });
 
-  it('switches to Arabic, which reads right to left', () => {
-    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
-    fireEvent.press(getByTestId('language-select'));
-    fireEvent.press(getByLabelText('العربية'));
+  it('switches to Arabic, which reads right to left', async () => {
+    const { getByTestId, getByLabelText } = await render(<LanguageToggle />);
+    await fireEvent.press(getByTestId('language-select'));
+    await fireEvent.press(getByLabelText('العربية'));
     expect(useUIStore.getState().language).toBe('ar');
   });
 
-  it('gives the sheet its own direction, because the modal renders outside the RTL root (#72 review)', () => {
+  it('gives the sheet its own direction, because the modal renders outside the RTL root (#72 review)', async () => {
     useUIStore.setState({ language: 'he' });
-    const { getByTestId, getAllByLabelText } = render(<LanguageToggle />);
-    fireEvent.press(getByTestId('language-select'));
+    const { getByTestId, getAllByLabelText } = await render(<LanguageToggle />);
+    await fireEvent.press(getByTestId('language-select'));
     const sheet = getAllByLabelText('שפה').find((node) => node.props.accessibilityRole === 'radiogroup');
     expect(sheet).toBeTruthy();
     const style = Array.isArray(sheet!.props.style)
@@ -59,28 +59,28 @@ describe('LanguageToggle', () => {
     expect(style.direction).toBe('rtl');
   });
 
-  it('names the radiogroup and gives the backdrop a labelled way out (#72 review)', () => {
-    const { getByTestId, getByLabelText, getAllByLabelText } = render(<LanguageToggle />);
-    fireEvent.press(getByTestId('language-select'));
+  it('names the radiogroup and gives the backdrop a labelled way out (#72 review)', async () => {
+    const { getByTestId, getByLabelText, getAllByLabelText } = await render(<LanguageToggle />);
+    await fireEvent.press(getByTestId('language-select'));
     // The group is a real node in the tree, not a role on an accessible={false} pressable.
     const group = getAllByLabelText('Language').find((node) => node.props.accessibilityRole === 'radiogroup');
     expect(group).toBeTruthy();
     const backdrop = getByLabelText('Cancel');
     expect(backdrop.props.accessibilityRole).toBe('button');
-    fireEvent.press(backdrop);
+    await fireEvent.press(backdrop);
     expect(useUIStore.getState().language).toBe('en');
   });
 
-  it('announces whether the list is open', () => {
-    const { getByTestId } = render(<LanguageToggle />);
+  it('announces whether the list is open', async () => {
+    const { getByTestId } = await render(<LanguageToggle />);
     expect(getByTestId('language-select').props.accessibilityState).toMatchObject({ expanded: false });
-    fireEvent.press(getByTestId('language-select'));
+    await fireEvent.press(getByTestId('language-select'));
     expect(getByTestId('language-select').props.accessibilityState).toMatchObject({ expanded: true });
   });
 
-  it('reads each language name with its own pronunciation rules', () => {
-    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
-    fireEvent.press(getByTestId('language-select'));
+  it('reads each language name with its own pronunciation rules', async () => {
+    const { getByTestId, getByLabelText } = await render(<LanguageToggle />);
+    await fireEvent.press(getByTestId('language-select'));
     expect(getByLabelText('Русский').props.accessibilityLanguage).toBe('ru');
     expect(getByLabelText('العربية').props.accessibilityLanguage).toBe('ar');
   });

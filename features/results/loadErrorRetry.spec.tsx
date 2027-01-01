@@ -77,35 +77,35 @@ beforeEach(() => {
 
 
 describe('Results screen load error (#41)', () => {
-  it('shows an error with Try again instead of "No draw results yet" when loading failed', () => {
+  it('shows an error with Try again instead of "No draw results yet" when loading failed', async () => {
     mockDraws = { latestDraw: null, pastDraws: [], isLoading: false, isError: true, refetch: mockRefetchDraws };
-    const { getByTestId, getByText, queryByText } = render(<ResultsScreen />, { wrapper });
+    const { getByTestId, getByText, queryByText } = await render(<ResultsScreen />, { wrapper });
     expect(getByTestId('load-error-retry')).toBeTruthy();
     expect(queryByText('No draw results yet')).toBeNull();
-    fireEvent.press(getByText('Try again'));
+    await fireEvent.press(getByText('Try again'));
     expect(mockRefetchDraws).toHaveBeenCalled();
     expect(mockRefetchJackpot).toHaveBeenCalled();
   });
 
-  it('keeps showing cached draws when a refresh fails', () => {
+  it('keeps showing cached draws when a refresh fails', async () => {
     mockDraws = { latestDraw: draw, pastDraws: [], isLoading: false, isError: false, refetch: mockRefetchDraws };
-    const { queryByTestId, queryAllByText } = render(<ResultsScreen />, { wrapper });
+    const { queryByTestId, queryAllByText } = await render(<ResultsScreen />, { wrapper });
     expect(queryByTestId('load-error-retry')).toBeNull();
     expect(queryAllByText(/3907/).length).toBeGreaterThan(0);
   });
 
-  it('shows a jackpot error with retry when the jackpot failed and draws loaded', () => {
+  it('shows a jackpot error with retry when the jackpot failed and draws loaded', async () => {
     mockDraws = { latestDraw: draw, pastDraws: [], isLoading: false, isError: false, refetch: mockRefetchDraws };
     mockJackpot = { ...mockJackpot, isError: true };
-    const { getByText } = render(<ResultsScreen />, { wrapper });
+    const { getByText } = await render(<ResultsScreen />, { wrapper });
     expect(getByText("Couldn't load the jackpot.")).toBeTruthy();
-    fireEvent.press(getByText('Try again'));
+    await fireEvent.press(getByText('Try again'));
     expect(mockRefetchJackpot).toHaveBeenCalled();
   });
 
-  it('shows "No draw results yet" when loading succeeded with no draws', () => {
+  it('shows "No draw results yet" when loading succeeded with no draws', async () => {
     mockDraws = { latestDraw: null, pastDraws: [], isLoading: false, isError: false, refetch: mockRefetchDraws };
-    const { getByText, queryByTestId } = render(<ResultsScreen />, { wrapper });
+    const { getByText, queryByTestId } = await render(<ResultsScreen />, { wrapper });
     expect(getByText('No draw results yet')).toBeTruthy();
     expect(queryByTestId('load-error-retry')).toBeNull();
   });
@@ -115,15 +115,15 @@ describe('Analytics screen load error (#41)', () => {
   it('shows an error with Try again when stats and draws both failed to load', async () => {
     mockDraws = { latestDraw: null, pastDraws: [], isLoading: false, isError: true, refetch: mockRefetchDraws };
     mockAnalytics = { data: emptyStats, isLoading: false, isError: true, refetch: mockRefetchAnalytics };
-    const { getByTestId, getByText, queryByText } = render(<AnalyticsScreen />, { wrapper });
+    const { getByTestId, getByText, queryByText } = await render(<AnalyticsScreen />, { wrapper });
     expect(getByTestId('load-error-retry')).toBeTruthy();
     expect(queryByText(/Based on/)).toBeNull();
-    fireEvent.press(getByText('Try again'));
+    await fireEvent.press(getByText('Try again'));
     await waitFor(() => expect(mockRefetchAnalytics).toHaveBeenCalled());
     expect(mockRefetchDraws).toHaveBeenCalled();
   });
 
-  it('does not show the error when stats loaded', () => {
+  it('does not show the error when stats loaded', async () => {
     mockDraws = { latestDraw: draw, pastDraws: [], isLoading: false, isError: false, refetch: mockRefetchDraws };
     mockAnalytics = {
       data: { ...emptyStats, frequency: { frequencies: {}, totalDraws: 50 } },
@@ -131,46 +131,46 @@ describe('Analytics screen load error (#41)', () => {
       isError: false,
       refetch: mockRefetchAnalytics,
     };
-    const { queryByTestId } = render(<AnalyticsScreen />, { wrapper });
+    const { queryByTestId } = await render(<AnalyticsScreen />, { wrapper });
     expect(queryByTestId('load-error-retry')).toBeNull();
   });
 });
 
 describe('Analytics error placement and match history (#41)', () => {
-  it('keeps the retry reachable outside the locked Pro gate', () => {
+  it('keeps the retry reachable outside the locked Pro gate', async () => {
     mockIsPro = false;
     mockDraws = { latestDraw: null, pastDraws: [], isLoading: false, isError: true, refetch: mockRefetchDraws };
     mockAnalytics = { data: emptyStats, isLoading: false, isError: true, refetch: mockRefetchAnalytics };
-    const { getByTestId, queryByTestId } = render(<AnalyticsScreen />, { wrapper });
+    const { getByTestId, queryByTestId } = await render(<AnalyticsScreen />, { wrapper });
     // Default range is not a Pro range, so the error shows and is not locked.
     expect(getByTestId('load-error-retry')).toBeTruthy();
     expect(queryByTestId('pro-gate-locked')).toBeNull();
   });
 
-  it('shows an error with retry when the match history failed to load', () => {
+  it('shows an error with retry when the match history failed to load', async () => {
     mockDraws = { latestDraw: draw, pastDraws: [], isLoading: false, isError: false, refetch: mockRefetchDraws };
     mockAnalytics = { data: { ...emptyStats, frequency: { frequencies: {}, totalDraws: 50 } }, isLoading: false, isError: false, refetch: mockRefetchAnalytics };
     mockHistory = { ...mockHistory, isError: true };
-    const { getByTestId, getByText } = render(<AnalyticsScreen />, { wrapper });
+    const { getByTestId, getByText } = await render(<AnalyticsScreen />, { wrapper });
     expect(getByTestId('load-error-retry')).toBeTruthy();
-    fireEvent.press(getByText('Try again'));
+    await fireEvent.press(getByText('Try again'));
     expect(mockRefetchHistory).toHaveBeenCalled();
   });
 });
 
 describe('LoadErrorRetry button state', () => {
-  it('disables the button and marks it busy while retrying', () => {
+  it('disables the button and marks it busy while retrying', async () => {
     const onRetry = jest.fn();
-    const { getByRole, queryByText } = render(<LoadErrorRetry onRetry={onRetry} retrying />);
+    const { getByRole, queryByText } = await render(<LoadErrorRetry onRetry={onRetry} retrying />);
     const button = getByRole('button');
     expect(button.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
     expect(queryByText('Try again')).toBeNull();
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(onRetry).not.toHaveBeenCalled();
   });
 
-  it('uses neutral copy that does not blame the connection', () => {
-    const { getByText } = render(<LoadErrorRetry onRetry={jest.fn()} />);
+  it('uses neutral copy that does not blame the connection', async () => {
+    const { getByText } = await render(<LoadErrorRetry onRetry={jest.fn()} />);
     expect(getByText("Couldn't load the data. Try again.")).toBeTruthy();
   });
 });

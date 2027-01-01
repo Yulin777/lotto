@@ -33,7 +33,7 @@ describe('useRangeAnalytics local fallback (#41)', () => {
   it('computes stats from local draws when the cache request fails', async () => {
     mockEq.mockResolvedValue({ data: null, error: { message: 'offline', code: '500' } });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { getByText } = render(
+    const { getByText } = await render(
       <QueryClientProvider client={client}>
         <Probe list={draws} />
       </QueryClientProvider>,

@@ -99,8 +99,8 @@ beforeEach(() => {
   });
 });
 
-test('renders 37 heatmap cells', () => {
-  render(<AnalyticsScreen />);
+test('renders 37 heatmap cells', async () => {
+  await render(<AnalyticsScreen />);
   for (let i = 1; i <= 37; i++) {
     expect(
       screen.getByLabelText(
@@ -110,7 +110,7 @@ test('renders 37 heatmap cells', () => {
   }
 });
 
-test('shows skeleton during loading', () => {
+test('shows skeleton during loading', async () => {
   mockUseDraws.mockReturnValue({
     latestDraw: null,
     pastDraws: [],
@@ -121,48 +121,48 @@ test('shows skeleton during loading', () => {
     data: mockRangeData,
     isLoading: true,
   });
-  render(<AnalyticsScreen />);
+  await render(<AnalyticsScreen />);
   expect(screen.queryByLabelText(/^Number 1, appeared/)).toBeNull();
 });
 
-test('renders 4 time range options', () => {
-  render(<AnalyticsScreen />);
+test('renders 4 time range options', async () => {
+  await render(<AnalyticsScreen />);
   expect(screen.getByText('All Time')).toBeTruthy();
   expect(screen.getByText('Last Year')).toBeTruthy();
   expect(screen.getByText('Last 6 Months')).toBeTruthy();
   expect(screen.getByText('Last 30 Days')).toBeTruthy();
 });
 
-test('displays draw count', () => {
-  render(<AnalyticsScreen />);
+test('displays draw count', async () => {
+  await render(<AnalyticsScreen />);
   expect(screen.getByText('Based on 100 draws')).toBeTruthy();
 });
 
-test('defaults to last_6_months and updates useRangeAnalytics on range change', () => {
-  render(<AnalyticsScreen />);
+test('defaults to last_6_months and updates useRangeAnalytics on range change', async () => {
+  await render(<AnalyticsScreen />);
   expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'last_6_months', { allowLocalFallback: expect.any(Boolean) });
 
-  fireEvent.press(screen.getByText('All Time'));
+  await fireEvent.press(screen.getByText('All Time'));
   expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'all_time', { allowLocalFallback: expect.any(Boolean) });
 
-  fireEvent.press(screen.getByText('Last 30 Days'));
+  await fireEvent.press(screen.getByText('Last 30 Days'));
   expect(mockUseRangeAnalytics).toHaveBeenCalledWith([], 'last_30_days', { allowLocalFallback: expect.any(Boolean) });
 });
 
-test('renders overdue widget with top 4 numbers', () => {
-  render(<AnalyticsScreen />);
+test('renders overdue widget with top 4 numbers', async () => {
+  await render(<AnalyticsScreen />);
   expect(screen.getByLabelText('Number 13, last drawn 120 days ago')).toBeTruthy();
   expect(screen.getByLabelText('Number 7, last drawn 100 days ago')).toBeTruthy();
   expect(screen.getByLabelText('Number 31, last drawn 80 days ago')).toBeTruthy();
   expect(screen.getByLabelText('Number 2, last drawn 65 days ago')).toBeTruthy();
 });
 
-test('pressing a cold number opens popup with matching heatmap color, trend, and range appearances', () => {
-  render(<AnalyticsScreen />);
+test('pressing a cold number opens popup with matching heatmap color, trend, and range appearances', async () => {
+  await render(<AnalyticsScreen />);
   const cell = screen.getByLabelText(
     `Number 1, appeared ${mockFreqData.frequencies[1]} times`,
   );
-  fireEvent.press(cell);
+  await fireEvent.press(cell);
 
   // Popup ball color matches heatmap cell color for number 1 (coldest)
   const expectedPercentiles = computePercentiles(mockFreqData.frequencies);
@@ -177,8 +177,8 @@ test('pressing a cold number opens popup with matching heatmap color, trend, and
   expect(screen.getByText('Appeared 3 times total')).toBeTruthy();
 });
 
-test('renders odd/even, sum distribution, and common pairs from range analytics', () => {
-  render(<AnalyticsScreen />);
+test('renders odd/even, sum distribution, and common pairs from range analytics', async () => {
+  await render(<AnalyticsScreen />);
   expect(screen.getByText('Odd vs Even')).toBeTruthy();
   expect(screen.getByText('52%')).toBeTruthy();
   expect(screen.getByText('Sum Dist.')).toBeTruthy();
@@ -186,12 +186,12 @@ test('renders odd/even, sum distribution, and common pairs from range analytics'
   expect(screen.getByText('14x')).toBeTruthy();
 });
 
-test('match history hidden when no matches', () => {
-  render(<AnalyticsScreen />);
+test('match history hidden when no matches', async () => {
+  await render(<AnalyticsScreen />);
   expect(screen.queryByText('Your Match History')).toBeNull();
 });
 
-test('match history shown when has matches', () => {
+test('match history shown when has matches', async () => {
   mockUseMatchHistory.mockReturnValue({
     points: [
       { drawNumber: 100, matchCount: 3, date: '2026-01-01' },
@@ -200,29 +200,29 @@ test('match history shown when has matches', () => {
     hasMatches: true,
     isLoading: false,
   });
-  render(<AnalyticsScreen />);
+  await render(<AnalyticsScreen />);
   expect(screen.getByText('Your Match History')).toBeTruthy();
 });
 
-test('pro gate wraps heatmap for pro time ranges', () => {
-  render(<AnalyticsScreen />);
-  fireEvent.press(screen.getByText('All Time'));
+test('pro gate wraps heatmap for pro time ranges', async () => {
+  await render(<AnalyticsScreen />);
+  await fireEvent.press(screen.getByText('All Time'));
   expect(
     screen.getByLabelText(`Number 1, appeared ${mockFreqData.frequencies[1]} times`),
   ).toBeTruthy();
 });
 
-test('overdue widget hidden during loading', () => {
+test('overdue widget hidden during loading', async () => {
   mockUseRangeAnalytics.mockReturnValue({
     data: { ...mockRangeData, overdue: [] },
     isLoading: true,
   });
-  render(<AnalyticsScreen />);
+  await render(<AnalyticsScreen />);
   expect(screen.queryByText('Sleeping Numbers')).toBeNull();
 });
 
-test('sum distribution lists 20-wide buckets sorted by share with 1-decimal percentages', () => {
-  render(<AnalyticsScreen />);
+test('sum distribution lists 20-wide buckets sorted by share with 1-decimal percentages', async () => {
+  await render(<AnalyticsScreen />);
   for (const [label, pct] of [
     ['Under 80', '7.0%'],
     ['80–99', '22.0%'],
@@ -240,17 +240,17 @@ test('sum distribution lists 20-wide buckets sorted by share with 1-decimal perc
   expect(order).toEqual(['100_119', '120_139', '80_99', '140_159', 'under_80', '160_plus']);
 });
 
-test('shows when the precomputed stats were last computed', () => {
-  render(<AnalyticsScreen />);
+test('shows when the precomputed stats were last computed', async () => {
+  await render(<AnalyticsScreen />);
   expect(screen.getByTestId('analytics-cache-updated')).toHaveTextContent(/29\/12\/2026/);
 });
 
-test('hides the computed-at line when the screen is computing from local draws', () => {
+test('hides the computed-at line when the screen is computing from local draws', async () => {
   mockUseRangeAnalytics.mockReturnValue({
     data: { ...mockRangeData, computedAt: null },
     isLoading: false,
   });
 
-  render(<AnalyticsScreen />);
+  await render(<AnalyticsScreen />);
   expect(screen.queryByTestId('analytics-cache-updated')).toBeNull();
 });

@@ -60,18 +60,18 @@ describe('groupsInLanguage', () => {
 });
 
 describe('WhatsNewScreen', () => {
-  it('renders the newest release notes in Hebrew', () => {
+  it('renders the newest release notes in Hebrew', async () => {
     useUIStore.setState({ language: 'he' });
-    const screen = render(<WhatsNewScreen />);
+    const screen = await render(<WhatsNewScreen />);
     expect(screen.getByText('מה חדש')).toBeTruthy();
     expect(screen.getByText('חדש')).toBeTruthy();
     expect(screen.getByText(/שורה חדשה בפרופיל/)).toBeTruthy();
     expect(screen.getByTestId('whatsNew-fixed')).toBeTruthy();
   });
 
-  it('renders the notes in English for an English reader', () => {
+  it('renders the notes in English for an English reader', async () => {
     useUIStore.setState({ language: 'en' });
-    const screen = render(<WhatsNewScreen />);
+    const screen = await render(<WhatsNewScreen />);
     expect(screen.getByText("What's new")).toBeTruthy();
     expect(screen.getByText(/A new row in Profile/)).toBeTruthy();
   });
