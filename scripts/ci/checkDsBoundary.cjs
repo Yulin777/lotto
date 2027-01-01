@@ -1,0 +1,105 @@
+// Design-system boundary gate (DS-1, #209).
+//
+// Rules:
+//  1. design-system/** imports only react, react-native, itself (relative),
+//     and lucide-react-native ONLY from design-system/icons.ts (D3).
+//     No @/ aliases, no features/ app/ lib/ components/ stores/i18n/navigation.
+//  2. App code (app/ features/ lib/ components/) imports the DS only via the
+//     barrel '@/design-system' — deep imports are banned so the future
+//     package surface (#93) stays honest.
+//
+// ESLint no-restricted-imports covers the alias forms in `npm run lint`;
+// this checker also catches relative escapes (../../features/...) that
+// import-pattern lint cannot express. Its spec ships positive-control
+// fixtures proving each rule can fail.
+//
+// `node scripts/ci/checkDsBoundary.cjs`  fail on any violation.
+
+const { readFileSync, readdirSync, statSync } = require('node:fs');
+const { join, relative } = require('node:path');
+
+const root = join(__dirname, '..', '..');
+const DS_ALLOWED_BARE = new Set(['react', 'react-native']);
+const APP_DIRS = ['app', 'features', 'lib', 'components'];
+
+function importSpecifiers(content) {
+  const specs = [];
+  const re = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
+  let m;
+  while ((m = re.exec(content)) !== null) specs.push(m[1]);
+  return specs;
+}
+
+/** Pure: files = [{path, content}] with repo-relative posix paths. */
+function findViolations(files) {
+  const violations = [];
+  for (const { path, content } of files) {
+    const inDs = path.startsWith('design-system/');
+    const isSpec = /\.(spec|test)\.[jt]sx?$/.test(path);
+    for (const spec of importSpecifiers(content)) {
+      if (inDs) {
+        if (spec.startsWith('./') || spec.startsWith('../')) {
+          // Relative imports must stay inside design-system/.
+          const depth = path.split('/').length - 1;
+          const ups = spec.split('/').filter((p) => p === '..').length;
+          if (ups >= depth) {
+            violations.push({ path, spec, rule: 'ds-relative-escape' });
+          }
+        } else if (spec === 'lucide-react-native') {
+          if (path !== 'design-system/icons.ts') {
+            violations.push({ path, spec, rule: 'ds-lucide-outside-icons' });
+          }
+        } else if (isSpec && spec.startsWith('@testing-library/')) {
+          // DS specs may use the test renderer; app code stays banned.
+        } else if (!DS_ALLOWED_BARE.has(spec)) {
+          violations.push({ path, spec, rule: 'ds-forbidden-import' });
+        }
+      } else if (!isSpec && APP_DIRS.some((d) => path.startsWith(`${d}/`))) {
+        if (spec.startsWith('@/design-system/') || /(^|\/)design-system\//.test(spec)) {
+          violations.push({ path, spec, rule: 'app-deep-ds-import' });
+        }
+      }
+    }
+  }
+  return violations;
+}
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) {
+      if (name !== 'node_modules') walk(full, out);
+    } else if (/\.(ts|tsx)$/.test(name)) out.push(full);
+  }
+  return out;
+}
+
+function collectFiles(baseDir = root) {
+  const files = [];
+  for (const dir of ['design-system', ...APP_DIRS]) {
+    for (const full of walk(join(baseDir, dir))) {
+      files.push({
+        path: relative(baseDir, full).split('\\').join('/'),
+        content: readFileSync(full, 'utf8'),
+      });
+    }
+  }
+  return files;
+}
+
+if (require.main === module) {
+  const files = collectFiles();
+  if (files.length === 0) {
+    console.error('checkDsBoundary: no files collected — gate cannot see the tree');
+    process.exit(1);
+  }
+  const violations = findViolations(files);
+  if (violations.length > 0) {
+    for (const v of violations) console.error(`${v.path}: ${v.rule} (${v.spec})`);
+    console.error(`checkDsBoundary: ${violations.length} violation(s)`);
+    process.exit(1);
+  }
+  console.log(`checkDsBoundary: clean (${files.length} files)`);
+}
+
+module.exports = { findViolations, importSpecifiers, collectFiles };

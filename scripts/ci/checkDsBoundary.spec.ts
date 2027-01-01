@@ -1,0 +1,59 @@
+/**
+ * Positive controls for the DS boundary gate (DS-1): every rule is proven
+ * against a fixture that must fail, plus the real tree must pass. A guard
+ * that cannot fail is not a guard.
+ */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { findViolations, collectFiles } = require('./checkDsBoundary.cjs');
+
+const file = (path: string, content: string) => ({ path, content });
+
+describe('checkDsBoundary', () => {
+  it('rejects DS importing app code via alias', () => {
+    const v = findViolations([
+      file('design-system/primitives/Text.tsx', "import { useUIStore } from '@/features/ui/uiStore';"),
+    ]);
+    expect(v).toEqual([
+      { path: 'design-system/primitives/Text.tsx', spec: '@/features/ui/uiStore', rule: 'ds-forbidden-import' },
+    ]);
+  });
+
+  it('rejects DS escaping via relative import', () => {
+    const v = findViolations([
+      file('design-system/theme/ThemeProvider.tsx', "import { x } from '../../lib/i18n';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['ds-relative-escape']);
+  });
+
+  it('rejects lucide imports inside DS outside icons.ts', () => {
+    const v = findViolations([
+      file('design-system/primitives/Button.tsx', "import { Check } from 'lucide-react-native';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual(['ds-lucide-outside-icons']);
+  });
+
+  it('rejects app deep imports into the DS', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.tsx', "import { spacing } from '@/design-system/tokens/scales';"),
+      file('lib/theme.ts', "import { spacing } from '../design-system/tokens/scales';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-deep-ds-import',
+      'app-deep-ds-import',
+    ]);
+  });
+
+  it('allows barrel imports, DS-internal relative imports, icons.ts lucide', () => {
+    const v = findViolations([
+      file('app/_layout.tsx', "import { ThemeProvider } from '@/design-system';"),
+      file('design-system/theme/ThemeProvider.tsx', "import { spacing } from '../tokens';\nimport { useColorScheme } from 'react-native';"),
+      file('design-system/icons.ts', "export { Check } from 'lucide-react-native';"),
+      file('design-system/index.ts', "export * from './tokens';"),
+    ]);
+    expect(v).toEqual([]);
+  });
+
+  it('real tree is clean', () => {
+    expect(findViolations(collectFiles())).toEqual([]);
+  });
+});

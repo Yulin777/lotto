@@ -24,7 +24,8 @@
     "prepare": "simple-git-hooks",
     "lint:styles": "node scripts/ci/checkInlineStyles.cjs",
     "check:a11y": "node scripts/ci/checkA11yLabels.cjs",
-    "lint:styles:warn": "node scripts/ci/checkInlineStyles.cjs --warn"
+    "lint:styles:warn": "node scripts/ci/checkInlineStyles.cjs --warn",
+    "lint:ds-boundary": "node scripts/ci/checkDsBoundary.cjs"
   },
   "jest": {
     "preset": "jest-expo",
