@@ -25,6 +25,37 @@ function substitute(template, values) {
   });
 }
 
+const functionBody = (name) =>
+  new RegExp(`export function ${name}\\([^)]*\\)[^{]*\\{([\\s\\S]*?)\\n\\}`);
+
+/**
+ * The literals the injector substitutes into the template, read from lib/webCsp.ts
+ * instead of being copied into the injector (#49 review follow-up).
+ *
+ * Copying them was the same drift the template extraction prevents, one level down:
+ * scripts/ci/webCsp.spec.ts fed buildPolicyFromSource its own values, so a change to
+ * captchaCspOrigins(), captchaFrameSrc() or supabaseOrigin() would ship a page whose
+ * policy differs from the app's while every test stayed green. Reading them here makes
+ * the app's functions the only place those strings exist.
+ *
+ * @param {string} source contents of lib/webCsp.ts
+ * @returns {{supabaseWildcard: string, captchaOrigins: string, captchaFrameSrc: string}}
+ */
+function readCspLiterals(source) {
+  const literal = (fn, pattern, what) => {
+    const body = functionBody(fn).exec(source);
+    if (!body) throw new Error(`webCspPolicy: could not find ${fn}`);
+    const match = pattern.exec(body[1]);
+    if (!match) throw new Error(`webCspPolicy: no ${what} literal in ${fn}`);
+    return match[1];
+  };
+  return {
+    supabaseWildcard: literal('supabaseOrigin', /'(https:\/\/[^']+)'/, 'wildcard origin'),
+    captchaOrigins: literal('captchaCspOrigins', /'([^']*challenges\.cloudflare\.com)'/, 'captcha origin'),
+    captchaFrameSrc: literal('captchaFrameSrc', /'(frame-src[^']*)'/, 'frame-src'),
+  };
+}
+
 /**
  * @param {string} source contents of lib/webCsp.ts
  * @param {{origin: string, captcha: string, frameSrc: string}} values
@@ -33,4 +64,4 @@ function buildPolicyFromSource(source, values) {
   return substitute(readPolicyTemplate(source), values);
 }
 
-module.exports = { buildPolicyFromSource, readPolicyTemplate };
+module.exports = { buildPolicyFromSource, readPolicyTemplate, readCspLiterals };
