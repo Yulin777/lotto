@@ -11,7 +11,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { useTranslation } from '@/lib/i18n';
+import { useTranslation, type AppLanguage } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { MAX_FONT_SCALE } from '@/lib/textScale';
 import { useNow } from '@/lib/useNow';
@@ -71,10 +71,9 @@ function useCountUp(target: number, reduceMotion: boolean): number {
   return value;
 }
 
-/** Like formatJackpotFull, but also renders the count-up's starting 0. */
-function formatCount(amount: number, language: 'en' | 'he'): string {
-  const full = Math.max(0, Math.round(amount)).toLocaleString('en-US');
-  return language === 'he' ? full + ' ₪' : '₪' + full;
+/** The count-up's value: the shared format, plus the starting 0 it animates from (#72 review). */
+function formatCount(amount: number, language: AppLanguage): string {
+  return amount <= 0 ? `0 ₪` : formatJackpotFull(amount, language);
 }
 
 interface PrizeAmountProps {

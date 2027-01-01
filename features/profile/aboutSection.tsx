@@ -12,7 +12,7 @@ import { PRIVACY_POLICY_URL } from './legal';
  */
 export function AboutSection() {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, isRTL } = useTranslation();
   const router = useRouter();
 
   return (
@@ -30,7 +30,13 @@ export function AboutSection() {
             {t('profile.whatsNew')}
           </Text>
         </View>
-        <ChevronRight size={17} color={colors.textMuted} strokeWidth={1.8} />
+        <ChevronRight
+          size={17}
+          color={colors.textMuted}
+          strokeWidth={1.8}
+          // Points the way the row reads: right in LTR, left in Hebrew and Arabic.
+          style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }}
+        />
       </ThemedPressable>
 
       {/* Legal disclaimer (#39): neutral; deliberately no "past draws don't affect odds" sentence. */}

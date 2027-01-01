@@ -1,6 +1,15 @@
+import { ar } from '@/locales/ar';
 import { en } from '@/locales/en';
 import { he } from '@/locales/he';
-import { translate, translateIn, useTranslation } from '@/lib/i18n';
+import { ru } from '@/locales/ru';
+import {
+  translate,
+  translateIn,
+  useTranslation,
+  isRTL,
+  getDateLocale,
+  normalizeLanguage,
+} from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
 import { renderHook, act } from '@testing-library/react-native';
 
@@ -11,6 +20,62 @@ const placeholders = (s: string) =>
 
 beforeEach(() => {
   useUIStore.setState({ language: 'en' });
+});
+
+describe('the language behaviours this app adds (#72 review)', () => {
+  it('reads right to left in Hebrew and Arabic only', () => {
+    expect(isRTL('he')).toBe(true);
+    expect(isRTL('ar')).toBe(true);
+    expect(isRTL('en')).toBe(false);
+    expect(isRTL('ru')).toBe(false);
+  });
+
+  it('formats dates with the language locale, and Arabic with Latin digits', () => {
+    expect(getDateLocale('ru')).toBe('ru-RU');
+    // Plain ar-IL renders ٣١/١٢ while the rest of the screen shows 31/12.
+    expect(getDateLocale('ar')).toBe('ar-IL-u-nu-latn');
+    expect(new Date('2026-12-31T12:00:00Z').toLocaleDateString(getDateLocale('ar'))).toMatch(/31/);
+  });
+
+  it('falls back to Hebrew for a language it does not know', () => {
+    expect(normalizeLanguage('xx')).toBe('he');
+    expect(normalizeLanguage(undefined)).toBe('he');
+    expect(normalizeLanguage('ru')).toBe('ru');
+  });
+
+  it('translates in an explicit language, not only the current one', () => {
+    useUIStore.setState({ language: 'en' });
+    expect(translateIn('ru', 'tabs.results')).not.toBe(translateIn('en', 'tabs.results'));
+    expect(translateIn('ar', 'tabs.results')).not.toBe(translateIn('en', 'tabs.results'));
+  });
+});
+
+describe('every shipped language (#72)', () => {
+  const enKeys = Object.keys(en).sort();
+  const dictionaries: { name: string; dict: Record<string, string> }[] = [
+    { name: 'Hebrew', dict: he },
+    { name: 'Russian', dict: ru },
+    { name: 'Arabic', dict: ar },
+  ];
+
+  it.each(dictionaries)('$name has every key and no extras', ({ dict }) => {
+    expect(Object.keys(dict).sort()).toEqual(enKeys);
+  });
+
+  it.each(dictionaries)('$name has a non-empty string for every key', ({ dict }) => {
+    for (const key of enKeys) {
+      expect(typeof dict[key]).toBe('string');
+      expect(dict[key].trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(dictionaries)('$name uses the same placeholders as English', ({ dict }) => {
+    for (const key of enKeys) {
+      expect(placeholders(dict[key] ?? '')).toEqual(
+        placeholders((en as Record<string, string>)[key]),
+      );
+    }
+  });
 });
 
 describe('locales', () => {

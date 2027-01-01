@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import { LanguageToggle } from './languageToggle';
+import { LanguageToggle, LANGUAGE_NAMES } from './languageToggle';
 import { useUIStore } from '@/features/ui/uiStore';
 
 jest.mock('expo-haptics', () => ({
@@ -12,29 +12,76 @@ beforeEach(() => {
 });
 
 describe('LanguageToggle', () => {
-  it('renders English and עברית options', () => {
-    const { getByText } = render(<LanguageToggle />);
-    expect(getByText('English')).toBeTruthy();
-    expect(getByText('עברית')).toBeTruthy();
+  it('shows the current language on the button', () => {
+    const { getByTestId } = render(<LanguageToggle />);
+    expect(getByTestId('language-select')).toBeTruthy();
   });
 
-  it('marks English as selected by default', () => {
-    const { getByLabelText } = render(<LanguageToggle />);
+  it('lists all four languages when opened (#72)', () => {
+    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    for (const name of Object.values(LANGUAGE_NAMES)) {
+      expect(getByLabelText(name)).toBeTruthy();
+    }
+  });
+
+  it('marks the current language as selected', () => {
+    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
     expect(getByLabelText('English').props.accessibilityState).toMatchObject({ checked: true });
-    expect(getByLabelText('עברית').props.accessibilityState).toMatchObject({ checked: false });
+    expect(getByLabelText('Русский').props.accessibilityState).toMatchObject({ checked: false });
   });
 
-  it('switches to Hebrew when עברית is pressed', () => {
-    const { getByText, getByLabelText } = render(<LanguageToggle />);
-    fireEvent.press(getByText('עברית'));
-    expect(useUIStore.getState().language).toBe('he');
-    expect(getByLabelText('עברית').props.accessibilityState).toMatchObject({ checked: true });
+  it('switches to Russian and closes the list', () => {
+    const { getByTestId, getByLabelText, queryByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    fireEvent.press(getByLabelText('Русский'));
+    expect(useUIStore.getState().language).toBe('ru');
+    expect(queryByLabelText('Русский')).toBeNull();
   });
 
-  it('switches back to English when English is pressed', () => {
+  it('switches to Arabic, which reads right to left', () => {
+    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    fireEvent.press(getByLabelText('العربية'));
+    expect(useUIStore.getState().language).toBe('ar');
+  });
+
+  it('gives the sheet its own direction, because the modal renders outside the RTL root (#72 review)', () => {
     useUIStore.setState({ language: 'he' });
-    const { getByText } = render(<LanguageToggle />);
-    fireEvent.press(getByText('English'));
+    const { getByTestId, getAllByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    const sheet = getAllByLabelText('שפה').find((node) => node.props.accessibilityRole === 'radiogroup');
+    expect(sheet).toBeTruthy();
+    const style = Array.isArray(sheet!.props.style)
+      ? Object.assign({}, ...sheet!.props.style)
+      : sheet!.props.style;
+    expect(style.direction).toBe('rtl');
+  });
+
+  it('names the radiogroup and gives the backdrop a labelled way out (#72 review)', () => {
+    const { getByTestId, getByLabelText, getAllByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    // The group is a real node in the tree, not a role on an accessible={false} pressable.
+    const group = getAllByLabelText('Language').find((node) => node.props.accessibilityRole === 'radiogroup');
+    expect(group).toBeTruthy();
+    const backdrop = getByLabelText('Cancel');
+    expect(backdrop.props.accessibilityRole).toBe('button');
+    fireEvent.press(backdrop);
     expect(useUIStore.getState().language).toBe('en');
+  });
+
+  it('announces whether the list is open', () => {
+    const { getByTestId } = render(<LanguageToggle />);
+    expect(getByTestId('language-select').props.accessibilityState).toMatchObject({ expanded: false });
+    fireEvent.press(getByTestId('language-select'));
+    expect(getByTestId('language-select').props.accessibilityState).toMatchObject({ expanded: true });
+  });
+
+  it('reads each language name with its own pronunciation rules', () => {
+    const { getByTestId, getByLabelText } = render(<LanguageToggle />);
+    fireEvent.press(getByTestId('language-select'));
+    expect(getByLabelText('Русский').props.accessibilityLanguage).toBe('ru');
+    expect(getByLabelText('العربية').props.accessibilityLanguage).toBe('ar');
   });
 });

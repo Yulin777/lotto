@@ -1,23 +1,43 @@
 import { useCallback } from 'react';
-import { useUIStore, type AppLanguage } from '@/features/ui/uiStore';
+import { APP_LANGUAGES, normalizeAppLanguage, useUIStore, type AppLanguage } from '@/features/ui/uiStore';
+import { ar } from '@/locales/ar';
 import { en, type TranslationKey } from '@/locales/en';
 import { he } from '@/locales/he';
+import { ru } from '@/locales/ru';
 
 export type { AppLanguage } from '@/features/ui/uiStore';
 export type { TranslationKey } from '@/locales/en';
 export type TranslationParams = Record<string, string | number>;
 
-const dictionaries: Record<AppLanguage, Record<TranslationKey, string>> = { en, he };
+const dictionaries: Record<AppLanguage, Record<TranslationKey, string>> = { en, he, ru, ar };
 
-export const SUPPORTED_LANGUAGES: AppLanguage[] = ['en', 'he'];
+// Hebrew first: it is the default for a new install (#72).
+export const SUPPORTED_LANGUAGES: readonly AppLanguage[] = APP_LANGUAGES;
 
 export function normalizeLanguage(lang: unknown): AppLanguage {
-  return lang === 'he' ? 'he' : 'en';
+  return normalizeAppLanguage(lang);
+}
+
+/** Hebrew and Arabic read right to left; English and Russian do not. */
+export function isRTL(language: AppLanguage): boolean {
+  return language === 'he' || language === 'ar';
 }
 
 /** Locale tag for Intl / toLocaleDateString based on the app language. */
 export function getDateLocale(language: AppLanguage): string {
-  return language === 'he' ? 'he-IL' : 'en-GB';
+  switch (language) {
+    case 'he':
+      return 'he-IL';
+    case 'ru':
+      return 'ru-RU';
+    case 'ar':
+      // Latin digits: every other number in the app is written 0-9 and the Arabic
+      // dictionary uses Western digits too, so plain `ar-IL` would render ٣١/١٢ while
+      // the rest of the screen shows 31/12 (#72 review).
+      return 'ar-IL-u-nu-latn';
+    default:
+      return 'en-GB';
+  }
 }
 
 function interpolate(template: string, params?: TranslationParams): string {
@@ -27,7 +47,10 @@ function interpolate(template: string, params?: TranslationParams): string {
   );
 }
 
-/** Translate with an explicit language. Falls back to English for unknown keys. */
+/**
+ * Translate with an explicit language. An unknown *key* falls back to English; an
+ * unknown *language* falls back to Hebrew, like the store's default (#72 review).
+ */
 export function translateIn(
   language: AppLanguage,
   key: TranslationKey,
@@ -42,7 +65,10 @@ function readStoredLanguage(): AppLanguage {
   try {
     return normalizeLanguage(useUIStore.getState?.()?.language);
   } catch {
-    return 'en';
+    // One policy for an unknown language everywhere: `normalizeLanguage` maps anything
+    // it does not recognise to Hebrew, and the store could not be read at all is the
+    // same case (#72 review).
+    return 'he';
   }
 }
 
@@ -80,7 +106,7 @@ export function useTranslation(): UseTranslationResult {
     t,
     language,
     setLanguage,
-    isRTL: language === 'he',
+    isRTL: isRTL(language),
     dateLocale: getDateLocale(language),
   };
 }

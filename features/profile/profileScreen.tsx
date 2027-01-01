@@ -8,7 +8,7 @@ import Constants from 'expo-constants';
 import { useAuth } from '@/features/auth';
 import { useTheme } from '@/lib/theme';
 import { ThemeToggle } from './themeToggle';
-import { LanguageToggle } from './languageToggle';
+import { LanguageToggle, LANGUAGE_NAMES } from './languageToggle';
 import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
@@ -335,7 +335,7 @@ export function ProfileScreen() {
               {t('profile.language')}
             </Text>
             <Text style={{ fontSize: 13, color: colors.textSecondary }}>
-              {language === 'he' ? 'עברית' : 'English'}
+              {LANGUAGE_NAMES[language]}
             </Text>
           </View>
           <LanguageToggle />
