@@ -28,3 +28,90 @@ sizes 13.5/12.5 are named steps (D4). Flat card default, shadow opt-in (D6).
 `ThemeProvider` takes an injected `mode` + `onModeChange`; the DS owns no
 store. `useTheme()` returns colors plus every scale. The app wires its UI
 store into the provider in `app/_layout.tsx`.
+
+## Primitives (DS-2, #210)
+
+`Text`, `Button`, `IconButton`, plus the `Icon` wrapper for the curated
+lucide set (D3). Composition-first: children/icon slots, variant props,
+no `iconName` strings. Note D3 curation is enforced inside the DS by
+boundary lint; app code can still import lucide directly until the
+DS-9 ratchet bans it outside the barrel — migrate through `icons.*`.
+
+- `Text variant tone align weight` — type-scale step + semantic tone +
+  logical alignment (`start` default, follows injected direction).
+  Nested Text inherits variant/tone/align/weight from the nearest
+  ancestor Text (a surrounding Button's label tone is only the
+  fallback when no ancestor Text set one). Font scaling is always respected:
+  `allowFontScaling`/`adjustsFontSizeToFit`/`minimumFontScale` and
+  press handlers are not part of the API (pressable text is
+  Button/IconButton). Tones: `default|secondary|danger|success|accent|
+  onPrimary`. There is no `muted` tone — `textMuted` is 2.92:1 light /
+  3.50:1 dark on bg, below AA even for large text in light; readable
+  secondary text uses `secondary`. `success` is 4.10:1 in light:
+  large text / status / icons only there, not body copy (AA in dark).
+  Both pinned by the tone-contrast spec.
+- `Button variant size disabled loading icon iconPosition` — variants
+  `primary|secondary|ghost|destructive`, sizes `sm|md|lg` (lg steps
+  the label to `heading`), role/state built in, label derived from
+  string/number children (element children require an explicit
+  `accessibilityLabel`; an empty/zero-width explicit label falls back
+  to the derived string label, and a name with no fallback throws in
+  dev), >=44pt
+  target guaranteed at every size. Icon slot and element children
+  inherit the variant's label tone by default. Loading shows a spinner
+  in the fixed-size icon slot (no layout shift); swap the label too
+  ("Saving…") — TalkBack largely ignores the busy state.
+- `IconButton icon accessibilityLabel variant size directional` —
+  `accessibilityLabel` is a required prop (type-enforced; empty names
+  throw in dev), >=44pt square target guaranteed by the box itself at
+  every size.
+- `Icon icon size tone directional` — size tokens 16/20/24, theme tone
+  by default (Button label tone when composed inside one), decorative
+  for assistive tech (the name lives on the surrounding control).
+  `directional` glyphs (chevrons/arrows) mirror in RTL; the flip lives
+  on a wrapper View, never on the lucide glyph (lucide spreads props
+  onto every SVG path).
+- Variant contrast: destructive is `danger` on `dangerSubtle` with a
+  full-strength `danger` border; ghost label is `accent`. Both meet
+  WCAG AA in light and dark, resting and pressed — pressed feedback
+  is scale (0.98), not opacity, because opacity composites the label
+  below AA. Secondary's border edge is below 3:1 boundary contrast,
+  accepted and documented in `buttonVariants.ts`. Primitive-local
+  constants (heights, pressed scale, disabled opacity, border width)
+  are named in `buttonVariants.ts`.
+- `style` props are layout escape hatches only (flex sizing, margins,
+  position, `display` for conditional hiding, enlarging dims on
+  Button). Every size/visual key is omitted from their types and
+  clamped after caller style at runtime — per-side/per-corner border
+  width/color/radius, background fill/image, shadow/elevation,
+  filter/outline/opacity/transform, internal icon+label arrangement,
+  and on Text the font/text keys (`fontStyle`, `textDecoration*`,
+  `textShadow*`, background, transform included) — so neither typing
+  nor a cast can shrink the >=44pt target or override variant/type
+  visuals. One key list per primitive in
+  `primitives/layoutStyle.ts` drives both the `Omit` and the runtime
+  clamp, so they cannot drift (round-3 sibling-key leak). Completeness
+  is pinned in `primitives/layoutStyle.spec.ts` against independent
+  literal lists (plus type-level allowed-key pins), so shrinking a list
+  or an RN upgrade adding a style key fails tests/typecheck until the
+  key is deliberately classified (round 4). Pressed scale is applied
+  after the clamp and still wins while pressed.
+
+Direction is injected into `ThemeProvider` (`direction` prop, wired
+from language in `app/_layout.tsx`) because the app drives RTL from
+language, not `I18nManager`; primitives read `theme.direction` /
+`theme.isRtl` and use logical properties only. The provider default is
+`ltr` (the DS is generic; the app always passes direction explicitly)
+— a provider that forgets it renders LTR, so app call sites must pass
+it.
+
+Each primitive ships a co-located spec (light/dark x LTR/RTL smoke,
+a11y role/label/state, target sizes, contrast incl. pressed) and
+`*.stories.tsx` covering every variant/size/state plus dark/RTL/
+dark-RTL. Stories are dependency-free CSF-shaped modules with exactly
+one decorator each (in `design-system/stories/`, outside the shipped
+primitives); a render-smoke spec renders every story export and pins the story
+name set + rendered node count per story, so dropping a variant/state
+from a matrix fails the spec. Storybook
+itself lands in DS-4 (#212) and picks them up; until then they
+typecheck, lint and render in Jest but do not run in a catalog.

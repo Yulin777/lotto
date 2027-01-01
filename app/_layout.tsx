@@ -129,8 +129,9 @@ body, #root, #lotto-web-frame {
 function ThemedShell() {
   const mode = useUIStore((s) => s.colorScheme);
   const setMode = useUIStore((s) => s.setColorScheme);
+  const { isRTL } = useTranslation();
   return (
-    <DesignSystemThemeProvider mode={mode} onModeChange={setMode}>
+    <DesignSystemThemeProvider mode={mode} onModeChange={setMode} direction={isRTL ? 'rtl' : 'ltr'}>
       <ThemedShellInner />
     </DesignSystemThemeProvider>
   );
