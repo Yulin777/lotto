@@ -42,7 +42,15 @@ describe('unused trackEvent stub stays removed (#61)', () => {
         }
       }
     };
-    for (const dir of ['app', 'features', 'lib', 'components', 'constants', 'supabase/functions', 'scripts']) {
+    // A directory that no longer exists is not a reason to fail: #104 removed
+    // `constants/` entirely. Any other missing path still fails the walk loudly.
+    const REQUIRED = ['app', 'features', 'lib', 'components', 'scripts'];
+    const dirs = [...REQUIRED, 'constants', 'supabase/functions'];
+    for (const dir of dirs) {
+      if (!existsSync(join(root, dir))) {
+        if (REQUIRED.includes(dir)) throw new Error(`Missing source directory: ${dir}`);
+        continue;
+      }
       walk(dir);
     }
     expect(hits).toEqual([]);

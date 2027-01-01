@@ -2,7 +2,6 @@ import { useTranslation } from '@/lib/i18n';
 import { View, Text, Pressable } from 'react-native';
 import { HeatmapCell } from './heatmapCell';
 import { WidgetHeader } from './cardInfoButton';
-import { C } from '@/constants/Colors';
 import { computePercentiles } from '@/lib/analyticsCompute';
 import type { FrequencyData } from '../types';
 import { useTheme } from '@/lib/theme';
@@ -86,11 +85,11 @@ export function FrequencyHeatmap({ data, onNumberPress }: FrequencyHeatmapProps)
         {/* Legend */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.cold }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.heatCold }} />
             <Text style={{ fontSize: 11.5, color: colors.textMuted }}>{t('analytics.cold')}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.hot }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.heatHot }} />
             <Text style={{ fontSize: 11.5, color: colors.textMuted }}>{t('analytics.hot')}</Text>
           </View>
         </View>

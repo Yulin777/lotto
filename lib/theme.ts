@@ -35,6 +35,9 @@ export interface ThemeColors {
   tabInactive: string;
   overlay: string;
   skeleton: string;
+  /** Frequency-heatmap extremes (same in both schemes by design). */
+  heatHot: string;
+  heatCold: string;
 }
 
 export const lightColors: ThemeColors = {
@@ -67,6 +70,8 @@ export const lightColors: ThemeColors = {
   tabInactive: '#9B9088',
   overlay: 'rgba(28, 25, 23, 0.45)',
   skeleton: '#EFE6DC',
+  heatHot: '#C83232',
+  heatCold: '#93C5FD',
 };
 
 export const darkColors: ThemeColors = {
@@ -101,6 +106,8 @@ export const darkColors: ThemeColors = {
   tabInactive: '#756B63',
   overlay: 'rgba(0, 0, 0, 0.72)',
   skeleton: '#2E2926',
+  heatHot: '#C83232',
+  heatCold: '#93C5FD',
 };
 
 export function getNavigationTheme(isDark: boolean): NavTheme {

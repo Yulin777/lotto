@@ -2,7 +2,7 @@ import { useTranslation } from '@/lib/i18n';
 import React from 'react';
 import { View, Text } from 'react-native';
 import { useIsDark } from '@/lib/useIsDark';
-import { C } from '@/constants/Colors';
+import { darkColors, lightColors } from '@/lib/theme';
 
 interface HeatmapCellProps {
   number: number;
@@ -22,12 +22,14 @@ export function getHeatmapColor(
   frequency: number,
   isDark: boolean,
 ): { bg: string; text: string } {
-  if (frequency === 0) return { bg: isDark ? '#374151' : '#E5E7EB', text: C.textMuted };
-  if (percentile >= 0.8) return { bg: C.hot, text: '#FFFFFF' };
+  // Colours come from the theme tokens, so there is one palette (#104).
+  const colors = isDark ? darkColors : lightColors;
+  if (frequency === 0) return { bg: isDark ? '#374151' : '#E5E7EB', text: colors.textMuted };
+  if (percentile >= 0.8) return { bg: colors.heatHot, text: '#FFFFFF' };
   if (percentile >= 0.6) return { bg: '#F87171', text: '#FFFFFF' };
   if (percentile >= 0.4) return { bg: '#FCA5A5', text: '#7F1D1D' };
   if (percentile >= 0.2) return { bg: '#BFDBFE', text: '#1E3A5F' };
-  return { bg: C.cold, text: '#1E3A5F' };
+  return { bg: colors.heatCold, text: '#1E3A5F' };
 }
 
 function getSize(percentile: number): number {
