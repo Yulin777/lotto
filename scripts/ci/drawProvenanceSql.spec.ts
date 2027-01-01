@@ -67,7 +67,9 @@ maybe('draw provenance and correction (migration 030, #50)', () => {
   });
 
   beforeEach(() => {
-    psql(conn, 'delete from public.draw_sources; delete from public.draw_corrections;');
+    // match_jobs too: the 2,536-set case leaves 26 plan rows, and a file that only passes in
+    // one order is a file that will fail when someone adds a case above it (#50 review).
+    psql(conn, 'delete from public.draw_sources; delete from public.draw_corrections; delete from public.match_jobs;');
     psql(conn, "update public.draws set numbers = '{5,13,19,24,31,34}', strong_number = 5, date = '2026-12-29' where draw_number = 3999;");
   });
 
@@ -114,8 +116,8 @@ maybe('draw provenance and correction (migration 030, #50)', () => {
     expect(psql(conn, 'select count(*) from public.matches where draw_number = 3999;')).toBe('0');
     expect(psql(conn, 'select count(*) from public.match_jobs where draw_number = 3999;')).toBe('3');
     expect(psql(conn, 'select bool_and(notify) from public.match_jobs where draw_number = 3999;')).toBe('t');
-    expect(psql(conn, "select old_numbers || '->' || new_numbers from public.draw_corrections where draw_number = 3999;"))
-      .toBe('{5,13,19,24,31,34}->{5,13,19,24,31,35}');
+    expect(psql(conn, "select array_to_string(old_numbers, ',') || '->' || array_to_string(new_numbers, ',') from public.draw_corrections where draw_number = 3999;"))
+      .toBe('5,13,19,24,31,34->5,13,19,24,31,35');
     expect(psql(conn, "select sources from public.draw_corrections where draw_number = 3999;")).toBe('{lotto-yashir,pais}');
     // The stored values now come from an agreeing feed, and the feed that supplied the old
     // ones is kept in the audit row instead of being lost (#50 review).
