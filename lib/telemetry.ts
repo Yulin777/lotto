@@ -72,6 +72,10 @@ export function buildEvent(
     if (value === null || value === undefined) continue;
     tags[key] = String(value);
   }
+  // The stack rides in `extra`: without real frames a `stacktrace` renders worse
+  // than nothing, and the string is the useful part.
+  const extra = { ...(context.extra ?? {}) };
+  if (error instanceof Error && error.stack) extra.stack = error.stack;
   return {
     event_id: options.id ?? eventId(),
     timestamp: (options.now ?? Date.now()) / 1000,
@@ -81,7 +85,7 @@ export function buildEvent(
     ...(options.release ? { release: options.release } : {}),
     logger: 'app',
     tags,
-    ...(context.extra ? { extra: context.extra } : {}),
+    ...(Object.keys(extra).length > 0 ? { extra } : {}),
     exception: { values: [{ type: parts.type, value: parts.value }] },
   };
 }

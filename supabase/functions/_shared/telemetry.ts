@@ -74,6 +74,11 @@ export function buildEvent(
     if (value === null || value === undefined) continue;
     tags[key] = String(value);
   }
+  // The stack goes in `extra` rather than a `stacktrace`: Sentry only reads a
+  // stacktrace when it has real frames, and an empty `frames: []` renders worse than
+  // no stack at all. Deno's stack string is still the most useful thing on the event.
+  const extra = { ...(context.extra ?? {}) };
+  if (error instanceof Error && error.stack) extra.stack = error.stack;
   return {
     event_id: options.id ?? eventId(),
     timestamp: (options.now ?? Date.now()) / 1000,
@@ -84,21 +89,13 @@ export function buildEvent(
     ...(options.serverName ? { server_name: options.serverName } : {}),
     logger: 'edge-function',
     tags,
-    ...(context.extra ? { extra: context.extra } : {}),
-    exception: {
-      values: [
-        {
-          type: parts.type,
-          value: parts.value,
-          ...(error instanceof Error && error.stack ? { stacktrace: { frames: [] } } : {}),
-        },
-      ],
-    },
+    ...(Object.keys(extra).length > 0 ? { extra } : {}),
+    exception: { values: [{ type: parts.type, value: parts.value }] },
   };
 }
 
 /** The envelope: a header line, an item header line, then the event. */
-export function buildEnvelope(event: Record<string, unknown>, publicKey: string): string {
+export function buildEnvelope(event: Record<string, unknown>): string {
   const header = JSON.stringify({ event_id: event.event_id, sent_at: new Date().toISOString() });
   const item = JSON.stringify({ type: 'event', content_type: 'application/json' });
   return `${header}\n${item}\n${JSON.stringify(event)}\n`;
@@ -125,7 +122,7 @@ export function createTelemetry(
             'Content-Type': 'application/x-sentry-envelope',
             'X-Sentry-Auth': `Sentry sentry_version=7, sentry_client=lotto-edge/1, sentry_key=${target.publicKey}`,
           },
-          body: buildEnvelope(event, target.publicKey),
+          body: buildEnvelope(event),
         });
       } catch (reportingError) {
         // Reporting failed. Say so on the console and carry on: the request this

@@ -44,9 +44,16 @@ describe('telemetry', () => {
     expect((asObject.exception as { values: { value: string }[] }).values[0].value).toBe('{"code":42}');
   });
 
+  it('carries the stack in extra rather than an empty stacktrace', () => {
+    const error = new Error('boom');
+    const event = buildEvent(error, {}, { id: 'e'.repeat(32) });
+    expect((event.extra as { stack?: string }).stack).toContain('boom');
+    expect((event.exception as { values: Record<string, unknown>[] }).values[0]).not.toHaveProperty('stacktrace');
+  });
+
   it('writes an envelope with a header, an item header and the event', () => {
     const event = buildEvent(new Error('x'), {}, { id: 'd'.repeat(32), now: 0 });
-    const lines = buildEnvelope(event, 'abc123').trimEnd().split('\n');
+    const lines = buildEnvelope(event).trimEnd().split('\n');
     expect(lines).toHaveLength(3);
     expect(JSON.parse(lines[0]).event_id).toBe('d'.repeat(32));
     expect(JSON.parse(lines[1])).toEqual({ type: 'event', content_type: 'application/json' });

@@ -26,6 +26,12 @@ describe('telemetry', () => {
     expect((event.exception as { values: { value: string }[] }).values[0].value).toBe('boom');
   });
 
+  it('carries the stack in extra rather than an empty stacktrace', () => {
+    const event = buildEvent(new Error('boom'), {}, { id: 'e'.repeat(32) });
+    expect((event.extra as { stack?: string }).stack).toContain('boom');
+    expect((event.exception as { values: Record<string, unknown>[] }).values[0]).not.toHaveProperty('stacktrace');
+  });
+
   it('writes a three line envelope', () => {
     const event = buildEvent(new Error('x'), {}, { id: 'd'.repeat(32), now: 0 });
     const lines = buildEnvelope(event).trimEnd().split('\n');
