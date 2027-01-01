@@ -11,15 +11,29 @@ of the usual tricks are worth anything.
 
 **Cancel superseded pull-request runs.** A `concurrency` group keyed on
 workflow and ref, with `cancel-in-progress` only for `pull_request`. A
-push to `main` is a merge and keeps its own verdict; a second push to a
-branch means the first run is answering a question nobody is asking any
-more.
+second push to a branch means the first run is answering a question
+nobody is asking any more.
+
+What that does *not* mean: `cancel-in-progress: false` protects the run
+that is already executing, not one that is still queued - a newer push
+can still replace a pending run in the same group. For merges to `main`
+that is the behaviour we want, since two merges landing minutes apart do
+not need the earlier one's verdict re-litigated; if every merge ever
+needs its own untouched run, the fix is to put `github.sha` in the push
+group.
 
 **`workers: 4` for Playwright on CI.** The Playwright Docker image on a
 GitHub runner has four cores and the config asked for two, so half the
 runner sat idle for most of the suite. Retries stay at 0, deliberately:
 the point of raising parallelism is a faster honest answer, not a faster
 green.
+
+Four workers on four cores leaves no headroom, and the file to watch is
+`e2e/visual.spec.ts`: it is a screenshot loop, so it is the first place
+contention would show up as a diff that is really a timing artefact. If
+it starts flaking, pin that file to serial rather than dropping the
+global worker count - the other specs benefit from the parallelism and
+the screenshots do not.
 
 ## Not taken, and why
 
