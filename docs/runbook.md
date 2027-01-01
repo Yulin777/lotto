@@ -39,6 +39,9 @@ time, and say in the issue which step you reached:
 - **What the pg_net count does not cover:** `computeMatches` -> `sendNotifications` and
   `fetchDrawResults` -> `computeMatches` are Edge Function invokes, not pg_net sends. Their
   failures show up as the missing outcomes the same check tests for, and in the function logs.
+  A lost `computeMatches` invoke no longer strands a draw: its batches stay open in
+  `match_jobs` and `lotto-match-jobs-resume` posts it again within five minutes (#54). To see
+  what is owed: `select * from match_jobs where status in ('pending','running','failed');`.
 - A failed run also opens a GitHub issue labelled `pipeline-alert`
   (`scripts/ci/raisePipelineAlert.cjs`, the last step of the workflow). Later failures comment on
   that issue instead of opening another; close it once the cause is fixed.

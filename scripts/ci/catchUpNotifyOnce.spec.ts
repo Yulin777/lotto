@@ -15,13 +15,19 @@ describe('a catch-up notifies only for the newest draw (#108)', () => {
     expect(fetchDrawResults).toMatch(/body: \{ drawNumber, notify: shouldNotifyForDraw\(insertedDraws, drawNumber\) \}/);
   });
 
-  it('computeMatches honours notify:false on the final batch and on the empty batch', () => {
+  it('computeMatches stores notify on the plan, so every batch of the draw agrees', () => {
+    // The flag used to be carried by the self-invoke; it now lives on the job rows (#54),
+    // and the first plan's value is the one that sticks (migration 029).
     expect(computeMatches).toMatch(/const shouldNotify = notify !== false;/);
-    expect(computeMatches).toMatch(/if \(!hasMore && shouldNotify\)/);
-    expect(computeMatches).toMatch(/if \(offset > 0 && shouldNotify\)/);
+    expect(computeMatches).toMatch(/p_notify: shouldNotify/);
+    expect(computeMatches).toMatch(/p_batches: batches/);
   });
 
-  it('carries notify through the self-invoke so later batches agree', () => {
-    expect(computeMatches).toMatch(/body: JSON\.stringify\(\{ drawNumber, offset: offset \+ BATCH_SIZE, notify: shouldNotify \}\)/);
+  it('announces the draw only when the queue says every batch is done and the plan allows it', () => {
+    // One gate for every batch, including the empty draw: no separate final-batch path.
+    expect(computeMatches).toMatch(/const outcome = matchJobOutcome\(progress\);/);
+    expect(computeMatches).toMatch(/if \(outcome === 'notify'\)/);
+    expect(computeMatches).toMatch(/notify: progressRows\[0\]\.notify as boolean/);
+    expect(computeMatches).not.toMatch(/if \(!hasMore && shouldNotify\)/);
   });
 });
