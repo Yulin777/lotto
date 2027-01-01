@@ -4,11 +4,15 @@ import { join } from 'node:path';
 // #55 behavioral test: runs migration 014 on a throwaway Postgres and checks
 // what the retention job actually deletes, logs and exposes.
 // Skipped (with a message) where no Postgres is available, e.g. GitHub CI.
-const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, stop, psql, isolatedDatabase, dropIsolated } = require('./sqlTestDb.cjs');
 const migration = readFileSync(join(__dirname, '..', '..', 'supabase', 'migrations', '014_matches_retention.sql'), 'utf8');
 
 // Throws in CI when no database is available, instead of skipping (#127).
-const conn = requireConnection();
+// Its own database: these suites create the same tables and run in parallel (#127).
+const conn = (() => {
+  const base = requireConnection();
+  return base ? isolatedDatabase(base) : null;
+})();
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[matchesRetentionSql] no Postgres available; behavioral SQL test skipped');
 
@@ -45,7 +49,10 @@ maybe('matches retention job (#55), behavioral', () => {
     psql(conn, setup, 'lotto_ret');
     psql(conn, migration, 'lotto_ret');
   });
-  afterAll(() => stop());
+  afterAll(() => {
+    dropIsolated();
+    stop();
+  });
 
   it('deletes only rows older than 1 year and logs the run', () => {
     const deleted = psql(conn, 'select public.lotto_delete_old_matches();', 'lotto_ret');

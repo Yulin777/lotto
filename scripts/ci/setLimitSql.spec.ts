@@ -6,13 +6,17 @@ import { join } from 'node:path';
 // caller could insert rows directly. This runs the migration on a throwaway
 // Postgres and checks what the trigger actually does. Skipped locally when no
 // database is available; fails in CI, where one is (#127).
-const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, stop, psql, isolatedDatabase, dropIsolated } = require('./sqlTestDb.cjs');
 const migration = readFileSync(
   join(__dirname, '..', '..', 'supabase', 'migrations', '024_enforce_free_set_limit.sql'),
   'utf8',
 );
 
-const conn = requireConnection();
+// Its own database: these suites create the same tables and run in parallel (#127).
+const conn = (() => {
+  const base = requireConnection();
+  return base ? isolatedDatabase(base) : null;
+})();
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[setLimitSql] no Postgres available; behavioral SQL test skipped');
 
@@ -55,7 +59,10 @@ maybe('free set limit trigger (#35)', () => {
     psql(conn, migration);
   });
 
-  afterAll(() => stop());
+  afterAll(() => {
+    dropIsolated();
+    stop();
+  });
 
   it('allows ten sets for a user without a subscription', () => {
     expect(() => psql(conn, insert(FREE, 10))).not.toThrow();

@@ -4,13 +4,17 @@ import { join } from 'node:path';
 // #56 behavioral test: runs migrations 014 + 015 on a throwaway Postgres with a
 // minimal auth schema and seeded users, then checks exactly who gets deleted.
 // Skipped (with a message) where no Postgres is available, e.g. GitHub CI.
-const { requireConnection, stop, psql } = require('./sqlTestDb.cjs');
+const { requireConnection, stop, psql, isolatedDatabase, dropIsolated } = require('./sqlTestDb.cjs');
 const migDir = join(__dirname, '..', '..', 'supabase', 'migrations');
 const m014 = readFileSync(join(migDir, '014_matches_retention.sql'), 'utf8');
 const m015 = readFileSync(join(migDir, '015_cleanup_stale_anonymous_users.sql'), 'utf8');
 
 // Throws in CI when no database is available, instead of skipping (#127).
-const conn = requireConnection();
+// Its own database: these suites create the same tables and run in parallel (#127).
+const conn = (() => {
+  const base = requireConnection();
+  return base ? isolatedDatabase(base) : null;
+})();
 const maybe = conn ? describe : describe.skip;
 if (!conn) console.warn('[staleAnonymousCleanupSql] no Postgres available; behavioral SQL test skipped');
 
@@ -91,7 +95,10 @@ maybe('stale anonymous user cleanup (#56), behavioral', () => {
     psql(conn, m014, 'lotto_anon');
     psql(conn, m015, 'lotto_anon');
   });
-  afterAll(() => stop());
+  afterAll(() => {
+    dropIsolated();
+    stop();
+  });
 
   it('deletes only the stale guest, with its data, and keeps everyone else and their tokens', () => {
     expect(psql(conn, 'select public.lotto_delete_stale_anonymous_users();', 'lotto_anon')).toBe('1');
