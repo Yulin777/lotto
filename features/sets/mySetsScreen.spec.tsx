@@ -1,14 +1,24 @@
 import React from 'react';
 import { render as rtlRender, fireEvent } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from '@/design-system';
 import { MySetsScreen } from './mySetsScreen';
 import { useSetStore } from './setStore';
 import type { LottoSet } from '../../lib/types';
 
-// The screen's pin and delete writes are mutations, so it needs a query client (#101).
+// The screen's pin and delete writes are mutations, so it needs a query client (#101);
+// the delete sheet is the DS Sheet (DS-7), so it also needs the DS ThemeProvider
+// the app root supplies.
 const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
 const render = (ui: React.ReactElement) =>
-  rtlRender(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  rtlRender(
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider mode="light" onModeChange={jest.fn()}>
+        {ui}
+      </ThemeProvider>
+    </QueryClientProvider>,
+  );
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -90,6 +100,18 @@ beforeEach(() => {
 });
 
 describe('MySetsScreen', () => {
+  // Sheet subscribes to reduced-motion on mount; keep the read
+  // pending (flag unknown = no animation) so this suite stays
+  // act()-warning-free (DS-7 review).
+  beforeEach(() => {
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockImplementation(() => new Promise<boolean>(() => {}));
+    jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockImplementation(() => ({ remove: jest.fn() }) as never);
+  });
+  afterEach(() => jest.restoreAllMocks());
   it('shows empty state when no sets exist', () => {
     const { getByText } = render(<MySetsScreen />);
     expect(getByText('No sets yet')).toBeTruthy();

@@ -13,6 +13,7 @@ import * as BadgeStories from './Badge.stories';
 import * as ChipStories from './Chip.stories';
 import * as EmptyStateStories from './EmptyState.stories';
 import * as SkeletonStories from './Skeleton.stories';
+import * as SheetStories from './Sheet.stories';
 
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
@@ -49,6 +50,7 @@ const MODULES = [
   ['Badge', BadgeStories],
   ['EmptyState', EmptyStateStories],
   ['Skeleton', SkeletonStories],
+  ['Sheet', SheetStories],
 ] as const;
 
 const EXPECTED: Record<string, Record<string, number>> = {
@@ -109,6 +111,7 @@ const EXPECTED: Record<string, Record<string, number>> = {
   Badge: { Tones: 29, TonesDark: 29, TonesDarkRtl: 29 },
   EmptyState: { Variants: 14, VariantsDark: 14, VariantsDarkRtl: 14 },
   Skeleton: { Shapes: 9, ShapesDark: 9, ShapesDarkRtl: 9 },
+  Sheet: { Placements: 17, PlacementsDark: 17, PlacementsDarkRtl: 17 },
   Screen: { Default: 9, DefaultDark: 9, DefaultDarkRtl: 9, Scroll: 11, ScrollDarkRtl: 11, KeyboardAvoiding: 7, KeyboardAvoidingDark: 7 },
 };
 

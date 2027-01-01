@@ -1,13 +1,9 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import {
-  AccessibilityInfo,
-  Animated,
-  StyleSheet,
-  type StyleProp,
-} from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { Animated, StyleSheet, type StyleProp } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { radius, spacing } from '../tokens';
 import { SKELETON_STYLE_CLAMP, type SkeletonLayoutStyle } from './layoutStyle';
+import { useReduceMotion } from './useReduceMotion';
 
 export type SkeletonShape = 'rect' | 'circle' | 'pill';
 export type SkeletonDimension = number | `${number}%`;
@@ -41,60 +37,6 @@ const STATIC_OPACITY = 0.5;
 const sharedOpacity = new Animated.Value(PULSE_MIN_OPACITY);
 let animatedInstances = 0;
 let sharedLoop: Animated.CompositeAnimation | null = null;
-
-/**
- * Shared reduced-motion flag: one AccessibilityInfo subscription
- * for every instance. An event arriving before the initial async
- * read resolves wins — the stale promise result is ignored, so a
- * toggle-on during mount cannot be overwritten back to pulsing.
- */
-let reduceMotionFlag: boolean | null = null;
-const flagListeners = new Set<() => void>();
-let flagSubscription: { remove: () => void } | null = null;
-let flagGeneration = 0;
-
-function setReduceMotionFlag(value: boolean): void {
-  if (reduceMotionFlag === value) return;
-  reduceMotionFlag = value;
-  flagListeners.forEach((listener) => listener());
-}
-
-function subscribeReduceMotion(listener: () => void): () => void {
-  flagListeners.add(listener);
-  if (flagSubscription === null) {
-    const generation = ++flagGeneration;
-    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      // Ignore the initial read if an event already settled it, or
-      // if this subscription generation was torn down and replaced
-      // (unmount-all + remount) before the read resolved — a stale
-      // promise must not settle the fresh generation's flag.
-      if (generation === flagGeneration && reduceMotionFlag === null) {
-        setReduceMotionFlag(enabled);
-      }
-    });
-    flagSubscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReduceMotionFlag,
-    );
-  }
-  return () => {
-    flagListeners.delete(listener);
-    if (flagListeners.size === 0 && flagSubscription !== null) {
-      flagSubscription.remove();
-      flagSubscription = null;
-      reduceMotionFlag = null;
-      flagGeneration += 1;
-    }
-  };
-}
-
-function useReduceMotion(): boolean | null {
-  return useSyncExternalStore(
-    subscribeReduceMotion,
-    () => reduceMotionFlag,
-    () => null,
-  );
-}
 
 function acquirePulse(): () => void {
   animatedInstances += 1;

@@ -185,6 +185,24 @@ export const BADGE_OMITTED_STYLE_KEYS = [
 // spacing, internal arrangement/padding are primitive-owned.
 export const EMPTY_STATE_OMITTED_STYLE_KEYS = STACK_OMITTED_STYLE_KEYS;
 
+// Sheet is a Card-shaped surface in a Modal (DS-7), but placement
+// is the variant: Card's list plus the keys that would detach the
+// sheet from its bottom/center anchor or break the modal contract —
+// position/insets, zIndex (layers token, no magic stacking),
+// pointerEvents (taps falling through to the backdrop dismiss),
+// flex family and alignSelf (bottom sheet must stay full-bleed).
+// Margins and box dims stay caller layout for centered migrations
+// (maxWidth 310, width 300, minWidth 200); maxHeight is a prop, so
+// it is omitted here rather than silently overridden by the cap.
+export const SHEET_OMITTED_STYLE_KEYS = [
+  ...CARD_OMITTED_STYLE_KEYS,
+  'maxHeight', 'pointerEvents', 'position',
+  'top', 'bottom', 'left', 'right', 'start', 'end',
+  'inset', 'insetBlock', 'insetBlockStart', 'insetBlockEnd',
+  'insetInline', 'insetInlineStart', 'insetInlineEnd',
+  'zIndex', 'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf',
+] as const satisfies readonly (keyof ViewStyle)[];
+
 export const TEXT_OMITTED_STYLE_KEYS = [
   ...BORDER_KEYS, ...BACKGROUND_KEYS, ...EFFECT_KEYS, ...TEXT_TYPE_KEYS,
 ] as const satisfies readonly (keyof TextStyle)[];
@@ -218,6 +236,9 @@ export type BadgeLayoutStyle = Omit<ViewStyle, (typeof BADGE_OMITTED_STYLE_KEYS)
 export type SkeletonLayoutStyle = Omit<ViewStyle, (typeof SKELETON_OMITTED_STYLE_KEYS)[number]>;
 /** Layout escape hatch for EmptyState: identical to Stack's. */
 export type EmptyStateLayoutStyle = StackLayoutStyle;
+/** Layout escape hatch for Sheet: margins, box dims (not maxHeight
+ * — that is a prop), display, cursor. No placement keys. */
+export type SheetLayoutStyle = Omit<ViewStyle, (typeof SHEET_OMITTED_STYLE_KEYS)[number]>;
 
 /** Layout escape hatch for Text: margins, flex, box dims. */
 export type TextLayoutStyle = Omit<
@@ -249,3 +270,4 @@ export const CHIP_STYLE_CLAMP = BUTTON_STYLE_CLAMP;
 export const BADGE_STYLE_CLAMP = clampOf(BADGE_OMITTED_STYLE_KEYS);
 export const SKELETON_STYLE_CLAMP = clampOf(SKELETON_OMITTED_STYLE_KEYS);
 export const EMPTY_STATE_STYLE_CLAMP = STACK_STYLE_CLAMP;
+export const SHEET_STYLE_CLAMP = clampOf(SHEET_OMITTED_STYLE_KEYS);
