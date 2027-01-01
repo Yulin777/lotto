@@ -30,7 +30,24 @@ function scrubAuthParamsFromUrl() {
   // `pathname` is never empty in a browser (the minimum is "/"), so a fallback
   // literal here would only re-teach the root-relative path this avoids (#109).
   const path = window.location.pathname;
-  window.history.replaceState(null, '', path);
+  // Pass the router's own history state through. Writing `null` drops it, and
+  // expo-router's next sync then rebuilds the URL from its own location - which
+  // puts the tokens straight back into the address bar (#109, #270).
+  window.history.replaceState(window.history.state, '', path);
+}
+
+/**
+ * Scrub, then scrub again once the router has had its turn. The router syncs
+ * history on mount, so a single one-shot replace can be undone by a sync that
+ * was already scheduled; the second pass runs after it.
+ */
+function useScrubOnMount() {
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    scrubAuthParamsFromUrl();
+    const timer = setTimeout(scrubAuthParamsFromUrl, 0);
+    return () => clearTimeout(timer);
+  }, []);
 }
 
 /** Latest native deep link. getLinkingURL() is updated on Android warm resumes (onNewIntent). */
@@ -51,6 +68,7 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  useScrubOnMount();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Every failure also drops code/tokens from the address bar and history (web).
   const setError = (message: string | null) => {
@@ -194,6 +212,11 @@ export default function AuthCallbackScreen() {
           url = hookUrl ?? latestNativeLinkingUrl() ?? (await Linking.getInitialURL()) ?? '';
         }
         const params = parseAuthCallbackParams(url);
+        // Drop the tokens from the address bar as soon as they are read (#109).
+        // Every branch below can return early - and one of them now does on the
+        // bumped client - so a URL that is only scrubbed on the error path leaves
+        // someone else's tokens sitting in the bar and in history.
+        if (isWeb) scrubAuthParamsFromUrl();
         const paramError = callbackError(params);
 
         if (paramError && isIdentityAlreadyLinkedError(params)) {

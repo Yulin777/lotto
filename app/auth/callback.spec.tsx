@@ -58,7 +58,7 @@ Object.defineProperty(globalThis, 'sessionStorage', {
 });
 const assign = jest.fn();
 const replaceState = jest.fn();
-Object.defineProperty(globalThis, 'history', { configurable: true, value: { replaceState } });
+Object.defineProperty(globalThis, 'history', { configurable: true, value: { replaceState, state: { router: 'kept' } } });
 function setLocation(pathAndQuery: string) {
   Object.defineProperty(window, 'location', {
     configurable: true,
@@ -166,7 +166,7 @@ test('web: the scrub keeps a sub-path deployment inside the app (#109)', async (
   render(<AuthCallbackScreen />);
 
   expect(await screen.findByText('Nope')).toBeTruthy();
-  expect(replaceState).toHaveBeenCalledWith(null, '', '/lotto/auth/callback');
+  expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/lotto/auth/callback');
 });
 
 test('web: a successful callback leaves the destination to the router (#109)', async () => {
@@ -180,7 +180,7 @@ test('web: a successful callback leaves the destination to the router (#109)', a
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profile'));
   // The scrub is the security point: assert it ran with the current path, not
   // only that some other destination was not used (#109).
-  expect(replaceState).toHaveBeenCalledWith(null, '', '/lotto/auth/callback');
+  expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/lotto/auth/callback');
 });
 
 test('web: a failed callback scrubs code and tokens from the address bar', async () => {
@@ -188,5 +188,5 @@ test('web: a failed callback scrubs code and tokens from the address bar', async
   render(<AuthCallbackScreen />);
 
   expect(await screen.findByText('Nope')).toBeTruthy();
-  expect(replaceState).toHaveBeenCalledWith(null, '', '/auth/callback');
+  expect(replaceState).toHaveBeenCalledWith({ router: 'kept' }, '', '/auth/callback');
 });
