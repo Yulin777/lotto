@@ -6,6 +6,7 @@ const mockRequestPermissionsAsync = jest.fn();
 const mockGetExpoPushTokenAsync = jest.fn();
 const mockGetSession = jest.fn();
 const mockUpsert = jest.fn();
+const mockRpc = jest.fn();
 const mockDeleteEq = jest.fn();
 
 let mockDeleteResult: { data?: unknown; error: Error | null } = { data: [{ id: 'row-1' }], error: null };
@@ -47,6 +48,7 @@ jest.mock('@/lib/supabase', () => ({
     auth: {
       getSession: () => mockGetSession(),
     },
+    rpc: (...args: any[]) => mockRpc(...args),
     from: () => ({
       upsert: (...args: any[]) => mockUpsert(...args),
       delete: () => {
@@ -117,17 +119,20 @@ describe('notificationService', () => {
     expect(mockGetExpoPushTokenAsync).not.toHaveBeenCalled();
   });
 
-  it('fetches Expo push token and upserts to Supabase in standalone builds', async () => {
+  it('fetches the Expo push token and registers it through the RPC in standalone builds', async () => {
     mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' });
     mockGetExpoPushTokenAsync.mockResolvedValue({ data: 'ExponentPushToken[abc]' });
 
     const res = await registerForPushNotifications();
     expect(res).toEqual({ granted: true, token: 'ExponentPushToken[abc]' });
     expect(mockGetExpoPushTokenAsync).toHaveBeenCalledWith({ projectId: 'proj-123' });
-    expect(mockUpsert).toHaveBeenCalledWith(
-      { user_id: 'user-1', token: 'ExponentPushToken[abc]', platform: 'android' },
-      { onConflict: 'user_id,token' },
-    );
+    // The RPC, not a table upsert: a device token belongs to one account, and the function
+    // moves it off the previous one (#49). A plain upsert fails on the unique index instead.
+    expect(mockRpc).toHaveBeenCalledWith('lotto_register_push_token', {
+      p_token: 'ExponentPushToken[abc]',
+      p_platform: 'android',
+    });
+    expect(mockUpsert).not.toHaveBeenCalled();
   });
 
   it('handles push token fetch failure gracefully without throwing', async () => {
