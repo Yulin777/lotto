@@ -15,6 +15,7 @@ import {
 } from '@/features/auth/signInScreen';
 import { useTheme } from '@/lib/theme';
 import { scrubAuthParamsFromUrl } from '@/lib/authCallbackUrl';
+import { useCallbackScrub } from '@/features/auth/useCallbackScrub';
 import { useTranslation } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
 
@@ -39,6 +40,7 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  useCallbackScrub();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Every failure also drops code/tokens from the address bar and history (web).
   const setError = (message: string | null) => {
