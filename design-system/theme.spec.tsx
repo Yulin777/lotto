@@ -8,7 +8,7 @@ function Probe() {
   const t = useTheme();
   return (
     <Text testID="probe">
-      {JSON.stringify({ mode: t.mode, scheme: t.resolvedScheme, isDark: t.isDark, bg: t.colors.bg, md: t.spacing.md })}
+      {JSON.stringify({ mode: t.mode, scheme: t.resolvedScheme, isDark: t.isDark, direction: t.direction, isRtl: t.isRtl, bg: t.colors.bg, md: t.spacing.md })}
     </Text>
   );
 }
@@ -28,7 +28,7 @@ describe('design-system ThemeProvider', () => {
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
     const { getByTestId, rerender } = renderWith('light');
     expect(JSON.parse(getByTestId('probe').props.children)).toEqual({
-      mode: 'light', scheme: 'light', isDark: false, bg: lightColors.bg, md: 12,
+      mode: 'light', scheme: 'light', isDark: false, direction: 'ltr', isRtl: false, bg: lightColors.bg, md: 12,
     });
     rerender(
       <ThemeProvider mode="dark" onModeChange={jest.fn()}>
@@ -45,6 +45,17 @@ describe('design-system ThemeProvider', () => {
     const { getByTestId } = renderWith('system');
     expect(JSON.parse(getByTestId('probe').props.children)).toMatchObject({
       mode: 'system', scheme: 'dark', isDark: true,
+    });
+  });
+
+  it('exposes the injected direction (DS-2); defaults to ltr', () => {
+    const { getByTestId } = render(
+      <ThemeProvider mode="light" onModeChange={jest.fn()} direction="rtl">
+        <Probe />
+      </ThemeProvider>,
+    );
+    expect(JSON.parse(getByTestId('probe').props.children)).toMatchObject({
+      direction: 'rtl', isRtl: true,
     });
   });
 

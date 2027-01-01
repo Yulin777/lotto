@@ -7,6 +7,7 @@
 import { useColorScheme } from 'react-native';
 import { DefaultTheme, DarkTheme, type Theme as NavTheme } from '@react-navigation/native';
 import { useUIStore } from '@/features/ui/uiStore';
+import { isRTL, normalizeLanguage } from './i18n';
 import {
   darkColors,
   iconSizes,
@@ -52,17 +53,21 @@ export function useTheme(): Theme {
   const fromProvider = useThemeIfProvided();
   const mode = useUIStore((s) => s.colorScheme);
   const setMode = useUIStore((s) => s.setColorScheme);
+  const language = useUIStore((s) => s.language);
   const systemScheme = useColorScheme();
 
   if (fromProvider) return fromProvider;
 
   const resolvedScheme = mode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : mode;
   const isDark = resolvedScheme === 'dark';
+  const rtl = isRTL(normalizeLanguage(language));
   return {
     mode,
     setMode,
     resolvedScheme,
     isDark,
+    direction: rtl ? 'rtl' : 'ltr',
+    isRtl: rtl,
     colors: isDark ? darkColors : lightColors,
     spacing,
     radius,

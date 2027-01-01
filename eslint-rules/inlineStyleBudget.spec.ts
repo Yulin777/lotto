@@ -71,6 +71,76 @@ describe('lotto/inline-style-budget', () => {
     expect(lint(`const A = ({s}) => <View style={s ?? { ${props(6)} }} />;`)).toHaveLength(1);
   });
 
+  it('counts objects returned from a Pressable style function', () => {
+    expect(
+      lint(`const A = () => <Pressable style={({ pressed }) => [styles.base, { ${props(9)} }]} />;`),
+    ).toHaveLength(1);
+    expect(
+      lint(`const A = () => <Pressable style={({ pressed }) => ({ ${props(5)} })} />;`),
+    ).toHaveLength(1);
+    expect(
+      lint(
+        `const A = () => <Pressable style={({ pressed }) => { return [styles.base, { ${props(6)} }]; }} />;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      lint(`const A = () => <Pressable style={({ pressed }) => [styles.base, { ${props(4)} }]} />;`),
+    ).toHaveLength(0);
+    expect(
+      lint('const A = () => <Pressable style={({ pressed }) => [styles.base, pressed && styles.pressed]} />;'),
+    ).toHaveLength(0);
+  });
+
+  it('counts returns nested in if/try/switch blocks of a style function', () => {
+    // Positive controls (#229 round 2): both shapes probe-evaded the
+    // top-level-returns-only counting with 0 reports.
+    expect(
+      lint(
+        `const A = () => <Pressable style={({ pressed }) => { if (pressed) return { ${props(9)} }; return {}; }} />;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      lint(
+        `const A = () => <Pressable style={({ pressed }) => { try { return { ${props(9)} }; } catch { return {}; } }} />;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      lint(
+        `const A = () => <Pressable style={({ pressed }) => { switch (pressed) { case true: return { ${props(9)} }; default: return {}; } }} />;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      lint(
+        `const A = () => <Pressable style={({ pressed }) => { if (pressed) return { ${props(4)} }; return {}; }} />;`,
+      ),
+    ).toHaveLength(0);
+  });
+
+  it('resolves same-function variable returns in a style function', () => {
+    expect(
+      lint(`const A = () => <Pressable style={({ pressed }) => { const s = { ${props(9)} }; return s; }} />;`),
+    ).toHaveLength(1);
+    expect(
+      lint(
+        `const A = () => <Pressable style={({ pressed }) => { const s = { ${props(9)} }; return [styles.base, s]; }} />;`,
+      ),
+    ).toHaveLength(1);
+    // Branch assignment: the large binding counts, not the small one.
+    expect(
+      lint(
+        `const A = () => <Pressable style={({ pressed }) => { let s = {}; if (pressed) s = { ${props(9)} }; return s; }} />;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      lint(`const A = () => <Pressable style={({ pressed }) => { const s = { ${props(4)} }; return s; }} />;`),
+    ).toHaveLength(0);
+    // Unresolvable references are still not guessed at.
+    expect(lint('const A = () => <Pressable style={({ pressed }) => styles.base} />;')).toHaveLength(0);
+    expect(
+      lint('const A = ({s}) => <Pressable style={({ pressed }) => { return s; }} />;'),
+    ).toHaveLength(0);
+  });
+
   it('cannot see the size of a reference, so it does not guess', () => {
     expect(lint('const A = ({s}) => <View style={s} />;')).toHaveLength(0);
     expect(lint('const A = () => <View style={styles.card} />;')).toHaveLength(0);

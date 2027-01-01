@@ -1,0 +1,117 @@
+import { render } from '@testing-library/react-native';
+import * as ButtonStories from './Button.stories';
+import * as IconStories from './Icon.stories';
+import * as IconButtonStories from './IconButton.stories';
+import * as TextStories from './Text.stories';
+
+/**
+ * Render-smoke for every story export (DS-2 review, #229): stories are
+ * not runnable in a catalog until DS-4 (#212), so this spec is what
+ * proves each one renders — decorator composition, provider wiring and
+ * CSF shape included — instead of failing first in Storybook.
+ *
+ * Coverage is pinned, not just rendered (#229 round 2): the exact story
+ * name set per module and the exact rendered host-node count per story.
+ * Dropping a variant/size/state from a story's matrix array shrinks the
+ * node count and fails here; adding coverage updates the pin
+ * deliberately, in the same diff.
+ */
+const MODULES = [
+  ['Text', TextStories],
+  ['Icon', IconStories],
+  ['Button', ButtonStories],
+  ['IconButton', IconButtonStories],
+] as const;
+
+const EXPECTED: Record<string, Record<string, number>> = {
+  Text: {
+    Variants: 9,
+    VariantsDark: 9,
+    VariantsDarkRtl: 9,
+    Tones: 9,
+    TonesDark: 9,
+    TonesDarkRtl: 9,
+    AlignLtr: 4,
+    AlignRtl: 4,
+    AlignDarkRtl: 4,
+    Nested: 6,
+    NestedDarkRtl: 6,
+  },
+  Icon: {
+    AllSizes: 14,
+    AllSizesDark: 14,
+    AllTones: 32,
+    AllTonesDark: 32,
+    AllTonesDarkRtl: 32,
+    DirectionalLtr: 10,
+    DirectionalRtl: 10,
+    DirectionalDarkRtl: 10,
+  },
+  Button: {
+    Variants: 9,
+    VariantsDark: 9,
+    VariantsDarkRtl: 9,
+    Sizes: 7,
+    SizesDark: 7,
+    AllStates: 25,
+    AllStatesDark: 25,
+    AllStatesDarkRtl: 25,
+    IconSlots: 34,
+    IconSlotsRtl: 34,
+    IconSlotsDarkRtl: 34,
+  },
+  IconButton: {
+    Variants: 25,
+    VariantsDark: 25,
+    VariantsDarkRtl: 25,
+    Sizes: 19,
+    SizesDark: 19,
+    AllStates: 33,
+    AllStatesDark: 33,
+    AllStatesDarkRtl: 33,
+    DirectionalLtr: 6,
+    DirectionalRtl: 6,
+    DirectionalDarkRtl: 6,
+  },
+};
+
+interface StoryShape {
+  render: React.ComponentType;
+  decorators: ((Story: React.ComponentType) => React.ReactElement)[];
+}
+
+type JsonNode = { children?: (JsonNode | string)[] | null } | null;
+function hostNodeCount(node: JsonNode | JsonNode[]): number {
+  if (!node) return 0;
+  if (Array.isArray(node)) return node.reduce((sum, child) => sum + hostNodeCount(child), 0);
+  const children = (node.children ?? []).filter(
+    (child): child is JsonNode => typeof child !== 'string',
+  );
+  return 1 + hostNodeCount(children);
+}
+
+describe('design-system stories render smoke', () => {
+  for (const [name, mod] of MODULES) {
+    const stories = Object.entries(mod).filter(([key]) => key !== 'default') as [
+      string,
+      StoryShape,
+    ][];
+    it(`${name} story set covers the pinned variant/state matrix`, () => {
+      expect(stories.map(([key]) => key).sort()).toEqual(Object.keys(EXPECTED[name]).sort());
+      for (const [, story] of stories) {
+        expect(typeof story.render).toBe('function');
+        expect(story.decorators).toHaveLength(1);
+      }
+    });
+    it.each(stories.map(([key, story]) => [key, story] as const))(
+      `${name} story %s renders its full matrix`,
+      (key, story) => {
+        const Decorator = story.decorators[0];
+        const { toJSON, unmount } = render(Decorator(story.render));
+        expect(toJSON()).not.toBeNull();
+        expect(hostNodeCount(toJSON() as JsonNode)).toBe(EXPECTED[name][key]);
+        unmount();
+      },
+    );
+  }
+});

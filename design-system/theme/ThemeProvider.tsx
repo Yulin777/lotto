@@ -23,12 +23,20 @@ import {
 /** User-selected mode. Injected by the app; the DS owns no store (DS-1). */
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedScheme = 'light' | 'dark';
+/**
+ * Layout direction, injected like mode (DS-2, #210): the app drives RTL
+ * from language via a `direction` style, not I18nManager, so primitives
+ * cannot read it from the platform. The DS owns no i18n state.
+ */
+export type Direction = 'ltr' | 'rtl';
 
 export interface Theme {
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
   resolvedScheme: ResolvedScheme;
   isDark: boolean;
+  direction: Direction;
+  isRtl: boolean;
   colors: ThemeColors;
   spacing: Spacing;
   radius: Radius;
@@ -45,10 +53,12 @@ export interface ThemeProviderProps {
   /** Injected mode, e.g. from the app's UI store. DS never imports it. */
   mode: ThemeMode;
   onModeChange: (mode: ThemeMode) => void;
+  /** Injected layout direction, e.g. from the app's language. Default ltr. */
+  direction?: Direction;
   children: ReactNode;
 }
 
-export function ThemeProvider({ mode, onModeChange, children }: ThemeProviderProps) {
+export function ThemeProvider({ mode, onModeChange, direction = 'ltr', children }: ThemeProviderProps) {
   const systemScheme = useColorScheme();
   const value = useMemo<Theme>(() => {
     const resolvedScheme: ResolvedScheme =
@@ -59,6 +69,8 @@ export function ThemeProvider({ mode, onModeChange, children }: ThemeProviderPro
       setMode: onModeChange,
       resolvedScheme,
       isDark,
+      direction,
+      isRtl: direction === 'rtl',
       colors: isDark ? darkColors : lightColors,
       spacing,
       radius,
@@ -68,7 +80,7 @@ export function ThemeProvider({ mode, onModeChange, children }: ThemeProviderPro
       layers,
       iconSizes,
     };
-  }, [mode, onModeChange, systemScheme]);
+  }, [mode, onModeChange, direction, systemScheme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
