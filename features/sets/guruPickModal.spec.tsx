@@ -107,72 +107,72 @@ describe('GuruPickModal', () => {
     };
   });
 
-  it('disables Generate and Generate 20 when no filters are active', () => {
-    const { getByLabelText } = render(<GuruPickModal />);
+  it('disables Generate and Generate 20 when no filters are active', async () => {
+    const { getByLabelText } = await render(<GuruPickModal />);
     expect(getByLabelText('Generate set with filters').props.accessibilityState?.disabled).toBe(true);
     expect(getByLabelText('Generate 20 sets').props.accessibilityState?.disabled).toBe(true);
   });
 
-  it('takes the free limits from the shared entitlement constants', () => {
+  it('takes the free limits from the shared entitlement constants', async () => {
     // The module is mocked above, so read the real constants the screen imports.
     const { FREE_SET_LIMIT, FREE_SMART_PICKS_PER_WEEK } = jest.requireActual('@/lib/entitlements');
     expect(FREE_SET_LIMIT).toBe(10);
     expect(FREE_SMART_PICKS_PER_WEEK).toBe(3);
 
     mockEntitlements = { ...mockEntitlements, canSaveSet: false, setCount: FREE_SET_LIMIT };
-    const { getAllByText } = render(<GuruPickModal />);
+    const { getAllByText } = await render(<GuruPickModal />);
 
     expect(getAllByText(new RegExp(`${FREE_SET_LIMIT}`)).length).toBeGreaterThan(0);
   });
 
-  it('renders the shared filter catalogue instead of its own copy of the cards', () => {
-    const { UNSAFE_getAllByType } = render(<GuruPickModal />);
+  it('renders the shared filter catalogue instead of its own copy of the cards', async () => {
+    const { UNSAFE_getAllByType } = await render(<GuruPickModal />);
 
     expect(UNSAFE_getAllByType(GuruFilterCards)).toHaveLength(1);
   });
 
-  it('never blocks Generate while the draws are still loading (#159)', () => {
+  it('never blocks Generate while the draws are still loading (#159)', async () => {
     // Waiting on history used to disable the button, which is the trade-off Ivan called
     // wrong: the filters work off cached or bundled draws, so there is no reason to make
     // the user wait.
     mockDrawsLoading = true;
     useFilterStore.getState().setFrequencyBias({ enabled: true, value: 0.5 });
-    const { getByLabelText } = render(<GuruPickModal />);
+    const { getByLabelText } = await render(<GuruPickModal />);
     expect(getByLabelText('Generate set with filters').props.accessibilityState?.disabled).toBe(false);
     expect(getByLabelText('Generate 20 sets').props.accessibilityState?.disabled).toBe(false);
     mockDrawsLoading = false;
   });
 
-  it('generates a set, records usage, and saves to setStore', () => {
+  it('generates a set, records usage, and saves to setStore', async () => {
     useFilterStore.getState().setOddEvenRatio('3:3');
-    const { getByLabelText } = render(<GuruPickModal />);
+    const { getByLabelText } = await render(<GuruPickModal />);
 
-    fireEvent.press(getByLabelText('Generate set with filters'));
+    await fireEvent.press(getByLabelText('Generate set with filters'));
     expect(mockRecordUsage).toHaveBeenCalledTimes(1);
 
-    fireEvent.press(getByLabelText('Save generated set'));
+    await fireEvent.press(getByLabelText('Save generated set'));
     expect(useSetStore.getState().sets).toHaveLength(1);
     expect(useSetStore.getState().sets[0].source).toBe('smart_pick');
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  it('disables Re-generate when smart pick limit is reached after generating', () => {
+  it('disables Re-generate when smart pick limit is reached after generating', async () => {
     useFilterStore.getState().setOddEvenRatio('3:3');
-    const { getByLabelText, rerender } = render(<GuruPickModal />);
+    const { getByLabelText, rerender } = await render(<GuruPickModal />);
 
-    fireEvent.press(getByLabelText('Generate set with filters'));
+    await fireEvent.press(getByLabelText('Generate set with filters'));
 
     mockEntitlements = {
       ...mockEntitlements,
       canSmartPick: false,
       gateReason: '3/3 free Guru Picks used this week',
     };
-    rerender(<GuruPickModal />);
+    await rerender(<GuruPickModal />);
 
     expect(getByLabelText('Re-generate set').props.accessibilityState?.disabled).toBe(true);
   });
 
-  it('shows set limit notice and disables Save Set when set limit is reached', () => {
+  it('shows set limit notice and disables Save Set when set limit is reached', async () => {
     useFilterStore.getState().setOddEvenRatio('3:3');
     mockEntitlements = {
       ...mockEntitlements,
@@ -180,18 +180,18 @@ describe('GuruPickModal', () => {
       setCount: 10,
       setLimit: 10,
     };
-    const { getByLabelText, getByText } = render(<GuruPickModal />);
+    const { getByLabelText, getByText } = await render(<GuruPickModal />);
 
-    fireEvent.press(getByLabelText('Generate set with filters'));
+    await fireEvent.press(getByLabelText('Generate set with filters'));
     expect(getByText(/Set limit reached \(10\/10\)/)).toBeTruthy();
     expect(getByLabelText('Save generated set').props.accessibilityState?.disabled).toBe(true);
   });
 
-  it('generates 20 bulk sets and navigates to bulkReview', () => {
+  it('generates 20 bulk sets and navigates to bulkReview', async () => {
     useFilterStore.getState().setOddEvenRatio('3:3');
-    const { getByLabelText } = render(<GuruPickModal />);
+    const { getByLabelText } = await render(<GuruPickModal />);
 
-    fireEvent.press(getByLabelText('Generate 20 sets'));
+    await fireEvent.press(getByLabelText('Generate 20 sets'));
     expect(mockRecordUsage).toHaveBeenCalledTimes(1);
     expect(useBulkStore.getState().sets.length).toBeGreaterThan(0);
     expect(mockPush).toHaveBeenCalledWith('/modal/bulkReview');

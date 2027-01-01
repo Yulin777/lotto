@@ -17,20 +17,20 @@ describe('EmptyState', () => {
     mockNavigate.mockClear();
   });
 
-  it('renders empty state message', () => {
-    const { getByText } = render(<EmptyState />);
+  it('renders empty state message', async () => {
+    const { getByText } = await render(<EmptyState />);
     expect(getByText('No sets yet')).toBeTruthy();
     expect(getByText('Tap Quick Pick or choose your own numbers to build your first set.')).toBeTruthy();
   });
 
-  it('renders CTA button', () => {
-    const { getByText } = render(<EmptyState />);
+  it('renders CTA button', async () => {
+    const { getByText } = await render(<EmptyState />);
     expect(getByText('Go to Build')).toBeTruthy();
   });
 
-  it('navigates to Build tab on CTA press', () => {
-    const { getByText } = render(<EmptyState />);
-    fireEvent.press(getByText('Go to Build'));
+  it('navigates to Build tab on CTA press', async () => {
+    const { getByText } = await render(<EmptyState />);
+    await fireEvent.press(getByText('Go to Build'));
     expect(mockNavigate).toHaveBeenCalledWith('/(tabs)');
   });
 });

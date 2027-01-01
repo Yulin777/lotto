@@ -128,7 +128,7 @@ describe('useSyncSets cross-account sync', () => {
     useSetStore.setState({ sets: [anonSet, anonSetNoOwner] });
     useUser('google-2', false);
 
-    const { result } = renderHook(() => useSyncSets());
+    const { result } = await renderHook(() => useSyncSets());
     await waitFor(() => expect(result.current.status).toBe('synced'));
 
     const local = useSetStore.getState().sets;
@@ -154,7 +154,7 @@ describe('useSyncSets cross-account sync', () => {
     useSetStore.setState({ sets: [local] });
     useUser('google-2', false);
 
-    const { result } = renderHook(() => useSyncSets());
+    const { result } = await renderHook(() => useSyncSets());
     await waitFor(() => expect(result.current.status).toBe('synced'));
 
     expect(db).toEqual([expect.objectContaining({ id: 'same-1', user_id: 'google-2' })]);
@@ -163,7 +163,7 @@ describe('useSyncSets cross-account sync', () => {
 
   it('syncs when the signed-in user id changes', async () => {
     useUser('anon-1', true);
-    const { result } = renderHook(() => useSyncSets());
+    const { result } = await renderHook(() => useSyncSets());
     await waitFor(() => expect(result.current.status).toBe('synced'));
 
     const anonSet = makeSet({ id: 'anon-set-1', userId: 'anon-1' });

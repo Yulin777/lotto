@@ -42,9 +42,9 @@ beforeEach(() => {
 
 test('pinning flips the store immediately and writes remotely', async () => {
   mockUpdatePinRemote.mockResolvedValue({ ok: true, userId: 'user-1' });
-  const { result } = renderHook(() => useTogglePin(), { wrapper });
+  const { result } = await renderHook(() => useTogglePin(), { wrapper });
 
-  act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
+  await act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
 
   expect(useSetStore.getState().sets[0].isPinned).toBe(true);
   await waitFor(() => expect(mockUpdatePinRemote).toHaveBeenCalledWith('set-1', true));
@@ -53,9 +53,9 @@ test('pinning flips the store immediately and writes remotely', async () => {
 test('a failed pin puts the store back and tells the user', async () => {
   mockUpdatePinRemote.mockResolvedValue({ ok: false, reason: 'failed', message: 'offline' });
   const alertSpy = jest.spyOn(Alert, 'alert');
-  const { result } = renderHook(() => useTogglePin(), { wrapper });
+  const { result } = await renderHook(() => useTogglePin(), { wrapper });
 
-  act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
+  await act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
 
   await waitFor(() => expect(alertSpy).toHaveBeenCalled());
   expect(useSetStore.getState().sets[0].isPinned).toBe(false);
@@ -65,9 +65,9 @@ test('a failed pin puts the store back and tells the user', async () => {
 test('no session is not an error: the set stays local without an alert', async () => {
   mockUpdatePinRemote.mockResolvedValue({ ok: false, reason: 'no-session', message: 'no authenticated user' });
   const alertSpy = jest.spyOn(Alert, 'alert');
-  const { result } = renderHook(() => useTogglePin(), { wrapper });
+  const { result } = await renderHook(() => useTogglePin(), { wrapper });
 
-  act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
+  await act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
 
   await waitFor(() => expect(mockUpdatePinRemote).toHaveBeenCalled());
   expect(alertSpy).not.toHaveBeenCalled();
@@ -76,9 +76,9 @@ test('no session is not an error: the set stays local without an alert', async (
 
 test('deleting removes the set and its tombstone travels with it', async () => {
   mockDeleteSetRemote.mockResolvedValue({ ok: true, userId: 'user-1' });
-  const { result } = renderHook(() => useDeleteSet(), { wrapper });
+  const { result } = await renderHook(() => useDeleteSet(), { wrapper });
 
-  act(() => result.current.mutate(set()));
+  await act(() => result.current.mutate(set()));
 
   expect(useSetStore.getState().sets).toHaveLength(0);
   expect(useSetStore.getState().pendingDeletes).toEqual(['set-1']);
@@ -88,9 +88,9 @@ test('deleting removes the set and its tombstone travels with it', async () => {
 test('a failed delete restores the set and drops the tombstone', async () => {
   mockDeleteSetRemote.mockResolvedValue({ ok: false, reason: 'failed', message: 'offline' });
   const alertSpy = jest.spyOn(Alert, 'alert');
-  const { result } = renderHook(() => useDeleteSet(), { wrapper });
+  const { result } = await renderHook(() => useDeleteSet(), { wrapper });
 
-  act(() => result.current.mutate(set()));
+  await act(() => result.current.mutate(set()));
 
   await waitFor(() => expect(alertSpy).toHaveBeenCalled());
   expect(useSetStore.getState().sets).toHaveLength(1);
@@ -101,9 +101,9 @@ test('a failed delete restores the set and drops the tombstone', async () => {
 test('an offline pin keeps the local change instead of reverting it', async () => {
   mockUpdatePinRemote.mockResolvedValue({ ok: false, reason: 'offline', message: 'network request failed' });
   const alertSpy = jest.spyOn(Alert, 'alert');
-  const { result } = renderHook(() => useTogglePin(), { wrapper });
+  const { result } = await renderHook(() => useTogglePin(), { wrapper });
 
-  act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
+  await act(() => result.current.mutate({ id: 'set-1', isPinned: true }));
 
   await waitFor(() => expect(mockUpdatePinRemote).toHaveBeenCalled());
   expect(useSetStore.getState().sets[0].isPinned).toBe(true);
@@ -113,9 +113,9 @@ test('an offline pin keeps the local change instead of reverting it', async () =
 test('an offline delete keeps the tombstone instead of resurrecting the set', async () => {
   mockDeleteSetRemote.mockResolvedValue({ ok: false, reason: 'offline', message: 'network request failed' });
   const alertSpy = jest.spyOn(Alert, 'alert');
-  const { result } = renderHook(() => useDeleteSet(), { wrapper });
+  const { result } = await renderHook(() => useDeleteSet(), { wrapper });
 
-  act(() => result.current.mutate(set()));
+  await act(() => result.current.mutate(set()));
 
   await waitFor(() => expect(mockDeleteSetRemote).toHaveBeenCalledWith('set-1'));
   // The sync engine owns the write from here: the set stays gone locally and the
@@ -128,9 +128,9 @@ test('an offline delete keeps the tombstone instead of resurrecting the set', as
 test('two quick pins each land on the value the user asked for', async () => {
   mockUpdatePinRemote.mockResolvedValue({ ok: false, reason: 'failed', message: 'denied' });
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  const { result } = renderHook(() => useTogglePin(), { wrapper });
+  const { result } = await renderHook(() => useTogglePin(), { wrapper });
 
-  act(() => {
+  await act(() => {
     result.current.mutate({ id: 'set-1', isPinned: true });
     result.current.mutate({ id: 'set-1', isPinned: false });
   });

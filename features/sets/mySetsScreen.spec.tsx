@@ -112,58 +112,58 @@ describe('MySetsScreen', () => {
       .mockImplementation(() => ({ remove: jest.fn() }) as never);
   });
   afterEach(() => jest.restoreAllMocks());
-  it('shows empty state when no sets exist', () => {
-    const { getByText } = render(<MySetsScreen />);
+  it('shows empty state when no sets exist', async () => {
+    const { getByText } = await render(<MySetsScreen />);
     expect(getByText('No sets yet')).toBeTruthy();
   });
 
-  it('renders set cards when sets exist', () => {
+  it('renders set cards when sets exist', async () => {
     useSetStore.setState({ sets: [mockSet] });
-    const { getByText } = render(<MySetsScreen />);
+    const { getByText } = await render(<MySetsScreen />);
     expect(getByText('Manual')).toBeTruthy();
     expect(getByText('Apr 6, 2026')).toBeTruthy();
   });
 
-  it('shows count badge when sets exist', () => {
+  it('shows count badge when sets exist', async () => {
     useSetStore.setState({ sets: [mockSet, mockSet2] });
-    const { getByText } = render(<MySetsScreen />);
+    const { getByText } = await render(<MySetsScreen />);
     expect(getByText('2 saved')).toBeTruthy();
   });
 
-  it('toggles pin on context menu pin action', () => {
+  it('toggles pin on context menu pin action', async () => {
     useSetStore.setState({ sets: [mockSet] });
-    const { getByA11yHint, getByText } = render(<MySetsScreen />);
-    fireEvent(getByA11yHint('Long press for options'), 'longPress');
-    fireEvent.press(getByText('Pin to top'));
+    const { getByA11yHint, getByText } = await render(<MySetsScreen />);
+    await fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    await fireEvent.press(getByText('Pin to top'));
     expect(useSetStore.getState().sets[0].isPinned).toBe(true);
   });
 
-  it('opens delete confirmation on context menu delete action', () => {
+  it('opens delete confirmation on context menu delete action', async () => {
     useSetStore.setState({ sets: [mockSet] });
-    const { getByA11yHint, getByText } = render(<MySetsScreen />);
-    fireEvent(getByA11yHint('Long press for options'), 'longPress');
-    fireEvent.press(getByText('Delete'));
+    const { getByA11yHint, getByText } = await render(<MySetsScreen />);
+    await fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    await fireEvent.press(getByText('Delete'));
     expect(getByText('Delete this set?')).toBeTruthy();
   });
 
-  it('removes set on delete confirmation', () => {
+  it('removes set on delete confirmation', async () => {
     useSetStore.setState({ sets: [mockSet] });
-    const { getByA11yHint, getAllByText } = render(<MySetsScreen />);
-    fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    const { getByA11yHint, getAllByText } = await render(<MySetsScreen />);
+    await fireEvent(getByA11yHint('Long press for options'), 'longPress');
     // First "Delete" is in context menu, second appears in confirmation sheet
     const deleteButtons = getAllByText('Delete');
-    fireEvent.press(deleteButtons[0]); // context menu delete
+    await fireEvent.press(deleteButtons[0]); // context menu delete
     // Now confirmation sheet is showing
-    fireEvent.press(getAllByText('Delete')[0]); // confirm delete
+    await fireEvent.press(getAllByText('Delete')[0]); // confirm delete
     expect(useSetStore.getState().sets).toHaveLength(0);
   });
 
-  it('cancels delete confirmation without removing', () => {
+  it('cancels delete confirmation without removing', async () => {
     useSetStore.setState({ sets: [mockSet] });
-    const { getByA11yHint, getByText, getAllByText } = render(<MySetsScreen />);
-    fireEvent(getByA11yHint('Long press for options'), 'longPress');
-    fireEvent.press(getAllByText('Delete')[0]); // open confirmation
-    fireEvent.press(getByText('Cancel'));
+    const { getByA11yHint, getByText, getAllByText } = await render(<MySetsScreen />);
+    await fireEvent(getByA11yHint('Long press for options'), 'longPress');
+    await fireEvent.press(getAllByText('Delete')[0]); // open confirmation
+    await fireEvent.press(getByText('Cancel'));
     expect(useSetStore.getState().sets).toHaveLength(1);
   });
 });

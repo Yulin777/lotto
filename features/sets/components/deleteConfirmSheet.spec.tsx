@@ -6,8 +6,8 @@ import { DeleteConfirmSheet } from './deleteConfirmSheet';
 
 // The DS Sheet reads the strict DS ThemeProvider (app root provides
 // it); bare renders no longer fall back through the lib/theme shim.
-function renderSheet(ui: React.ReactElement, mode: 'light' | 'dark' = 'light') {
-  return render(
+async function renderSheet(ui: React.ReactElement, mode: 'light' | 'dark' = 'light') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()}>
       {ui}
     </ThemeProvider>,
@@ -32,16 +32,16 @@ describe('DeleteConfirmSheet', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('renders heading and body text when visible', () => {
-    const { getByText } = renderSheet(
+  it('renders heading and body text when visible', async () => {
+    const { getByText } = await renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />,
     );
     expect(getByText('Delete this set?')).toBeTruthy();
     expect(getByText("This action cannot be undone.")).toBeTruthy();
   });
 
-  it('runs on the DS Sheet shell with pre-migration parity values (DS-7)', () => {
-    const { getByTestId } = renderSheet(
+  it('runs on the DS Sheet shell with pre-migration parity values (DS-7)', async () => {
+    const { getByTestId } = await renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />,
     );
     const backdrop = flat(getByTestId('delete-sheet-backdrop'));
@@ -62,8 +62,8 @@ describe('DeleteConfirmSheet', () => {
     expect(content.paddingBottom).toBe(34);
   });
 
-  it('dark shell parity: dark overlay/surface/border, same geometry', () => {
-    const { getByTestId } = renderSheet(
+  it('dark shell parity: dark overlay/surface/border, same geometry', async () => {
+    const { getByTestId } = await renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />,
       'dark',
     );
@@ -78,12 +78,12 @@ describe('DeleteConfirmSheet', () => {
     expect(content.paddingBottom).toBe(34);
   });
 
-  it('content is DS Text/Button with the DS-9 token values, light and dark (#217)', () => {
+  it('content is DS Text/Button with the DS-9 token values, light and dark (#217)', async () => {
     for (const [mode, colors] of [
       ['light', lightColors],
       ['dark', darkColors],
     ] as const) {
-      const { getByTestId, getByText, unmount } = renderSheet(
+      const { getByTestId, getByText, unmount } = await renderSheet(
         <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />,
         mode,
       );
@@ -133,31 +133,31 @@ describe('DeleteConfirmSheet', () => {
     }
   });
 
-  it('calls onConfirm when Delete is pressed', () => {
+  it('calls onConfirm when Delete is pressed', async () => {
     const onConfirm = jest.fn();
-    const { getByText } = renderSheet(
+    const { getByText } = await renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={onConfirm} onCancel={jest.fn()} />,
     );
-    fireEvent.press(getByText('Delete'));
+    await fireEvent.press(getByText('Delete'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onCancel when Cancel is pressed', () => {
+  it('calls onCancel when Cancel is pressed', async () => {
     const onCancel = jest.fn();
-    const { getByText } = renderSheet(
+    const { getByText } = await renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={onCancel} />,
     );
-    fireEvent.press(getByText('Cancel'));
+    await fireEvent.press(getByText('Cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onCancel when backdrop is pressed', () => {
+  it('calls onCancel when backdrop is pressed', async () => {
     const onCancel = jest.fn();
-    const { getByTestId } = renderSheet(
+    const { getByTestId } = await renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={onCancel} />,
     );
     const backdrop = getByTestId('delete-sheet-backdrop');
-    fireEvent.press(backdrop);
+    await fireEvent.press(backdrop);
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
