@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { AuthProvider, useAuth } from './authProvider';
 import { deliverCaptchaToken, pendingCaptchaRequestId, resetCaptchaState } from '@/lib/captcha';
@@ -55,7 +55,15 @@ beforeEach(() => {
 
 describe('AuthProvider', () => {
   it('calls signInAnonymously when no existing session', async () => {
-    mockGetSession.mockResolvedValue({ data: { session: null } });
+    // v14's render awaits pending work, so the loading frame is only observable
+    // while the session read is still open: hold it with a deferred, assert,
+    // then settle it.
+    let settleSession: (value: { data: { session: null } }) => void = () => {};
+    mockGetSession.mockReturnValue(
+      new Promise((resolve) => {
+        settleSession = resolve;
+      }),
+    );
     mockSignInAnonymously.mockResolvedValue({ data: { session: mockSession() } });
 
     const { getByTestId } = await render(
@@ -66,6 +74,10 @@ describe('AuthProvider', () => {
 
     // Initially loading
     expect(getByTestId('loading').props.children).toBe('true');
+
+    await act(async () => {
+      settleSession({ data: { session: null } });
+    });
 
     await waitFor(() => {
       expect(getByTestId('loading').props.children).toBe('false');

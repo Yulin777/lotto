@@ -96,7 +96,7 @@ describe('design-system SegmentedControl', () => {
     const { getByTestId, rerender } = await renderControl(themeControl(onValueChange));
     await fireEvent.press(getByTestId('item-dark'));
     expect(onValueChange).toHaveBeenCalledWith('dark');
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SegmentedControl value="on" onValueChange={onValueChange} accessibilityLabel="State" disabled>
           <SegmentedControl.Item value="on" testID="item-on">

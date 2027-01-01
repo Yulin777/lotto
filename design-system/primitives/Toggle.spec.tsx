@@ -18,9 +18,10 @@ async function renderToggle(ui: React.ReactElement, mode: ThemeMode = 'light', d
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
 type Node = { props: { style?: unknown }; children: Node[] };
-// Composite + host duplication: track composite -> track host -> thumb.
+// v14 renders host nodes only, so the composite/host duplication the old walk
+// stepped through is gone: pressable host -> track host -> thumb host.
 const thumbOf = (root: { children: unknown[] }) =>
-  flat(((root.children[0] as Node).children[0].children[0]) as Node);
+  flat(((root.children[0] as Node).children[0]) as Node);
 
 describe('design-system Toggle', () => {
   it.each(SCHEMES)('track/thumb tokens on and off in $mode', async ({ mode, colors }) => {
@@ -36,7 +37,7 @@ describe('design-system Toggle', () => {
     expect(thumb.backgroundColor).toBe(colors.primaryText);
     expect(thumb.width).toBe(18);
     expect(thumb.height).toBe(18);
-    on.unmount();
+    await on.unmount();
     const off = await renderToggle(
       <Toggle testID="t" value={false} onToggle={jest.fn()} label="Pairs" />,
       mode,
@@ -59,7 +60,7 @@ describe('design-system Toggle', () => {
     expect(getByTestId('t').props.hitSlop).toEqual({ top: 10, bottom: 10, left: 6, right: 6 });
     await fireEvent.press(getByTestId('t'));
     expect(onToggle).toHaveBeenCalledWith(true);
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <Toggle testID="t" value disabled onToggle={onToggle} label="Pairs" />
       </ThemeProvider>,

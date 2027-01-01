@@ -77,7 +77,7 @@ describe('design-system RangeSlider', () => {
       { nativeEvent: { actionName: 'increment' } },
     );
     expect(onMinChange).toHaveBeenCalledWith(130);
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <RangeSlider
           {...baseProps}

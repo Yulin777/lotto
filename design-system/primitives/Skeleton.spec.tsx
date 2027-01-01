@@ -89,7 +89,7 @@ describe('design-system Skeleton', () => {
     expect(loopSpy).toHaveBeenCalledTimes(1);
     expect(stopSpy).toHaveBeenCalled();
     expect(flat(host(r, 's')).opacity).toBe(0.5);
-    r.unmount();
+    await r.unmount();
     expect(removeSubscription).toHaveBeenCalled();
   });
 
@@ -165,7 +165,7 @@ describe('design-system Skeleton', () => {
       .mockImplementation(() => new Promise<boolean>((res) => { resolvers.push(res); }));
     const loopSpy = jest.spyOn(Animated, 'loop');
     const first = await renderSkeleton(<Skeleton testID="a" />);
-    first.unmount();
+    await first.unmount();
     const second = await renderSkeleton(<Skeleton testID="b" />);
     expect(resolvers).toHaveLength(2);
     // Stale first-generation read resolves false; fresh read says

@@ -2,7 +2,6 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { Alert, Linking, Platform, StyleSheet } from 'react-native';
-import { icons } from '@/design-system';
 
 import { ProfileScreen } from './profileScreen';
 import { unregisterPushNotifications } from '@/features/notifications';
@@ -16,6 +15,16 @@ function withQueryClient(ui: React.ReactElement) {
   return <QueryClientProvider client={client}>{ui}</QueryClientProvider>;
 }
 
+
+// v14 renders host elements only, so the avatar's placeholder glyph (the lucide
+// User component) is the Svg it renders. It is the only glyph in this screen at
+// 19pt, which is what identifies it; and the web avatar is the only node
+// carrying referrerPolicy.
+const placeholderGlyphs = (root: { container: { queryAll: (p: (node: { type: string; props: Record<string, unknown> }) => boolean) => unknown[] } }) =>
+  root.container.queryAll((node) => node.type === 'RNSVGSvgView' && node.props.width === 19);
+type WebAvatar = { props: { src?: string; style?: { borderRadius?: string } } };
+const noReferrerNodes = (root: { container: { queryAll: (p: (node: { props: Record<string, unknown> }) => boolean) => WebAvatar[] } }) =>
+  root.container.queryAll((node) => node.props.referrerPolicy === 'no-referrer');
 
 const mockUseAuth = jest.fn();
 jest.mock('@/features/auth', () => ({
@@ -122,7 +131,7 @@ describe('ProfileScreen', () => {
       expect(image.props.source).toEqual({ uri: photo });
       expect(image.props.style.borderRadius).toBe(21);
       await fireEvent(image, 'load');
-      expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(0);
+      expect(placeholderGlyphs(view)).toHaveLength(0);
     });
 
     it('shows linked Google details in Hebrew with right-aligned web text', async () => {
@@ -137,12 +146,14 @@ describe('ProfileScreen', () => {
       const view = await render(withQueryClient(<ProfileScreen />));
       expect(view.getByText('איוון').props.style.textAlign).toBe('right');
       expect(view.getByText('test@example.com').props.style.textAlign).toBe('right');
-      const image = view.UNSAFE_getByProps({ referrerPolicy: 'no-referrer' });
+      const webAvatars = noReferrerNodes(view);
+      expect(webAvatars).toHaveLength(1);
+      const image = webAvatars[0];
       expect(image.props.src).toBe(photo);
-      expect(image.props.style.borderRadius).toBe('50%');
-      await fireEvent(image, 'error');
-      expect(view.UNSAFE_queryAllByProps({ referrerPolicy: 'no-referrer' })).toHaveLength(0);
-      expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
+      expect(image.props.style?.borderRadius).toBe('50%');
+      await fireEvent(image as never, 'error');
+      expect(noReferrerNodes(view)).toHaveLength(0);
+      expect(placeholderGlyphs(view)).toHaveLength(1);
     });
 
     it('falls back to the placeholder when the photo fails and retries for another account', async () => {
@@ -156,7 +167,7 @@ describe('ProfileScreen', () => {
       expect(view.getAllByText('test@example.com')).toHaveLength(1);
       await fireEvent(view.getByTestId('profile-avatar'), 'error', { nativeEvent: { error: 'failed' } });
       expect(view.queryByTestId('profile-avatar')).toBeNull();
-      expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
+      expect(placeholderGlyphs(view)).toHaveLength(1);
 
       setUser({ ...first, id: 'user-2', user_metadata: { avatar_url: photo + '2' } });
       await view.rerender(withQueryClient(<ProfileScreen />));
@@ -170,7 +181,7 @@ describe('ProfileScreen', () => {
       });
       await view.rerender(withQueryClient(<ProfileScreen />));
       expect(view.queryByTestId('profile-avatar')).toBeNull();
-      expect(view.UNSAFE_queryAllByType(icons.User)).toHaveLength(1);
+      expect(placeholderGlyphs(view)).toHaveLength(1);
     });
   });
 

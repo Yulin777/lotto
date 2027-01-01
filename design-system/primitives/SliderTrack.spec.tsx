@@ -58,7 +58,7 @@ describe('design-system SliderTrack', () => {
     expect((flat(on.getByText('0.3')) as TextStyle).color).toBe(colors.text);
     expect((flat(on.getByText('Cold')) as TextStyle).color).toBe(colors.textSecondary);
     expect((flat(on.getByText('Hot')) as TextStyle).color).toBe(colors.textSecondary);
-    on.unmount();
+    await on.unmount();
 
     const off = await renderTrack(
       <SliderTrack {...baseProps} testID="track" disabled minLabel="Cold" maxLabel="Hot" />,
@@ -71,7 +71,7 @@ describe('design-system SliderTrack', () => {
     expect(offThumb.backgroundColor).toBe(colors.textMuted);
     expect(offThumb.borderColor).toBe(colors.textMuted);
     expect((flat(off.getByText('0.3')) as TextStyle).color).toBe(colors.textSecondary);
-    off.unmount();
+    await off.unmount();
   });
 
   it('increment/decrement accessibility actions step and clamp at both ends', async () => {
@@ -84,7 +84,7 @@ describe('design-system SliderTrack', () => {
     expect(onValueChange).toHaveBeenCalledWith(0.4);
     await fireEvent(adjustable, 'accessibilityAction', action('decrement'));
     expect(onValueChange).toHaveBeenCalledWith(0.2);
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SliderTrack {...baseProps} value={1} onValueChange={onValueChange} />
       </ThemeProvider>,
@@ -95,7 +95,7 @@ describe('design-system SliderTrack', () => {
       action('increment'),
     );
     expect(onValueChange).toHaveBeenLastCalledWith(1);
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SliderTrack {...baseProps} value={-1} onValueChange={onValueChange} />
       </ThemeProvider>,
@@ -134,7 +134,7 @@ describe('design-system SliderTrack', () => {
       action('decrement'),
     );
     expect(onValueChange).toHaveBeenLastCalledWith(85);
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SliderTrack
           value={50}
@@ -162,7 +162,7 @@ describe('design-system SliderTrack', () => {
     expect(
       getByLabelText('Hot / Cold slider, current value 1.0').props.accessibilityValue,
     ).toEqual({ min: -1, max: 1, now: 1, text: '1.0' });
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SliderTrack {...baseProps} value={-5} />
       </ThemeProvider>,

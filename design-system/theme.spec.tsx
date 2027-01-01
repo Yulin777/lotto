@@ -30,7 +30,7 @@ describe('design-system ThemeProvider', () => {
     expect(JSON.parse(getByTestId('probe').props.children)).toEqual({
       mode: 'light', scheme: 'light', isDark: false, direction: 'ltr', isRtl: false, bg: lightColors.bg, md: 12,
     });
-    rerender(
+    await rerender(
       <ThemeProvider mode="dark" onModeChange={jest.fn()}>
         <Probe />
       </ThemeProvider>,
@@ -139,7 +139,7 @@ describe('design-system ThemeProvider', () => {
       const t = useThemeIfProvided();
       return <Text testID="maybe">{t === null ? 'null' : 'theme'}</Text>;
     }
-    expect(await await render(<Maybe />).getByTestId('maybe').props.children).toBe('null');
+    expect((await render(<Maybe />)).getByTestId('maybe').props.children).toBe('null');
     spy.mockRestore();
   });
 });

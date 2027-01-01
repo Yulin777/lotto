@@ -74,7 +74,7 @@ describe('settled UI decisions', () => {
   it('ticket notches have no border', async () => {
     const { getByTestId } = await render(<PrizeCard />);
     const card = getByTestId('prize-card');
-    const circles = card.findAll(
+    const circles = card.queryAll(
       (n: any) => typeof n.type === 'string' && flat(n.props.style).borderRadius === 9 && flat(n.props.style).position === 'absolute',
     );
     const notches = circles.filter((n: any) => flat(n.props.style).width === 18);

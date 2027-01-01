@@ -58,16 +58,18 @@ describe('design-system Screen', () => {
   });
 
   it('keyboardAvoiding opt-in wraps content', async () => {
-    const { getByTestId, queryByTestId, UNSAFE_getAllByProps } = await renderScreen(
+    const { getByTestId, queryByTestId } = await renderScreen(
       <Screen testID="s" keyboardAvoiding><View /></Screen>,
     );
     expect(getByTestId('s-keyboard')).toBeTruthy();
     expect(queryByTestId('s-scroll')).toBeNull();
-    // Android: behavior undefined (platform resizes); iOS: padding.
-    const kav = UNSAFE_getAllByProps({ testID: 's-keyboard' }).find(
-      (n) => 'behavior' in n.props,
-    );
-    expect(kav?.props.behavior).toBe(Platform.OS === 'ios' ? 'padding' : undefined);
+    // v14 renders host elements only, so KeyboardAvoidingView's own `behavior`
+    // prop is not visible any more. What the behavior produces is: with
+    // 'padding' the KAV host carries a paddingBottom in its style, with no
+    // behavior it does not. That keeps the platform discrimination the old
+    // prop assertion had: iOS padding, Android a no-op wrapper.
+    const kavStyle = StyleSheet.flatten(getByTestId('s-keyboard').props.style as ViewStyle);
+    expect('paddingBottom' in (kavStyle ?? {})).toBe(Platform.OS === 'ios');
   });
 
   it.each([
