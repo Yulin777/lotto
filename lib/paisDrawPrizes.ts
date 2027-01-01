@@ -120,6 +120,13 @@ export function parsePaisDrawPage(html: string): Result<DrawPrizes, ParseError> 
   if (!rows.some((r) => r.game === 'lotto')) {
     return err({ reason: `Draw ${chosen.drawNumber}: no lotto prize tiers` });
   }
+  const incomplete = missingTiers(rows);
+  if (incomplete.length > 0) {
+    return err({
+      reason: `Draw ${chosen.drawNumber}: incomplete prize table, missing ${incomplete.join(', ')}`,
+      skippedErrors: skipped,
+    });
+  }
   if (skipped.length > 0) {
     console.warn(`[paisDrawPrizes] ${skipped.length} properties skipped:`, skipped);
   }
@@ -164,6 +171,13 @@ export function mapPaisApiDraw(value: unknown): Result<DrawPrizes, ParseError> {
 
   if (!rows.some((r) => r.game === 'lotto')) {
     return err({ reason: `API draw ${drawNumber}: no lotto prize table` });
+  }
+  const incomplete = missingTiers(rows);
+  if (incomplete.length > 0) {
+    return err({
+      reason: `API draw ${drawNumber}: incomplete prize table, missing ${incomplete.join(', ')}`,
+      skippedErrors: skipped,
+    });
   }
   if (skipped.length > 0) {
     console.warn(`[paisDrawPrizes] API draw ${drawNumber}: ${skipped.length} cells skipped:`, skipped);
@@ -258,6 +272,26 @@ function propertyPairs(node: Record<string, unknown>): [string, string][] {
     if (typeof name === 'string' && value != null) pairs.push([name.trim(), String(value)]);
   }
   return pairs;
+}
+
+/**
+ * Tiers a game has but this draw did not carry, e.g. `['double 6']`.
+ *
+ * A draw is stored write-once, so a table with a hole in it can never be repaired
+ * without a manual fix. A game that appears at all must therefore carry every tier
+ * it has; a game that does not appear at all is fine (EXTRA only exists from draw
+ * 3891, Double Lotto only from its own start), which is why this checks the games
+ * present, not the games possible.
+ */
+export function missingTiers(rows: DrawPrizeRow[]): string[] {
+  const games = new Set(rows.map((row) => row.game));
+  const missing: string[] = [];
+  for (const game of games) {
+    for (const tier of TIER_ORDER[game]) {
+      if (!rows.some((row) => row.game === game && row.tier === tier)) missing.push(`${game} ${tier}`);
+    }
+  }
+  return missing;
 }
 
 /** Highest tier first, lotto then double then extra. */

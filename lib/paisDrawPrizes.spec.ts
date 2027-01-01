@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { parsePaisDrawPage, mapPaisApiDraw, TIER_ORDER } from './paisDrawPrizes';
+import { parsePaisDrawPage, mapPaisApiDraw, missingTiers, TIER_ORDER } from './paisDrawPrizes';
 
 const page = fs.readFileSync(path.join(__dirname, 'fixtures', 'paisDraw3999.html'), 'utf-8');
 const apiDraw = JSON.parse(
@@ -20,6 +20,18 @@ function ldPage(properties: Record<string, string>, extraEvents: unknown[] = [])
   ];
   return `<html><head><script type="application/ld+json">${JSON.stringify({ '@graph': graph })}</script></head></html>`;
 }
+
+/** A complete lotto prize table, so a test can add one odd property to a valid draw. */
+const COMPLETE_LOTTO: Record<string, string> = {
+  'לוטו: 6 + חזק': '0 זוכים | 0 ₪',
+  'לוטו: 6 ניחושים': '2 זוכים | 125,000 ₪',
+  'לוטו: 5 + חזק': '15 זוכים | 4,819 ₪',
+  'לוטו: 5 ניחושים': '128 זוכים | 963 ₪',
+  'לוטו: 4 + חזק': '855 זוכים | 211 ₪',
+  'לוטו: 4 ניחושים': '4,760 זוכים | 79 ₪',
+  'לוטו: 3 + חזק': '11,224 זוכים | 54 ₪',
+  'לוטו: 3 ניחושים': '60,381 זוכים | 15 ₪',
+};
 
 describe('parsePaisDrawPage', () => {
   it('reads every tier of a real Pais per-draw page', () => {
@@ -82,34 +94,41 @@ describe('parsePaisDrawPage', () => {
     expect(result.error.reason).toContain('No prize table');
   });
 
-  it('skips an unknown tier label and keeps the rest', () => {
-    const html = ldPage({
-      'לוטו: 6 ניחושים': '2 זוכים | 125,000 ₪',
-      'לוטו: 9 ניחושים': '1 זוכים | 5 ₪',
-      'סך כל הפרסים שחולקו': '1,000 ₪',
-    });
+  it('skips an unknown tier label and keeps the complete table', () => {
+    const html = ldPage({ ...COMPLETE_LOTTO, 'לוטו: 9 ניחושים': '1 זוכים | 5 ₪' });
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const result = parsePaisDrawPage(html);
     warn.mockRestore();
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.data.rows).toEqual([
-      { game: 'lotto', tier: '6', winners: 2, prizePerWinner: 125_000 },
-    ]);
-    expect(result.data.totalPrizes).toBe(1_000);
+    expect(result.data.rows).toHaveLength(8);
+    expect(result.data.rows[0]).toEqual({ game: 'lotto', tier: '6+strong', winners: 0, prizePerWinner: 0 });
   });
 
-  it('skips an unreadable tier value and keeps the rest', () => {
+  it('refuses the draw when a tier value is unreadable, rather than storing the hole', () => {
+    const html = ldPage({ ...COMPLETE_LOTTO, 'לוטו: 5 ניחושים': 'לא פורסם' });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const result = parsePaisDrawPage(html);
+    warn.mockRestore();
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.reason).toContain('incomplete prize table');
+  });
+
+  it('fails when a game that appears is missing one of its own tiers', () => {
+    // A hole would be stored write-once and never repaired, so the draw is refused
+    // instead: a renamed tier on Pais fails loudly rather than silently dropping out.
     const html = ldPage({
       'לוטו: 6 ניחושים': '2 זוכים | 125,000 ₪',
-      'לוטו: 5 ניחושים': 'לא פורסם',
+      'לוטו: 5 ניחושים': '128 זוכים | 963 ₪',
     });
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const result = parsePaisDrawPage(html);
     warn.mockRestore();
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.data.rows).toHaveLength(1);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.reason).toContain('incomplete prize table');
+    expect(result.error.reason).toContain('lotto 6+strong');
   });
 
   it('fails when no lotto tier survives', () => {
@@ -147,8 +166,48 @@ describe('mapPaisApiDraw', () => {
     expect(result.ok).toBe(false);
   });
 
+  it('rejects an API draw whose table has a hole', () => {
+    const result = mapPaisApiDraw({
+      _id: 3700,
+      winTableReg: { six: { winners: 1, sumPrize: 10 } },
+      winTableDouble: { six: { winners: 1, sumPrize: 10 } },
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.reason).toContain('incomplete prize table');
+  });
+
   it('rejects a draw without a lotto table', () => {
     const result = mapPaisApiDraw({ _id: 3000, winTableDouble: { six: { winners: 1, sumPrize: 10 } } });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe('missingTiers', () => {
+  it('names the holes of a game that appears', () => {
+    const rows = [
+      { game: 'lotto' as const, tier: '6' as const, winners: 1, prizePerWinner: 10 },
+      { game: 'lotto' as const, tier: '5' as const, winners: 1, prizePerWinner: 10 },
+    ];
+    expect(missingTiers(rows)).toContain('lotto 6+strong');
+    expect(missingTiers(rows)).toContain('lotto 3');
+  });
+
+  it('says nothing about a game that does not appear at all', () => {
+    const rows = TIER_ORDER.lotto.map((tier) => ({
+      game: 'lotto' as const,
+      tier,
+      winners: 1,
+      prizePerWinner: 10,
+    }));
+    expect(missingTiers(rows)).toEqual([]);
+  });
+
+  it('checks each game against its own tier list, so EXTRA has no strong tiers', () => {
+    const rows = [
+      ...TIER_ORDER.lotto.map((tier) => ({ game: 'lotto' as const, tier, winners: 1, prizePerWinner: 10 })),
+      ...TIER_ORDER.extra.map((tier) => ({ game: 'extra' as const, tier, winners: 1, prizePerWinner: 10 })),
+    ];
+    expect(missingTiers(rows)).toEqual([]);
   });
 });

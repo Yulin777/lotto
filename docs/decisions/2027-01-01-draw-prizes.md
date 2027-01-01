@@ -33,3 +33,10 @@ and including those would drag every typical value to the floor. The window coun
 draws, not dates, so a missed draw does not shrink the sample, and
 `draws_with_winners` travels with the number so the UI can say how much history
 stands behind it.
+
+**A holed table is refused, not stored.** Because a stored draw is never revisited, a
+parse that lost a tier would leave a permanently incomplete table. A game that
+appears in the page must therefore carry every tier it has, and a draw that is
+missing one fails instead of being stored: a renamed tier on Pais then fails loudly
+rather than quietly disappearing from the table. A game that does not appear at all
+is fine, since EXTRA only exists from draw 3891.
