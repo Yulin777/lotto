@@ -17,6 +17,10 @@ jest.mock('@/features/results/useDraws', () => ({ useDraws: () => mockDraws }));
 let mockJackpot: Record<string, unknown> = {};
 const mockRefetchJackpot = jest.fn().mockResolvedValue({});
 jest.mock('./useJackpot', () => ({ useJackpot: () => mockJackpot }));
+// The prize table has its own tests; here it must not reach the network (#166).
+jest.mock('./useDrawPrizes', () => ({
+  useDrawPrizes: () => ({ views: [], isLoading: false, isError: false, hasDrawPrizes: false }),
+}));
 let mockHistory: Record<string, unknown> = { points: [], hasMatches: false, isLoading: false };
 const mockRefetchHistory = jest.fn().mockResolvedValue({});
 jest.mock('@/features/analytics/useAnalytics', () => ({ useRangeAnalytics: () => mockAnalytics }));
