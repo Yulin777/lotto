@@ -49,7 +49,18 @@
 // meta or registration written inside a comment or literal match
 // nothing (review rounds 1-2). Literal values that must be read
 // (title, mode, specifiers, MODULES names) are read from the
-// comment-stripped original at the same offsets.
+// comment-stripped original at the same offsets. The blanker is
+// not a JSX parser (review round 3): it special-cases only JSX
+// closing tags (</Ident>, </>), whose slash must not open a regex
+// and blank the rest of the line. Other JSX text is not tracked,
+// so a /* or an unmatched backtick written as JSX text still
+// desyncs the blanker and blanks what follows (fail-closed for
+// the stories gate, confusing errors), and require(p) written as
+// JSX text false-positives in the boundary gate. That is an
+// explicit accept: telling JSX text apart from generics,
+// comparisons and tagged templates needs a real parser, and a
+// wrong guess could hide real code from the boundary gate.
+// Write such text as {'/*'} / {'`'} expression containers.
 //
 // Enforced in CI through checkDsStories.spec.ts (real-tree assertion
 // runs under Jest, like checkDsBoundary), since ci.yml has no step
@@ -121,6 +132,21 @@ function blankSource(src, blankLiterals) {
       '(,=:[!&|?;{}+-*%<>^~'.includes(prev.slice(-1))
     );
   };
+  // A JSX closing tag (</Ident>, </Foo.Bar>, </>) is never a
+  // comparison-plus-regex start: `<` is a regex-start context, so
+  // without this the slash of </Chip> opens a "regex" that blanks
+  // the rest of the line — rejecting honest one-line stories
+  // (story(() => <Chip>Hi</Chip>, 'dark')) and hiding same-line
+  // code after the tag from the boundary gate (review round 3).
+  // The trade: a regex literal whose pattern is exactly Ident>
+  // right after a `<` (a </Chip>foo/) is no longer blanked as a
+  // regex; that is not plausible code.
+  const jsxClosingTag = /(?:[A-Za-z_$][\w$-]*(?:\.[A-Za-z_$][\w$-]*)*(?::[A-Za-z_$][\w$-]*)?\s*)?>/y;
+  const isJsxClosingTagSlash = () => {
+    if (src[i - 1] !== '<') return false;
+    jsxClosingTag.lastIndex = i + 1;
+    return jsxClosingTag.test(src);
+  };
   while (i < src.length) {
     const frame = stack[stack.length - 1];
     const ch = src[i];
@@ -173,7 +199,7 @@ function blankSource(src, blankLiterals) {
       // Regex literal or division? A regex can only start where a
       // value cannot end. Copy regexes verbatim (or blank their
       // contents) so a // inside one is not mistaken for a comment.
-      if (regexCanStart()) {
+      if (regexCanStart() && !isJsxClosingTagSlash()) {
         const start = i;
         i += 1;
         let inClass = false;

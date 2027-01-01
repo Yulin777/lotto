@@ -267,3 +267,42 @@ describe('checkDsBoundary', () => {
     expect(findViolations(collectFiles())).toEqual([]);
   });
 });
+
+describe('checkDsBoundary review-round-3 JSX closing tags', () => {
+  it('flags same-line require(p) after a JSX closing tag', () => {
+    // The blanker opened a "regex" at the slash of </Chip> and
+    // blanked the rest of the line, so this returned no violation
+    // while the same require(p) on the next line was flagged.
+    const v = findViolations([
+      file('app/x.tsx', 'const A = () => <Chip>Hi</Chip>; const m = require(p);'),
+      file('app/y.tsx', 'const A = () => <><Chip>Hi</Chip></>; const m = require(p);'),
+      file('app/z.tsx', 'const A = () => <Foo.Bar>Hi</Foo.Bar>; const m = await import(p);'),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+    ]);
+  });
+
+  it('still blanks regex literals (closing-tag fix must not desync them)', () => {
+    const v = findViolations([
+      // require(p) inside a regex pattern is not a require call.
+      file('app/a.tsx', 'const r = /require\\(p\\)/;'),
+      // Character-class slash does not end the regex; the real
+      // require(p) after it on the same line is still flagged.
+      file('app/b.tsx', 'const r = /[/]/; const m = require(p);'),
+      // A regex right after a `<` comparison still opens (its
+      // pattern is not Ident>, so it is not a closing tag), and
+      // code after it stays visible.
+      file('app/c.tsx', 'if (a < /x/.source.length) { const m = require(p); }'),
+      // Division is not a regex start; what follows stays visible.
+      file('app/d.tsx', 'const q = a / b; const m = require(p);'),
+    ]);
+    expect(v.map((x: { path: string; rule: string }) => [x.path, x.rule])).toEqual([
+      ['app/b.tsx', 'dynamic-import-specifier'],
+      ['app/c.tsx', 'dynamic-import-specifier'],
+      ['app/d.tsx', 'dynamic-import-specifier'],
+    ]);
+  });
+});

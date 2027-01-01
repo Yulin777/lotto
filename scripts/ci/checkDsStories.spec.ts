@@ -8,6 +8,8 @@
  * invisible primitives, registration/helper-import/exports faked
  * inside string/template literals, empty or wrong-primitive
  * renders) — each one passed an earlier version of the gate.
+ * Round 3 is the inverse: honest one-line stories the blanker
+ * rejected by treating a JSX closing tag as a regex literal.
  */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { findViolations, collectFiles } = require('./checkDsStories.cjs');
@@ -446,5 +448,50 @@ export default { component: Chip };`,
       'too-few-stories',
       'expected-stories-mismatch',
     ]);
+  });
+});
+
+describe('checkDsStories review-round-3 JSX closing tags', () => {
+  // The blanker treated </Chip> as a regex start (`<` is a
+  // regex-start context) and blanked the rest of the line, so the
+  // natural compact story form failed non-story-export x3 +
+  // too-few/missing-dark/missing-rtl. Multiline and self-closing
+  // forms passed, which is why the real tree never tripped it.
+  const header = `
+import { story } from '../stories/storyDecorator';
+import { Chip } from './Chip';
+export default { title: 'Primitives/Chip', component: Chip };
+`;
+
+  it('accepts one-line stories rendering children, dark and RTL included', () => {
+    const body = `${header}
+export const Variants = story(() => <Chip>Hi</Chip>);
+export const VariantsDark = story(() => <Chip>Hi</Chip>, 'dark');
+export const VariantsDarkRtl = story(() => <Chip>Hi</Chip>, 'dark', 'rtl');
+`;
+    expect(findViolations([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([]);
+  });
+
+  it('accepts one-line stories in fragment form', () => {
+    const body = `${header}
+export const Variants = story(() => <><Chip>Hi</Chip></>);
+export const VariantsDark = story(() => <><Chip/></>, 'dark');
+export const VariantsDarkRtl = story(() => <><Chip>Hi</Chip></>, 'dark', 'rtl');
+`;
+    expect(findViolations([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([]);
+  });
+
+  it('still rejects a one-line children story set with no dark variant', () => {
+    // Positive control: the closing-tag fix must not make the
+    // dark/RTL argument checks blind on the same line.
+    const body = `${header}
+export const Variants = story(() => <Chip>Hi</Chip>);
+export const Sizes = story(() => <Chip>Hi</Chip>);
+export const VariantsRtl = story(() => <Chip>Hi</Chip>, 'light', 'rtl');
+`;
+    const names = ['Variants', 'Sizes', 'VariantsRtl'];
+    expect(
+      rules([primitive(), stories(body), spec(specFor({ Chip: names }))]),
+    ).toEqual(['missing-dark-story']);
   });
 });
