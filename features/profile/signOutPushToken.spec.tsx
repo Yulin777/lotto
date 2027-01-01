@@ -105,8 +105,8 @@ jest.mock('@/lib/queryClient', () => ({
 type AlertButton = { text?: string; onPress?: () => void };
 
 const confirmSignOut = async (alertSpy: jest.SpyInstance) => {
-  const { getByText } = render(withQueryClient(<ProfileScreen />));
-  fireEvent.press(getByText('Sign Out'));
+  const { getByText } = await render(withQueryClient(<ProfileScreen />));
+  await fireEvent.press(getByText('Sign Out'));
   const buttons = (alertSpy.mock.calls.at(-1)?.[2] ?? []) as AlertButton[];
   const confirm = buttons.find((b) => b.text === 'Sign Out');
   if (!confirm) throw new Error('no confirm button');
