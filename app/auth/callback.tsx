@@ -14,40 +14,13 @@ import {
   isSignInFlowActive,
 } from '@/features/auth/signInScreen';
 import { useTheme } from '@/lib/theme';
+import { scrubAuthParamsFromUrl } from '@/lib/authCallbackUrl';
+import { useCallbackScrub } from '@/features/auth/useCallbackScrub';
 import { useTranslation } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
 
 const NATIVE_WAIT_MS = 4000;
 const isSignedIn = (session: Session | null | undefined) => !!session && !session.user?.is_anonymous;
-
-/**
- * Drops the OAuth query and hash from the address bar while staying on the same
- * path (#109). A web export served under a sub-path must not be rewritten to a
- * root-relative literal, or the user lands outside the app.
- */
-function scrubAuthParamsFromUrl() {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-  // `pathname` is never empty in a browser (the minimum is "/"), so a fallback
-  // literal here would only re-teach the root-relative path this avoids (#109).
-  const path = window.location.pathname;
-  // Pass the router's own history state through. Writing `null` drops it, and
-  // expo-router's next sync then rebuilds the URL from its own location - which
-  // puts the tokens straight back into the address bar (#109, #270).
-  window.history.replaceState(window.history.state, '', path);
-}
-
-/**
- * Re-assert the clean URL once the router has had its turn. It must not scrub
- * before the effect below reads `window.location.href`, or a legitimate
- * `?code=` return parses as empty and is never exchanged (#270).
- */
-function useScrubReassert() {
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const timer = setTimeout(scrubAuthParamsFromUrl, 0);
-    return () => clearTimeout(timer);
-  }, []);
-}
 
 /** Latest native deep link. getLinkingURL() is updated on Android warm resumes (onNewIntent). */
 function latestNativeLinkingUrl(): string | null {
@@ -67,7 +40,7 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { t } = useTranslation();
-  useScrubReassert();
+  useCallbackScrub();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Every failure also drops code/tokens from the address bar and history (web).
   const setError = (message: string | null) => {
