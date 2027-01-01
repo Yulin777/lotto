@@ -60,7 +60,9 @@ function stop() {
  * One database per suite. The behavioral SQL specs each create the same tables
  * (`subscriptions`, `sets`, ...) and Jest runs suites in parallel workers, so a shared
  * database makes them collide with "already exists" errors that have nothing to do with
- * the code under test (#127).
+ * the code under test (#127). The connecting role therefore needs CREATEDB: in CI it is
+ * `postgres`, but a local Postgres whose user lacks the privilege throws here instead of
+ * skipping.
  */
 const isolated = [];
 
@@ -84,7 +86,9 @@ function dropIsolated() {
     try {
       psql(conn, `drop database if exists ${name} with (force)`);
     } catch {
-      // A leftover test database is not worth failing a green run over.
+      // A leftover test database is not worth failing a green run over, but say
+      // so: otherwise a local run leaves lotto_test_* databases behind silently.
+      console.warn(`could not drop the isolated test database ${name}`);
     }
   }
 }
