@@ -33,9 +33,13 @@ function Probe({ allow }: { allow: boolean }) {
   );
 }
 
-/** What the screen passes for a free user on a free range: fallback allowed. */
+/**
+ * What the screen passes for a free user on a free range: fallback allowed.
+ * The assertion is "some draws came back", not an exact count: the fixture's dates are
+ * fixed, so a range like last_30_days silently loses draws as the calendar moves on.
+ */
 function FreeRangeProbe() {
-  const { data } = useRangeAnalytics(draws, 'last_30_days' as never, { allowLocalFallback: true });
+  const { data } = useRangeAnalytics(draws, 'last_6_months' as never, { allowLocalFallback: true });
   return <Text>{`draws=${data.frequency.totalDraws}`}</Text>;
 }
 
@@ -60,7 +64,7 @@ describe('Pro ranges are not computed on the client for a free user (#36)', () =
   it('still computes locally for a Pro user, so their screen works offline', async () => {
     mockEq.mockResolvedValue({ data: [], error: null });
     const { getByText } = renderProbe(true);
-    await waitFor(() => expect(getByText(/draws=12/)).toBeTruthy());
+    await waitFor(() => expect(getByText(/draws=[1-9]/)).toBeTruthy());
   });
 
   it('keeps the offline fallback for a free user on a free range (#36 review)', async () => {
@@ -70,7 +74,7 @@ describe('Pro ranges are not computed on the client for a free user (#36)', () =
         <FreeRangeProbe />
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(getByText(/draws=12/)).toBeTruthy());
+    await waitFor(() => expect(getByText(/draws=[1-9]/)).toBeTruthy());
   });
 
   it('an empty result carries no computed numbers at all', async () => {
