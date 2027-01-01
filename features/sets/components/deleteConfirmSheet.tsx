@@ -1,8 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { Sheet } from '@/design-system';
+import { StyleSheet, View } from 'react-native';
+import { Button, Sheet, Text, spacing } from '@/design-system';
 import { useTranslation } from '@/lib/i18n';
-import { useTheme } from '@/lib/theme';
-import { ThemedPressable } from '@/components/themedPressable';
 
 interface DeleteConfirmSheetProps {
   visible: boolean;
@@ -11,16 +9,26 @@ interface DeleteConfirmSheetProps {
 }
 
 /**
- * Delete confirmation (DS-7, #213): first modal shell migrated onto
- * the DS Sheet. The shell (Modal, overlay backdrop, surface, top
- * radius/border, fade, backdrop/back dismiss) is Sheet's; content
- * below is unchanged, including its exact off-scale padding
- * (20/22/34) in a co-located StyleSheet, so the migration is
- * parity by construction. Cancel is the labelled way out, so the
- * backdrop stays dismiss-only/hidden from assistive tech.
+ * Delete confirmation (DS-7 shell #213, DS-9 content #217): the
+ * second migrated screen after the DS-5 upgrade proof, so the
+ * DS-usage ratchet (scripts/ci/checkDsUsage.cjs) holds it to no raw
+ * RN Text and no inline-style baseline entry.
+ *
+ * Content now composes DS Text/Button. Deltas from the pre-DS
+ * hand-rolled content, deliberate and listed for review: title
+ * 18/600 -> heading step 17/600, margin 6 -> spacing.xs; body
+ * 14 -> bodySm 13.5, margin 22 -> spacing.lg; buttons 46pt ->
+ * Button md 48pt with the body 15/600 label exact, delete margin
+ * 10 -> spacing.sm; the solid danger fill with a white label
+ * becomes Button destructive (dangerSubtle fill, danger label and
+ * border — the variant rejected a solid fill because no
+ * dangerText token keeps AA in dark, see buttonVariants.ts), and
+ * cancel's surfaceSecondary fill becomes Button secondary
+ * (surface + borderStrong). The shell content padding stays the
+ * exact pre-migration 20/22/34. Cancel is the labelled way out,
+ * so the backdrop stays dismiss-only/hidden from assistive tech.
  */
 export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfirmSheetProps) {
-  const { colors } = useTheme();
   const { t } = useTranslation();
 
   return (
@@ -33,63 +41,42 @@ export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfi
     >
       <View testID="delete-sheet-content" style={styles.content}>
         <Text
-          style={{
-            fontSize: 18,
-            fontWeight: '600',
-            color: colors.text,
-            textAlign: 'center',
-            marginBottom: 6,
-          }}
+          testID="delete-sheet-title"
+          variant="heading"
+          align="center"
+          accessibilityRole="header"
+          style={styles.title}
         >
           {t('mySets.deleteTitle')}
         </Text>
         <Text
-          style={{
-            fontSize: 14,
-            color: colors.textSecondary,
-            textAlign: 'center',
-            marginBottom: 22,
-          }}
+          testID="delete-sheet-body"
+          variant="bodySm"
+          tone="secondary"
+          align="center"
+          style={styles.body}
         >
           {t('mySets.deleteBody')}
         </Text>
-        <ThemedPressable
+        <Button
+          testID="delete-sheet-confirm"
+          variant="destructive"
+          size="md"
           accessibilityLabel={t('common.delete')}
-          accessibilityRole="button"
           onPress={onConfirm}
-          style={{
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingVertical: 13,
-            marginBottom: 10,
-            borderRadius: 12,
-            backgroundColor: colors.danger,
-            minHeight: 46,
-          }}
+          style={styles.confirm}
         >
-          <Text style={{ fontSize: 15, fontWeight: '600', color: '#FFFFFF' }}>
-            {t('common.delete')}
-          </Text>
-        </ThemedPressable>
-        <ThemedPressable
+          {t('common.delete')}
+        </Button>
+        <Button
+          testID="delete-sheet-cancel"
+          variant="secondary"
+          size="md"
           accessibilityLabel={t('common.cancel')}
-          accessibilityRole="button"
           onPress={onCancel}
-          style={{
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingVertical: 13,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surfaceSecondary,
-            minHeight: 46,
-          }}
         >
-          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-            {t('common.cancel')}
-          </Text>
-        </ThemedPressable>
+          {t('common.cancel')}
+        </Button>
       </View>
     </Sheet>
   );
@@ -100,4 +87,7 @@ const styles = StyleSheet.create({
   // scale is a deliberate visual change for a later migration pass,
   // not smuggled into the shell swap.
   content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 34 },
+  title: { marginBottom: spacing.xs },
+  body: { marginBottom: spacing.lg },
+  confirm: { marginBottom: spacing.sm },
 });

@@ -3,7 +3,7 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { X } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { useSetStore } from '@/features/sets/setStore';
 import { useEntitlements } from '@/lib/entitlements';
@@ -119,7 +119,7 @@ export default function BulkReviewScreen() {
                 justifyContent: 'center',
               }}
             >
-              <X size={17} color={colors.textSecondary} />
+              <icons.X size={17} color={colors.textSecondary} />
             </Pressable>
           </View>
         </View>

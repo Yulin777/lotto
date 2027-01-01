@@ -36,6 +36,16 @@
 //     comments/strings/templates do not count: matching runs on
 //     the blanked structural view from checkDsStories.
 //
+//  4. App-side lucide ban (DS-9, #217; D3): no file outside
+//     design-system/icons.ts imports lucide-react-native (or a
+//     subpath of it) — app code, specs included, consumes glyphs
+//     through the curated `icons.*` barrel re-export. The DS-side
+//     half is rule 1; this is its app-side counterpart, deferred
+//     from DS-2 while 25 non-spec files still imported lucide
+//     directly. jest.mock('lucide-react-native', ...) in specs is
+//     not an import: it mocks the one module icons.ts re-exports,
+//     so it stays legal and keeps intercepting the real glyphs.
+//
 // ESLint no-restricted-imports covers the alias forms in `npm run lint`;
 // this checker also catches relative escapes (../../features/...) that
 // import-pattern lint cannot express. Its spec ships positive-control
@@ -123,7 +133,7 @@ function findViolations(files) {
           if (ups >= depth) {
             violations.push({ path, spec, rule: 'ds-relative-escape' });
           }
-        } else if (spec === 'lucide-react-native') {
+        } else if (spec === 'lucide-react-native' || spec.startsWith('lucide-react-native/')) {
           if (path !== 'design-system/icons.ts') {
             violations.push({ path, spec, rule: 'ds-lucide-outside-icons' });
           }
@@ -169,6 +179,9 @@ function findViolations(files) {
             /(^|\/)design-system\//i.test(normalized))
         ) {
           violations.push({ path, spec, rule: 'app-deep-ds-import' });
+        }
+        if (normalized === 'lucide-react-native' || normalized.startsWith('lucide-react-native/')) {
+          violations.push({ path, spec, rule: 'app-lucide-outside-icons' });
         }
       }
     }

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, router } from 'expo-router';
-import { Bookmark, Trophy, Plus, BarChart3, User } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -18,12 +18,12 @@ import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { isDrawDay } from '@/lib/drawSchedule';
 import { useNow } from '@/lib/useNow';
 
-const tabs: readonly { name: string; titleKey: TranslationKey; icon: typeof Bookmark | null; route: string }[] = [
-  { name: 'my-sets', titleKey: 'tabs.mySets', icon: Bookmark, route: '/(tabs)/my-sets' },
-  { name: 'results', titleKey: 'tabs.results', icon: Trophy, route: '/(tabs)/results' },
+const tabs: readonly { name: string; titleKey: TranslationKey; icon: typeof icons.Bookmark | null; route: string }[] = [
+  { name: 'my-sets', titleKey: 'tabs.mySets', icon: icons.Bookmark, route: '/(tabs)/my-sets' },
+  { name: 'results', titleKey: 'tabs.results', icon: icons.Trophy, route: '/(tabs)/results' },
   { name: 'index', titleKey: 'tabs.build', icon: null, route: '/(tabs)/' },
-  { name: 'analytics', titleKey: 'tabs.analytics', icon: BarChart3, route: '/(tabs)/analytics' },
-  { name: 'profile', titleKey: 'tabs.profile', icon: User, route: '/(tabs)/profile' },
+  { name: 'analytics', titleKey: 'tabs.analytics', icon: icons.BarChart3, route: '/(tabs)/analytics' },
+  { name: 'profile', titleKey: 'tabs.profile', icon: icons.User, route: '/(tabs)/profile' },
 ];
 
 function resolveActive(pathname: string): string {
@@ -109,7 +109,7 @@ function CenterBuildButton({
             animStyle,
           ]}
         >
-          <Plus size={20} color={colors.primaryText} strokeWidth={2.2} />
+          <icons.Plus size={20} color={colors.primaryText} strokeWidth={2.2} />
         </Animated.View>
       </View>
     </Pressable>

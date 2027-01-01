@@ -79,13 +79,18 @@ module.exports = [
     },
   },
   {
-    // App code imports the DS only via the barrel (DS-1).
+    // App code imports the DS only via the barrel (DS-1), and glyphs
+    // only via the curated icons.* re-export (DS-9, #217; D3): direct
+    // lucide-react-native imports outside design-system/icons.ts are
+    // banned, specs included. scripts/ci/checkDsBoundary.cjs mirrors
+    // this for require()/relative forms ESLint patterns cannot see.
     files: ['**/*.{ts,tsx,js,jsx,mjs,cjs}'],
     ignores: ['design-system/**', 'scripts/**', 'e2e/**', 'node_modules/**', 'dist/**'],
     languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/design-system/*'], message: 'Deep design-system imports are banned; import from @/design-system (barrel)' },
+        { group: ['lucide-react-native', 'lucide-react-native/*'], message: 'Import icons via the curated icons.* set from @/design-system (D3, DS-9)' },
       ] }],
     },
   },

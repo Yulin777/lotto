@@ -1,7 +1,7 @@
 import { useTranslation } from '@/lib/i18n';
 import React, { useMemo } from 'react';
 import { Modal, View, Text, Pressable } from 'react-native';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { computePercentiles } from '@/lib/analyticsCompute';
 import { useTheme } from '@/lib/theme';
 import { useIsDark } from '@/lib/useIsDark';
@@ -72,7 +72,7 @@ export function NumberDetailPopup({
     };
   }, [number, frequencyData, numberDetail, isDark, colors.primary, colors.primaryText]);
 
-  const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
+  const TrendIcon = trend === 'up' ? icons.TrendingUp : trend === 'down' ? icons.TrendingDown : icons.Minus;
   const trendColor =
     trend === 'up' ? colors.success : trend === 'down' ? colors.danger : colors.textMuted;
   const trendLabel =

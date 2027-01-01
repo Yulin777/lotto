@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { ThemeProvider, darkColors, lightColors } from '@/design-system';
 import { DeleteConfirmSheet } from './deleteConfirmSheet';
 
@@ -15,6 +15,8 @@ function renderSheet(ui: React.ReactElement, mode: 'light' | 'dark' = 'light') {
 }
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
+const flatText = (n: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(n.props.style as TextStyle) as TextStyle;
 
 describe('DeleteConfirmSheet', () => {
   // Sheet subscribes to reduced-motion on mount; keep the read
@@ -74,6 +76,41 @@ describe('DeleteConfirmSheet', () => {
     expect(content.paddingHorizontal).toBe(20);
     expect(content.paddingTop).toBe(22);
     expect(content.paddingBottom).toBe(34);
+  });
+
+  it('content is DS Text/Button with the DS-9 token values, light and dark (#217)', () => {
+    for (const [mode, colors] of [
+      ['light', lightColors],
+      ['dark', darkColors],
+    ] as const) {
+      const { getByTestId, unmount } = renderSheet(
+        <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={jest.fn()} />,
+        mode,
+      );
+      const title = flatText(getByTestId('delete-sheet-title'));
+      expect(title.fontSize).toBe(17);
+      expect(title.fontWeight).toBe('600');
+      expect(title.color).toBe(colors.text);
+      expect(title.textAlign).toBe('center');
+      expect(title.marginBottom).toBe(4);
+      const body = flatText(getByTestId('delete-sheet-body'));
+      expect(body.fontSize).toBe(13.5);
+      expect(body.color).toBe(colors.textSecondary);
+      expect(body.marginBottom).toBe(16);
+      const confirm = flat(getByTestId('delete-sheet-confirm'));
+      expect(confirm.backgroundColor).toBe(colors.dangerSubtle);
+      expect(confirm.borderColor).toBe(colors.danger);
+      expect(confirm.minHeight).toBe(48);
+      expect(confirm.marginBottom).toBe(8);
+      expect(getByTestId('delete-sheet-confirm').props.accessibilityRole).toBe('button');
+      expect(getByTestId('delete-sheet-confirm').props.accessibilityLabel).toBe('Delete');
+      const cancel = flat(getByTestId('delete-sheet-cancel'));
+      expect(cancel.backgroundColor).toBe(colors.surface);
+      expect(cancel.borderColor).toBe(colors.borderStrong);
+      expect(cancel.minHeight).toBe(48);
+      expect(getByTestId('delete-sheet-cancel').props.accessibilityLabel).toBe('Cancel');
+      unmount();
+    }
   });
 
   it('calls onConfirm when Delete is pressed', () => {

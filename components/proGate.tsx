@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { Lock } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { router } from 'expo-router';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
@@ -58,7 +58,7 @@ export function ProGate({ children, locked, feature }: ProGateProps) {
               justifyContent: 'center',
             }}
           >
-            <Lock size={17} color={colors.accent} />
+            <icons.Lock size={17} color={colors.accent} />
           </View>
           <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>
             {t('pro.feature')}

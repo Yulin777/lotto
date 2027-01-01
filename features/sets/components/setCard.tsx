@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View, Text, Pressable, Modal } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Pin, Trash2, Sparkles } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import type { LottoSet, Match } from '../../../lib/types';
 import { getActiveFilterCount } from '../types';
 import { describeActiveFilters } from '../filterSummary';
@@ -207,7 +207,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 minHeight: 44,
               }}
             >
-              <Pin size={17} color={colors.text} />
+              <icons.Pin size={17} color={colors.text} />
               <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
                 {set.isPinned ? t('mySets.unpin') : t('mySets.pinToTop')}
               </Text>
@@ -228,7 +228,7 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
                 minHeight: 44,
               }}
             >
-              <Trash2 size={17} color={colors.danger} />
+              <icons.Trash2 size={17} color={colors.danger} />
               <Text style={{ fontSize: 15, fontWeight: '500', color: colors.danger }}>
                 {t('common.delete')}
               </Text>

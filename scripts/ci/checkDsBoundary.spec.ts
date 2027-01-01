@@ -57,6 +57,34 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('rejects app-side lucide imports outside icons.ts (DS-9, D3)', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.tsx', "import { User } from 'lucide-react-native';"),
+      file('app/(tabs)/_layout.tsx', "import { Plus } from 'lucide-react-native/dist/esm/icons/plus';"),
+      file('components/proGate.tsx', "const { Lock } = require('lucide-react-native');"),
+      file('features/profile/profileScreen.spec.tsx', "import { User } from 'lucide-react-native';"),
+      file('.rnstorybook/preview.tsx', "import { X } from 'lucide-react-native';"),
+      file('design-system/primitives/Icon.tsx', "import { Check } from 'lucide-react-native/dist/esm/icons/check';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'ds-lucide-outside-icons',
+    ]);
+  });
+
+  it('allows icons.* barrel consumption and jest.mock of the lucide module (DS-9)', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.tsx', "import { icons } from '@/design-system';\nconst u = icons.User;"),
+      file('features/sets/components/saveButton.spec.tsx', "jest.mock('lucide-react-native', () => ({}));"),
+      file('design-system/icons.ts', "export { Check } from 'lucide-react-native';"),
+    ]);
+    expect(v).toEqual([]);
+  });
+
   it('rejects app deep imports into the DS', () => {
     const v = findViolations([
       file('features/profile/profileScreen.tsx', "import { spacing } from '@/design-system/tokens/scales';"),

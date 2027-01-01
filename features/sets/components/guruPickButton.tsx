@@ -1,6 +1,6 @@
 import { useTranslation } from '@/lib/i18n';
 import { Pressable, Text } from 'react-native';
-import { Sparkles } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { router } from 'expo-router';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
@@ -28,7 +28,7 @@ export function GuruPickButton() {
         minHeight: 46,
       }}
     >
-      <Sparkles size={16} color={colors.accent} strokeWidth={2} />
+      <icons.Sparkles size={16} color={colors.accent} strokeWidth={2} />
       <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>
         {t('common.guruPick')}
       </Text>

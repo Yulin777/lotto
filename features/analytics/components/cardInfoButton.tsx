@@ -1,7 +1,7 @@
 import { useTranslation } from '@/lib/i18n';
 import { useState, useCallback } from 'react';
 import { Pressable, Text, View, Modal } from 'react-native';
-import { Info } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTheme } from '@/lib/theme';
 
 interface WidgetHeaderProps {
@@ -36,7 +36,7 @@ export function WidgetHeader({ title, description, titleSize = 15, right }: Widg
           accessibilityRole="button"
           accessibilityLabel={t('analytics.showInfo')}
         >
-          <Info size={14} color={open ? colors.text : colors.textMuted} />
+          <icons.Info size={14} color={open ? colors.text : colors.textMuted} />
         </Pressable>
         {right && <View style={{ marginInlineStart: 'auto' }}>{right}</View>}
       </View>

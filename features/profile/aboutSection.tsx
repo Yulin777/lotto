@@ -1,6 +1,6 @@
 import { View, Text, Pressable, Linking, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronRight, Sparkles } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
@@ -25,12 +25,12 @@ export function AboutSection() {
         style={[styles.whatsNewButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Sparkles size={17} color={colors.textSecondary} strokeWidth={1.8} />
+          <icons.Sparkles size={17} color={colors.textSecondary} strokeWidth={1.8} />
           <Text style={{ fontSize: 15, fontWeight: '500', color: colors.text }}>
             {t('profile.whatsNew')}
           </Text>
         </View>
-        <ChevronRight
+        <icons.ChevronRight
           size={17}
           color={colors.textMuted}
           strokeWidth={1.8}

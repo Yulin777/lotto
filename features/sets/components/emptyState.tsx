@@ -1,5 +1,5 @@
 import { View, Text, Pressable } from 'react-native';
-import { Bookmark } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useRouter } from 'expo-router';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -24,7 +24,7 @@ export function EmptyState() {
           justifyContent: 'center',
         }}
       >
-        <Bookmark size={24} color={colors.textMuted} strokeWidth={1.6} />
+        <icons.Bookmark size={24} color={colors.textMuted} strokeWidth={1.6} />
       </View>
       <Text
         style={{

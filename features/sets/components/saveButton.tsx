@@ -1,6 +1,6 @@
 import { useTranslation } from '@/lib/i18n';
 import { Pressable, Text } from 'react-native';
-import { Check } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 
@@ -49,7 +49,7 @@ export function SaveButton({ onSave, disabled, isDrawDay }: SaveButtonProps) {
         minHeight: 48,
       }}
     >
-      <Check size={17} color={fg} strokeWidth={2.2}  />
+      <icons.Check size={17} color={fg} strokeWidth={2.2}  />
       <Text style={{ fontSize: 15, fontWeight: '600', color: fg }}>
         {label}
       </Text>

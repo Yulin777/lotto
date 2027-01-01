@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { X, Sparkles } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useFilterStore } from '@/features/sets/filterStore';
 import { StarCounter } from '@/features/sets/components/starCounter';
 import { GuruFilterCards } from '@/features/sets/components/guruFilterCards';
@@ -103,7 +103,7 @@ export default function GuruPickModal() {
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Sparkles size={16} color={colors.accent} />
+          <icons.Sparkles size={16} color={colors.accent} />
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', letterSpacing: -0.2 }}>
             {t('guru.title')}
           </Text>
@@ -121,7 +121,7 @@ export default function GuruPickModal() {
             justifyContent: 'center',
           }}
         >
-          <X size={17} color={colors.textSecondary} />
+          <icons.X size={17} color={colors.textSecondary} />
         </Pressable>
       </View>
 

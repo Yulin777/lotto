@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { icons } from '@/design-system';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { formatJackpotFull } from '@/lib/jackpotFormat';
@@ -29,7 +29,7 @@ export function SystematicTicketsCard({ drawNumber }: { drawNumber: number | nul
   const [strongMatched, setStrongMatched] = useState(false);
   const { views } = useDrawPrizes(drawNumber);
 
-  const ChevronIcon = expanded ? ChevronUp : ChevronDown;
+  const ChevronIcon = expanded ? icons.ChevronUp : icons.ChevronDown;
   const prizes: TierPrizes = {};
   for (const view of views) {
     const amount = view.lastDraw ?? view.typical;
