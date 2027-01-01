@@ -135,9 +135,9 @@ DS-3 layout primitives (#211), same style-clamp discipline:
   accessibility (hidden from screen readers).
 
 DS-6 status/feedback primitives (#215), same style-clamp discipline
-(Chip shares Button's pinned list, EmptyState shares Stack's,
-Badge/Skeleton share a shrink-wrap list — by reference, so the pins
-cover them):
+(Chip shares Button's pinned list and EmptyState shares Stack's by
+reference; Badge/Skeleton have sibling shrink-wrap lists differing
+only in `alignSelf` — all pinned in layoutStyle.spec.ts):
 
 - `Chip selected role disabled icon iconPosition` — selectable pill
   for filter/time-range selectors. `selected` drives visuals and

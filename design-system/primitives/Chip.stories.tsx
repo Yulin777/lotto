@@ -16,7 +16,7 @@ const All = () => (
       <Chip disabled onPress={noop}>Disabled</Chip>
       <Chip selected disabled onPress={noop}>Selected disabled</Chip>
     </Row>
-    <View accessibilityRole="radiogroup">
+    <View accessibilityRole="radiogroup" accessibilityLabel="Time range">
     <Row gap="sm" wrap>
       <Chip role="radio" selected icon={<Icon icon={icons.Lock} size="sm" />} onPress={noop}>
         Pro range

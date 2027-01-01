@@ -21,6 +21,7 @@ describe('design-system Skeleton', () => {
   let removeSubscription: jest.Mock;
 
   beforeEach(() => {
+    jest.clearAllMocks();
     reduceMotionListener = undefined;
     removeSubscription = jest.fn();
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
@@ -79,8 +80,11 @@ describe('design-system Skeleton', () => {
     expect(flat(host(r, 's')).opacity).toBe(0.5);
     await act(async () => resolveRead?.(false));
     expect(loopSpy).toHaveBeenCalledTimes(1);
+    const loopInstance = loopSpy.mock.results[0].value as Animated.CompositeAnimation;
+    const stopSpy = jest.spyOn(loopInstance, 'stop');
     await act(async () => reduceMotionListener?.(true));
     expect(loopSpy).toHaveBeenCalledTimes(1);
+    expect(stopSpy).toHaveBeenCalled();
     expect(flat(host(r, 's')).opacity).toBe(0.5);
     r.unmount();
     expect(removeSubscription).toHaveBeenCalled();
@@ -106,6 +110,10 @@ describe('design-system Skeleton', () => {
     );
     await act(async () => {});
     expect(loopSpy).toHaveBeenCalledTimes(1);
+    const reduceMotionSubs = (AccessibilityInfo.addEventListener as jest.Mock).mock.calls.filter(
+      ([event]) => event === 'reduceMotionChanged',
+    );
+    expect(reduceMotionSubs).toHaveLength(1);
   });
 
   it('circle percentage width uses aspectRatio, not a cross-axis height; bad dims throw', async () => {
@@ -119,6 +127,28 @@ describe('design-system Skeleton', () => {
     expect(() => renderSkeleton(<Skeleton width={-4} />)).toThrow(/non-negative/);
     expect(() => renderSkeleton(<Skeleton height={Number.NaN} />)).toThrow(/non-negative/);
     spy.mockRestore();
+  });
+
+  it('reduceMotionChanged before initial read resolves wins over stale promise', async () => {
+    let resolveRead: ((v: boolean) => void) | undefined;
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockImplementation(() => new Promise<boolean>((res) => { resolveRead = res; }));
+    const loopSpy = jest.spyOn(Animated, 'loop');
+    const r = renderSkeleton(<Skeleton testID="s" />);
+    await act(async () => reduceMotionListener?.(true));
+    await act(async () => resolveRead?.(false));
+    expect(loopSpy).not.toHaveBeenCalled();
+    expect(flat(host(r, 's')).opacity).toBe(0.5);
+  });
+
+  it('circle percentage height mirrors via aspectRatio', async () => {
+    const r = renderSkeleton(<Skeleton testID="s" shape="circle" height="50%" />);
+    await act(async () => {});
+    const s = flat(host(r, 's'));
+    expect(s.height).toBe('50%');
+    expect(s.width).toBeUndefined();
+    expect(s.aspectRatio).toBe(1);
   });
 
   it('cast style cannot resize or recolor the placeholder', async () => {

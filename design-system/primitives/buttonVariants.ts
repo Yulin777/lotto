@@ -109,7 +109,7 @@ export function isNonEmptyLabel(name: string | undefined): name is string {
  */
 export function assertAccessibleName(name: string | undefined, component: string): void {
   if (isNonEmptyLabel(name)) return;
-  const message = `${component}: accessibilityLabel must be a non-empty string`;
+  const message = `${component}: label must be a non-empty string`;
   if (__DEV__) throw new Error(message);
   console.warn(message);
 }

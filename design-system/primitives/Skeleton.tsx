@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -42,6 +42,52 @@ const STATIC_OPACITY = 0.5;
 const sharedOpacity = new Animated.Value(PULSE_MIN_OPACITY);
 let animatedInstances = 0;
 let sharedLoop: Animated.CompositeAnimation | null = null;
+
+/**
+ * Shared reduced-motion flag: one AccessibilityInfo subscription
+ * for every instance. An event arriving before the initial async
+ * read resolves wins — the stale promise result is ignored, so a
+ * toggle-on during mount cannot be overwritten back to pulsing.
+ */
+let reduceMotionFlag: boolean | null = null;
+const flagListeners = new Set<() => void>();
+let flagSubscription: { remove: () => void } | null = null;
+
+function setReduceMotionFlag(value: boolean): void {
+  if (reduceMotionFlag === value) return;
+  reduceMotionFlag = value;
+  flagListeners.forEach((listener) => listener());
+}
+
+function subscribeReduceMotion(listener: () => void): () => void {
+  flagListeners.add(listener);
+  if (flagSubscription === null) {
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      // Ignore the initial read if an event already settled it.
+      if (reduceMotionFlag === null) setReduceMotionFlag(enabled);
+    });
+    flagSubscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setReduceMotionFlag,
+    );
+  }
+  return () => {
+    flagListeners.delete(listener);
+    if (flagListeners.size === 0 && flagSubscription !== null) {
+      flagSubscription.remove();
+      flagSubscription = null;
+      reduceMotionFlag = null;
+    }
+  };
+}
+
+function useReduceMotion(): boolean | null {
+  return useSyncExternalStore(
+    subscribeReduceMotion,
+    () => reduceMotionFlag,
+    () => null,
+  );
+}
 
 function acquirePulse(): () => void {
   animatedInstances += 1;
@@ -95,34 +141,24 @@ function assertDimension(value: SkeletonDimension | undefined, name: string): vo
 export function Skeleton({ shape = 'rect', width, height, testID, style }: SkeletonProps) {
   const theme = useTheme();
   // Tri-state: null = not yet known (static), then the OS setting.
-  const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
+  const reduceMotion = useReduceMotion();
   assertDimension(width, 'width');
   assertDimension(height, 'height');
-
-  useEffect(() => {
-    let mounted = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (mounted) setReduceMotion(enabled);
-    });
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReduceMotion,
-    );
-    return () => {
-      mounted = false;
-      subscription.remove();
-    };
-  }, []);
 
   useEffect(() => {
     if (reduceMotion !== false) return;
     return acquirePulse();
   }, [reduceMotion]);
 
-  const resolvedWidth = width ?? (shape === 'circle' ? spacing.xxl : '100%');
-  const circleByAspect = shape === 'circle' && height === undefined && typeof resolvedWidth !== 'number';
+  const circleByAspect =
+    shape === 'circle' &&
+    ((height === undefined && typeof width === 'string') ||
+      (width === undefined && typeof height === 'string'));
+  const resolvedWidth =
+    width ?? (circleByAspect ? undefined : shape === 'circle' ? spacing.xxl : '100%');
   const resolvedHeight =
-    height ?? (shape === 'circle' ? (circleByAspect ? undefined : resolvedWidth) : spacing.lg);
+    height ??
+    (shape === 'circle' ? (circleByAspect ? undefined : resolvedWidth) : spacing.lg);
   const themed = useMemo(
     () =>
       StyleSheet.create({

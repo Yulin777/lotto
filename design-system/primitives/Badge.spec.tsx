@@ -3,6 +3,7 @@ import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { ThemeProvider, darkColors, icons, lightColors, type ThemeMode } from '../index';
 import { Badge, type BadgeTone } from './Badge';
 import { Icon } from './Icon';
+import { Text } from './Text';
 
 const SCHEMES = [
   { mode: 'light', colors: lightColors },
@@ -84,6 +85,13 @@ describe('design-system Badge', () => {
       <Badge testID="b" tone="strong" icon={<Icon icon={icons.Star} size="sm" />}>Strong</Badge>,
     );
     expect(strong.UNSAFE_getByType(icons.Star).props.color).toBe(lightColors.strong);
+  });
+
+  it('strong icon tone does not leak into slot Text (stays default)', () => {
+    const { getByText } = renderBadge(
+      <Badge tone="strong" icon={<Text>slot</Text>}>Strong</Badge>,
+    );
+    expect((flat(getByText('slot')) as TextStyle).color).toBe(lightColors.text);
   });
 
   it('empty label throws in dev', () => {
