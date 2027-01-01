@@ -15,13 +15,13 @@ describe('BuildActions (#96)', () => {
     setLimit: 3,
   };
 
-  it('hides the free-tier gate when the user can still save', () => {
-    const { queryByText } = render(<BuildActions {...base} />);
+  it('hides the free-tier gate when the user can still save', async () => {
+    const { queryByText } = await render(<BuildActions {...base} />);
     expect(queryByText(/unlimited/i)).toBeNull();
   });
 
-  it('shows the gate with the used count when the limit is reached', () => {
-    const { getByText } = render(<BuildActions {...base} saveDisabled showLimitGate setCount={3} setLimit={3} />);
+  it('shows the gate with the used count when the limit is reached', async () => {
+    const { getByText } = await render(<BuildActions {...base} saveDisabled showLimitGate setCount={3} setLimit={3} />);
     expect(getByText(/3/)).toBeTruthy();
   });
 });

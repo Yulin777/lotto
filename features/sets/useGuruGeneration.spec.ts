@@ -62,10 +62,10 @@ describe('localizeFilterError', () => {
 });
 
 describe('useGuruGeneration', () => {
-  test('generates a set, reveals it and records the usage', () => {
+  test('generates a set, reveals it and records the usage', async () => {
     const { result, recordUsage } = setup();
 
-    act(() => result.current.generate(t));
+    await act(() => result.current.generate(t));
 
     expect(recordUsage).toHaveBeenCalledTimes(1);
     expect(result.current.generatedSet?.numbers).toHaveLength(6);
@@ -75,10 +75,10 @@ describe('useGuruGeneration', () => {
     expect(result.current.generateError).toBeNull();
   });
 
-  test('reports an error instead of generating when there is no history', () => {
+  test('reports an error instead of generating when there is no history', async () => {
     const { result, recordUsage } = setup({ draws: [], config: { ...DEFAULT_FILTER_CONFIG, avoidPastWinners: true } });
 
-    act(() => result.current.generate(t));
+    await act(() => result.current.generate(t));
 
     expect(result.current.generateError).toBe('guru.errorNoDraws');
     expect(result.current.generatedSet).toBeNull();
@@ -86,39 +86,39 @@ describe('useGuruGeneration', () => {
     expect(result.current.isGenerating).toBe(false);
   });
 
-  test('does nothing while the user cannot generate', () => {
+  test('does nothing while the user cannot generate', async () => {
     const { result, recordUsage } = setup({ canGenerate: false });
 
-    act(() => result.current.generate(t));
+    await act(() => result.current.generate(t));
 
     expect(result.current.generatedSet).toBeNull();
     expect(recordUsage).not.toHaveBeenCalled();
   });
 
-  test('hands twenty sets to the bulk review', () => {
+  test('hands twenty sets to the bulk review', async () => {
     const { result, onBulkReady, recordUsage } = setup();
 
-    act(() => result.current.generateBulkSets(t));
+    await act(() => result.current.generateBulkSets(t));
 
     expect(recordUsage).toHaveBeenCalledTimes(1);
     expect(onBulkReady).toHaveBeenCalledTimes(1);
     expect(onBulkReady.mock.calls[0][0]).toHaveLength(20);
   });
 
-  test('saves the generated set through the caller', () => {
+  test('saves the generated set through the caller', async () => {
     const { result, onSave } = setup();
 
-    act(() => result.current.generate(t));
-    act(() => result.current.save());
+    await act(() => result.current.generate(t));
+    await act(() => result.current.save());
 
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0][0].numbers).toEqual(result.current.generatedSet?.numbers);
   });
 
-  test('does not save before a set exists', () => {
+  test('does not save before a set exists', async () => {
     const { result, onSave } = setup();
 
-    act(() => result.current.save());
+    await act(() => result.current.save());
 
     expect(onSave).not.toHaveBeenCalled();
   });

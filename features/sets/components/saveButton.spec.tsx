@@ -10,35 +10,35 @@ jest.mock('lucide-react-native', () => {
 });
 
 describe('SaveButton', () => {
-  it('renders with Save Set label by default', () => {
-    const { getByText } = render(<SaveButton onSave={jest.fn()} />);
+  it('renders with Save Set label by default', async () => {
+    const { getByText } = await render(<SaveButton onSave={jest.fn()} />);
     expect(getByText('Save Set')).toBeTruthy();
   });
 
-  it('calls onSave when pressed', () => {
+  it('calls onSave when pressed', async () => {
     const onSave = jest.fn();
-    const { getByRole } = render(<SaveButton onSave={onSave} />);
-    fireEvent.press(getByRole('button'));
+    const { getByRole } = await render(<SaveButton onSave={onSave} />);
+    await fireEvent.press(getByRole('button'));
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it('is disabled when disabled prop is true', () => {
-    const { getByLabelText } = render(
+  it('is disabled when disabled prop is true', async () => {
+    const { getByLabelText } = await render(
       <SaveButton onSave={jest.fn()} disabled />,
     );
     const btn = getByLabelText('Save Set');
     expect(btn.props.accessibilityState).toMatchObject({ disabled: true });
   });
 
-  it('shows "Lock In Before Draw" on draw day', () => {
-    const { getByText } = render(
+  it('shows "Lock In Before Draw" on draw day', async () => {
+    const { getByText } = await render(
       <SaveButton onSave={jest.fn()} isDrawDay />,
     );
     expect(getByText('Lock In Before Draw')).toBeTruthy();
   });
 
-  it('uses accent background when isDrawDay and not disabled', () => {
-    const { getByRole } = render(
+  it('uses accent background when isDrawDay and not disabled', async () => {
+    const { getByRole } = await render(
       <SaveButton onSave={jest.fn()} isDrawDay />,
     );
     const btn = getByRole('button');
@@ -48,8 +48,8 @@ describe('SaveButton', () => {
     );
   });
 
-  it('uses muted surface background when isDrawDay and disabled', () => {
-    const { getByRole } = render(
+  it('uses muted surface background when isDrawDay and disabled', async () => {
+    const { getByRole } = await render(
       <SaveButton onSave={jest.fn()} isDrawDay disabled />,
     );
     const btn = getByRole('button');
@@ -59,8 +59,8 @@ describe('SaveButton', () => {
     );
   });
 
-  it('reverts to "Save Set" when not draw day', () => {
-    const { getByText } = render(
+  it('reverts to "Save Set" when not draw day', async () => {
+    const { getByText } = await render(
       <SaveButton onSave={jest.fn()} isDrawDay={false} />,
     );
     expect(getByText('Save Set')).toBeTruthy();

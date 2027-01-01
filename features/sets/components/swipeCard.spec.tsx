@@ -70,10 +70,10 @@ const mockSet: FilteredSet = {
   appliedFilters: 4,
 };
 
-function renderCard(overrides: Partial<React.ComponentProps<typeof SwipeCard>> = {}) {
+async function renderCard(overrides: Partial<React.ComponentProps<typeof SwipeCard>> = {}) {
   const onSave = jest.fn();
   const onDismiss = jest.fn();
-  const utils = render(
+  const utils = await render(
     <SwipeCard
       set={mockSet}
       index={0}
@@ -111,8 +111,8 @@ beforeEach(() => {
 });
 
 describe('SwipeCard', () => {
-  it('renders index, filter count, numbers, strong number, and swipe labels', () => {
-    const { getByText } = renderCard();
+  it('renders index, filter count, numbers, strong number, and swipe labels', async () => {
+    const { getByText } = await renderCard();
 
     expect(getByText('1 / 5')).toBeTruthy();
     expect(getByText('4 filters')).toBeTruthy();
@@ -124,14 +124,14 @@ describe('SwipeCard', () => {
     expect(getByText('Dismiss')).toBeTruthy();
   });
 
-  it('accepts canSave={false} without error', () => {
-    const { getByText } = renderCard({ index: 2, canSave: false });
+  it('accepts canSave={false} without error', async () => {
+    const { getByText } = await renderCard({ index: 2, canSave: false });
 
     expect(getByText('3 / 5')).toBeTruthy();
   });
 
-  it('keeps the Save/Dismiss action row left-to-right so labels match swipe directions', () => {
-    const { getByText } = renderCard();
+  it('keeps the Save/Dismiss action row left-to-right so labels match swipe directions', async () => {
+    const { getByText } = await renderCard();
     let node: any = getByText('Save').parent;
     let found = false;
     while (node) {
@@ -146,12 +146,12 @@ describe('SwipeCard', () => {
     expect(found).toBe(true);
   });
 
-  it('slides off-screen, then collapses before calling onSave on a right swipe', () => {
-    const utils = renderCard();
+  it('slides off-screen, then collapses before calling onSave on a right swipe', async () => {
+    const utils = await renderCard();
     layoutCard(utils, 120);
     mockTimings.length = 0;
 
-    act(() => {
+    await act(() => {
       mockPanHandlers.onEnd?.({ translationX: 140 });
     });
     expect(mockTimings[0].to).toBeGreaterThan(0);
@@ -168,12 +168,12 @@ describe('SwipeCard', () => {
     expect(utils.onDismiss).not.toHaveBeenCalled();
   });
 
-  it('slides off-screen, then collapses before calling onDismiss on a left swipe', () => {
-    const utils = renderCard();
+  it('slides off-screen, then collapses before calling onDismiss on a left swipe', async () => {
+    const utils = await renderCard();
     layoutCard(utils, 120);
     mockTimings.length = 0;
 
-    act(() => {
+    await act(() => {
       mockPanHandlers.onEnd?.({ translationX: -140 });
     });
     expect(mockTimings[0].to).toBeLessThan(0);
@@ -186,16 +186,16 @@ describe('SwipeCard', () => {
     expect(utils.onSave).not.toHaveBeenCalled();
   });
 
-  it('ignores further swipes once the card has been dismissed', () => {
-    const utils = renderCard();
+  it('ignores further swipes once the card has been dismissed', async () => {
+    const utils = await renderCard();
     layoutCard(utils, 120);
     mockTimings.length = 0;
 
-    act(() => {
+    await act(() => {
       mockPanHandlers.onEnd?.({ translationX: 140 });
     });
     const countAfterFirst = mockTimings.length;
-    act(() => {
+    await act(() => {
       mockPanHandlers.onEnd?.({ translationX: -140 });
       mockPanHandlers.onUpdate?.({ translationX: -50 });
     });
@@ -207,36 +207,36 @@ describe('SwipeCard', () => {
     expect(utils.onDismiss).not.toHaveBeenCalled();
   });
 
-  it('calls onSave immediately after the slide-off when the height was not measured', () => {
-    const utils = renderCard();
+  it('calls onSave immediately after the slide-off when the height was not measured', async () => {
+    const utils = await renderCard();
     mockTimings.length = 0;
 
-    act(() => {
+    await act(() => {
       mockPanHandlers.onEnd?.({ translationX: 140 });
     });
     finishLastTiming();
     expect(utils.onSave).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onDismiss immediately after the slide-off when reduce motion is enabled', () => {
+  it('calls onDismiss immediately after the slide-off when reduce motion is enabled', async () => {
     mockReduceMotion.value = true;
-    const utils = renderCard();
+    const utils = await renderCard();
     layoutCard(utils, 120);
     mockTimings.length = 0;
 
-    act(() => {
+    await act(() => {
       mockPanHandlers.onEnd?.({ translationX: -140 });
     });
     finishLastTiming();
     expect(utils.onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('springs back without dismissing when the swipe is below the threshold', () => {
-    const utils = renderCard();
+  it('springs back without dismissing when the swipe is below the threshold', async () => {
+    const utils = await renderCard();
     layoutCard(utils, 120);
     mockTimings.length = 0;
 
-    act(() => {
+    await act(() => {
       mockPanHandlers.onEnd?.({ translationX: 30 });
     });
     expect(mockTimings[0].to).toBe(0);
@@ -261,11 +261,11 @@ describe('SwipeCard', () => {
       avoidPastWinners: false,
     };
 
-    it('shows the applied filters when the counter is pressed and hides them on a second press', () => {
-      const utils = renderCard({ filterConfig: config });
+    it('shows the applied filters when the counter is pressed and hides them on a second press', async () => {
+      const utils = await renderCard({ filterConfig: config });
       expect(utils.queryByTestId('swipe-card-filters')).toBeNull();
 
-      fireEvent.press(utils.getByText('4 filters'));
+      await fireEvent.press(utils.getByText('4 filters'));
       expect(utils.getByTestId('swipe-card-filters')).toBeTruthy();
       expect(utils.getByText('Common Pairs')).toBeTruthy();
       expect(utils.getByText(/Odd \/ Even Ratio/)).toBeTruthy();
@@ -273,13 +273,13 @@ describe('SwipeCard', () => {
       expect(utils.onSave).not.toHaveBeenCalled();
       expect(utils.onDismiss).not.toHaveBeenCalled();
 
-      fireEvent.press(utils.getByText('4 filters'));
+      await fireEvent.press(utils.getByText('4 filters'));
       expect(utils.queryByTestId('swipe-card-filters')).toBeNull();
     });
 
-    it('leaves the counter non-interactive when no filter details are available', () => {
-      const utils = renderCard();
-      fireEvent.press(utils.getByText('4 filters'));
+    it('leaves the counter non-interactive when no filter details are available', async () => {
+      const utils = await renderCard();
+      await fireEvent.press(utils.getByText('4 filters'));
       expect(utils.queryByTestId('swipe-card-filters')).toBeNull();
       expect(utils.queryByRole('button', { name: '4 filters' })).toBeNull();
     });

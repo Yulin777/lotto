@@ -27,14 +27,14 @@ describe('SetCardHeader (#112)', () => {
     createdAtLabel: '06/04/2026',
   };
 
-  it('renders the source badge and the creation date', () => {
-    const { getByText } = render(<SetCardHeader {...props} />);
+  it('renders the source badge and the creation date', async () => {
+    const { getByText } = await render(<SetCardHeader {...props} />);
     expect(getByText('Manual')).toBeTruthy();
     expect(getByText('06/04/2026')).toBeTruthy();
   });
 
-  it('marks a pinned set', () => {
-    const { getByTestId } = render(<SetCardHeader {...props} />);
+  it('marks a pinned set', async () => {
+    const { getByTestId } = await render(<SetCardHeader {...props} />);
     expect(getByTestId('pin-icon')).toBeTruthy();
   });
 });

@@ -3,8 +3,8 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { SetSizePicker } from './setSizePicker';
 
 describe('SetSizePicker', () => {
-  it('renders all four size options', () => {
-    const { getByText } = render(
+  it('renders all four size options', async () => {
+    const { getByText } = await render(
       <SetSizePicker value={6} onChange={jest.fn()} />,
     );
     expect(getByText('6')).toBeTruthy();
@@ -13,17 +13,17 @@ describe('SetSizePicker', () => {
     expect(getByText('12')).toBeTruthy();
   });
 
-  it('calls onChange with tapped size', () => {
+  it('calls onChange with tapped size', async () => {
     const onChange = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <SetSizePicker value={6} onChange={onChange} />,
     );
-    fireEvent.press(getByText('10'));
+    await fireEvent.press(getByText('10'));
     expect(onChange).toHaveBeenCalledWith(10);
   });
 
-  it('marks the active pill as checked', () => {
-    const { getByLabelText } = render(
+  it('marks the active pill as checked', async () => {
+    const { getByLabelText } = await render(
       <SetSizePicker value={8} onChange={jest.fn()} />,
     );
     const active = getByLabelText('Set size 8');

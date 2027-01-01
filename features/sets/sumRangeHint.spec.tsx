@@ -74,20 +74,20 @@ describe('SumRangeHint', () => {
     mockRange.mockReturnValue({ data: { sumDistribution: ALL_TIME } });
   });
 
-  it('shows the hint once 6 numbers are picked, reading all-time stats', () => {
-    render(<SumRangeHint selectedNumbers={[5, 12, 18, 23, 25, 29]} setSize={6} />);
+  it('shows the hint once 6 numbers are picked, reading all-time stats', async () => {
+    await render(<SumRangeHint selectedNumbers={[5, 12, 18, 23, 25, 29]} setSize={6} />);
     expect(screen.getByTestId('sum-range-hint')).toHaveTextContent(
       'Sum 112 · in the 100–119 range, like 29% of past draws',
     );
     expect(mockRange).toHaveBeenCalledWith(expect.anything(), 'all_time');
   });
 
-  it('keeps the slot but hides the text with fewer than 6 picks or for systematic sets', () => {
-    const { rerender } = render(<SumRangeHint selectedNumbers={[5, 12, 18]} setSize={6} />);
+  it('keeps the slot but hides the text with fewer than 6 picks or for systematic sets', async () => {
+    const { rerender } = await render(<SumRangeHint selectedNumbers={[5, 12, 18]} setSize={6} />);
     expect(screen.getByTestId('sum-range-hint-slot')).toBeTruthy();
     expect(screen.queryByTestId('sum-range-hint')).toBeNull();
 
-    rerender(<SumRangeHint selectedNumbers={[1, 5, 12, 18, 23, 25, 29, 33]} setSize={8} />);
+    await rerender(<SumRangeHint selectedNumbers={[1, 5, 12, 18, 23, 25, 29, 33]} setSize={8} />);
     expect(screen.getByTestId('sum-range-hint-slot')).toBeTruthy();
     expect(screen.queryByTestId('sum-range-hint')).toBeNull();
   });

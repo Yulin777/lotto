@@ -133,31 +133,31 @@ describe('DeleteConfirmSheet', () => {
     }
   });
 
-  it('calls onConfirm when Delete is pressed', () => {
+  it('calls onConfirm when Delete is pressed', async () => {
     const onConfirm = jest.fn();
     const { getByText } = renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={onConfirm} onCancel={jest.fn()} />,
     );
-    fireEvent.press(getByText('Delete'));
+    await fireEvent.press(getByText('Delete'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onCancel when Cancel is pressed', () => {
+  it('calls onCancel when Cancel is pressed', async () => {
     const onCancel = jest.fn();
     const { getByText } = renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={onCancel} />,
     );
-    fireEvent.press(getByText('Cancel'));
+    await fireEvent.press(getByText('Cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onCancel when backdrop is pressed', () => {
+  it('calls onCancel when backdrop is pressed', async () => {
     const onCancel = jest.fn();
     const { getByTestId } = renderSheet(
       <DeleteConfirmSheet visible={true} onConfirm={jest.fn()} onCancel={onCancel} />,
     );
     const backdrop = getByTestId('delete-sheet-backdrop');
-    fireEvent.press(backdrop);
+    await fireEvent.press(backdrop);
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

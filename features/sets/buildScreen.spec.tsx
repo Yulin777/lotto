@@ -85,20 +85,20 @@ describe('BuildScreen', () => {
     jest.useRealTimers();
   });
 
-  it('allows tapping numbers and strong number without crashing and saves a complete set', () => {
-    const { getByLabelText, getAllByLabelText, getByText } = render(<BuildScreen />);
+  it('allows tapping numbers and strong number without crashing and saves a complete set', async () => {
+    const { getByLabelText, getAllByLabelText, getByText } = await render(<BuildScreen />);
 
     for (const n of [1, 7, 14, 21, 28, 35]) {
       // First match is from the 1-37 grid (numbers 1-7 also appear in Strong row)
-      fireEvent.press(getAllByLabelText(new RegExp(`^Number ${n}(,|$)`))[0]);
+      await fireEvent.press(getAllByLabelText(new RegExp(`^Number ${n}(,|$)`))[0]);
     }
     // Strong number 4 is the second match for "Number 4"
     const fours = getAllByLabelText(/^Number 4(,|$)/);
-    fireEvent.press(fours[fours.length - 1]);
+    await fireEvent.press(fours[fours.length - 1]);
 
     expect(getByText('6/6')).toBeTruthy();
 
-    fireEvent.press(getByLabelText('Save Set'));
+    await fireEvent.press(getByLabelText('Save Set'));
 
     const saved = useSetStore.getState().sets;
     expect(saved).toHaveLength(1);
@@ -108,63 +108,63 @@ describe('BuildScreen', () => {
     expect(saved[0].source).toBe('manual');
   });
 
-  it('switches set size cleanly and shows combination badge for systematic sets', () => {
-    const { getByText, getByLabelText, getAllByLabelText } = render(<BuildScreen />);
+  it('switches set size cleanly and shows combination badge for systematic sets', async () => {
+    const { getByText, getByLabelText, getAllByLabelText } = await render(<BuildScreen />);
 
-    fireEvent.press(getByLabelText(/Set size 8/));
+    await fireEvent.press(getByLabelText(/Set size 8/));
     expect(getByText('0/8')).toBeTruthy();
     expect(getByText(/28 combinations/i)).toBeTruthy();
 
-    fireEvent.press(getAllByLabelText(/^Number 10(,|$)/)[0]);
+    await fireEvent.press(getAllByLabelText(/^Number 10(,|$)/)[0]);
     expect(getByText('1/8')).toBeTruthy();
   });
 
-  it('generates one set for two taps in the same tick (#97)', () => {
+  it('generates one set for two taps in the same tick (#97)', async () => {
     // The disabled state only updates after the handler returns, so a second tap
     // in the same tick used to pass the state check and generate a set the
     // reveal never shows. The guard is the hook's ref, not the state.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { generateQuickPick } = require('./quickPick') as { generateQuickPick: jest.Mock };
-    const { getByLabelText } = render(<BuildScreen />);
+    const { getByLabelText } = await render(<BuildScreen />);
     const quickPick = getByLabelText('Quick Pick — generate random numbers');
     generateQuickPick.mockClear();
 
-    act(() => {
-      fireEvent.press(quickPick);
-      fireEvent.press(quickPick);
+    await act(async () => {
+      await fireEvent.press(quickPick);
+      await fireEvent.press(quickPick);
     });
 
     expect(generateQuickPick).toHaveBeenCalledTimes(1);
   });
 
-  it('renders Quick Pick as disabled while the reveal runs (#97)', () => {
-    const { getByLabelText } = render(<BuildScreen />);
+  it('renders Quick Pick as disabled while the reveal runs (#97)', async () => {
+    const { getByLabelText } = await render(<BuildScreen />);
     const quickPick = () => getByLabelText('Quick Pick — generate random numbers');
 
     expect(quickPick().props.accessibilityState.disabled).toBe(false);
 
-    fireEvent.press(quickPick());
+    await fireEvent.press(quickPick());
     expect(quickPick().props.accessibilityState.disabled).toBe(true);
 
-    act(() => {
+    await act(() => {
       jest.runAllTimers();
     });
     expect(quickPick().props.accessibilityState.disabled).toBe(false);
   });
 
-  it('cancels in-progress Quick Pick animation cleanly when user taps a number manually', () => {
-    const { getByLabelText, getAllByLabelText, getByText } = render(<BuildScreen />);
+  it('cancels in-progress Quick Pick animation cleanly when user taps a number manually', async () => {
+    const { getByLabelText, getAllByLabelText, getByText } = await render(<BuildScreen />);
 
-    fireEvent.press(getByLabelText('Quick Pick — generate random numbers'));
-    act(() => {
+    await fireEvent.press(getByLabelText('Quick Pick — generate random numbers'));
+    await act(() => {
       jest.advanceTimersByTime(100);
     });
-    fireEvent.press(getAllByLabelText(/^Number 5(,|$)/)[0]);
-    act(() => {
+    await fireEvent.press(getAllByLabelText(/^Number 5(,|$)/)[0]);
+    await act(() => {
       jest.runAllTimers();
     });
 
-    fireEvent.press(getByLabelText('Clear selections'));
+    await fireEvent.press(getByLabelText('Clear selections'));
     expect(getByText('0/6')).toBeTruthy();
   });
 });

@@ -8,16 +8,16 @@ jest.mock('expo-haptics', () => ({
 }));
 
 describe('NumberGrid', () => {
-  it('renders 37 number cells', () => {
-    const { getByLabelText } = render(
+  it('renders 37 number cells', async () => {
+    const { getByLabelText } = await render(
       <NumberGrid selectedNumbers={[]} maxSelections={6} onToggleNumber={jest.fn()} />,
     );
     expect(getByLabelText('Number 1')).toBeTruthy();
     expect(getByLabelText('Number 37')).toBeTruthy();
   });
 
-  it('marks selected numbers', () => {
-    const { getByLabelText } = render(
+  it('marks selected numbers', async () => {
+    const { getByLabelText } = await render(
       <NumberGrid selectedNumbers={[5, 12]} maxSelections={6} onToggleNumber={jest.fn()} />,
     );
     expect(getByLabelText('Number 5, selected')).toBeTruthy();
@@ -25,12 +25,12 @@ describe('NumberGrid', () => {
     expect(getByLabelText('Number 1')).toBeTruthy(); // not selected
   });
 
-  it('calls onToggleNumber when a cell is pressed', () => {
+  it('calls onToggleNumber when a cell is pressed', async () => {
     const onToggle = jest.fn();
-    const { getByLabelText } = render(
+    const { getByLabelText } = await render(
       <NumberGrid selectedNumbers={[]} maxSelections={6} onToggleNumber={onToggle} />,
     );
-    fireEvent.press(getByLabelText('Number 17'));
+    await fireEvent.press(getByLabelText('Number 17'));
     expect(onToggle).toHaveBeenCalledWith(17);
   });
 });
