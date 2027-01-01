@@ -166,12 +166,12 @@ describe('design-system stories render smoke', () => {
     });
     it.each(stories.map(([key, story]) => [key, story] as const))(
       `${name} story %s renders its full matrix`,
-      (key, story) => {
+      async (key, story) => {
         const Decorator = story.decorators[0];
-        const { toJSON, unmount } = render(Decorator(story.render));
+        const { toJSON, unmount } = await render(Decorator(story.render));
         expect(toJSON()).not.toBeNull();
         expect(hostNodeCount(toJSON() as JsonNode)).toBe(EXPECTED[name][key]);
-        unmount();
+        await unmount();
       },
     );
   }

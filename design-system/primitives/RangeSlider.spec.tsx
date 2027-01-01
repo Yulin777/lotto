@@ -3,8 +3,8 @@ import { ThemeProvider, type ThemeMode } from '../index';
 import { RangeSlider, clampRangeMax, clampRangeMin } from './RangeSlider';
 
 // Traveled from features/sets/components/rangeSlider.spec.tsx (DS-8).
-function renderRange(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderRange(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -24,8 +24,8 @@ const baseProps = {
 };
 
 describe('design-system RangeSlider', () => {
-  it('shows both ends of the selection', () => {
-    const { getByText } = renderRange(
+  it('shows both ends of the selection', async () => {
+    const { getByText } = await renderRange(
       <RangeSlider {...baseProps} minValue={100} maxValue={130} step={1} />,
     );
     expect(getByText('Min')).toBeTruthy();
@@ -34,8 +34,8 @@ describe('design-system RangeSlider', () => {
     expect(getByText('130')).toBeTruthy();
   });
 
-  it('names each thumb for assistive tech', () => {
-    const { getByLabelText } = renderRange(
+  it('names each thumb for assistive tech', async () => {
+    const { getByLabelText } = await renderRange(
       <RangeSlider {...baseProps} minValue={100} maxValue={130} step={1} />,
     );
     expect(getByLabelText('Sum range minimum slider, current value 100')).toBeTruthy();
@@ -44,8 +44,8 @@ describe('design-system RangeSlider', () => {
     expect(getByLabelText('Sum range maximum value 130')).toBeTruthy();
   });
 
-  it('dims both sliders when the filter is off, in dark RTL too', () => {
-    const { getByTestId } = renderRange(
+  it('dims both sliders when the filter is off, in dark RTL too', async () => {
+    const { getByTestId } = await renderRange(
       <RangeSlider {...baseProps} enabled={false} minValue={100} maxValue={130} step={1} />,
       'dark',
       'rtl',
@@ -53,14 +53,14 @@ describe('design-system RangeSlider', () => {
     expect(getByTestId('range-slider-tracks')).toHaveStyle({ opacity: 0.4 });
   });
 
-  it('accessibility increment/decrement cannot cross the other thumb', () => {
+  it('accessibility increment/decrement cannot cross the other thumb', async () => {
     // Continuous 50-200 (guru sum range): one step is a tenth of
     // the range (15), so 125 + 15 would cross maxValue 130 and
     // 135 - 15 would cross minValue 130; both clamp to the other
     // thumb through the same handlers the gesture commits via.
     const onMinChange = jest.fn();
     const onMaxChange = jest.fn();
-    const { getByLabelText, rerender } = renderRange(
+    const { getByLabelText, rerender } = await renderRange(
       <RangeSlider
         {...baseProps}
         minValue={125}
@@ -71,7 +71,7 @@ describe('design-system RangeSlider', () => {
         max={200}
       />,
     );
-    fireEvent(
+    await fireEvent(
       getByLabelText('Sum range minimum slider, current value 125.00'),
       'accessibilityAction',
       { nativeEvent: { actionName: 'increment' } },
@@ -90,7 +90,7 @@ describe('design-system RangeSlider', () => {
         />
       </ThemeProvider>,
     );
-    fireEvent(
+    await fireEvent(
       getByLabelText('Sum range maximum slider, current value 135.00'),
       'accessibilityAction',
       { nativeEvent: { actionName: 'decrement' } },
@@ -98,8 +98,8 @@ describe('design-system RangeSlider', () => {
     expect(onMaxChange).toHaveBeenCalledWith(130);
   });
 
-  it('localized captions and names override the English defaults', () => {
-    const { getByText, getByLabelText } = renderRange(
+  it('localized captions and names override the English defaults', async () => {
+    const { getByText, getByLabelText } = await renderRange(
       <RangeSlider
         {...baseProps}
         minValue={100}

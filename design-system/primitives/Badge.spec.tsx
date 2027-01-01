@@ -11,8 +11,8 @@ const SCHEMES = [
 ] as const;
 const TONES: BadgeTone[] = ['neutral', 'primary', 'accent', 'success', 'danger', 'strong'];
 
-function renderBadge(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderBadge(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -32,7 +32,7 @@ function contrast(a: string, b: string): number {
 }
 
 describe('design-system Badge', () => {
-  it.each(SCHEMES)('every tone fill/border/label + AA label in $mode', ({ mode, colors }) => {
+  it.each(SCHEMES)('every tone fill/border/label + AA label in $mode', async ({ mode, colors }) => {
     const expected: Record<BadgeTone, { bg: string; border: string; label: string }> = {
       neutral: { bg: colors.surfaceSecondary, border: colors.border, label: colors.textSecondary },
       primary: { bg: colors.primary, border: colors.primary, label: colors.primaryText },
@@ -42,7 +42,7 @@ describe('design-system Badge', () => {
       strong: { bg: colors.strongSubtle, border: colors.strong, label: colors.text },
     };
     for (const tone of TONES) {
-      const { getByTestId, getByText, unmount } = renderBadge(
+      const { getByTestId, getByText, unmount } = await renderBadge(
         <Badge testID="b" tone={tone}>{tone}</Badge>,
         mode,
       );
@@ -62,8 +62,8 @@ describe('design-system Badge', () => {
     expect(contrast(lightColors.strong, lightColors.strongSubtle)).toBeLessThan(4.5);
   });
 
-  it('non-interactive: no role, no press handler; icon slot + RTL', () => {
-    const { getByTestId, getByText } = renderBadge(
+  it('non-interactive: no role, no press handler; icon slot + RTL', async () => {
+    const { getByTestId, getByText } = await renderBadge(
       <Badge testID="b" tone="primary" icon={<Icon icon={icons.Crown} size="sm" />}>PRO</Badge>,
       'dark',
       'rtl',
@@ -75,33 +75,35 @@ describe('design-system Badge', () => {
     expect(flat(node).direction).toBe('rtl');
   });
 
-  it('success/strong icon slot carries the full-strength tone', () => {
-    const ok = renderBadge(
+  it('success/strong icon slot carries the full-strength tone', async () => {
+    const ok = await renderBadge(
       <Badge testID="b" tone="success" icon={<Icon icon={icons.Check} size="sm" />}>Saved</Badge>,
     );
     expect(ok.UNSAFE_getByType(icons.Check).props.color).toBe(lightColors.success);
     ok.unmount();
-    const strong = renderBadge(
+    const strong = await renderBadge(
       <Badge testID="b" tone="strong" icon={<Icon icon={icons.Star} size="sm" />}>Strong</Badge>,
     );
     expect(strong.UNSAFE_getByType(icons.Star).props.color).toBe(lightColors.strong);
   });
 
-  it('strong icon tone does not leak into slot Text (stays default)', () => {
-    const { getByText } = renderBadge(
+  it('strong icon tone does not leak into slot Text (stays default)', async () => {
+    const { getByText } = await renderBadge(
       <Badge tone="strong" icon={<Text>slot</Text>}>Strong</Badge>,
     );
     expect((flat(getByText('slot')) as TextStyle).color).toBe(lightColors.text);
   });
 
-  it('empty label throws in dev', () => {
+  it('empty label throws in dev', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderBadge(<Badge>{''}</Badge>)).toThrow(/non-empty/);
+    await expect(async () => {
+      await renderBadge(<Badge>{''}</Badge>);
+    }).rejects.toThrow(/non-empty/);
     spy.mockRestore();
   });
 
-  it('cast style cannot restyle or stretch the pill', () => {
-    const { getByTestId } = renderBadge(
+  it('cast style cannot restyle or stretch the pill', async () => {
+    const { getByTestId } = await renderBadge(
       <Badge
         testID="b"
         tone="danger"

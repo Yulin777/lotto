@@ -18,8 +18,8 @@ const SCHEMES: { mode: ThemeMode; colors: typeof lightColors }[] = [
 ];
 const DIRECTIONS: Direction[] = ['ltr', 'rtl'];
 
-function renderText(ui: React.ReactElement, mode: ThemeMode = 'light', direction: Direction = 'ltr') {
-  return render(
+async function renderText(ui: React.ReactElement, mode: ThemeMode = 'light', direction: Direction = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -31,9 +31,9 @@ function flatStyle(node: { props: { style?: unknown } }): TextStyle {
 }
 
 describe('design-system Text', () => {
-  it.each(SCHEMES)('renders every variant with scale values in $mode', ({ mode, colors }) => {
+  it.each(SCHEMES)('renders every variant with scale values in $mode', async ({ mode, colors }) => {
     for (const variant of VARIANTS) {
-      const { getByTestId, unmount } = renderText(
+      const { getByTestId, unmount } = await renderText(
         <Text testID="t" variant={variant}>
           Sample
         </Text>,
@@ -48,8 +48,8 @@ describe('design-system Text', () => {
     }
   });
 
-  it('keeps D4 half-steps as named variants', () => {
-    const { getByTestId } = renderText(
+  it('keeps D4 half-steps as named variants', async () => {
+    const { getByTestId } = await renderText(
       <>
         <Text testID="bodySm" variant="bodySm">
           a
@@ -63,7 +63,7 @@ describe('design-system Text', () => {
     expect(flatStyle(getByTestId('captionSm')).fontSize).toBe(12.5);
   });
 
-  it.each(SCHEMES)('maps tones to semantic tokens in $mode', ({ mode, colors }) => {
+  it.each(SCHEMES)('maps tones to semantic tokens in $mode', async ({ mode, colors }) => {
     const tones: Record<TextTone, string> = {
       default: colors.text,
       secondary: colors.textSecondary,
@@ -73,7 +73,7 @@ describe('design-system Text', () => {
       onPrimary: colors.primaryText,
     };
     for (const [tone, expected] of Object.entries(tones)) {
-      const { getByTestId, unmount } = renderText(
+      const { getByTestId, unmount } = await renderText(
         <Text testID="t" tone={tone as TextTone}>
           Sample
         </Text>,
@@ -87,8 +87,8 @@ describe('design-system Text', () => {
     expect(lightColors.text).not.toBe(darkColors.text);
   });
 
-  it.each(DIRECTIONS)('align start/end follow direction=%s', (direction) => {
-    const { getByTestId } = renderText(
+  it.each(DIRECTIONS)('align start/end follow direction=%s', async (direction) => {
+    const { getByTestId } = await renderText(
       <>
         <Text testID="start" align="start">
           a
@@ -108,8 +108,8 @@ describe('design-system Text', () => {
     expect(flatStyle(getByTestId('center')).textAlign).toBe('center');
   });
 
-  it('always respects font scaling and composes children', () => {
-    const { getByTestId, getByText } = renderText(
+  it('always respects font scaling and composes children', async () => {
+    const { getByTestId, getByText } = await renderText(
       <Text testID="t" variant="body">
         Outer <Text variant="bodySm" tone="secondary">inner</Text>
       </Text>,
@@ -118,8 +118,8 @@ describe('design-system Text', () => {
     expect(getByText(/inner/)).toBeTruthy();
   });
 
-  it('nested Text inherits variant/tone unless restated', () => {
-    const { getByText } = renderText(
+  it('nested Text inherits variant/tone unless restated', async () => {
+    const { getByText } = await renderText(
       <Text variant="heading" tone="danger">
         outer <Text>inner</Text>
       </Text>,
@@ -129,10 +129,10 @@ describe('design-system Text', () => {
     expect(inner.color).toBe(lightColors.danger);
   });
 
-  it('nested Text inherits align and weight unless restated', () => {
+  it('nested Text inherits align and weight unless restated', async () => {
     // RTL: inherited center must stay center, not fall back to start
     // (= right in RTL) — the #229 round-2 probe shape.
-    const { getByText } = renderText(
+    const { getByText } = await renderText(
       <Text align="center" weight="600">
         outer <Text>inner</Text>
       </Text>,
@@ -142,7 +142,7 @@ describe('design-system Text', () => {
     const inner = flatStyle(getByText('inner'));
     expect(inner.textAlign).toBe('center');
     expect(inner.fontWeight).toBe('600');
-    const restated = renderText(
+    const restated = await renderText(
       <Text align="center">
         outer <Text align="end">inner2</Text>
       </Text>,
@@ -152,10 +152,10 @@ describe('design-system Text', () => {
     expect(flatStyle(restated.getByText('inner2')).textAlign).toBe('left');
   });
 
-  it('align defaults to logical start', () => {
-    const ltr = renderText(<Text testID="t">a</Text>, 'light', 'ltr');
+  it('align defaults to logical start', async () => {
+    const ltr = await renderText(<Text testID="t">a</Text>, 'light', 'ltr');
     expect(flatStyle(ltr.getByTestId('t')).textAlign).toBe('left');
-    const rtl = renderText(<Text testID="t">a</Text>, 'light', 'rtl');
+    const rtl = await renderText(<Text testID="t">a</Text>, 'light', 'rtl');
     expect(flatStyle(rtl.getByTestId('t')).textAlign).toBe('right');
   });
 
@@ -201,8 +201,8 @@ describe('design-system Text', () => {
     expect(bad && bad2 && bad3 && bad4 && bad5 && bad6 && bad7 && bad8 && bad9 && ok).toBeTruthy();
   });
 
-  it('caller style cannot override variant size or tone color at runtime', () => {
-    const { getByTestId } = renderText(
+  it('caller style cannot override variant size or tone color at runtime', async () => {
+    const { getByTestId } = await renderText(
       <Text
         testID="t"
         variant="body"
@@ -220,11 +220,11 @@ describe('design-system Text', () => {
     expect(style.fontFamily).toBeUndefined();
   });
 
-  it('every omitted key is cast-clamped, layout keys still apply', () => {
+  it('every omitted key is cast-clamped, layout keys still apply', async () => {
     const sentinel = Object.fromEntries(
       TEXT_OMITTED_STYLE_KEYS.map((key) => [key, 999]),
     );
-    const { getByTestId } = renderText(
+    const { getByTestId } = await renderText(
       <Text testID="t" style={{ ...sentinel, marginTop: 7 } as never}>
         x
       </Text>,
@@ -270,10 +270,10 @@ describe('design-system Text', () => {
     expect(contrast(darkColors.success, darkColors.bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('light/dark x LTR/RTL smoke: scheme color and alignment both apply', () => {
+  it('light/dark x LTR/RTL smoke: scheme color and alignment both apply', async () => {
     for (const { mode, colors } of SCHEMES) {
       for (const direction of DIRECTIONS) {
-        const { getByTestId, unmount } = renderText(
+        const { getByTestId, unmount } = await renderText(
           <Text testID="t" variant="heading" align="start">
             שלום
           </Text>,

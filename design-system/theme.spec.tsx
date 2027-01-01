@@ -13,8 +13,8 @@ function Probe() {
   );
 }
 
-function renderWith(mode: ThemeMode, onModeChange = jest.fn()) {
-  return render(
+async function renderWith(mode: ThemeMode, onModeChange = jest.fn()) {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={onModeChange}>
       <Probe />
     </ThemeProvider>,
@@ -24,9 +24,9 @@ function renderWith(mode: ThemeMode, onModeChange = jest.fn()) {
 describe('design-system ThemeProvider', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('resolves injected explicit modes regardless of system scheme', () => {
+  it('resolves injected explicit modes regardless of system scheme', async () => {
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
-    const { getByTestId, rerender } = renderWith('light');
+    const { getByTestId, rerender } = await renderWith('light');
     expect(JSON.parse(getByTestId('probe').props.children)).toEqual({
       mode: 'light', scheme: 'light', isDark: false, direction: 'ltr', isRtl: false, bg: lightColors.bg, md: 12,
     });
@@ -40,16 +40,16 @@ describe('design-system ThemeProvider', () => {
     });
   });
 
-  it('follows system scheme when mode is system', () => {
+  it('follows system scheme when mode is system', async () => {
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
-    const { getByTestId } = renderWith('system');
+    const { getByTestId } = await renderWith('system');
     expect(JSON.parse(getByTestId('probe').props.children)).toMatchObject({
       mode: 'system', scheme: 'dark', isDark: true,
     });
   });
 
-  it('exposes the injected direction (DS-2); defaults to ltr', () => {
-    const { getByTestId } = render(
+  it('exposes the injected direction (DS-2); defaults to ltr', async () => {
+    const { getByTestId } = await render(
       <ThemeProvider mode="light" onModeChange={jest.fn()} direction="rtl">
         <Probe />
       </ThemeProvider>,
@@ -59,14 +59,14 @@ describe('design-system ThemeProvider', () => {
     });
   });
 
-  it('setMode delegates to the injected onModeChange', () => {
+  it('setMode delegates to the injected onModeChange', async () => {
     const onModeChange = jest.fn();
     function Setter() {
       const t = useTheme();
       React.useEffect(() => t.setMode('dark'), [t]);
       return null;
     }
-    render(
+    await render(
       <ThemeProvider mode="light" onModeChange={onModeChange}>
         <Setter />
       </ThemeProvider>,
@@ -74,7 +74,7 @@ describe('design-system ThemeProvider', () => {
     expect(onModeChange).toHaveBeenCalledWith('dark');
   });
 
-  it('fontScale scales typography tokens only; default is identity (DS-4)', () => {
+  it('fontScale scales typography tokens only; default is identity (DS-4)', async () => {
     function TypeProbe() {
       const t = useTheme();
       return (
@@ -89,7 +89,7 @@ describe('design-system ThemeProvider', () => {
         </Text>
       );
     }
-    const scaled = render(
+    const scaled = await render(
       <ThemeProvider mode="light" onModeChange={jest.fn()} fontScale={2}>
         <TypeProbe />
       </ThemeProvider>,
@@ -107,7 +107,7 @@ describe('design-system ThemeProvider', () => {
       spacingMd: 12,
       iconMd: 20,
     });
-    const plain = render(
+    const plain = await render(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <TypeProbe />
       </ThemeProvider>,
@@ -118,26 +118,28 @@ describe('design-system ThemeProvider', () => {
     });
   });
 
-  it('rejects a non-positive fontScale instead of rendering broken type', () => {
+  it('rejects a non-positive fontScale instead of rendering broken type', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() =>
-      render(
+    await expect(async () => {
+      await render(
         <ThemeProvider mode="light" onModeChange={jest.fn()} fontScale={0}>
           <Probe />
         </ThemeProvider>,
-      ),
-    ).toThrow(/fontScale must be a positive number/);
+      );
+    }).rejects.toThrow(/fontScale must be a positive number/);
     spy.mockRestore();
   });
 
-  it('useTheme throws outside provider; useThemeIfProvided returns null', () => {
+  it('useTheme throws outside provider; useThemeIfProvided returns null', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<Probe />)).toThrow(/within design-system ThemeProvider/);
+    await expect(async () => {
+      await render(<Probe />);
+    }).rejects.toThrow(/within design-system ThemeProvider/);
     function Maybe() {
       const t = useThemeIfProvided();
       return <Text testID="maybe">{t === null ? 'null' : 'theme'}</Text>;
     }
-    expect(render(<Maybe />).getByTestId('maybe').props.children).toBe('null');
+    expect(await await render(<Maybe />).getByTestId('maybe').props.children).toBe('null');
     spy.mockRestore();
   });
 });

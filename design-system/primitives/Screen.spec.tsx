@@ -12,8 +12,8 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-function renderScreen(ui: React.ReactElement, mode: ThemeMode = 'light', direction: Direction = 'ltr') {
-  return render(
+async function renderScreen(ui: React.ReactElement, mode: ThemeMode = 'light', direction: Direction = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>{ui}</ThemeProvider>,
   );
 }
@@ -24,8 +24,8 @@ describe('design-system Screen', () => {
   it.each([
     ['light', lightColors],
     ['dark', darkColors],
-  ] as const)('owns bg token + flex, default edges top/bottom (%s)', (mode, colors) => {
-    const { getByTestId } = renderScreen(<Screen testID="s"><View /></Screen>, mode);
+  ] as const)('owns bg token + flex, default edges top/bottom (%s)', async (mode, colors) => {
+    const { getByTestId } = await renderScreen(<Screen testID="s"><View /></Screen>, mode);
     const node = getByTestId('s');
     expect(flat(node).backgroundColor).toBe(colors.bg);
     expect(flat(node).flex).toBe(1);
@@ -33,8 +33,8 @@ describe('design-system Screen', () => {
     expect(flat(getByTestId('s-content')).padding).toBe(16);
   });
 
-  it('header slot renders above content; scroll opt-in swaps container', () => {
-    const { getByTestId, queryByTestId } = renderScreen(
+  it('header slot renders above content; scroll opt-in swaps container', async () => {
+    const { getByTestId, queryByTestId } = await renderScreen(
       <Screen testID="s" header={<View testID="hdr" />} scroll padding="sm" gap="md">
         <View />
       </Screen>,
@@ -48,8 +48,8 @@ describe('design-system Screen', () => {
     expect(cc.flexGrow).toBe(1);
   });
 
-  it('header slot gets content horizontal padding', () => {
-    const { getByTestId } = renderScreen(
+  it('header slot gets content horizontal padding', async () => {
+    const { getByTestId } = await renderScreen(
       <Screen testID="s" header={<View testID="hdr" />} padding="md"><View /></Screen>,
     );
     const wrapper = getByTestId('s-header');
@@ -57,8 +57,8 @@ describe('design-system Screen', () => {
     expect(s.paddingHorizontal).toBe(12);
   });
 
-  it('keyboardAvoiding opt-in wraps content', () => {
-    const { getByTestId, queryByTestId, UNSAFE_getAllByProps } = renderScreen(
+  it('keyboardAvoiding opt-in wraps content', async () => {
+    const { getByTestId, queryByTestId, UNSAFE_getAllByProps } = await renderScreen(
       <Screen testID="s" keyboardAvoiding><View /></Screen>,
     );
     expect(getByTestId('s-keyboard')).toBeTruthy();
@@ -73,8 +73,8 @@ describe('design-system Screen', () => {
   it.each([
     ['ltr', ['left', 'right']],
     ['rtl', ['right', 'left']],
-  ] as const)('logical start/end edges map through direction (%s)', (direction, expected) => {
-    const { getByTestId } = renderScreen(
+  ] as const)('logical start/end edges map through direction (%s)', async (direction, expected) => {
+    const { getByTestId } = await renderScreen(
       <Screen testID="s" edges={['start', 'end']}><View /></Screen>,
       'light',
       direction,
@@ -83,8 +83,8 @@ describe('design-system Screen', () => {
     expect(flat(getByTestId('s')).direction).toBe(direction);
   });
 
-  it('cast style cannot recolor bg, shrink flex, or add padding', () => {
-    const { getByTestId } = renderScreen(
+  it('cast style cannot recolor bg, shrink flex, or add padding', async () => {
+    const { getByTestId } = await renderScreen(
       <Screen
         testID="s"
         style={{ backgroundColor: 'red', flex: 0, padding: 99, marginTop: 99, alignSelf: 'flex-start' } as never}
