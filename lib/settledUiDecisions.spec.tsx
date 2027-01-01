@@ -46,10 +46,10 @@ describe('settled UI decisions', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('prize amounts render in full, not compact', () => {
+  it('prize amounts render in full, not compact', async () => {
     expect(formatJackpotFull(5_000_000, 'en')).toBe('₪5,000,000');
     expect(formatJackpotFull(5_000_000, 'he')).toBe('5,000,000 ₪');
-    const { getByLabelText, getByTestId } = render(<PrizeCard />);
+    const { getByLabelText, getByTestId } = await render(<PrizeCard />);
     expect(getByLabelText('₪5,000,000')).toBeTruthy();
     expect(getByTestId('prize-card-double').props.children).toBe('Double Lotto up to ₪10,000,000');
   });
@@ -64,15 +64,15 @@ describe('settled UI decisions', () => {
     }
   });
 
-  it('the "1–37" heatmap label is gone', () => {
+  it('the "1–37" heatmap label is gone', async () => {
     const data = { frequencies: Object.fromEntries(Array.from({ length: 37 }, (_, i) => [i + 1, i])), totalDraws: 50 };
-    const { queryByText } = render(<FrequencyHeatmap data={data} onNumberPress={() => {}} />);
+    const { queryByText } = await render(<FrequencyHeatmap data={data} onNumberPress={() => {}} />);
     expect(queryByText('1–37')).toBeNull();
     expect(queryByText('1-37')).toBeNull();
   });
 
-  it('ticket notches have no border', () => {
-    const { getByTestId } = render(<PrizeCard />);
+  it('ticket notches have no border', async () => {
+    const { getByTestId } = await render(<PrizeCard />);
     const card = getByTestId('prize-card');
     const circles = card.findAll(
       (n: any) => typeof n.type === 'string' && flat(n.props.style).borderRadius === 9 && flat(n.props.style).position === 'absolute',
@@ -86,9 +86,9 @@ describe('settled UI decisions', () => {
     }
   });
 
-  it('Pro chips show the lock when Pro is off', () => {
+  it('Pro chips show the lock when Pro is off', async () => {
     mockIsPro = false;
-    const tree = render(<TimeRangeSelector value="last_6_months" onChange={() => {}} />).toJSON();
+    const tree = (await render(<TimeRangeSelector value="last_6_months" onChange={() => {}} />)).toJSON();
     expect(countLockIcons(tree)).toBe(PRO_TIME_RANGES.length);
   });
 });

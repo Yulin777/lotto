@@ -155,16 +155,16 @@ describe('useUIStore language', () => {
 });
 
 describe('useTranslation', () => {
-  it('returns English and isRTL=false by default', () => {
-    const { result } = renderHook(() => useTranslation());
+  it('returns English and isRTL=false by default', async () => {
+    const { result } = await renderHook(() => useTranslation());
     expect(result.current.language).toBe('en');
     expect(result.current.isRTL).toBe(false);
     expect(result.current.t('tabs.results')).toBe('Results');
   });
 
-  it('updates t() and isRTL when switching to Hebrew via the store', () => {
-    const { result } = renderHook(() => useTranslation());
-    act(() => {
+  it('updates t() and isRTL when switching to Hebrew via the store', async () => {
+    const { result } = await renderHook(() => useTranslation());
+    await act(() => {
       useUIStore.getState().setLanguage('he');
     });
     expect(result.current.language).toBe('he');
@@ -174,10 +174,10 @@ describe('useTranslation', () => {
     expect(result.current.dateLocale).toBe('he-IL');
   });
 
-  it('switches back to English', () => {
+  it('switches back to English', async () => {
     useUIStore.setState({ language: 'he' });
-    const { result } = renderHook(() => useTranslation());
-    act(() => {
+    const { result } = await renderHook(() => useTranslation());
+    await act(() => {
       result.current.setLanguage('en');
     });
     expect(result.current.isRTL).toBe(false);

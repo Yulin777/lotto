@@ -39,11 +39,11 @@ describe('lib/theme', () => {
     expect(darkNav.colors.card).toBe(darkColors.surface);
   });
 
-  it('resolves explicit light and dark modes regardless of system scheme', () => {
+  it('resolves explicit light and dark modes regardless of system scheme', async () => {
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
     useUIStore.setState({ colorScheme: 'light' });
 
-    const { getByTestId, rerender } = render(<ThemeProbe />);
+    const { getByTestId, rerender } = await render(<ThemeProbe />);
     expect(JSON.parse(getByTestId('probe').props.children)).toEqual({
       mode: 'light',
       resolvedScheme: 'light',
@@ -53,7 +53,7 @@ describe('lib/theme', () => {
 
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('light');
     useUIStore.setState({ colorScheme: 'dark' });
-    rerender(<ThemeProbe />);
+    await rerender(<ThemeProbe />);
     expect(JSON.parse(getByTestId('probe').props.children)).toEqual({
       mode: 'dark',
       resolvedScheme: 'dark',
@@ -62,9 +62,9 @@ describe('lib/theme', () => {
     });
   });
 
-  it('provider wins over the store fallback when both are present (DS-1 shim)', () => {
+  it('provider wins over the store fallback when both are present (DS-1 shim)', async () => {
     useUIStore.setState({ colorScheme: 'light' });
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider mode="dark" onModeChange={jest.fn()}>
         <ThemeProbe />
       </ThemeProvider>,
@@ -77,11 +77,11 @@ describe('lib/theme', () => {
     });
   });
 
-  it('follows system color scheme when mode is "system"', () => {
+  it('follows system color scheme when mode is "system"', async () => {
     const spy = jest.spyOn(RN, 'useColorScheme').mockReturnValue('dark');
     useUIStore.setState({ colorScheme: 'system' });
 
-    const { getByTestId, rerender } = render(<ThemeProbe />);
+    const { getByTestId, rerender } = await render(<ThemeProbe />);
     expect(JSON.parse(getByTestId('probe').props.children)).toMatchObject({
       mode: 'system',
       resolvedScheme: 'dark',
@@ -90,7 +90,7 @@ describe('lib/theme', () => {
     });
 
     spy.mockReturnValue('light');
-    rerender(<ThemeProbe />);
+    await rerender(<ThemeProbe />);
     expect(JSON.parse(getByTestId('probe').props.children)).toMatchObject({
       mode: 'system',
       resolvedScheme: 'light',
