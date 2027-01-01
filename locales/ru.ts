@@ -19,6 +19,7 @@ export const ru: Record<TranslationKey, string> = {
   'common.cancel': 'Отмена',
   'common.delete': 'Удалить',
   'common.error': 'Ошибка',
+  'common.staleResultsBanner': 'Не удалось обновить. Результаты могут быть неактуальны.',
   'common.loadFailed': 'Не удалось загрузить данные. Попробуйте ещё раз.',
   'common.retrying': 'Загрузка…',
   'results.jackpotLoadFailed': 'Не удалось загрузить джекпот.',

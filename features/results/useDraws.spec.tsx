@@ -14,7 +14,7 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
-import { useDraws } from './useDraws';
+import { STALE_POLL_MS, useDraws } from './useDraws';
 
 const row = (n: number, date: string) => ({
   draw_number: n,
@@ -58,10 +58,10 @@ describe('useDraws cache', () => {
 });
 
 function ErrorProbe() {
-  const { latestDraw, isError } = useDraws();
+  const { latestDraw, isError, isStale } = useDraws();
   return (
     <Text>
-      {(isError ? 'error' : 'ok') + ':' + (latestDraw ? String(latestDraw.drawNumber) : 'none')}
+      {(isError ? 'error' : 'ok') + ':' + (latestDraw ? String(latestDraw.drawNumber) : 'none') + ':' + (isStale ? 'stale' : 'fresh')}
     </Text>
   );
 }
@@ -79,8 +79,33 @@ describe('useDraws failed refresh (#41)', () => {
       </QueryClientProvider>,
     );
     await waitFor(() => expect(mockOrder).toHaveBeenCalled());
-    await waitFor(() => expect(getByText('ok:3996')).toBeTruthy());
+    // Cached draws after a failed refresh: the screen works, and says the data is old (#159).
+    await waitFor(() => expect(getByText('ok:3996:stale')).toBeTruthy());
     client.clear();
+  });
+
+  it('clears the stale state on its own when the connection comes back (#159)', async () => {
+    // The banner has to go away without the user doing anything: the hook polls while the
+    // last refresh failed, so the first success after the network returns ends it.
+    jest.useFakeTimers();
+    mockOrder.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
+    mockOrder.mockResolvedValue({ data: [row(3999, '2026-12-29'), row(3998, '2026-12-26')], error: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['draws', 'history'], [
+      { drawNumber: 3996, date: '2026-12-19', time: '23:10', numbers: [], strongNumber: 1, totalPrizes: 0 },
+    ]);
+    const { getByText } = render(
+      <QueryClientProvider client={client}>
+        <ErrorProbe />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(getByText('ok:3996:stale')).toBeTruthy());
+
+    jest.advanceTimersByTime(STALE_POLL_MS + 100);
+
+    await waitFor(() => expect(getByText('ok:3999:fresh')).toBeTruthy());
+    client.clear();
+    jest.useRealTimers();
   });
 
   it('reports an error when the fetch fails and nothing is cached', async () => {
@@ -91,7 +116,7 @@ describe('useDraws failed refresh (#41)', () => {
         <ErrorProbe />
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(getByText('error:none')).toBeTruthy());
+    await waitFor(() => expect(getByText('error:none:fresh')).toBeTruthy());
     client.clear();
   });
 });

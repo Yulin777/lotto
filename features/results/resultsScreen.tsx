@@ -20,12 +20,13 @@ import { useTheme } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import { WebPullToRefresh } from './components/webPullToRefresh';
 import { LoadErrorRetry } from '@/components/loadErrorRetry';
+import { StaleResultsBanner } from '@/components/staleResultsBanner';
 
 export function ResultsScreen() {
   const { colors } = useTheme();
   const { t, isRTL } = useTranslation();
   const { jackpot: storedJackpot, drawNumber: storedJackpotDrawNumber, displayDate, isLoading: jackpotLoading, isError: jackpotError, refetch: refetchJackpot } = useJackpot();
-  const { latestDraw, pastDraws, isLoading: drawsLoading, isError: drawsError, refetch: refetchDraws } = useDraws();
+  const { latestDraw, pastDraws, isLoading: drawsLoading, isError: drawsError, isStale: drawsStale, refetch: refetchDraws } = useDraws();
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -169,6 +170,7 @@ export function ResultsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
       {(isLoading || jackpotLoading) && <ResultsLoadingBar />}
+      {drawsStale && <StaleResultsBanner />}
       <ListContainer refreshing={refreshing} onRefresh={onRefresh}>
       <View style={{ flex: 1, paddingHorizontal: 16 }}>
         <FlashList
