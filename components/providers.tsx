@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native';
 import { focusManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, asyncStoragePersister, persistMaxAge, persistBuster, shouldPersistQuery } from '@/lib/queryClient';
+import { subscribeToConnectivity } from '@/lib/connectivity';
 import { AuthProvider } from '@/features/auth';
 import { CaptchaGate } from '@/features/auth/captchaGate';
 
@@ -18,8 +19,15 @@ function useNativeFocusManager() {
   }, []);
 }
 
+// NetInfo is the connectivity signal react-query refetches on (#254). Without it the
+// reconnect refetch never fires on native, where there is no navigator.onLine.
+function useConnectivity() {
+  useEffect(() => subscribeToConnectivity(), []);
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   useNativeFocusManager();
+  useConnectivity();
   return (
     <PersistQueryClientProvider
       client={queryClient}

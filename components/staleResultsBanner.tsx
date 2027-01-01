@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { icons } from '@/design-system';
 import { useTranslation } from '@/lib/i18n';
+import { useIsOnline } from '@/lib/connectivity';
 import { useTheme } from '@/lib/theme';
 
 /**
@@ -10,18 +11,17 @@ import { useTheme } from '@/lib/theme';
  * a one-line explanation. It sits above the content, never over it, and disappears on
  * its own when the next fetch succeeds.
  *
- * It reports a *failed refresh*, not a missing connection: `isStale` is true for a 500 or
- * an expired session as much as for a dead network, and nothing here checks connectivity.
- * The wording says so. Once NetInfo is wired to react-query's online manager the offline
- * case can say "you are offline" truthfully, but until then that would be a claim the
- * screen cannot back up.
+ * Two wordings, because the two cases are different promises. `isStale` is true for a 500
+ * or an expired session as much as for a dead network, so the default says the refresh
+ * failed. Now that onlineManager is wired to NetInfo (#254), a device that reports itself
+ * offline gets the offline sentence instead, which is a claim the screen can back up.
  *
- * Nothing schedules the retry here: `useDraws` polls while the query is in error, because
- * react-query's reconnect refetch needs an online manager this app does not wire.
+ * Nothing schedules the retry here: react-query refetches on reconnect and on focus.
  */
 export function StaleResultsBanner() {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const online = useIsOnline();
 
   return (
     <View
@@ -31,7 +31,7 @@ export function StaleResultsBanner() {
     >
       <icons.CircleAlert size={13} color={colors.textSecondary} />
       <Text style={[styles.text, { color: colors.textSecondary }]}>
-        {t('common.staleResultsBanner')}
+        {t(online ? 'common.staleResultsBanner' : 'common.staleResultsBannerOffline')}
       </Text>
     </View>
   );

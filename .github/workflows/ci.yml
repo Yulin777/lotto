@@ -42,6 +42,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Native modules are native code: a version that does not match the SDK is invisible to
+      # jest and to the web export (#254 review). `expo install --check` fails when package.json
+      # drifts from expo's bundledNativeModules.json, which is what pins NetInfo.
+      - name: Native modules match the Expo SDK
+        run: npx expo install --check
       - name: Require a test with every source change
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
