@@ -4,7 +4,7 @@ import '../global.css';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '@react-navigation/native';
@@ -162,12 +162,14 @@ export default function RootLayout() {
   // waiting for it, the first frame renders in the default (Hebrew, right to left) and
   // then flips to the saved language: a full-screen mirror on every cold start for
   // anyone whose choice is not Hebrew (#72 review).
-  const [hydrated, setHydrated] = useState(() => useUIStore.persist.hasHydrated());
-  useEffect(() => {
-    // Already hydrated between the first render and this effect: nothing to wait for.
-    if (useUIStore.persist.hasHydrated()) return;
-    return useUIStore.persist.onFinishHydration(() => setHydrated(true));
-  }, []);
+  // Read the hydration flag as an external store rather than mirroring it into state:
+  // hydration can finish between the render and an effect, and a mirrored flag then
+  // never updates - a blank screen instead of a flash (#72 review).
+  const hydrated = useSyncExternalStore(
+    (onChange) => useUIStore.persist.onFinishHydration(onChange),
+    () => useUIStore.persist.hasHydrated(),
+    () => false,
+  );
 
   useEffect(() => {
     if (error) throw error;
