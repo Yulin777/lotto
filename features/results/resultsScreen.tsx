@@ -184,7 +184,7 @@ export function ResultsScreen() {
               progressBackgroundColor={colors.surface}
             />
           )}
-          ListFooterComponent={!isLoading ? PrizeTierTable : undefined}
+          ListFooterComponent={!isLoading ? <PrizeTierTable drawNumber={latestDraw?.drawNumber ?? null} /> : undefined}
           contentContainerStyle={{ paddingTop: 12, paddingBottom: 28 }}
         />
       </View>

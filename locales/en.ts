@@ -172,7 +172,12 @@ export const en = {
   'results.totalPrizes': 'Total prizes · {{amount}}',
   'results.prizeTiers': 'Prize Tiers',
   'results.prizeTiersA11y': 'Prize tiers details',
-  'results.prizeNote': 'Reference only. Actual prizes vary by draw. Source: Pais.co.il',
+  'results.prizeNote': 'Last draw payouts and the median of recent draws. Source: Pais.co.il',
+  'results.prizeTiersLastDraw': 'Last draw',
+  'results.prizeTiersTypical': 'Typical',
+  'results.prizeTiersNoData': '–',
+  'results.prizeTiersWinners': '{{count}} winners',
+  'results.prizeTiersSample': 'Typical is the median over the last {{count}} draws.',
   'results.tierStrong': '{{count}} + Strong',
   'results.jackpotVaries': 'Jackpot (varies)',
 

@@ -173,7 +173,12 @@ export const he: Record<TranslationKey, string> = {
   'results.totalPrizes': 'סך הפרסים · {{amount}}',
   'results.prizeTiers': 'טבלת פרסים',
   'results.prizeTiersA11y': 'פרטי טבלת הפרסים',
-  'results.prizeNote': 'להמחשה בלבד. הפרסים בפועל משתנים בין הגרלות. מקור: Pais.co.il',
+  'results.prizeNote': 'תשלומים בפועל בהגרלה האחרונה והחציון של ההגרלות האחרונות. מקור: Pais.co.il',
+  'results.prizeTiersLastDraw': 'הגרלה אחרונה',
+  'results.prizeTiersTypical': 'טיפוסי',
+  'results.prizeTiersNoData': '–',
+  'results.prizeTiersWinners': '{{count}} זוכים',
+  'results.prizeTiersSample': 'הטיפוסי הוא החציון של {{count}} ההגרלות האחרונות.',
   'results.tierStrong': '{{count}} + חזק',
   'results.jackpotVaries': 'הפרס הראשון (משתנה)',
 

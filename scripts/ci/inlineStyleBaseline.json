@@ -30,7 +30,6 @@
     "features/results/components/confettiBurst.tsx": 2,
     "features/results/components/drawCard.tsx": 4,
     "features/results/components/jackpotCard.tsx": 3,
-    "features/results/components/prizeTierTable.tsx": 2,
     "features/results/components/pulsingPlaceholder.tsx": 3,
     "features/results/components/resultsDropCard.tsx": 4,
     "features/results/components/resultsLoadingBar.tsx": 2,

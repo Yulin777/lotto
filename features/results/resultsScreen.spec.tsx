@@ -28,6 +28,11 @@ jest.mock('./useJackpot', () => ({
   useJackpot: () => mockJackpot,
 }));
 
+// The prize table has its own tests; here it must not reach the network.
+jest.mock('./useDrawPrizes', () => ({
+  useDrawPrizes: () => ({ views: [], isLoading: false, isError: false, hasDrawPrizes: false }),
+}));
+
 jest.mock('@shopify/flash-list', () => {
   const { FlatList } = require('react-native');
   return { FlashList: FlatList };
