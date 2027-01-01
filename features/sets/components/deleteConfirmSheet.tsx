@@ -24,9 +24,18 @@ interface DeleteConfirmSheetProps {
  * border — the variant rejected a solid fill because no
  * dangerText token keeps AA in dark, see buttonVariants.ts), and
  * cancel's surfaceSecondary fill becomes Button secondary
- * (surface + borderStrong). The shell content padding stays the
- * exact pre-migration 20/22/34. Cancel is the labelled way out,
- * so the backdrop stays dismiss-only/hidden from assistive tech.
+ * (surface + borderStrong). Riding along with DS Text/Button
+ * (review R1, disclosed rather than smuggled): body weight
+ * 400 (RN default) -> bodySm 500; explicit lineHeights replace
+ * platform defaults (title 22, body 19, button label 21);
+ * pressed feedback ThemedPressable opacity 0.85 -> Button scale
+ * 0.98; delete gains Button's 1dp border (was borderless) and
+ * both buttons gain paddingHorizontal spacing.lg (was 0; only
+ * bites on long labels/truncation); title gains
+ * accessibilityRole="header". The shell content padding stays
+ * the exact pre-migration 20/22/34. Cancel is the labelled way
+ * out, so the backdrop stays dismiss-only/hidden from assistive
+ * tech.
  */
 export function DeleteConfirmSheet({ visible, onConfirm, onCancel }: DeleteConfirmSheetProps) {
   const { t } = useTranslation();

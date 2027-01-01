@@ -39,7 +39,14 @@
 //  4. App-side lucide ban (DS-9, #217; D3): no file outside
 //     design-system/icons.ts imports lucide-react-native (or a
 //     subpath of it) — app code, specs included, consumes glyphs
-//     through the curated `icons.*` barrel re-export. The DS-side
+//     through the curated `icons.*` barrel re-export. Unlike the
+//     deep-import/computed-specifier rules, this ban also covers
+//     e2e/ and scripts/ (tooling has no glyph business either;
+//     fixture strings naming the package are not imports and stay
+//     legal). A `node_modules/lucide-react-native` path segment
+//     in any relative/alias specifier counts as importing the
+//     package — ESLint patterns cannot express that spelling,
+//     which is exactly what this checker half is for. The DS-side
 //     half is rule 1; this is its app-side counterpart, deferred
 //     from DS-2 while 25 non-spec files still imported lucide
 //     directly. jest.mock('lucide-react-native', ...) in specs is
@@ -63,6 +70,9 @@ const root = join(__dirname, '..', '..');
 const DS_ALLOWED_BARE = new Set(['react', 'react-native']);
 // Deep-import ban applies everywhere except tooling/test-infra that
 // legitimately mentions DS paths in fixtures/config (scripts/, e2e/).
+// The lucide ban (rule 4) has no such exemption: findViolations
+// applies it in exempt dirs too, and walk() still collects e2e/
+// and scripts/ so the real tree is actually scanned for it.
 const EXEMPT_DIRS = new Set(['node_modules', 'dist', 'e2e', 'scripts', '.github', 'docs', 'changelog', 'assets', '_bmad', '_bmad-output', 'playwright-report', 'test-results']);
 
 function importSpecifiers(content) {
@@ -85,6 +95,17 @@ function importSpecifiers(content) {
     specs.push(stripped.slice(specStart, specStart + blanked.length));
   }
   return specs;
+}
+
+/** A `node_modules/<pkg>` segment anywhere in a specifier (relative
+ * `../../node_modules/lucide-react-native`, alias
+ * `@/node_modules/...`) still imports <pkg>; return the package
+ * specifier it names, separators normalized. */
+function effectiveSpecifier(spec) {
+  const normalized = spec.replace(/\\/g, '/');
+  const segments = normalized.split('/');
+  const idx = segments.lastIndexOf('node_modules');
+  return idx >= 0 && segments[idx + 1] ? segments.slice(idx + 1).join('/') : normalized;
 }
 
 /** Pure: files = [{path, content}] with repo-relative posix paths. */
@@ -125,63 +146,79 @@ function findViolations(files) {
         }
         continue;
       }
+      // Package identity survives spelling: a node_modules/<pkg>
+      // segment names <pkg> however the specifier reaches it.
+      const effective = effectiveSpecifier(spec);
+      const isLucide =
+        effective === 'lucide-react-native' || effective.startsWith('lucide-react-native/');
       if (inDs) {
-        if (spec.startsWith('./') || spec.startsWith('../')) {
-          // Relative imports must stay inside design-system/.
+        if (isLucide) {
+          if (path !== 'design-system/icons.ts') {
+            violations.push({ path, spec, rule: 'ds-lucide-outside-icons' });
+          }
+        } else if (
+          effective === spec.replace(/\\/g, '/') &&
+          (spec.startsWith('./') || spec.startsWith('../'))
+        ) {
+          // Relative imports must stay inside design-system/. A
+          // relative path through node_modules/<pkg> is a package
+          // import (judged by effective above/below), not a
+          // DS-internal relative import.
           const depth = path.split('/').length - 1;
           const ups = spec.split('/').filter((p) => p === '..').length;
           if (ups >= depth) {
             violations.push({ path, spec, rule: 'ds-relative-escape' });
           }
-        } else if (spec === 'lucide-react-native' || spec.startsWith('lucide-react-native/')) {
-          if (path !== 'design-system/icons.ts') {
-            violations.push({ path, spec, rule: 'ds-lucide-outside-icons' });
-          }
-        } else if (spec === 'react-native-safe-area-context') {
+        } else if (effective === 'react-native-safe-area-context') {
           if (path !== 'design-system/primitives/Screen.tsx') {
             violations.push({ path, spec, rule: 'ds-safearea-outside-screen' });
           }
-        } else if (spec === 'react-native-gesture-handler') {
+        } else if (effective === 'react-native-gesture-handler') {
           if (path !== 'design-system/primitives/SliderTrack.tsx') {
             violations.push({ path, spec, rule: 'ds-gesture-outside-slidertrack' });
           }
-        } else if (spec === 'react-native-reanimated') {
+        } else if (effective === 'react-native-reanimated') {
           if (
             path !== 'design-system/primitives/SliderTrack.tsx' &&
             path !== 'design-system/primitives/Toggle.tsx'
           ) {
             violations.push({ path, spec, rule: 'ds-reanimated-outside-slider' });
           }
-        } else if (isSpec && spec.startsWith('@testing-library/')) {
+        } else if (isSpec && effective.startsWith('@testing-library/')) {
           // DS specs may use the test renderer; app code stays banned.
-        } else if (!DS_ALLOWED_BARE.has(spec)) {
+        } else if (!DS_ALLOWED_BARE.has(effective)) {
           violations.push({ path, spec, rule: 'ds-forbidden-import' });
         }
-      } else if (!EXEMPT_DIRS.has(path.split('/')[0])) {
-        // Normalize separators for detection so a backslash specifier
-        // cannot slip past on a case-insensitive filesystem; the
-        // exception below still demands the exact canonical form.
-        const normalized = spec.replace(/\\/g, '/');
-        // The one sanctioned deep import, anchored end to end
-        // (review round 1: an unanchored prefix match let
-        // ../design-system/stories/../../primitives/Button through).
-        // Importer must sit directly in .rnstorybook/ so ../ is the
-        // repo root; the target is one plain module directly under
-        // design-system/stories/ — no dot segments, no subdirs, no
-        // double slashes. Anything else mentioning design-system/
-        // is a deep import.
-        const storybookStoriesImport =
-          /^\.rnstorybook\/[^/]+$/.test(path) &&
-          /^(?:\.\.\/|@\/)design-system\/stories\/[A-Za-z0-9_-]+(?:\.[tj]sx?)?$/.test(spec);
-        if (
-          !storybookStoriesImport &&
-          (normalized.startsWith('@/design-system/') ||
-            /(^|\/)design-system\//i.test(normalized))
-        ) {
-          violations.push({ path, spec, rule: 'app-deep-ds-import' });
-        }
-        if (normalized === 'lucide-react-native' || normalized.startsWith('lucide-react-native/')) {
+      } else {
+        // Lucide ban first, with no exempt-dir carve-out (rule 4):
+        // e2e/ and scripts/ are covered too. The deep-import rule
+        // below keeps its tooling exemption.
+        if (isLucide) {
           violations.push({ path, spec, rule: 'app-lucide-outside-icons' });
+        }
+        if (!EXEMPT_DIRS.has(path.split('/')[0])) {
+          // Normalize separators for detection so a backslash specifier
+          // cannot slip past on a case-insensitive filesystem; the
+          // exception below still demands the exact canonical form.
+          const normalized = spec.replace(/\\/g, '/');
+          // The one sanctioned deep import, anchored end to end
+          // (review round 1: an unanchored prefix match let
+          // ../design-system/stories/../../primitives/Button through).
+          // Importer must sit directly in .rnstorybook/ so ../ is the
+          // repo root; the target is one plain module directly under
+          // design-system/stories/ — no dot segments, no subdirs, no
+          // double slashes. Anything else mentioning design-system/
+          // is a deep import.
+          const storybookStoriesImport =
+            /^\.rnstorybook\/[^/]+$/.test(path) &&
+            /^(?:\.\.\/|@\/)design-system\/stories\/[A-Za-z0-9_-]+(?:\.[tj]sx?)?$/.test(spec);
+          if (
+            !storybookStoriesImport &&
+            (normalized.startsWith('@/design-system/') ||
+              /(^|\/)design-system\//i.test(normalized))
+          ) {
+            violations.push({ path, spec, rule: 'app-deep-ds-import' });
+          }
         }
       }
     }
@@ -198,7 +235,14 @@ function walk(dir, out = [], isRoot = true) {
       // .rnstorybook is scanned despite the dot prefix (DS-4): hiding
       // the Storybook config from the gate would exempt exactly the
       // deep import rule 2 now scopes.
-      if (isRoot && (EXEMPT_DIRS.has(name) || (name.startsWith('.') && name !== '.rnstorybook')))
+      // e2e/ and scripts/ are collected despite the deep-import
+      // exemption so the lucide ban (rule 4) scans the real tree
+      // there; findViolations keeps their other exemptions.
+      if (
+        isRoot &&
+        ((EXEMPT_DIRS.has(name) && name !== 'e2e' && name !== 'scripts') ||
+          (name.startsWith('.') && name !== '.rnstorybook'))
+      )
         continue;
       if (name === 'node_modules') continue;
       walk(full, out, false);
@@ -208,8 +252,9 @@ function walk(dir, out = [], isRoot = true) {
 }
 
 function collectFiles(baseDir = root) {
-  // Whole tree minus EXEMPT_DIRS: a deep import from locales/, repo root, or
-  // any future top-level dir is caught, not just known app dirs.
+  // Whole tree minus EXEMPT_DIRS (e2e/scripts collected for the
+  // lucide ban): a deep import from locales/, repo root, or any
+  // future top-level dir is caught, not just known app dirs.
   return walk(baseDir).map((full) => ({
     path: relative(baseDir, full).split('\\').join('/'),
     content: readFileSync(full, 'utf8'),

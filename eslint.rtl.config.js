@@ -4,8 +4,21 @@
 const tsParser = require('@typescript-eslint/parser');
 const noPhysicalDirection = require('./eslint-rules/no-physical-direction');
 
+// Shared by the app block and the e2e/scripts block below so the
+// two halves of the DS-9 lucide ban cannot drift.
+const restrictedLucideImports = [
+  { group: ['lucide-react-native', 'lucide-react-native/*'], message: 'Import icons via the curated icons.* set from @/design-system (D3, DS-9)' },
+];
+const restrictedDsImports = [
+  { group: ['@/design-system/*'], message: 'Deep design-system imports are banned; import from @/design-system (barrel)' },
+  ...restrictedLucideImports,
+];
+
 module.exports = [
-  { ignores: ['dist/**', 'node_modules/**', 'playwright-report/**', 'test-results/**', '_bmad/**', '_bmad-output/**', 'e2e/**', 'eslint-rules/**', 'scripts/**'] },
+  // e2e/** and scripts/** are NOT globally ignored: the app-side
+  // lucide/deep-import block below covers them (DS-9 review R1).
+  // The RTL block's file list still scopes that rule to app code.
+  { ignores: ['dist/**', 'node_modules/**', 'playwright-report/**', 'test-results/**', '_bmad/**', '_bmad-output/**', 'eslint-rules/**'] },
   {
     files: [
       'app/**/*.{ts,tsx}',
@@ -83,15 +96,36 @@ module.exports = [
     // only via the curated icons.* re-export (DS-9, #217; D3): direct
     // lucide-react-native imports outside design-system/icons.ts are
     // banned, specs included. scripts/ci/checkDsBoundary.cjs mirrors
-    // this for require()/relative forms ESLint patterns cannot see.
+    // this for require()/relative/node_modules-path forms ESLint
+    // patterns cannot see.
     files: ['**/*.{ts,tsx,js,jsx,mjs,cjs}'],
     ignores: ['design-system/**', 'scripts/**', 'e2e/**', 'node_modules/**', 'dist/**'],
     languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: {
-      'no-restricted-imports': ['error', { patterns: [
-        { group: ['@/design-system/*'], message: 'Deep design-system imports are banned; import from @/design-system (barrel)' },
-        { group: ['lucide-react-native', 'lucide-react-native/*'], message: 'Import icons via the curated icons.* set from @/design-system (D3, DS-9)' },
-      ] }],
+      'no-restricted-imports': ['error', { patterns: restrictedDsImports }],
+    },
+  },
+  {
+    // The lucide ban also covers e2e/ and scripts/ (DS-9 review
+    // R1): tooling has no glyph business either, and fixture
+    // strings naming the package are not imports. (The deep-import
+    // ban keeps its tooling exemption, mirroring the checker.)
+    // Separate
+    // block because scripts/ specs carry eslint-disable comments
+    // for @typescript-eslint/no-require-imports, a rule of the full
+    // config this config does not run: the stub below only makes
+    // the name known so those disables are not unknown-rule
+    // errors; it is never enabled and never reports.
+    files: ['e2e/**/*.{ts,tsx,js,jsx,mjs,cjs}', 'scripts/**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+    languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
+    plugins: {
+      '@typescript-eslint': {
+        rules: { 'no-require-imports': { create: () => ({}) } },
+      },
+    },
+    rules: {
+      'no-restricted-imports': ['error', { patterns: restrictedLucideImports }],
     },
   },
   {

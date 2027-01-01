@@ -36,7 +36,12 @@ In-app first (#85), extract later (#93). Decision record:
   an import and stays legal: it mocks the one module `icons.ts`
   re-exports. Enforced by the ESLint gate above plus the boundary
   checker (`app-lucide-outside-icons`), both with positive-control
-  fixtures.
+  fixtures, and both cover `e2e/` and `scripts/` too (tooling has
+  no glyph business; fixture strings naming the package are not
+  imports). A `node_modules/lucide-react-native` path segment in a
+  relative/alias specifier counts as importing the package — the
+  checker half catches that spelling, which ESLint patterns
+  cannot express.
 - `lib/theme.ts` is a transition shim re-exporting DS tokens/theme for
   unmigrated screens. It was slated for deletion in DS-9, but 74
   files still import it and most screens are unmigrated, so it
@@ -399,9 +404,13 @@ from a matrix fails the spec.
   (`npm run lint:ds-usage`, in CI via its Jest spec): the list is
   exactly `app/modal/upgrade.tsx` (DS-5 proof) and
   `features/sets/components/deleteConfirmSheet.tsx` (DS-7 shell,
-  DS-9 content on DS Text/Button). A migrated file must import
-  Text from the barrel, must not import raw RN Text (named,
-  aliased, namespace or require-destructured), and must hold no
+  DS-9 content on DS Text/Button). A migrated file must
+  value-import Text from the barrel (a type-only import or a
+  re-export renders nothing and does not count), must not import
+  raw RN Text in any spelling (named, aliased, re-exported,
+  namespace member/destructured, require-destructured, literal
+  dynamic `import('react-native')`, or a `node_modules/` path
+  specifier), and must hold no
   `inlineStyleBaseline.json` entry, so the inline-style gate
   fails on the first new over-budget style. Screens that merely
   consume a primitive (guruFilterCards' sliders) or the

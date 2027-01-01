@@ -9,10 +9,15 @@
 // adding a file here is the deliberate act that locks it in.
 //
 // A migrated file must:
-//  1. import Text from the DS barrel ('@/design-system') — the
+//  1. value-import Text from the DS barrel ('@/design-system') —
+//     a type-only import (`import type`, inline `type` binding)
+//     or a re-export renders nothing and does not count, so the
 //     migration cannot quietly un-happen;
-//  2. not import the raw RN Text (named, aliased, namespace
-//     `RN.Text`, or require-destructured) from 'react-native';
+//  2. not import the raw RN Text from 'react-native' in any
+//     spelling: named, aliased, re-exported, namespace member
+//     (`RN.Text`), namespace/require-destructured, literal
+//     dynamic `import('react-native')`, or a `node_modules/`
+//     path specifier naming the package;
 //  3. hold no entry in scripts/ci/inlineStyleBaseline.json —
 //     migrated files are at zero over-budget inline styles, and
 //     the inline-style gate (lint:styles, in CI) then fails on
@@ -51,20 +56,22 @@ function importsOf(content) {
   const structural = structuralSource(content);
   const stripped = stripComments(content);
   const imports = [];
-  const re = /\b(?:import|export)\s+(?:type\s+)?([^;]*?)\s+from\s*(?:(['"])([^'"]*)\2|`([^`]*)`)/g;
+  const re = /\b(import|export)\s+(type\s+)?([^;]*?)\s+from\s*(?:(['"])([^'"]*)\4|`([^`]*)`)/g;
   let m;
   while ((m = re.exec(structural)) !== null) {
-    const blanked = m[3] ?? m[4];
+    const blanked = m[5] ?? m[6];
     const specStart = m.index + m[0].length - blanked.length - 1;
     imports.push({
-      clause: m[1],
+      kind: m[1],
+      typeOnly: m[2] !== undefined,
+      clause: m[3],
       spec: stripped.slice(specStart, specStart + blanked.length),
     });
   }
   return imports;
 }
 
-/** Named bindings of an import clause: [{ imported, local }]. */
+/** Named bindings of an import clause: [{ imported, local, isType }]. */
 function namedBindings(clause) {
   const brace = /\{([\s\S]*)\}/.exec(clause);
   if (!brace) return [];
@@ -73,9 +80,27 @@ function namedBindings(clause) {
     .map((part) => part.trim())
     .filter(Boolean)
     .map((part) => {
-      const [imported, local] = part.replace(/^type\s+/, '').split(/\s+as\s+/);
-      return { imported: imported.trim(), local: (local ?? imported).trim() };
+      // Inline `type` binding (`{ type Text }`); `{ type as Text }`
+      // imports an export literally named `type`, not a type binding.
+      const isType = /^type\s+(?!as\b)/.test(part);
+      const [imported, local] = part.replace(/^type\s+(?!as\b)/, '').split(/\s+as\s+/);
+      return { imported: imported.trim(), local: (local ?? imported).trim(), isType };
     });
+}
+
+/** A `node_modules/<pkg>` segment anywhere in a specifier (relative
+ * `../../node_modules/react-native`, alias `@/node_modules/...`)
+ * still imports <pkg>; return the package specifier it names. */
+function effectiveSpecifier(spec) {
+  const normalized = spec.replace(/\\/g, '/');
+  const segments = normalized.split('/');
+  const idx = segments.lastIndexOf('node_modules');
+  return idx >= 0 && segments[idx + 1] ? segments.slice(idx + 1).join('/') : normalized;
+}
+
+function isReactNative(spec) {
+  const effective = effectiveSpecifier(spec);
+  return effective === 'react-native' || effective.startsWith('react-native/');
 }
 
 /** Pure: files = [{path, content}], baselineFiles = inline-style
@@ -92,26 +117,39 @@ function findViolations(files, baselineFiles) {
       continue;
     }
     const imports = importsOf(content);
+    // Rule 1 needs a value import: `import type { Text }`, an inline
+    // `type Text` binding and `export { Text } from ...` all render
+    // nothing, so none of them prove the screen uses DS Text.
     const dsText = imports.some(
-      ({ clause, spec }) =>
+      ({ kind, typeOnly, clause, spec }) =>
+        kind === 'import' &&
+        !typeOnly &&
         spec === '@/design-system' &&
-        namedBindings(clause).some(({ imported }) => imported === 'Text'),
+        namedBindings(clause).some(({ imported, isType }) => imported === 'Text' && !isType),
     );
     if (!dsText) violations.push({ path, rule: 'migrated-missing-ds-text' });
 
     const structural = structuralSource(content);
     const stripped = stripComments(content);
+    // One raw-Text violation per file however many spellings it uses.
+    let rawFlagged = false;
+    const flagRaw = () => {
+      if (!rawFlagged) violations.push({ path, rule: 'migrated-raw-rn-text' });
+      rawFlagged = true;
+    };
+    // RN namespace bindings (import * as RN / const RN = require(...)),
+    // so member use AND destructuring off the namespace both count.
+    const namespaceNames = new Set();
     for (const { clause, spec } of imports) {
-      if (spec !== 'react-native') continue;
-      if (namedBindings(clause).some(({ imported }) => imported === 'Text')) {
-        violations.push({ path, rule: 'migrated-raw-rn-text' });
-      }
+      if (!isReactNative(spec)) continue;
+      // Conservative on this side (unlike rule 1): even a type-only
+      // or re-exported raw Text is flagged — a migrated file has no
+      // business naming the raw component at all.
+      if (namedBindings(clause).some(({ imported }) => imported === 'Text')) flagRaw();
       const ns = /\*\s+as\s+([A-Za-z_$][\w$]*)/.exec(clause);
-      if (ns && new RegExp(`\\b${ns[1]}\\.Text\\b`).test(structural)) {
-        violations.push({ path, rule: 'migrated-raw-rn-text' });
-      }
+      if (ns) namespaceNames.add(ns[1]);
     }
-    // const RN = require('react-native'); <RN.Text> — namespace form.
+    // const RN = require('react-native') — namespace form.
     const nsReqRe =
       /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\s*\(\s*(?:(['"])([^'"]*)\2|`([^`]*)`)\s*\)/g;
     let nm;
@@ -119,9 +157,46 @@ function findViolations(files, baselineFiles) {
       const blanked = nm[3] ?? nm[4];
       const specStart = nm.index + nm[0].length - blanked.length - 2;
       const spec = stripped.slice(specStart, specStart + blanked.length);
-      if (spec === 'react-native' && new RegExp(`\\b${nm[1]}\\.Text\\b`).test(structural)) {
-        violations.push({ path, rule: 'migrated-raw-rn-text' });
+      if (isReactNative(spec)) namespaceNames.add(nm[1]);
+    }
+    // Literal dynamic import of react-native: whatever it is
+    // destructured into, a migrated file loads RN statically for
+    // View/StyleSheet — a dynamic RN load can only be reaching for
+    // something the static rules above would judge.
+    const dynRe = /\bimport\s*\(\s*(?:(['"])([^'"]*)\1|`([^`]*)`)\s*\)/g;
+    let dm;
+    while ((dm = dynRe.exec(structural)) !== null) {
+      const blanked = dm[2] ?? dm[3];
+      const specStart = dm.index + dm[0].length - blanked.length - 2;
+      const spec = stripped.slice(specStart, specStart + blanked.length);
+      if (isReactNative(spec)) flagRaw();
+    }
+    // Alias chains keep the namespace taint: const R2 = RN.
+    let grew = true;
+    while (grew) {
+      grew = false;
+      const aliasRe =
+        /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*(?=[;\n,)])/g;
+      let am;
+      while ((am = aliasRe.exec(structural)) !== null) {
+        if (namespaceNames.has(am[2]) && !namespaceNames.has(am[1])) {
+          namespaceNames.add(am[1]);
+          grew = true;
+        }
       }
+    }
+    for (const name of namespaceNames) {
+      if (new RegExp(`\\b${name}\\.Text\\b`).test(structural)) flagRaw();
+    }
+    // const { Text: Raw } = RN — destructuring off the namespace.
+    const destructureRe = /\{([^}]*)\}\s*=\s*(?:await\s+)?([A-Za-z_$][\w$]*)\b/g;
+    let xm;
+    while ((xm = destructureRe.exec(structural)) !== null) {
+      if (!namespaceNames.has(xm[2])) continue;
+      const keys = xm[1]
+        .split(',')
+        .map((part) => part.split(/[:=]/)[0].trim().replace(/^\.\.\./, ''));
+      if (keys.includes('Text')) flagRaw();
     }
     // const { Text } = require('react-native') — the specifier is
     // blanked in the structural view, so match the shape there and
@@ -134,9 +209,7 @@ function findViolations(files, baselineFiles) {
       const specStart = m.index + m[0].length - blanked.length - 2;
       const spec = stripped.slice(specStart, specStart + blanked.length);
       const names = m[1].split(',').map((part) => part.split(':')[0].trim());
-      if (spec === 'react-native' && names.includes('Text')) {
-        violations.push({ path, rule: 'migrated-raw-rn-text' });
-      }
+      if (isReactNative(spec) && names.includes('Text')) flagRaw();
     }
 
     if (baselineFiles && path in baselineFiles) {

@@ -76,6 +76,40 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('rejects lucide via node_modules path specifiers (review R1)', () => {
+    const v = findViolations([
+      file('features/profile/profileScreen.tsx', "import { User } from '../../node_modules/lucide-react-native';"),
+      file('features/profile/profileScreen.tsx', "import { User } from '@/node_modules/lucide-react-native';"),
+      file('app/(tabs)/_layout.tsx', "import { Plus } from '../../node_modules/lucide-react-native/dist/esm/icons/plus';"),
+      file('design-system/primitives/Button.tsx', "import { Check } from '../../node_modules/lucide-react-native';"),
+      // The one sanctioned importer stays sanctioned in any spelling.
+      file('design-system/icons.ts', "export { Check } from '../node_modules/lucide-react-native';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'ds-lucide-outside-icons',
+    ]);
+  });
+
+  it('rejects lucide imports in e2e/ and scripts/ too (review R1)', () => {
+    const v = findViolations([
+      file('e2e/flows.spec.ts', "import { User } from 'lucide-react-native';"),
+      file('scripts/thing.cjs', "const { User } = require('lucide-react-native');"),
+      file('scripts/ci/thing.spec.ts', "import { User } from '../../node_modules/lucide-react-native';"),
+      // Fixture strings naming the package are not imports.
+      file('scripts/ci/thing.spec.ts', 'const s = "import { User } from \'lucide-react-native\'";\nvoid s;'),
+      // The deep-import tooling exemption is unchanged.
+      file('scripts/fixture.ts', "import { spacing } from '@/design-system/tokens/scales';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+      'app-lucide-outside-icons',
+    ]);
+  });
+
   it('allows icons.* barrel consumption and jest.mock of the lucide module (DS-9)', () => {
     const v = findViolations([
       file('features/profile/profileScreen.tsx', "import { icons } from '@/design-system';\nconst u = icons.User;"),
@@ -289,6 +323,11 @@ describe('checkDsBoundary', () => {
       );
       fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true });
       fs.writeFileSync(path.join(tmp, 'scripts', 'fixture.ts'), "import { spacing } from '@/design-system/tokens/scales';");
+      // e2e/ and scripts/ are collected for the lucide ban even
+      // though deep imports there stay exempt (review R1).
+      fs.writeFileSync(path.join(tmp, 'scripts', 'glyph.cjs'), "const { User } = require('lucide-react-native');");
+      fs.mkdirSync(path.join(tmp, 'e2e'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'e2e', 'glyph.spec.ts'), "import { User } from 'lucide-react-native';");
       // .rnstorybook is scanned despite the dot prefix (DS-4).
       fs.mkdirSync(path.join(tmp, '.rnstorybook'), { recursive: true });
       fs.writeFileSync(
@@ -299,7 +338,9 @@ describe('checkDsBoundary', () => {
       expect(v.map((x: { path: string }) => x.path).sort()).toEqual([
         '.rnstorybook/evil.tsx',
         'design-system/docs/evil.ts',
+        'e2e/glyph.spec.ts',
         'features/scripts/evil.ts',
+        'scripts/glyph.cjs',
       ]);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });

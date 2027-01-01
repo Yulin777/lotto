@@ -46,6 +46,57 @@ describe('checkDsUsage', () => {
     }
   });
 
+  it('rejects type-only / re-exported DS Text as not migrated (review R1)', () => {
+    for (const content of [
+      "import type { Text } from '@/design-system';",
+      "import { type Text, Button } from '@/design-system';",
+      "export { Text } from '@/design-system';",
+    ]) {
+      expect(findViolations(withMigrated(content), {})).toEqual([
+        { path: MIGRATED, rule: 'migrated-missing-ds-text' },
+      ]);
+    }
+    // An inline type binding on another name does not taint a
+    // value import of Text in the same clause.
+    expect(
+      findViolations(withMigrated("import { type Button, Text } from '@/design-system';"), {}),
+    ).toEqual([]);
+  });
+
+  it('rejects raw RN Text via dynamic import / namespace destructure (review R1)', () => {
+    for (const content of [
+      `${clean}\nconst { Text: Raw } = await import('react-native');`,
+      `${clean}\nconst m = await import('react-native');\nvoid m;`,
+      `${clean}\nimport * as RN from 'react-native';\nconst { Text: Raw } = RN;`,
+      `${clean}\nconst RN = require('react-native');\nconst { Text: Raw } = RN;`,
+      `${clean}\nimport * as RN from 'react-native';\nconst R2 = RN;\nconst { Text } = R2;`,
+    ]) {
+      expect(findViolations(withMigrated(content), {})).toEqual([
+        { path: MIGRATED, rule: 'migrated-raw-rn-text' },
+      ]);
+    }
+    // Namespace use that never touches Text stays legal.
+    expect(
+      findViolations(
+        withMigrated(`${clean}\nimport * as RN from 'react-native';\nexport const v = RN.View;`),
+        {},
+      ),
+    ).toEqual([]);
+  });
+
+  it('rejects raw RN Text via node_modules path specifiers (review R1)', () => {
+    for (const content of [
+      `${clean}\nimport { Text as Raw } from '../../node_modules/react-native';`,
+      `${clean}\nimport { Text as Raw } from '@/node_modules/react-native';`,
+      `${clean}\nconst { Text: Raw } = require('../../node_modules/react-native');`,
+      `${clean}\nconst m = await import('../../node_modules/react-native');\nvoid m;`,
+    ]) {
+      expect(findViolations(withMigrated(content), {})).toEqual([
+        { path: MIGRATED, rule: 'migrated-raw-rn-text' },
+      ]);
+    }
+  });
+
   it('rejects a migrated file that drops DS Text', () => {
     expect(findViolations(withMigrated('export const A = () => null;'), {})).toEqual([
       { path: MIGRATED, rule: 'migrated-missing-ds-text' },
@@ -87,10 +138,13 @@ describe('app-side lucide ban in the ESLint gate (DS-9, D3)', () => {
   const lint = (code: string, filename: string) =>
     new Linter().verify(code, rtlConfig, { filename });
 
-  it('fails a direct lucide import in app code and in a spec', () => {
+  it('fails a direct lucide import in app code, a spec, e2e/ and scripts/ (review R1)', () => {
     for (const filename of [
       'features/profile/profileScreen.tsx',
       'features/profile/profileScreen.spec.tsx',
+      'e2e/flows.spec.ts',
+      'scripts/ci/thing.spec.ts',
+      'scripts/thing.cjs',
     ]) {
       const messages = lint(
         "import { User } from 'lucide-react-native';\nexport const u = User;",
