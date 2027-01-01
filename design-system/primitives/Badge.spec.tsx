@@ -79,12 +79,18 @@ describe('design-system Badge', () => {
     const ok = await renderBadge(
       <Badge testID="b" tone="success" icon={<Icon icon={icons.Check} size="sm" />}>Saved</Badge>,
     );
-    expect(ok.UNSAFE_getByType(icons.Check).props.color).toBe(lightColors.success);
+    // Host-level equivalent of the old glyph type query: the tone the Icon
+    // paints, pinned to one Svg inside the badge.
+    const okGlyphs = ok.getByTestId('b').queryAll((node) => node.type === 'RNSVGSvgView');
+    expect(okGlyphs).toHaveLength(1);
+    expect(okGlyphs[0].props.stroke).toBe(lightColors.success);
     ok.unmount();
     const strong = await renderBadge(
       <Badge testID="b" tone="strong" icon={<Icon icon={icons.Star} size="sm" />}>Strong</Badge>,
     );
-    expect(strong.UNSAFE_getByType(icons.Star).props.color).toBe(lightColors.strong);
+    const strongGlyphs = strong.getByTestId('b').queryAll((node) => node.type === 'RNSVGSvgView');
+    expect(strongGlyphs).toHaveLength(1);
+    expect(strongGlyphs[0].props.stroke).toBe(lightColors.strong);
   });
 
   it('strong icon tone does not leak into slot Text (stays default)', async () => {

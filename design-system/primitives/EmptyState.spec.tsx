@@ -62,10 +62,14 @@ describe('design-system EmptyState', () => {
   });
 
   it('icon defaults to secondary tone; empty title throws in dev', async () => {
-    const { UNSAFE_getByType } = await renderEmpty(
-      <EmptyState icon={<Icon icon={icons.Info} />} title="T" />,
+    const { getByTestId } = await renderEmpty(
+      <EmptyState testID="e" icon={<Icon icon={icons.Info} />} title="T" />,
     );
-    expect(UNSAFE_getByType(icons.Info).props.color).toBe(lightColors.textSecondary);
+    // Host-level equivalent of the old glyph type query: the icon's default
+    // secondary tone, read off the Svg the Icon paints, pinned to one node.
+    const glyphs = getByTestId('e').queryAll((node) => node.type === 'RNSVGSvgView');
+    expect(glyphs).toHaveLength(1);
+    expect(glyphs[0].props.stroke).toBe(lightColors.textSecondary);
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     await expect(async () => {
       await renderEmpty(<EmptyState title="" />);
