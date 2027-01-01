@@ -60,7 +60,7 @@
         "npm:react-native-safe-area-context@~5.11.1",
         "npm:react-native-screens@4.31",
         "npm:react-native-svg@15.16.0",
-        "npm:react-native-url-polyfill@3",
+        "npm:react-native-url-polyfill@4",
         "npm:react-native-web@~0.21.4",
         "npm:react-native-worklets@0.13.3",
         "npm:react-native@0.88.2",
