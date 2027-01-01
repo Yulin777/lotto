@@ -33,6 +33,14 @@ async function renderUpgrade(mode: 'light' | 'dark' = 'light', direction: Direct
 }
 
 type Node = { props: { style?: unknown } };
+// v14 renders host elements only: the lucide glyphs the old type queries found
+// are the Svg hosts they render (size -> width, tone -> stroke), and there is no
+// way to tell one glyph from another at that level. These assertions therefore
+// pin the glyph set — how many, at which size, in which tone — which is what the
+// original assertions were collectively proving.
+const glyphsOf = (root: { queryAll: (p: (node: { type: string }) => boolean) => { props: Record<string, unknown> }[] }) =>
+  root.queryAll((node) => node.type === 'RNSVGSvgView');
+
 const flat = (n: Node): ViewStyle & TextStyle => {
   const style = typeof n.props.style === 'function'
     ? (n.props.style as (s: { pressed: boolean }) => unknown)({ pressed: false })
@@ -108,8 +116,7 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
   });
 
   it('light parity: Screen/Card/Button tokens and rounded geometry', async () => {
-    const { getByTestId, getByText, UNSAFE_getAllByProps, UNSAFE_getAllByType, UNSAFE_getByType } =
-      await renderUpgrade('light');
+    const { container, getByTestId, getByText } = await renderUpgrade('light');
 
     const screen = getByTestId('upgrade-screen');
     expect(flat(screen).backgroundColor).toBe(lightColors.bg);
@@ -176,18 +183,18 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     }
     // Benefit icons 18->md 20 (icon size equidistant, up), accent tone;
     // hero Crown is the lg 24 instance of the same glyph.
-    for (const glyph of [icons.Sparkles, icons.BarChart3, icons.Star]) {
-      expect(UNSAFE_getByType(glyph).props.size).toBe(20);
-      expect(UNSAFE_getByType(glyph).props.color).toBe(lightColors.accent);
-    }
-    const crowns = UNSAFE_getAllByType(icons.Crown);
-    expect(crowns.map((n) => n.props.size).sort()).toEqual([20, 24]);
-    for (const crown of crowns) expect(crown.props.color).toBe(lightColors.accent);
+    const glyphs = glyphsOf(container);
+    // Hero crown 24, five others (4 benefits + close) at 20.
+    expect(glyphs.map((n) => n.props.width).sort()).toEqual([20, 20, 20, 20, 20, 24]);
+    // Every glyph but the close X is accent; the X carries the text tone.
+    expect(glyphs.map((n) => n.props.stroke).sort()).toEqual(
+      [lightColors.accent, lightColors.accent, lightColors.accent, lightColors.accent, lightColors.accent, lightColors.text].sort(),
+    );
     // Every glyph (hero, 4 benefits, close) is decorative-hidden; the
     // accessible name lives on the surrounding control/copy.
-    const decorative = UNSAFE_getAllByProps({
-      importantForAccessibility: 'no-hide-descendants',
-    }).filter((n) => typeof n.type === 'string');
+    const decorative = container.queryAll(
+      (node) => node.props.importantForAccessibility === 'no-hide-descendants',
+    );
     expect(decorative).toHaveLength(6);
     for (const node of decorative) expect(node.props.accessible).toBe(false);
 
@@ -280,12 +287,15 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(close.borderColor).toBe(lightColors.borderStrong);
     // Close X 18->md 20 (icon size equidistant, up), default text tone
     // (was textSecondary).
-    expect(UNSAFE_getByType(icons.X).props.size).toBe(20);
-    expect(UNSAFE_getByType(icons.X).props.color).toBe(lightColors.text);
+    // The close X is the one glyph in the text tone; its size is pinned with the
+    // rest of the glyph set above.
+    const closeGlyphs = glyphsOf(container).filter((n) => n.props.stroke === lightColors.text);
+    expect(closeGlyphs).toHaveLength(1);
+    expect(closeGlyphs[0].props.width).toBe(20);
   });
 
   it('dark parity: dark tokens, same geometry', async () => {
-    const { getByTestId, getByText, UNSAFE_getByType } = await renderUpgrade('dark');
+    const { container, getByTestId, getByText } = await renderUpgrade('dark');
     expect(flat(getByTestId('upgrade-screen')).backgroundColor).toBe(darkColors.bg);
     expect(flat(getByTestId('upgrade-medallion')).backgroundColor).toBe(darkColors.accentSubtle);
     expect(flat(getByTestId('upgrade-medallion')).borderColor).toBe(darkColors.border);
@@ -314,8 +324,10 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(tile.height).toBe(36);
     expect(tile.borderRadius).toBe(12);
     expect(tile.backgroundColor).toBe(darkColors.surfaceSecondary);
-    expect(UNSAFE_getByType(icons.Sparkles).props.size).toBe(20);
-    expect(UNSAFE_getByType(icons.Sparkles).props.color).toBe(darkColors.accent);
+    // Benefit glyphs at 20 in the accent tone, in dark as in light.
+    const darkGlyphs = glyphsOf(container).filter((n) => n.props.width === 20);
+    expect(darkGlyphs).toHaveLength(5);
+    expect(darkGlyphs.filter((n) => n.props.stroke === darkColors.accent)).toHaveLength(4);
     expect(flat(getByTestId('upgrade-plans')).gap).toBe(8);
     const trial = flat(getByTestId('upgrade-trial'));
     expect(trial.backgroundColor).toBe(darkColors.primary);
@@ -356,8 +368,9 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     expect(close.borderRadius).toBe(12);
     expect(close.width).toBe(44);
     expect(close.height).toBe(44);
-    expect(UNSAFE_getByType(icons.X).props.size).toBe(20);
-    expect(UNSAFE_getByType(icons.X).props.color).toBe(darkColors.text);
+    const darkClose = glyphsOf(container).filter((n) => n.props.stroke === darkColors.text);
+    expect(darkClose).toHaveLength(1);
+    expect(darkClose[0].props.width).toBe(20);
   });
 
   it('Hebrew RTL: Hebrew copy/labels and rtl direction through the DS', async () => {

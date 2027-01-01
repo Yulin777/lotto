@@ -30,6 +30,19 @@ async function renderIconButton(
   );
 }
 
+// v14 renders host elements only. The glyph the old type query found is the Svg
+// host now (tone -> stroke, size -> width), and the Pressable's style function
+// is not in the tree at all: pressing the host in flips the state that function
+// receives, so the resolved style is asserted while the press is happening.
+const touchEvent = { persist: () => {}, nativeEvent: {}, currentTarget: null, target: null } as never;
+const pressIn = async (node: Parameters<typeof fireEvent>[0]) =>
+  fireEvent(node, 'responderGrant', touchEvent);
+const glyphIn = (root: { queryAll: (p: (node: { type: string }) => boolean) => { props: Record<string, unknown> }[] }) => {
+  const nodes = root.queryAll((node) => node.type === 'RNSVGSvgView');
+  expect(nodes).toHaveLength(1);
+  return nodes[0];
+};
+
 function flat(node: { props: { style?: unknown } }): ViewStyle {
   return StyleSheet.flatten(node.props.style as ViewStyle) as ViewStyle;
 }
@@ -63,7 +76,7 @@ describe('design-system IconButton', () => {
       expect(style.width).toBe(style.height);
       expect(style.minWidth).toBeGreaterThanOrEqual(44);
       expect(style.minHeight).toBeGreaterThanOrEqual(44);
-      unmount();
+      await unmount();
     }
   });
 
@@ -75,7 +88,7 @@ describe('design-system IconButton', () => {
       destructive: { bg: colors.dangerSubtle, glyph: colors.danger },
     };
     for (const variant of VARIANTS) {
-      const { getByTestId, UNSAFE_getByType, unmount } = await renderIconButton(
+      const { getByTestId, unmount } = await renderIconButton(
         <IconButton
           testID="ib"
           icon={icons.Trash2}
@@ -86,17 +99,17 @@ describe('design-system IconButton', () => {
         mode,
       );
       expect(flat(getByTestId('ib')).backgroundColor).toBe(expected[variant].bg);
-      expect(UNSAFE_getByType(icons.Trash2).props.color).toBe(expected[variant].glyph);
-      unmount();
+      expect(glyphIn(getByTestId('ib')).props.stroke).toBe(expected[variant].glyph);
+      await unmount();
     }
   });
 
   it('glyph size follows the size token', async () => {
     const glyphSize = async (size: IconButtonSize) => {
-      const { UNSAFE_getByType, unmount } = await renderIconButton(
+      const { container, unmount } = await renderIconButton(
         <IconButton icon={icons.Plus} accessibilityLabel="Add" size={size} onPress={jest.fn()} />,
       );
-      const value = UNSAFE_getByType(icons.Plus).props.size;
+      const value = glyphIn(container).props.width;
       await unmount();
       return value;
     };
@@ -170,7 +183,7 @@ describe('design-system IconButton', () => {
   });
 
   it('cast transform/max dims cannot shrink the box, pressed scale still wins', async () => {
-    const { getByTestId, UNSAFE_root } = await renderIconButton(
+    const { getByTestId } = await renderIconButton(
       <IconButton
         testID="ib"
         icon={icons.X}
@@ -183,10 +196,8 @@ describe('design-system IconButton', () => {
     expect(style.transform).toBeUndefined();
     expect(style.maxWidth).toBeUndefined();
     expect(style.maxHeight).toBeUndefined();
-    const styleFn = UNSAFE_root.findAll((node) => typeof node.props?.style === 'function')[0]
-      .props.style;
-    expect(StyleSheet.flatten(styleFn({ pressed: true })).transform).toEqual([{ scale: 0.98 }]);
-    expect(StyleSheet.flatten(styleFn({ pressed: false })).transform).toBeUndefined();
+    await pressIn(getByTestId('ib'));
+    expect(flat(getByTestId('ib')).transform).toEqual([{ scale: 0.98 }]);
   });
 
   it('per-side border siblings do not typecheck; every omitted key is cast-clamped', async () => {
@@ -229,12 +240,11 @@ describe('design-system IconButton', () => {
   });
 
   it('pressed feedback is scale-only, opacity stays 1', async () => {
-    const { UNSAFE_root } = await renderIconButton(
-      <IconButton icon={icons.X} accessibilityLabel="Close" onPress={jest.fn()} />,
+    const { getByTestId } = await renderIconButton(
+      <IconButton testID="ib" icon={icons.X} accessibilityLabel="Close" onPress={jest.fn()} />,
     );
-    const styleFn = UNSAFE_root.findAll((node) => typeof node.props?.style === 'function')[0]
-      .props.style;
-    const pressed = StyleSheet.flatten(styleFn({ pressed: true }));
+    await pressIn(getByTestId('ib'));
+    const pressed = flat(getByTestId('ib'));
     expect(pressed.transform).toEqual([{ scale: 0.98 }]);
     expect(pressed.opacity).toBe(1);
   });
@@ -246,8 +256,8 @@ describe('design-system IconButton', () => {
       'rtl',
     );
     // Flip lives on the Icon wrapper View, never on the glyph/Svg tree.
-    expect(rtl.UNSAFE_getByType(icons.ChevronRight).props.style).toBeUndefined();
-    const flipped = rtl.UNSAFE_root.findAll(
+    expect(JSON.stringify(glyphIn(rtl.container).props.style ?? {})).not.toContain('scaleX');
+    const flipped = rtl.container.queryAll(
       (node) => (JSON.stringify(node.props?.style ?? {}) ?? '').includes('scaleX'),
     );
     expect(flipped.length).toBeGreaterThan(0);
@@ -257,14 +267,14 @@ describe('design-system IconButton', () => {
       'ltr',
     );
     expect(
-      ltr.UNSAFE_root.findAll((node) => (JSON.stringify(node.props?.style ?? {}) ?? '').includes('scaleX')),
+      ltr.container.queryAll((node) => (JSON.stringify(node.props?.style ?? {}) ?? '').includes('scaleX')),
     ).toHaveLength(0);
   });
 
   it('light/dark x LTR/RTL smoke', async () => {
     for (const { mode, colors } of SCHEMES) {
       for (const direction of ['ltr', 'rtl'] as const) {
-        const { getByTestId, UNSAFE_getByType, UNSAFE_root, unmount } = await renderIconButton(
+        const { container, getByTestId, unmount } = await renderIconButton(
           <IconButton
             testID="ib"
             icon={icons.ChevronRight}
@@ -277,13 +287,13 @@ describe('design-system IconButton', () => {
           direction,
         );
         expect(flat(getByTestId('ib')).backgroundColor).toBe(colors.surface);
-        expect(UNSAFE_getByType(icons.ChevronRight).props.color).toBe(colors.text);
-        expect(UNSAFE_getByType(icons.ChevronRight).props.style).toBeUndefined();
-        const flipped = UNSAFE_root.findAll((node) =>
+        expect(glyphIn(container).props.stroke).toBe(colors.text);
+        expect(JSON.stringify(glyphIn(container).props.style ?? {})).not.toContain('scaleX');
+        const flipped = container.queryAll((node) =>
           (JSON.stringify(node.props?.style ?? {}) ?? '').includes('scaleX'),
         );
         expect(flipped.length > 0).toBe(direction === 'rtl');
-        unmount();
+        await unmount();
       }
     }
   });

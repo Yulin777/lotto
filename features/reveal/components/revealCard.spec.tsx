@@ -134,11 +134,12 @@ describe('RevealCard', () => {
 // The reveal card is a fixed layout with tabular numbers; it caps the OS scale
 // so a 200% setting cannot push the numbers out of their row (#92).
 it('caps the OS font scale on the numbers', async () => {
-  const { UNSAFE_root } = await render(
+  const { container } = await render(
     <RevealCard set={mockSet} match={mockMatch} onComplete={jest.fn()} />,
   );
 
-  const texts = UNSAFE_root.findAll((n) => (n.type as unknown as string) === 'Text');
+  // v14 renders host elements only, so the walk is over host nodes; Text is one.
+  const texts = container.queryAll((n) => (n.type as unknown as string) === 'Text');
   const capped = texts.filter((n) => n.props.maxFontSizeMultiplier === MAX_FONT_SCALE);
   expect(capped.length).toBeGreaterThan(0);
 });

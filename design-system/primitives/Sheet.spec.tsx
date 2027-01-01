@@ -12,6 +12,16 @@ async function renderSheet(ui: React.ReactElement, mode: ThemeMode = 'light', di
     </ThemeProvider>,
   );
 }
+// v14 renders host elements only: the Modal component is the Modal host it
+// renders, and the props these specs pin (visible, transparent, animationType,
+// onRequestClose) survive onto it. Pinned to a single node — a second modal
+// would mean the sheet mounted twice.
+const modalIn = (r: Awaited<ReturnType<typeof render>>) => {
+  const nodes = r.container.queryAll((node) => node.type === 'Modal');
+  expect(nodes).toHaveLength(1);
+  return nodes[0];
+};
+
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
 
@@ -70,7 +80,7 @@ describe('design-system Sheet', () => {
     expect(backdrop.alignItems).toBe('stretch');
     expect(container.props.accessibilityViewIsModal).toBe(true);
     expect(container.props.accessibilityLabel).toBe('Delete this set?');
-    const modal = r.UNSAFE_getByType(Modal);
+    const modal = modalIn(r);
     expect(modal.props.visible).toBe(true);
     expect(modal.props.transparent).toBe(true);
     expect(modal.props.animationType).toBe('fade');
@@ -85,7 +95,7 @@ describe('design-system Sheet', () => {
     expect(onClose).not.toHaveBeenCalled();
     await fireEvent.press(r.getByTestId('s-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
-    r.UNSAFE_getByType(Modal).props.onRequestClose();
+    modalIn(r).props.onRequestClose();
     expect(onClose).toHaveBeenCalledTimes(2);
     await r.unmount();
   });
@@ -112,12 +122,12 @@ describe('design-system Sheet', () => {
     expect(labelled.getByTestId('s-backdrop').props.accessible).toBe(true);
     expect(labelled.getByTestId('s-backdrop').props.accessibilityRole).toBe('button');
     expect(labelled.getByTestId('s-backdrop').props.accessibilityLabel).toBe('Cancel');
-    labelled.unmount();
+    await labelled.unmount();
     const plain = await renderSheet(sheet());
     await act(async () => {});
     expect(plain.getByTestId('s-backdrop').props.accessible).toBe(false);
     expect(plain.getByTestId('s-backdrop').props.accessibilityRole).toBeUndefined();
-    plain.unmount();
+    await plain.unmount();
   });
 
   it('center placement: xxl backdrop inset, lg radius, full border, RTL direction', async () => {
@@ -145,16 +155,16 @@ describe('design-system Sheet', () => {
     const r = await renderSheet(sheet());
     // Unknown yet: no animation, so a reduced-motion user opening
     // the sheet immediately never sees a fade.
-    expect(r.UNSAFE_getByType(Modal).props.animationType).toBe('none');
+    expect(modalIn(r).props.animationType).toBe('none');
     await act(async () => resolveRead?.(true));
-    expect(r.UNSAFE_getByType(Modal).props.animationType).toBe('none');
+    expect(modalIn(r).props.animationType).toBe('none');
     await r.unmount();
 
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const off = await renderSheet(sheet());
     await act(async () => {});
-    expect(off.UNSAFE_getByType(Modal).props.animationType).toBe('fade');
-    off.unmount();
+    expect(modalIn(off).props.animationType).toBe('fade');
+    await off.unmount();
   });
 
   it('announces the label on the open transition only', async () => {
@@ -267,7 +277,7 @@ describe('design-system Sheet', () => {
       const ok = await renderSheet(sheet({ maxHeight: 300 }));
       await act(async () => {});
       expect(flat(ok.getByTestId('s')).maxHeight).toBe(300);
-      ok.unmount();
+      await ok.unmount();
     } finally {
       (globalThis as { __DEV__?: boolean }).__DEV__ = dev;
       warn.mockRestore();
@@ -296,7 +306,7 @@ describe('design-system Sheet', () => {
     const c = await renderSheet(sheet({ placement: 'center', bottomInset: 34 }));
     await act(async () => {});
     expect(flat(c.getByTestId('s')).paddingBottom).toBe(16);
-    c.unmount();
+    await c.unmount();
   });
 
   it('scroll: children in a bounded ScrollView, bottom pad on content, close row fixed', async () => {
@@ -382,7 +392,7 @@ describe('design-system Sheet', () => {
       .mockRejectedValue(new Error('unavailable'));
     const r = await renderSheet(sheet());
     await act(async () => {});
-    expect(r.UNSAFE_getByType(Modal).props.animationType).toBe('none');
+    expect(modalIn(r).props.animationType).toBe('none');
     await r.unmount();
   });
 

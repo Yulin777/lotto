@@ -87,7 +87,7 @@ async function renderCard(overrides: Partial<React.ComponentProps<typeof SwipeCa
 }
 
 async function layoutCard(utils: Awaited<ReturnType<typeof render>>, height: number) {
-  const outer = utils.UNSAFE_root.findAll(
+  const outer = utils.container.queryAll(
     (node: any) => typeof node.props?.onLayout === 'function',
   )[0];
   await act(async () => {

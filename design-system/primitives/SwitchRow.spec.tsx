@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import { StyleSheet, Switch, type ViewStyle } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import { ThemeProvider, darkColors, icons, lightColors, type ThemeMode } from '../index';
 import { Icon } from './Icon';
 import { SwitchRow } from './SwitchRow';
@@ -31,7 +31,7 @@ function contrast(a: string, b: string): number {
 
 describe('design-system SwitchRow', () => {
   it.each(SCHEMES)('RN Switch token styling in $mode', async ({ mode, colors }) => {
-    const { UNSAFE_getByType, getByText, getByTestId } = await renderRow(
+    const { getByText, getByTestId } = await renderRow(
       <SwitchRow
         testID="row"
         label="Notifications"
@@ -45,13 +45,20 @@ describe('design-system SwitchRow', () => {
     );
     expect(getByText('Notifications')).toBeTruthy();
     expect(getByText('Draw reminders')).toBeTruthy();
-    const sw = UNSAFE_getByType(Switch);
-    expect(sw.props.trackColor).toEqual({ false: colors.border, true: colors.primary });
-    expect(sw.props.thumbColor).toBe(colors.surface);
+    // v14 renders host elements only, so the Switch component is gone and the
+    // host it renders is what these tokens reach. RN maps the props it is
+    // given onto the platform view: trackColor.false -> tintColor,
+    // trackColor.true -> onTintColor, thumbColor -> thumbTintColor, and
+    // ios_backgroundColor -> the view's own background. Same tokens, one
+    // layer lower.
+    const sw = getByTestId('row-switch');
+    expect(sw.props.tintColor).toBe(colors.border);
+    expect(sw.props.onTintColor).toBe(colors.primary);
+    expect(sw.props.thumbTintColor).toBe(colors.surface);
     // Web on-state thumb: react-native-web ignores thumbColor when
     // on and defaults activeThumbColor to teal (#282 rows shots).
     expect(sw.props.activeThumbColor).toBe(colors.surface);
-    expect(sw.props.ios_backgroundColor).toBe(colors.border);
+    expect(StyleSheet.flatten(sw.props.style as ViewStyle)?.backgroundColor).toBe(colors.border);
     expect(sw.props.accessibilityRole).toBe('switch');
     expect(sw.props.accessibilityLabel).toBe('Toggle notifications');
     expect(sw.props.accessibilityState).toEqual({ checked: true, disabled: false });

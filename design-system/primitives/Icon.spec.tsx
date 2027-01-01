@@ -17,26 +17,40 @@ async function renderIcon(ui: React.ReactElement, mode: ThemeMode = 'light', dir
   );
 }
 
+type Rendered = Awaited<ReturnType<typeof render>>;
+/**
+ * v14 renders host elements only, so the lucide component the old
+ * UNSAFE_getByType found is not in the tree. These assertions were about the
+ * size and tone the Icon hands the glyph; on the host they are the Svg's width
+ * and stroke. Pinned to a single node so a second glyph cannot make an
+ * assertion pass by accident.
+ */
+const glyphIn = (root: Rendered['container']) => {
+  const nodes = root.queryAll((node) => node.type === 'RNSVGSvgView');
+  expect(nodes).toHaveLength(1);
+  return nodes[0];
+};
+
 describe('design-system Icon', () => {
   it('applies size tokens 16/20/24 and defaults to md + primary tone', async () => {
-    const { UNSAFE_getByType, rerender } = await renderIcon(<Icon icon={icons.Star} />);
-    expect(UNSAFE_getByType(icons.Star).props.size).toBe(20);
-    expect(UNSAFE_getByType(icons.Star).props.color).toBe(lightColors.text);
+    const { container, rerender } = await renderIcon(<Icon icon={icons.Star} />);
+    expect(glyphIn(container).props.width).toBe(20);
+    expect(glyphIn(container).props.stroke).toBe(lightColors.text);
     for (const [size, dp] of [['sm', 16], ['md', 20], ['lg', 24]] as const) {
-      rerender(
+      await rerender(
         <ThemeProvider mode="light" onModeChange={jest.fn()}>
           <Icon icon={icons.Star} size={size} />
         </ThemeProvider>,
       );
-      expect(UNSAFE_getByType(icons.Star).props.size).toBe(dp);
+      expect(glyphIn(container).props.width).toBe(dp);
     }
   });
 
   it('tone color follows the scheme (light vs dark differ)', async () => {
     const light = await renderIcon(<Icon icon={icons.Bell} tone="accent" />, 'light');
-    expect(light.UNSAFE_getByType(icons.Bell).props.color).toBe(lightColors.accent);
+    expect(glyphIn(light.container).props.stroke).toBe(lightColors.accent);
     const dark = await renderIcon(<Icon icon={icons.Bell} tone="accent" />, 'dark');
-    expect(dark.UNSAFE_getByType(icons.Bell).props.color).toBe(darkColors.accent);
+    expect(glyphIn(dark.container).props.stroke).toBe(darkColors.accent);
     expect(lightColors.accent).not.toBe(darkColors.accent);
   });
 
@@ -51,7 +65,7 @@ describe('design-system Icon', () => {
     // Rendered Svg tree carries no transform/matrix/testID leak: lucide
     // spreads extra props onto every path, which double-applied the
     // flip before the wrapper existed. This assertion can fail.
-    const svgNodes = rtl.UNSAFE_root.findAll(
+    const svgNodes = rtl.container.queryAll(
       (node) => typeof node.type === 'string' && node.type.startsWith('RNSVG'),
     );
     expect(svgNodes.length).toBeGreaterThan(0);
@@ -81,18 +95,20 @@ describe('design-system Icon', () => {
   it('light/dark x LTR/RTL smoke', async () => {
     for (const [mode, colors] of [['light', lightColors], ['dark', darkColors]] as const) {
       for (const direction of ['ltr', 'rtl'] as const) {
-        const { UNSAFE_getByType, getByTestId, unmount } = await renderIcon(
+        const { container, getByTestId, unmount } = await renderIcon(
           <Icon icon={icons.ChevronRight} directional tone="secondary" testID="chev" />,
           mode,
           direction,
         );
-        const glyph = UNSAFE_getByType(icons.ChevronRight);
-        expect(glyph.props.color).toBe(colors.textSecondary);
-        expect(glyph.props.style).toBeUndefined();
+        const glyph = glyphIn(container);
+        expect(glyph.props.stroke).toBe(colors.textSecondary);
+        // The Icon hands the glyph size and tone only, never a style, so the
+        // RTL flip must not appear in the glyph's own style (lucide sets one).
+        expect(JSON.stringify(glyph.props.style ?? {})).not.toContain('scaleX');
         expect(getByTestId('chev', { includeHiddenElements: true }).props.style).toEqual(
           direction === 'rtl' ? { transform: [{ scaleX: -1 }] } : undefined,
         );
-        unmount();
+        await unmount();
       }
     }
   });

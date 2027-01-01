@@ -126,9 +126,14 @@ describe('GuruPickModal', () => {
   });
 
   it('renders the shared filter catalogue instead of its own copy of the cards', async () => {
-    const { UNSAFE_getAllByType } = await render(<GuruPickModal />);
+    const { getAllByText } = await render(<GuruPickModal />);
 
-    expect(UNSAFE_getAllByType(GuruFilterCards)).toHaveLength(1);
+    // v14 renders host elements only, so the catalogue component itself is gone.
+    // Its first section title is not: exactly one catalogue rendered means the
+    // title appears once, and a modal that shipped its own copy of the cards
+    // would render a second. (The slider hosts are not in the initial tree, so
+    // they cannot carry this assertion the way they do in guruFilterCards.spec.)
+    expect(getAllByText('Hot / Cold Bias')).toHaveLength(1);
   });
 
   it('never blocks Generate while the draws are still loading (#159)', async () => {

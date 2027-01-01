@@ -35,7 +35,7 @@ describe('design-system Chip', () => {
     expect(flat(sel.getByTestId('c')).backgroundColor).toBe(colors.primary);
     expect((flat(sel.getByText('Last 30 days')) as TextStyle).color).toBe(colors.primaryText);
     expect(contrast(colors.primaryText, colors.primary)).toBeGreaterThanOrEqual(4.5);
-    sel.unmount();
+    await sel.unmount();
     const unsel = await renderChip(<Chip testID="c" onPress={jest.fn()}>All time</Chip>, mode);
     const s = flat(unsel.getByTestId('c'));
     expect(s.backgroundColor).toBe(colors.surface);
@@ -48,7 +48,7 @@ describe('design-system Chip', () => {
     const btn = await renderChip(<Chip testID="c" selected onPress={jest.fn()}>Filter</Chip>);
     expect(btn.getByTestId('c').props.accessibilityRole).toBe('button');
     expect(btn.getByTestId('c').props.accessibilityState).toEqual({ selected: true, disabled: false });
-    btn.unmount();
+    await btn.unmount();
     const radio = await renderChip(<Chip testID="c" role="radio" onPress={jest.fn()}>Range</Chip>);
     expect(radio.getByTestId('c').props.accessibilityRole).toBe('radio');
     expect(radio.getByTestId('c').props.accessibilityState).toEqual({ checked: false, disabled: false });
@@ -63,7 +63,7 @@ describe('design-system Chip', () => {
     expect(s.borderRadius).toBe(999);
     await fireEvent.press(getByTestId('c'));
     expect(onPress).toHaveBeenCalledTimes(1);
-    rerender(
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <Chip testID="c" disabled onPress={onPress}>Go</Chip>
       </ThemeProvider>,
@@ -74,7 +74,7 @@ describe('design-system Chip', () => {
   });
 
   it('icon slot inherits label tone; RTL direction injected', async () => {
-    const { getByTestId, UNSAFE_getByType } = await renderChip(
+    const { getByTestId } = await renderChip(
       <Chip testID="c" selected icon={<Icon icon={icons.Lock} size="sm" />} onPress={jest.fn()}>
         Pro range
       </Chip>,
@@ -82,7 +82,13 @@ describe('design-system Chip', () => {
       'rtl',
     );
     expect(getByTestId('c-slot')).toBeTruthy();
-    expect(UNSAFE_getByType(icons.Lock).props.color).toBe(darkColors.primaryText);
+    // v14 renders host elements only, so the lucide component the old
+    // UNSAFE_getByType found is gone: assert the tone the Icon paints, on the
+    // Svg host inside the chip, pinned to one node so a second glyph cannot
+    // make this pass by accident.
+    const glyphs = getByTestId('c').queryAll((node) => node.type === 'RNSVGSvgView');
+    expect(glyphs).toHaveLength(1);
+    expect(glyphs[0].props.stroke).toBe(darkColors.primaryText);
     expect(flat(getByTestId('c')).direction).toBe('rtl');
   });
 

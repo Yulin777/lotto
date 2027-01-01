@@ -115,19 +115,31 @@ describe('ResultsScreen', () => {
     mockDraws = { latestDraw: sampleDraw, pastDraws: [], isLoading: false, refetch: mockRefetchDraws };
     mockJackpot = { jackpot: 22000000, drawNumber: '3908', displayDate: null, isLoading: false, refetch: mockRefetchJackpot };
 
-    const { UNSAFE_getByType } = await render(<ResultsScreen />, { wrapper: createWrapper() });
+    const { container } = await render(<ResultsScreen />, { wrapper: createWrapper() });
 
-    const { RefreshControl } = require('react-native');
-    const refreshControl = UNSAFE_getByType(RefreshControl);
+    // v14 renders host elements only, so RefreshControl is no longer a node of
+    // its own. The scroll host still carries it as a prop, so the tint pins stay:
+    // they are read off the element the scroll view was given.
+    const scrolls = container.queryAll((node) => node.type === 'RCTScrollView');
+    expect(scrolls).toHaveLength(1);
+    type RefreshControlElement = {
+      props: { tintColor: string; colors: string[]; progressBackgroundColor: string };
+    };
+    const refreshControl = scrolls[0].props.refreshControl as RefreshControlElement;
     expect(refreshControl.props.colors).toEqual([lightColors.primary]);
     expect(refreshControl.props.tintColor).toBe(lightColors.primary);
     expect(refreshControl.props.progressBackgroundColor).toBe(lightColors.surface);
-    await fireEvent(refreshControl, 'refresh');
+    const refreshHosts = container.queryAll((node) => node.type === 'RCTRefreshControl');
+    expect(refreshHosts).toHaveLength(1);
+    await fireEvent(refreshHosts[0], 'refresh');
 
     await waitFor(() => {
       expect(mockRefetchDraws).toHaveBeenCalled();
       expect(mockRefetchJackpot).toHaveBeenCalled();
-      expect(UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false);
     });
+    // Settled: the element the scroll view now holds is no longer refreshing.
+    const settled = container.queryAll((node) => node.type === 'RCTScrollView')[0]
+      .props.refreshControl as { props: { refreshing: boolean } };
+    expect(settled.props.refreshing).toBe(false);
   });
 });

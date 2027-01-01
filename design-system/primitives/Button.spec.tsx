@@ -37,6 +37,16 @@ function flat(node: { props: { style?: unknown } }): ViewStyle {
 }
 
 /** WCAG contrast ratio, computed from token hex values. */
+// v14 renders host elements only, so the Pressable's style function is not in
+// the tree any more. Pressing the host in flips the state that function
+// receives, so these specs assert the resolved style — the same style, read one
+// layer lower, and only while the press is actually happening.
+const touchEvent = { persist: () => {}, nativeEvent: {}, currentTarget: null, target: null } as never;
+const pressIn = async (node: Parameters<typeof fireEvent>[0]) =>
+  fireEvent(node, 'responderGrant', touchEvent);
+const pressOut = async (node: Parameters<typeof fireEvent>[0]) =>
+  fireEvent(node, 'responderRelease', touchEvent);
+
 function contrast(a: string, b: string): number {
   const lum = (hex: string) => {
     const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16) / 255);
@@ -67,7 +77,7 @@ describe('design-system Button', () => {
       expect(style.borderColor).toBe(expected[variant].border);
       expect(style.borderWidth).toBe(1);
       expect((flat(getByText(variant)) as TextStyle).color).toBe(expected[variant].label);
-      unmount();
+      await unmount();
     }
   });
 
@@ -94,7 +104,7 @@ describe('design-system Button', () => {
       const style = flat(getByTestId('b'));
       expect(style.minHeight).toBeGreaterThanOrEqual(44);
       expect(style.minWidth).toBeGreaterThanOrEqual(44);
-      unmount();
+      await unmount();
     }
   });
 
@@ -155,23 +165,24 @@ describe('design-system Button', () => {
   });
 
   it('pressed feedback is scale-only, preserving AA label contrast', async () => {
-    const { UNSAFE_root, rerender } = await renderButton(<Button onPress={jest.fn()}>Save</Button>);
-    // The Pressable host node carries the resolved style; the component
-    // node above it carries the style function under test.
-    const styleFnOf = () =>
-      UNSAFE_root.findAll((node) => typeof node.props?.style === 'function')[0].props.style;
-    const pressed = StyleSheet.flatten(styleFnOf()({ pressed: true }));
+    const { getByTestId, rerender } = await renderButton(
+      <Button testID="b" onPress={jest.fn()}>Save</Button>,
+    );
+    expect(flat(getByTestId('b')).transform).toBeUndefined();
+    await pressIn(getByTestId('b'));
+    const pressed = flat(getByTestId('b'));
     expect(pressed.transform).toEqual([{ scale: 0.98 }]);
     expect(pressed.opacity).toBe(1);
-    expect(StyleSheet.flatten(styleFnOf()({ pressed: false })).transform).toBeUndefined();
-    rerender(
+    await pressOut(getByTestId('b'));
+    await rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
-        <Button disabled onPress={jest.fn()}>
+        <Button testID="b" disabled onPress={jest.fn()}>
           Save
         </Button>
       </ThemeProvider>,
     );
-    const disabledPressed = StyleSheet.flatten(styleFnOf()({ pressed: true }));
+    await pressIn(getByTestId('b'));
+    const disabledPressed = flat(getByTestId('b'));
     expect(disabledPressed.transform).toBeUndefined();
     expect(disabledPressed.opacity).toBe(0.5);
     // Positive control: the old whole-button opacity 0.85 really did
@@ -224,7 +235,7 @@ describe('design-system Button', () => {
         </Button>,
       );
       expect(getByRole('button', { name: 'Save' })).toBeTruthy();
-      unmount();
+      await unmount();
     }
   });
 
@@ -252,7 +263,7 @@ describe('design-system Button', () => {
   });
 
   it('cast transform/max dims cannot shrink the target, pressed scale still wins', async () => {
-    const { getByTestId, UNSAFE_root } = await renderButton(
+    const { getByTestId } = await renderButton(
       <Button
         testID="b"
         onPress={jest.fn()}
@@ -265,10 +276,10 @@ describe('design-system Button', () => {
     expect(style.transform).toBeUndefined();
     expect(style.maxHeight).toBeUndefined();
     expect(style.maxWidth).toBeUndefined();
-    const styleFn = UNSAFE_root.findAll((node) => typeof node.props?.style === 'function')[0]
-      .props.style;
-    expect(StyleSheet.flatten(styleFn({ pressed: true })).transform).toEqual([{ scale: 0.98 }]);
-    expect(StyleSheet.flatten(styleFn({ pressed: false })).transform).toBeUndefined();
+    // Resting state already asserted above (cast transform clamped away), so
+    // this pins the pressed scale only.
+    await pressIn(getByTestId('b'));
+    expect(flat(getByTestId('b')).transform).toEqual([{ scale: 0.98 }]);
   });
 
   it('per-side border/shadow siblings do not typecheck; every omitted key is cast-clamped', async () => {
@@ -354,7 +365,7 @@ describe('design-system Button', () => {
   });
 
   it('icon slot and element children inherit the label tone by default', async () => {
-    const { UNSAFE_getByType, getByText } = await renderButton(
+    const { container, getByText } = await renderButton(
       <Button
         onPress={jest.fn()}
         accessibilityLabel="Add set"
@@ -365,12 +376,16 @@ describe('design-system Button', () => {
         </Text>
       </Button>,
     );
-    expect(UNSAFE_getByType(icons.Plus).props.color).toBe(lightColors.primaryText);
+    // v14 renders host elements only: the tone the slot hands the glyph is the
+    // Svg's stroke now, pinned to one node so a second glyph cannot pass this.
+    const glyphs = container.queryAll((node) => node.type === 'RNSVGSvgView');
+    expect(glyphs).toHaveLength(1);
+    expect(glyphs[0].props.stroke).toBe(lightColors.primaryText);
     expect((flat(getByText('Add')) as TextStyle).color).toBe(lightColors.primaryText);
   });
 
   it('composes icon slot and element children', async () => {
-    const { UNSAFE_getByType, getByText } = await renderButton(
+    const { container, getByText } = await renderButton(
       <Button
         onPress={jest.fn()}
         accessibilityLabel="Add set"
@@ -381,7 +396,9 @@ describe('design-system Button', () => {
         </Text>
       </Button>,
     );
-    expect(UNSAFE_getByType(icons.Plus).props.size).toBe(16);
+    const glyphs = container.queryAll((node) => node.type === 'RNSVGSvgView');
+    expect(glyphs).toHaveLength(1);
+    expect(glyphs[0].props.width).toBe(16);
     expect(getByText('Add')).toBeTruthy();
   });
 
@@ -403,7 +420,7 @@ describe('design-system Button', () => {
         expect(style.backgroundColor).toBe(colors.primary);
         expect(style.direction).toBe(direction);
         expect(getByTestId('b').props.accessibilityLabel).toBe('Continue');
-        unmount();
+        await unmount();
       }
     }
   });
