@@ -2,6 +2,17 @@ import { useQuery } from '@tanstack/react-query';
 import { getAnnouncedSalesClose, getDrawsStaleTime } from '@/lib/drawSchedule';
 import { fetchRecentDraws } from './drawsRepository';
 
+/**
+ * How often to try again while the last refresh failed (#159).
+ *
+ * react-query's reconnect refetch needs an online manager, which this app does not wire
+ * to a network module yet, and focus events only fire when the user comes back to the
+ * screen. Polling at this interval while the query is in error is what clears the
+ * offline banner on its own once the connection returns, and it stops on the first
+ * success.
+ */
+export const STALE_POLL_MS = 30_000;
+
 export function useDraws() {
   const query = useQuery({
     queryKey: ['draws', 'history'],
@@ -11,6 +22,7 @@ export function useDraws() {
     // the server on mount and when the app/tab regains focus.
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
+    refetchInterval: (query) => (query.state.status === 'error' ? STALE_POLL_MS : false),
   });
 
   const draws = query.data ?? [];
