@@ -78,31 +78,31 @@ maybe('draw provenance and correction (migration 030, #50)', () => {
     );
 
   it('adds provenance columns to draws', () => {
-    psql(conn, "update public.draws set source = 'pais-relay', fetched_at = now(), raw_hash = 'abc' where draw_number = 3999;");
-    expect(psql(conn, 'select source || \':\' || raw_hash from public.draws where draw_number = 3999;')).toBe('pais-relay:abc');
+    psql(conn, "update public.draws set source = 'pais', fetched_at = now(), raw_hash = 'abc' where draw_number = 3999;");
+    expect(psql(conn, 'select source || \':\' || raw_hash from public.draws where draw_number = 3999;')).toBe('pais:abc');
   });
 
   it('counts agreement by source, not by sighting', () => {
     // One feed reporting the same values twice is still one source: the primary key makes
     // the second record a update of the same row, so a correction cannot be triggered by a
     // feed repeating itself.
-    expect(record('pais-relay', '{5,13,19,24,31,34}')).toBe('pais-relay');
-    expect(record('pais-relay', '{5,13,19,24,31,34}')).toBe('pais-relay');
+    expect(record('pais', '{5,13,19,24,31,34}')).toBe('pais');
+    expect(record('pais', '{5,13,19,24,31,34}')).toBe('pais');
     expect(psql(conn, 'select count(*) from public.draw_sources where draw_number = 3999;')).toBe('1');
   });
 
   it('names every source that agrees on the same values', () => {
-    record('pais-relay', '{5,13,19,24,31,35}');
-    expect(record('lotto-yashir', '{5,13,19,24,31,35}')).toBe('lotto-yashir,pais-relay');
+    record('pais', '{5,13,19,24,31,35}');
+    expect(record('lotto-yashir', '{5,13,19,24,31,35}')).toBe('lotto-yashir,pais');
     // A third feed with different values does not join them.
     expect(record('seed', '{1,2,3,4,5,6}')).toBe('seed');
   });
 
   it('keeps the latest values each source reported', () => {
-    record('pais-relay', '{5,13,19,24,31,35}');
-    record('pais-relay', '{5,13,19,24,31,34}');
-    expect(psql(conn, "select numbers from public.draw_sources where source = 'pais-relay';")).toBe('{5,13,19,24,31,34}');
-    expect(psql(conn, "select count(*) from public.draw_sources where source = 'pais-relay';")).toBe('1');
+    record('pais', '{5,13,19,24,31,35}');
+    record('pais', '{5,13,19,24,31,34}');
+    expect(psql(conn, "select numbers from public.draw_sources where source = 'pais';")).toBe('{5,13,19,24,31,34}');
+    expect(psql(conn, "select count(*) from public.draw_sources where source = 'pais';")).toBe('1');
   });
 
   it('replaces the draw, drops the matches computed from the old numbers, and keeps an audit row', () => {
@@ -140,10 +140,25 @@ maybe('draw provenance and correction (migration 030, #50)', () => {
   });
 
   it('refuses an audit row whose sources are not feed identities', () => {
+    // 'relay-results' is a parse path, not a feed; an audit row that names it would record
+    // the wrong thing about who supplied the old values (#50 review).
     expect(() =>
-      psql(conn, "select public.lotto_apply_draw_correction(3999, '2026-12-29', '{5,13,19,24,31,35}', 5, '{pais-relay,pais}', null);"),
+      psql(conn, "select public.lotto_apply_draw_correction(3999, '2026-12-29', '{5,13,19,24,31,35}', 5, '{pais,relay-results}', null);"),
     ).toThrow(/draw_corrections_sources_check|violates check constraint/i);
     expect(psql(conn, 'select count(*) from public.draw_corrections;')).toBe('0');
+  });
+
+  it('plans one batch per 100 sets, the same count the function computes', () => {
+    // The count that caught the batch-index bug in #255: 2,536 sets must plan 26 batches, and
+    // the plan has to agree with planBatchCount in matchJobQueue.ts or the function never
+    // claims the rows past the first hundred.
+    psql(conn, 'delete from public.sets;');
+    psql(conn, 'insert into public.sets (id) select gen_random_uuid() from generate_series(1, 2536);');
+    psql(conn, "select public.lotto_apply_draw_correction(3999, '2026-12-29', '{5,13,19,24,31,34}', 5, '{pais,lotto-yashir}', null);");
+    expect(psql(conn, 'select count(*) from public.match_jobs where draw_number = 3999;')).toBe('26');
+    expect(psql(conn, 'select min(batch_index) || \':\' || max(batch_index) from public.match_jobs where draw_number = 3999;')).toBe('0:25');
+    psql(conn, 'delete from public.sets;');
+    psql(conn, 'insert into public.sets (id) select gen_random_uuid() from generate_series(1, 250);');
   });
 
   it('reports a correction for a draw that does not exist instead of inventing one', () => {
@@ -155,7 +170,7 @@ maybe('draw provenance and correction (migration 030, #50)', () => {
     // The foreign key is the guard: a sighting is evidence about a stored row, and the
     // caller records new draws by inserting them with their provenance first.
     expect(() =>
-      psql(conn, "select public.lotto_record_draw_sighting(1, 'pais-relay', '2026-01-01', '{1,2,3,4,5,6}', 1, 'h');"),
+      psql(conn, "select public.lotto_record_draw_sighting(1, 'pais', '2026-01-01', '{1,2,3,4,5,6}', 1, 'h');"),
     ).toThrow(/foreign key|violates/i);
   });
 });
