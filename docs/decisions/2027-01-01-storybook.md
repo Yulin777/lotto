@@ -24,6 +24,13 @@ Native 0.88.2): the RN package's peers are `react *`,
 are React 19.3.0, React Native 0.88.1, jest-expo ~58 and
 babel-preset-expo ^58 — it is built and tested against this stack.
 
+The pair stays at 11.0.1 for now, and `.github/dependabot.yml` ignores both names so it
+cannot be desynced by an automated bump (#279). As of 2027-01-02 there is nothing to
+upgrade to as a pair: `storybook` is at 11.1.2 and `@storybook/react-native` is still at
+11.0.1, so its peer range `storybook ^11.0.0` would accept 11.1.2 while leaving the
+renderer a minor behind. The aligned bump happens in a hand PR when the RN package
+publishes 11.1.x.
+
 `@gorhom/bottom-sheet` is installed despite the optional peer
 because `@storybook/react-native-ui` imports it directly; without it
 the dev bundle cannot resolve. Slider/datetimepicker stay out:
