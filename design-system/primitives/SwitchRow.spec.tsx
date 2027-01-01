@@ -9,8 +9,8 @@ const SCHEMES = [
   { mode: 'dark', colors: darkColors },
 ] as const;
 
-function renderRow(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderRow(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -30,8 +30,8 @@ function contrast(a: string, b: string): number {
 }
 
 describe('design-system SwitchRow', () => {
-  it.each(SCHEMES)('RN Switch token styling in $mode', ({ mode, colors }) => {
-    const { UNSAFE_getByType, getByText, getByTestId } = renderRow(
+  it.each(SCHEMES)('RN Switch token styling in $mode', async ({ mode, colors }) => {
+    const { UNSAFE_getByType, getByText, getByTestId } = await renderRow(
       <SwitchRow
         testID="row"
         label="Notifications"
@@ -68,21 +68,21 @@ describe('design-system SwitchRow', () => {
     expect(contrast(colors.primary, colors.surface)).toBeGreaterThanOrEqual(3);
   });
 
-  it('value change flows through onValueChange; label is the default name', () => {
+  it('value change flows through onValueChange; label is the default name', async () => {
     const onValueChange = jest.fn();
-    const { getByTestId } = renderRow(
+    const { getByTestId } = await renderRow(
       <SwitchRow testID="row" label="Notifications" value={false} onValueChange={onValueChange} />,
     );
     const sw = getByTestId('row-switch');
     expect(sw.props.accessibilityLabel).toBe('Notifications');
     expect(sw.props.accessibilityState).toEqual({ checked: false, disabled: false });
-    fireEvent(sw, 'valueChange', true);
+    await fireEvent(sw, 'valueChange', true);
     expect(onValueChange).toHaveBeenCalledWith(true);
     expect(flat(getByTestId('row')).minHeight).toBeGreaterThanOrEqual(44);
   });
 
-  it('disabled dims the whole row; state derived; RTL injected; cast style clamped', () => {
-    const { getByTestId } = renderRow(
+  it('disabled dims the whole row; state derived; RTL injected; cast style clamped', async () => {
+    const { getByTestId } = await renderRow(
       <SwitchRow
         testID="row"
         label="Notifications"
@@ -109,11 +109,11 @@ describe('design-system SwitchRow', () => {
     expect(s.opacity).toBe(0.5);
   });
 
-  it('empty accessible name throws in dev', () => {
+  it('empty accessible name throws in dev', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() =>
-      renderRow(<SwitchRow label="" value onValueChange={jest.fn()} />),
-    ).toThrow(/non-empty/);
+    await expect(async () => {
+      await renderRow(<SwitchRow label="" value onValueChange={jest.fn()} />);
+    }).rejects.toThrow(/non-empty/);
     spy.mockRestore();
   });
 });

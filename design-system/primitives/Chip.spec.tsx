@@ -9,8 +9,8 @@ const SCHEMES = [
   { mode: 'dark', colors: darkColors },
 ] as const;
 
-function renderChip(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderChip(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -30,13 +30,13 @@ function contrast(a: string, b: string): number {
 }
 
 describe('design-system Chip', () => {
-  it.each(SCHEMES)('selected/unselected fills, labels, AA in $mode', ({ mode, colors }) => {
-    const sel = renderChip(<Chip testID="c" selected onPress={jest.fn()}>Last 30 days</Chip>, mode);
+  it.each(SCHEMES)('selected/unselected fills, labels, AA in $mode', async ({ mode, colors }) => {
+    const sel = await renderChip(<Chip testID="c" selected onPress={jest.fn()}>Last 30 days</Chip>, mode);
     expect(flat(sel.getByTestId('c')).backgroundColor).toBe(colors.primary);
     expect((flat(sel.getByText('Last 30 days')) as TextStyle).color).toBe(colors.primaryText);
     expect(contrast(colors.primaryText, colors.primary)).toBeGreaterThanOrEqual(4.5);
     sel.unmount();
-    const unsel = renderChip(<Chip testID="c" onPress={jest.fn()}>All time</Chip>, mode);
+    const unsel = await renderChip(<Chip testID="c" onPress={jest.fn()}>All time</Chip>, mode);
     const s = flat(unsel.getByTestId('c'));
     expect(s.backgroundColor).toBe(colors.surface);
     expect(s.borderColor).toBe(colors.borderStrong);
@@ -44,24 +44,24 @@ describe('design-system Chip', () => {
     expect(contrast(colors.textSecondary, colors.surface)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('derives accessibility state from selected: button=selected, radio=checked', () => {
-    const btn = renderChip(<Chip testID="c" selected onPress={jest.fn()}>Filter</Chip>);
+  it('derives accessibility state from selected: button=selected, radio=checked', async () => {
+    const btn = await renderChip(<Chip testID="c" selected onPress={jest.fn()}>Filter</Chip>);
     expect(btn.getByTestId('c').props.accessibilityRole).toBe('button');
     expect(btn.getByTestId('c').props.accessibilityState).toEqual({ selected: true, disabled: false });
     btn.unmount();
-    const radio = renderChip(<Chip testID="c" role="radio" onPress={jest.fn()}>Range</Chip>);
+    const radio = await renderChip(<Chip testID="c" role="radio" onPress={jest.fn()}>Range</Chip>);
     expect(radio.getByTestId('c').props.accessibilityRole).toBe('radio');
     expect(radio.getByTestId('c').props.accessibilityState).toEqual({ checked: false, disabled: false });
   });
 
-  it('>=44pt target, pill radius, press + disabled behavior', () => {
+  it('>=44pt target, pill radius, press + disabled behavior', async () => {
     const onPress = jest.fn();
-    const { getByTestId, rerender } = renderChip(<Chip testID="c" onPress={onPress}>Go</Chip>);
+    const { getByTestId, rerender } = await renderChip(<Chip testID="c" onPress={onPress}>Go</Chip>);
     const s = flat(getByTestId('c'));
     expect(s.minHeight).toBeGreaterThanOrEqual(44);
     expect(s.minWidth).toBeGreaterThanOrEqual(44);
     expect(s.borderRadius).toBe(999);
-    fireEvent.press(getByTestId('c'));
+    await fireEvent.press(getByTestId('c'));
     expect(onPress).toHaveBeenCalledTimes(1);
     rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
@@ -69,12 +69,12 @@ describe('design-system Chip', () => {
       </ThemeProvider>,
     );
     expect(getByTestId('c').props.accessibilityState.disabled).toBe(true);
-    fireEvent.press(getByTestId('c'));
+    await fireEvent.press(getByTestId('c'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('icon slot inherits label tone; RTL direction injected', () => {
-    const { getByTestId, UNSAFE_getByType } = renderChip(
+  it('icon slot inherits label tone; RTL direction injected', async () => {
+    const { getByTestId, UNSAFE_getByType } = await renderChip(
       <Chip testID="c" selected icon={<Icon icon={icons.Lock} size="sm" />} onPress={jest.fn()}>
         Pro range
       </Chip>,
@@ -86,8 +86,8 @@ describe('design-system Chip', () => {
     expect(flat(getByTestId('c')).direction).toBe('rtl');
   });
 
-  it('cast style cannot shrink target or restyle selection', () => {
-    const { getByTestId } = renderChip(
+  it('cast style cannot shrink target or restyle selection', async () => {
+    const { getByTestId } = await renderChip(
       <Chip
         testID="c"
         selected
@@ -104,11 +104,11 @@ describe('design-system Chip', () => {
     expect(s.opacity).toBe(1);
   });
 
-  it('empty accessible name throws in dev', () => {
+  it('empty accessible name throws in dev', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() =>
-      renderChip(<Chip onPress={jest.fn()}>{''}</Chip>),
-    ).toThrow(/non-empty/);
+    await expect(async () => {
+      await renderChip(<Chip onPress={jest.fn()}>{''}</Chip>);
+    }).rejects.toThrow(/non-empty/);
     spy.mockRestore();
   });
 });

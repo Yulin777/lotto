@@ -4,8 +4,8 @@ import { ThemeProvider, darkColors, lightColors, type ThemeMode } from '../index
 import { Sheet } from './Sheet';
 import * as SheetStories from './Sheet.stories';
 
-function renderSheet(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderSheet(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -41,7 +41,7 @@ describe('design-system Sheet', () => {
     ['light', lightColors],
     ['dark', darkColors],
   ] as const)('bottom shell parity values in %s: overlay backdrop, surface, xl top radius', async (mode, colors) => {
-    const r = renderSheet(sheet(), mode);
+    const r = await renderSheet(sheet(), mode);
     await act(async () => {});
     const backdrop = flat(r.getByTestId('s-backdrop'));
     expect(backdrop.flex).toBe(1);
@@ -71,46 +71,46 @@ describe('design-system Sheet', () => {
     expect(modal.props.visible).toBe(true);
     expect(modal.props.transparent).toBe(true);
     expect(modal.props.animationType).toBe('fade');
-    r.unmount();
+    await r.unmount();
   });
 
   it('backdrop press and onRequestClose dismiss; inner press does not', async () => {
     const onClose = jest.fn();
-    const r = renderSheet(sheet({ onClose }));
+    const r = await renderSheet(sheet({ onClose }));
     await act(async () => {});
-    fireEvent.press(r.getByTestId('s'));
+    await fireEvent.press(r.getByTestId('s'));
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.press(r.getByTestId('s-backdrop'));
+    await fireEvent.press(r.getByTestId('s-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
     r.UNSAFE_getByType(Modal).props.onRequestClose();
     expect(onClose).toHaveBeenCalledTimes(2);
-    r.unmount();
+    await r.unmount();
   });
 
   it('dismissOnBackdropPress off: backdrop inert, close button dismisses', async () => {
     const onClose = jest.fn();
-    const r = renderSheet(
+    const r = await renderSheet(
       sheet({ onClose, dismissOnBackdropPress: false, closeLabel: 'Close' }),
     );
     await act(async () => {});
-    fireEvent.press(r.getByTestId('s-backdrop'));
+    await fireEvent.press(r.getByTestId('s-backdrop'));
     expect(onClose).not.toHaveBeenCalled();
     const close = r.getByTestId('s-close');
     expect(close.props.accessibilityLabel).toBe('Close');
     expect(close.props.accessibilityRole).toBe('button');
-    fireEvent.press(close);
+    await fireEvent.press(close);
     expect(onClose).toHaveBeenCalledTimes(1);
-    r.unmount();
+    await r.unmount();
   });
 
   it('backdropLabel makes the backdrop a labelled button; default hidden', async () => {
-    const labelled = renderSheet(sheet({ backdropLabel: 'Cancel' }));
+    const labelled = await renderSheet(sheet({ backdropLabel: 'Cancel' }));
     await act(async () => {});
     expect(labelled.getByTestId('s-backdrop').props.accessible).toBe(true);
     expect(labelled.getByTestId('s-backdrop').props.accessibilityRole).toBe('button');
     expect(labelled.getByTestId('s-backdrop').props.accessibilityLabel).toBe('Cancel');
     labelled.unmount();
-    const plain = renderSheet(sheet());
+    const plain = await renderSheet(sheet());
     await act(async () => {});
     expect(plain.getByTestId('s-backdrop').props.accessible).toBe(false);
     expect(plain.getByTestId('s-backdrop').props.accessibilityRole).toBeUndefined();
@@ -118,7 +118,7 @@ describe('design-system Sheet', () => {
   });
 
   it('center placement: xxl backdrop inset, lg radius, full border, RTL direction', async () => {
-    const r = renderSheet(sheet({ placement: 'center' }), 'dark', 'rtl');
+    const r = await renderSheet(sheet({ placement: 'center' }), 'dark', 'rtl');
     await act(async () => {});
     const backdrop = flat(r.getByTestId('s-backdrop'));
     expect(backdrop.justifyContent).toBe('center');
@@ -131,7 +131,7 @@ describe('design-system Sheet', () => {
     expect(s.borderWidth).toBe(1);
     expect(s.maxHeight).toBe('100%');
     expect(s.direction).toBe('rtl');
-    r.unmount();
+    await r.unmount();
   });
 
   it('reduced motion on (or unknown) means no fade; known-off fades', async () => {
@@ -139,16 +139,16 @@ describe('design-system Sheet', () => {
     jest
       .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
       .mockImplementation(() => new Promise<boolean>((res) => { resolveRead = res; }));
-    const r = renderSheet(sheet());
+    const r = await renderSheet(sheet());
     // Unknown yet: no animation, so a reduced-motion user opening
     // the sheet immediately never sees a fade.
     expect(r.UNSAFE_getByType(Modal).props.animationType).toBe('none');
     await act(async () => resolveRead?.(true));
     expect(r.UNSAFE_getByType(Modal).props.animationType).toBe('none');
-    r.unmount();
+    await r.unmount();
 
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    const off = renderSheet(sheet());
+    const off = await renderSheet(sheet());
     await act(async () => {});
     expect(off.UNSAFE_getByType(Modal).props.animationType).toBe('fade');
     off.unmount();
@@ -160,22 +160,22 @@ describe('design-system Sheet', () => {
         {sheet({ visible })}
       </ThemeProvider>
     );
-    const r = render(wrap(false));
+    const r = await render(wrap(false));
     await act(async () => {});
     expect(announce).not.toHaveBeenCalled();
-    r.rerender(wrap(true));
+    await r.rerender(wrap(true));
     expect(announce).toHaveBeenCalledTimes(1);
     expect(announce).toHaveBeenCalledWith('Delete this set?');
-    r.rerender(wrap(true));
+    await r.rerender(wrap(true));
     expect(announce).toHaveBeenCalledTimes(1);
-    r.rerender(wrap(false));
-    r.rerender(wrap(true));
+    await r.rerender(wrap(false));
+    await r.rerender(wrap(true));
     expect(announce).toHaveBeenCalledTimes(2);
-    r.unmount();
+    await r.unmount();
   });
 
   it('padding none + bottomInset compose; elevated applies shadow.sheet', async () => {
-    const r = renderSheet(sheet({ padding: 'none', bottomInset: 34, elevated: true }));
+    const r = await renderSheet(sheet({ padding: 'none', bottomInset: 34, elevated: true }));
     await act(async () => {});
     const s = flat(r.getByTestId('s'));
     expect(s.paddingTop).toBe(0);
@@ -184,11 +184,11 @@ describe('design-system Sheet', () => {
     expect(s.shadowOpacity).toBe(0.16);
     expect(s.shadowRadius).toBe(24);
     expect(s.shadowOffset).toEqual({ width: 0, height: 8 });
-    r.unmount();
+    await r.unmount();
   });
 
   it('cast style cannot restyle the shell; margins stay caller layout', async () => {
-    const r = renderSheet(
+    const r = await renderSheet(
       sheet({
         style: {
           backgroundColor: 'red',
@@ -222,20 +222,26 @@ describe('design-system Sheet', () => {
     expect(s.flex).toBeUndefined();
     expect(s.alignSelf).toBeUndefined();
     expect(s.maxHeight).toBe('100%');
-    r.unmount();
+    await r.unmount();
   });
 
-  it('empty label and bad bottomInset throw in dev', () => {
+  it('empty label and bad bottomInset throw in dev', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderSheet(sheet({ accessibilityLabel: '  ' }))).toThrow(/non-empty/);
-    expect(() => renderSheet(sheet({ bottomInset: -1 }))).toThrow(/non-negative/);
+    await expect(async () => {
+      await renderSheet(sheet({ accessibilityLabel: '  ' }));
+    }).rejects.toThrow(/non-empty/);
+    await expect(async () => {
+      await renderSheet(sheet({ bottomInset: -1 }));
+    }).rejects.toThrow(/non-negative/);
     spy.mockRestore();
   });
 
-  it('invalid maxHeight throws in dev (non-positive, >100%, NaN)', () => {
+  it('invalid maxHeight throws in dev (non-positive, >100%, NaN)', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     for (const maxHeight of ['0%', -1, 0, '101%', Number.NaN] as const) {
-      expect(() => renderSheet(sheet({ maxHeight }))).toThrow(
+      await expect(async () => {
+        await renderSheet(sheet({ maxHeight }));
+      }).rejects.toThrow(
         /maxHeight must be a positive number or a percentage up to 100%/,
       );
     }
@@ -248,14 +254,14 @@ describe('design-system Sheet', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       for (const maxHeight of ['101%', -1, Number.NaN] as const) {
-        const r = renderSheet(sheet({ maxHeight }));
+        const r = await renderSheet(sheet({ maxHeight }));
         await act(async () => {});
         expect(flat(r.getByTestId('s')).maxHeight).toBe('100%');
-        r.unmount();
+        await r.unmount();
       }
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('Sheet: maxHeight'));
       // A valid cap is untouched in production too.
-      const ok = renderSheet(sheet({ maxHeight: 300 }));
+      const ok = await renderSheet(sheet({ maxHeight: 300 }));
       await act(async () => {});
       expect(flat(ok.getByTestId('s')).maxHeight).toBe(300);
       ok.unmount();
@@ -266,7 +272,7 @@ describe('design-system Sheet', () => {
   });
 
   it('maxHeight prop caps the sheet; typed width/maxWidth style still applies', async () => {
-    const r = renderSheet(
+    const r = await renderSheet(
       sheet({ placement: 'center', maxHeight: '80%', style: { width: 300, maxWidth: 310 } }),
     );
     await act(async () => {});
@@ -274,24 +280,24 @@ describe('design-system Sheet', () => {
     expect(s.maxHeight).toBe('80%');
     expect(s.width).toBe(300);
     expect(s.maxWidth).toBe(310);
-    r.unmount();
+    await r.unmount();
   });
 
   it('gap prop spaces children; bottomInset composes with default padding, ignored in center', async () => {
-    const r = renderSheet(sheet({ gap: 'md', bottomInset: 34 }));
+    const r = await renderSheet(sheet({ gap: 'md', bottomInset: 34 }));
     await act(async () => {});
     const s = flat(r.getByTestId('s'));
     expect(s.gap).toBe(12);
     expect(s.paddingBottom).toBe(16 + 34);
-    r.unmount();
-    const c = renderSheet(sheet({ placement: 'center', bottomInset: 34 }));
+    await r.unmount();
+    const c = await renderSheet(sheet({ placement: 'center', bottomInset: 34 }));
     await act(async () => {});
     expect(flat(c.getByTestId('s')).paddingBottom).toBe(16);
     c.unmount();
   });
 
   it('scroll: children in a bounded ScrollView, bottom pad on content, close row fixed', async () => {
-    const r = renderSheet(
+    const r = await renderSheet(
       sheet({ scroll: true, maxHeight: '80%', gap: 'sm', bottomInset: 34, closeLabel: 'Close' }),
     );
     await act(async () => {});
@@ -304,43 +310,47 @@ describe('design-system Sheet', () => {
     expect(content.paddingBottom).toBe(16 + 34);
     expect(content.gap).toBe(8);
     expect(r.getByTestId('s-close')).toBeTruthy();
-    r.unmount();
+    await r.unmount();
   });
 
   it('RTL: close row aligns to the logical end under rtl direction', async () => {
-    const r = renderSheet(sheet({ closeLabel: 'Close' }), 'light', 'rtl');
+    const r = await renderSheet(sheet({ closeLabel: 'Close' }), 'light', 'rtl');
     await act(async () => {});
     expect(flat(r.getByTestId('s')).direction).toBe('rtl');
     expect(flat(r.getByTestId('s-close-row')).alignItems).toBe('flex-end');
-    r.unmount();
+    await r.unmount();
   });
 
   it('announces when mounting already-visible', async () => {
-    const r = renderSheet(sheet({ visible: true }));
+    const r = await renderSheet(sheet({ visible: true }));
     await act(async () => {});
     expect(announce).toHaveBeenCalledTimes(1);
     expect(announce).toHaveBeenCalledWith('Delete this set?');
-    r.unmount();
+    await r.unmount();
   });
 
   it('backdropLabel + dismiss off throws in dev; dismiss off alone dev-warns once', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() =>
-      renderSheet(sheet({ backdropLabel: 'Cancel', dismissOnBackdropPress: false })),
-    ).toThrow(/does nothing/);
+    await expect(async () => {
+      await renderSheet(sheet({ backdropLabel: 'Cancel', dismissOnBackdropPress: false }));
+    }).rejects.toThrow(/does nothing/);
     spy.mockRestore();
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const r = renderSheet(sheet({ dismissOnBackdropPress: false }));
+    const r = await renderSheet(sheet({ dismissOnBackdropPress: false }));
     await act(async () => {});
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('labelled way out'));
-    r.unmount();
+    await r.unmount();
     warn.mockRestore();
   });
 
-  it('empty close/backdrop labels throw in dev', () => {
+  it('empty close/backdrop labels throw in dev', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderSheet(sheet({ closeLabel: ' ' }))).toThrow(/non-empty/);
-    expect(() => renderSheet(sheet({ backdropLabel: '' }))).toThrow(/non-empty/);
+    await expect(async () => {
+      await renderSheet(sheet({ closeLabel: ' ' }));
+    }).rejects.toThrow(/non-empty/);
+    await expect(async () => {
+      await renderSheet(sheet({ backdropLabel: '' }));
+    }).rejects.toThrow(/non-empty/);
     spy.mockRestore();
   });
 
@@ -349,14 +359,14 @@ describe('design-system Sheet', () => {
     (globalThis as { __DEV__?: boolean }).__DEV__ = false;
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      const r = renderSheet(
+      const r = await renderSheet(
         sheet({ bottomInset: Number.NaN, backdropLabel: 'Cancel', dismissOnBackdropPress: false }),
       );
       await act(async () => {});
       expect(flat(r.getByTestId('s')).paddingBottom).toBe(16);
       expect(r.getByTestId('s-backdrop').props.accessible).toBe(false);
       expect(r.getByTestId('s-backdrop').props.accessibilityRole).toBeUndefined();
-      r.unmount();
+      await r.unmount();
     } finally {
       (globalThis as { __DEV__?: boolean }).__DEV__ = dev;
       warn.mockRestore();
@@ -367,34 +377,34 @@ describe('design-system Sheet', () => {
     jest
       .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
       .mockRejectedValue(new Error('unavailable'));
-    const r = renderSheet(sheet());
+    const r = await renderSheet(sheet());
     await act(async () => {});
     expect(r.UNSAFE_getByType(Modal).props.animationType).toBe('none');
-    r.unmount();
+    await r.unmount();
   });
 
   it('story cells render real sheets: bottom open, center/close/scroll via buttons', async () => {
     const Decorator = SheetStories.Placements.decorators[0];
-    const r = render(Decorator(SheetStories.Placements.render));
+    const r = await render(Decorator(SheetStories.Placements.render));
     await act(async () => {});
     // Bottom cell starts open: surface + heading rendered.
     expect(r.getByTestId('story-bottom-sheet')).toBeTruthy();
     expect(r.getByText('Bottom sheet')).toBeTruthy();
-    fireEvent.press(r.getByText('Done'));
-    fireEvent.press(r.getByText('Open centered sheet'));
+    await fireEvent.press(r.getByText('Done'));
+    await fireEvent.press(r.getByText('Open centered sheet'));
     await act(async () => {});
     expect(flat(r.getByTestId('story-center-sheet')).borderRadius).toBe(16);
     expect(r.getByText('Centered sheet')).toBeTruthy();
-    fireEvent.press(r.getByText('Done'));
-    fireEvent.press(r.getByText('Open sheet with close button'));
+    await fireEvent.press(r.getByText('Done'));
+    await fireEvent.press(r.getByText('Open sheet with close button'));
     await act(async () => {});
     expect(r.getByTestId('story-close-sheet-close')).toBeTruthy();
     expect(flat(r.getByTestId('story-close-sheet')).elevation).toBe(8);
-    fireEvent.press(r.getByTestId('story-close-sheet-close'));
-    fireEvent.press(r.getByText('Open tall scrolling sheet'));
+    await fireEvent.press(r.getByTestId('story-close-sheet-close'));
+    await fireEvent.press(r.getByText('Open tall scrolling sheet'));
     await act(async () => {});
     expect(r.getByTestId('story-scroll-sheet-scroll')).toBeTruthy();
     expect(flat(r.getByTestId('story-scroll-sheet')).maxHeight).toBe('80%');
-    r.unmount();
+    await r.unmount();
   });
 });

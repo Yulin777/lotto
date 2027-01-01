@@ -5,8 +5,8 @@ import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { Icon } from './Icon';
 
-function renderEmpty(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderEmpty(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -19,8 +19,8 @@ describe('design-system EmptyState', () => {
   it.each([
     ['light', lightColors],
     ['dark', darkColors],
-  ] as const)('icon/title/body/action composition in %s', (mode, colors) => {
-    const { getByTestId, getByText, getByRole, UNSAFE_getAllByProps } = renderEmpty(
+  ] as const)('icon/title/body/action composition in %s', async (mode, colors) => {
+    const { getByTestId, getByText, getByRole } = await renderEmpty(
       <EmptyState
         testID="e"
         icon={<Icon icon={icons.Bookmark} size="lg" />}
@@ -30,7 +30,7 @@ describe('design-system EmptyState', () => {
       />,
       mode,
     );
-    const iconHost = UNSAFE_getAllByProps({ testID: 'e-icon' }).find((n) => typeof n.type === 'string')!;
+    const iconHost = getByTestId('e-icon', { includeHiddenElements: true });
     expect(flat(iconHost).backgroundColor).toBe(colors.surfaceSecondary);
     expect(getByRole('header')).toBeTruthy();
     expect(getByText('No saved sets')).toBeTruthy();
@@ -41,8 +41,8 @@ describe('design-system EmptyState', () => {
     expect(root.padding).toBe(24);
   });
 
-  it('title-only renders without icon/body/action; RTL direction injected', () => {
-    const { getByTestId, queryByTestId, getByText } = renderEmpty(
+  it('title-only renders without icon/body/action; RTL direction injected', async () => {
+    const { getByTestId, queryByTestId, getByText } = await renderEmpty(
       <EmptyState testID="e" title="Nothing here" />,
       'dark',
       'rtl',
@@ -52,27 +52,29 @@ describe('design-system EmptyState', () => {
     expect(flat(getByTestId('e')).direction).toBe('rtl');
   });
 
-  it('icon circle is decorative for assistive tech', () => {
-    const { UNSAFE_getAllByProps } = renderEmpty(
+  it('icon circle is decorative for assistive tech', async () => {
+    const { getByTestId } = await renderEmpty(
       <EmptyState testID="e" icon={<Icon icon={icons.Info} />} title="T" />,
     );
-    const host = UNSAFE_getAllByProps({ testID: 'e-icon' }).find((n) => typeof n.type === 'string')!;
+    const host = getByTestId('e-icon', { includeHiddenElements: true });
     expect(host.props.accessible).toBe(false);
     expect(host.props.importantForAccessibility).toBe('no-hide-descendants');
   });
 
-  it('icon defaults to secondary tone; empty title throws in dev', () => {
-    const { UNSAFE_getByType } = renderEmpty(
+  it('icon defaults to secondary tone; empty title throws in dev', async () => {
+    const { UNSAFE_getByType } = await renderEmpty(
       <EmptyState icon={<Icon icon={icons.Info} />} title="T" />,
     );
     expect(UNSAFE_getByType(icons.Info).props.color).toBe(lightColors.textSecondary);
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderEmpty(<EmptyState title="" />)).toThrow(/non-empty/);
+    await expect(async () => {
+      await renderEmpty(<EmptyState title="" />);
+    }).rejects.toThrow(/non-empty/);
     spy.mockRestore();
   });
 
-  it('cast style cannot restyle arrangement or padding', () => {
-    const { getByTestId } = renderEmpty(
+  it('cast style cannot restyle arrangement or padding', async () => {
+    const { getByTestId } = await renderEmpty(
       <EmptyState
         testID="e"
         title="T"

@@ -10,8 +10,8 @@ const SCHEMES = [
   { mode: 'dark', colors: darkColors },
 ] as const;
 
-function renderRow(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderRow(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -31,8 +31,8 @@ function contrast(a: string, b: string): number {
 }
 
 describe('design-system ListRow', () => {
-  it.each(SCHEMES)('static label/description/trailing, no role, AA in $mode', ({ mode, colors }) => {
-    const { getByTestId, getByText } = renderRow(
+  it.each(SCHEMES)('static label/description/trailing, no role, AA in $mode', async ({ mode, colors }) => {
+    const { getByTestId, getByText } = await renderRow(
       <ListRow
         testID="row"
         label="Language"
@@ -52,9 +52,9 @@ describe('design-system ListRow', () => {
     expect(flat(getByTestId('row')).minHeight).toBeGreaterThanOrEqual(44);
   });
 
-  it('pressable row: button role, derived state, press + disabled', () => {
+  it('pressable row: button role, derived state, press + disabled', async () => {
     const onPress = jest.fn();
-    const { getByTestId, rerender } = renderRow(
+    const { getByTestId, rerender } = await renderRow(
       <ListRow
         testID="row"
         label="What's new"
@@ -66,7 +66,7 @@ describe('design-system ListRow', () => {
     expect(getByTestId('row').props.accessibilityRole).toBe('button');
     expect(getByTestId('row').props.accessibilityLabel).toBe("What's new");
     expect(getByTestId('row').props.accessibilityState).toEqual({ disabled: false });
-    fireEvent.press(getByTestId('row'));
+    await fireEvent.press(getByTestId('row'));
     expect(onPress).toHaveBeenCalledTimes(1);
     rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
@@ -74,12 +74,12 @@ describe('design-system ListRow', () => {
       </ThemeProvider>,
     );
     expect(getByTestId('row').props.accessibilityState).toEqual({ disabled: true });
-    fireEvent.press(getByTestId('row'));
+    await fireEvent.press(getByTestId('row'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it.each(SCHEMES)('selected row rests on surfaceSecondary with selected state in $mode', ({ mode, colors }) => {
-    const { getByTestId } = renderRow(
+  it.each(SCHEMES)('selected row rests on surfaceSecondary with selected state in $mode', async ({ mode, colors }) => {
+    const { getByTestId } = await renderRow(
       <ListRow testID="row" label="English" selected onPress={jest.fn()} />,
       mode,
     );
@@ -92,8 +92,8 @@ describe('design-system ListRow', () => {
     expect(contrast(colors.text, colors.surfaceSecondary)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(SCHEMES)('pressed fill is surfaceSecondary in $mode; disabled does not fill', ({ mode, colors }) => {
-    const { UNSAFE_root, rerender } = renderRow(
+  it.each(SCHEMES)('pressed fill is surfaceSecondary in $mode; disabled does not fill', async ({ mode, colors }) => {
+    const { UNSAFE_root, rerender } = await renderRow(
       <ListRow testID="row" label="What's new" onPress={jest.fn()} />,
       mode,
     );
@@ -119,8 +119,8 @@ describe('design-system ListRow', () => {
     expect(disabledPressed.opacity).toBe(0.5);
   });
 
-  it('RTL direction injected; cast style cannot shrink or restyle the row', () => {
-    const { getByTestId } = renderRow(
+  it('RTL direction injected; cast style cannot shrink or restyle the row', async () => {
+    const { getByTestId } = await renderRow(
       <ListRow
         testID="row"
         label="Theme"
@@ -137,9 +137,11 @@ describe('design-system ListRow', () => {
     expect(s.opacity).toBe(1);
   });
 
-  it('empty pressable name throws in dev', () => {
+  it('empty pressable name throws in dev', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderRow(<ListRow label="" onPress={jest.fn()} />)).toThrow(/non-empty/);
+    await expect(async () => {
+      await renderRow(<ListRow label="" onPress={jest.fn()} />);
+    }).rejects.toThrow(/non-empty/);
     spy.mockRestore();
   });
 });

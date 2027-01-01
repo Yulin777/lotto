@@ -3,16 +3,16 @@ import { AccessibilityInfo, Animated, StyleSheet, type ViewStyle } from 'react-n
 import { ThemeProvider, darkColors, lightColors, type ThemeMode } from '../index';
 import { Skeleton } from './Skeleton';
 
-function renderSkeleton(ui: React.ReactElement, mode: ThemeMode = 'light') {
-  return render(
+async function renderSkeleton(ui: React.ReactElement, mode: ThemeMode = 'light') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()}>
       {ui}
     </ThemeProvider>,
   );
 }
-type Rendered = ReturnType<typeof render>;
+type Rendered = Awaited<ReturnType<typeof render>>;
 const host = (r: Rendered, testID: string) =>
-  r.UNSAFE_getAllByProps({ testID }).find((n) => typeof n.type === 'string')!;
+  r.getByTestId(testID, { includeHiddenElements: true });
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
 
@@ -40,7 +40,7 @@ describe('design-system Skeleton', () => {
     ['light', lightColors],
     ['dark', darkColors],
   ] as const)('rect default: full width, line height, skeleton token, decorative (%s)', async (mode, colors) => {
-    const r = renderSkeleton(<Skeleton testID="s" />, mode);
+    const r = await renderSkeleton(<Skeleton testID="s" />, mode);
     await act(async () => {});
     const node = host(r, 's');
     const s = flat(node);
@@ -53,7 +53,7 @@ describe('design-system Skeleton', () => {
   });
 
   it('circle is square pill-radius; explicit dims win; pill shape', async () => {
-    const r = renderSkeleton(
+    const r = await renderSkeleton(
       <>
         <Skeleton testID="c" shape="circle" width={40} />
         <Skeleton testID="p" shape="pill" width="60%" height={12} />
@@ -73,7 +73,7 @@ describe('design-system Skeleton', () => {
       .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
       .mockImplementation(() => new Promise<boolean>((res) => { resolveRead = res; }));
     const loopSpy = jest.spyOn(Animated, 'loop');
-    const r = renderSkeleton(<Skeleton testID="s" />);
+    const r = await renderSkeleton(<Skeleton testID="s" />);
     // Unknown yet: no loop, static opacity — a reduced-motion user
     // never sees a mount pulse.
     expect(loopSpy).not.toHaveBeenCalled();
@@ -93,7 +93,7 @@ describe('design-system Skeleton', () => {
   it('starts static and never loops when reduced motion is already on', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     const loopSpy = jest.spyOn(Animated, 'loop');
-    const r = renderSkeleton(<Skeleton testID="s" />);
+    const r = await renderSkeleton(<Skeleton testID="s" />);
     await act(async () => {});
     expect(loopSpy).not.toHaveBeenCalled();
     expect(flat(host(r, 's')).opacity).toBe(0.5);
@@ -101,7 +101,7 @@ describe('design-system Skeleton', () => {
 
   it('many instances share one pulse loop', async () => {
     const loopSpy = jest.spyOn(Animated, 'loop');
-    renderSkeleton(
+    await renderSkeleton(
       <>
         <Skeleton testID="a" shape="circle" width={40} />
         <Skeleton testID="b" shape="circle" width={40} />
@@ -117,15 +117,19 @@ describe('design-system Skeleton', () => {
   });
 
   it('circle percentage width uses aspectRatio, not a cross-axis height; bad dims throw', async () => {
-    const r = renderSkeleton(<Skeleton testID="s" shape="circle" width="50%" />);
+    const r = await renderSkeleton(<Skeleton testID="s" shape="circle" width="50%" />);
     await act(async () => {});
     const s = flat(host(r, 's'));
     expect(s.width).toBe('50%');
     expect(s.height).toBeUndefined();
     expect(s.aspectRatio).toBe(1);
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderSkeleton(<Skeleton width={-4} />)).toThrow(/non-negative/);
-    expect(() => renderSkeleton(<Skeleton height={Number.NaN} />)).toThrow(/non-negative/);
+    await expect(async () => {
+      await renderSkeleton(<Skeleton width={-4} />);
+    }).rejects.toThrow(/non-negative/);
+    await expect(async () => {
+      await renderSkeleton(<Skeleton height={Number.NaN} />);
+    }).rejects.toThrow(/non-negative/);
     spy.mockRestore();
   });
 
@@ -135,7 +139,7 @@ describe('design-system Skeleton', () => {
       .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
       .mockImplementation(() => new Promise<boolean>((res) => { resolveRead = res; }));
     const loopSpy = jest.spyOn(Animated, 'loop');
-    const r = renderSkeleton(<Skeleton testID="s" />);
+    const r = await renderSkeleton(<Skeleton testID="s" />);
     await act(async () => reduceMotionListener?.(true));
     await act(async () => resolveRead?.(false));
     expect(loopSpy).not.toHaveBeenCalled();
@@ -143,7 +147,7 @@ describe('design-system Skeleton', () => {
   });
 
   it('circle percentage height mirrors via aspectRatio', async () => {
-    const r = renderSkeleton(<Skeleton testID="s" shape="circle" height="50%" />);
+    const r = await renderSkeleton(<Skeleton testID="s" shape="circle" height="50%" />);
     await act(async () => {});
     const s = flat(host(r, 's'));
     expect(s.height).toBe('50%');
@@ -157,9 +161,9 @@ describe('design-system Skeleton', () => {
       .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
       .mockImplementation(() => new Promise<boolean>((res) => { resolvers.push(res); }));
     const loopSpy = jest.spyOn(Animated, 'loop');
-    const first = renderSkeleton(<Skeleton testID="a" />);
+    const first = await renderSkeleton(<Skeleton testID="a" />);
     first.unmount();
-    const second = renderSkeleton(<Skeleton testID="b" />);
+    const second = await renderSkeleton(<Skeleton testID="b" />);
     expect(resolvers).toHaveLength(2);
     // Stale first-generation read resolves false; fresh read says
     // reduced motion is on. The stale result must be ignored.
@@ -170,7 +174,7 @@ describe('design-system Skeleton', () => {
   });
 
   it('cast style cannot resize or recolor the placeholder', async () => {
-    const r = renderSkeleton(
+    const r = await renderSkeleton(
       <Skeleton
         testID="s"
         width={120}

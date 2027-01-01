@@ -5,18 +5,18 @@ import { Divider } from './Divider';
 
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
-// accessible={false} hides Divider from getByTestId; UNSAFE_getByProps
-// returns the composite first, so pick the host node carrying style.
-type Rendered = ReturnType<typeof render>;
+// accessible={false} hides Divider from the default getByTestId, so the
+// query opts into hidden elements to reach the host node carrying style.
+type Rendered = Awaited<ReturnType<typeof render>>;
 const host = (r: Rendered, testID: string) =>
-  r.UNSAFE_getAllByProps({ testID }).find((n) => typeof n.type === 'string')!;
+  r.getByTestId(testID, { includeHiddenElements: true });
 
 describe('design-system Divider', () => {
   it.each([
     ['light', lightColors],
     ['dark', darkColors],
-  ] as const)('horizontal hairline in border token (%s), decorative', (mode, colors) => {
-    const rendered = render(
+  ] as const)('horizontal hairline in border token (%s), decorative', async (mode, colors) => {
+    const rendered = await render(
       <ThemeProvider mode={mode} onModeChange={jest.fn()}>
         <Divider testID="d" />
       </ThemeProvider>,
@@ -29,8 +29,8 @@ describe('design-system Divider', () => {
     expect(node.props.importantForAccessibility).toBe('no-hide-descendants');
   });
 
-  it('vertical swaps the hairline axis; inset is logical margin', () => {
-    const rendered = render(
+  it('vertical swaps the hairline axis; inset is logical margin', async () => {
+    const rendered = await render(
       <ThemeProvider mode="light" onModeChange={jest.fn()} direction="rtl">
         <>
           <Divider testID="h" inset="lg" />
@@ -44,8 +44,8 @@ describe('design-system Divider', () => {
     expect(flat(host(rendered, 'v')).marginTop).toBe(8);
   });
 
-  it('cast style cannot thicken or recolor it', () => {
-    const rendered = render(
+  it('cast style cannot thicken or recolor it', async () => {
+    const rendered = await render(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <Divider testID="d" style={{ height: 99, backgroundColor: 'red', marginStart: 99, flex: 1, flexGrow: 1 } as never} />
       </ThemeProvider>,

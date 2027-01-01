@@ -20,12 +20,12 @@ const SCHEMES = [
   { mode: 'dark', colors: darkColors },
 ] as const;
 
-function renderButton(
+async function renderButton(
   ui: React.ReactElement,
   mode: ThemeMode = 'light',
   direction: Direction = 'ltr',
 ) {
-  return render(
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -48,7 +48,7 @@ function contrast(a: string, b: string): number {
 }
 
 describe('design-system Button', () => {
-  it.each(SCHEMES)('variant fills/borders/label tones in $mode', ({ mode, colors }) => {
+  it.each(SCHEMES)('variant fills/borders/label tones in $mode', async ({ mode, colors }) => {
     const expected: Record<ButtonVariant, { bg: string; border: string; label: string }> = {
       primary: { bg: colors.primary, border: colors.primary, label: colors.primaryText },
       secondary: { bg: colors.surface, border: colors.borderStrong, label: colors.text },
@@ -56,7 +56,7 @@ describe('design-system Button', () => {
       destructive: { bg: colors.dangerSubtle, border: colors.danger, label: colors.danger },
     };
     for (const variant of VARIANTS) {
-      const { getByTestId, getByText, unmount } = renderButton(
+      const { getByTestId, getByText, unmount } = await renderButton(
         <Button testID="b" variant={variant} onPress={jest.fn()}>
           {variant}
         </Button>,
@@ -84,9 +84,9 @@ describe('design-system Button', () => {
     expect(contrast(darkColors.primary, darkColors.bg)).toBeLessThan(4.5);
   });
 
-  it('guarantees a >=44pt target at every size', () => {
+  it('guarantees a >=44pt target at every size', async () => {
     for (const size of SIZES) {
-      const { getByTestId, unmount } = renderButton(
+      const { getByTestId, unmount } = await renderButton(
         <Button testID="b" size={size} onPress={jest.fn()}>
           OK
         </Button>,
@@ -98,12 +98,12 @@ describe('design-system Button', () => {
     }
   });
 
-  it('a11y: role button, label derived from string children, press fires', () => {
+  it('a11y: role button, label derived from string children, press fires', async () => {
     const onPress = jest.fn();
-    const { getByRole } = renderButton(<Button onPress={onPress}>Save set</Button>);
+    const { getByRole } = await renderButton(<Button onPress={onPress}>Save set</Button>);
     const button = getByRole('button', { name: 'Save set' });
     expect(button.props.accessibilityState).toEqual({ disabled: false, busy: false });
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
@@ -117,8 +117,8 @@ describe('design-system Button', () => {
     expect(bad).toBeTruthy();
   });
 
-  it('explicit accessibilityLabel wins over the string label', () => {
-    const { getByRole } = renderButton(
+  it('explicit accessibilityLabel wins over the string label', async () => {
+    const { getByRole } = await renderButton(
       <Button onPress={jest.fn()} accessibilityLabel="Save this set">
         Save
       </Button>,
@@ -126,9 +126,9 @@ describe('design-system Button', () => {
     expect(getByRole('button', { name: 'Save this set' })).toBeTruthy();
   });
 
-  it('disabled: state announced, press blocked, dimmed', () => {
+  it('disabled: state announced, press blocked, dimmed', async () => {
     const onPress = jest.fn();
-    const { getByTestId } = renderButton(
+    const { getByTestId } = await renderButton(
       <Button testID="b" disabled onPress={onPress}>
         Save
       </Button>,
@@ -136,13 +136,13 @@ describe('design-system Button', () => {
     const button = getByTestId('b');
     expect(button.props.accessibilityState).toEqual({ disabled: true, busy: false });
     expect(flat(button).opacity).toBe(0.5);
-    fireEvent.press(button);
+    await fireEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it('loading: spinner shown, busy+disabled state, press blocked, label kept', () => {
+  it('loading: spinner shown, busy+disabled state, press blocked, label kept', async () => {
     const onPress = jest.fn();
-    const { getByTestId, getByText } = renderButton(
+    const { getByTestId, getByText } = await renderButton(
       <Button testID="b" loading onPress={onPress}>
         Saving
       </Button>,
@@ -150,12 +150,12 @@ describe('design-system Button', () => {
     expect(getByTestId('b-spinner')).toBeTruthy();
     expect(getByText('Saving')).toBeTruthy();
     expect(getByTestId('b').props.accessibilityState).toEqual({ disabled: true, busy: true });
-    fireEvent.press(getByTestId('b'));
+    await fireEvent.press(getByTestId('b'));
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it('pressed feedback is scale-only, preserving AA label contrast', () => {
-    const { UNSAFE_root, rerender } = renderButton(<Button onPress={jest.fn()}>Save</Button>);
+  it('pressed feedback is scale-only, preserving AA label contrast', async () => {
+    const { UNSAFE_root, rerender } = await renderButton(<Button onPress={jest.fn()}>Save</Button>);
     // The Pressable host node carries the resolved style; the component
     // node above it carries the style function under test.
     const styleFnOf = () =>
@@ -191,30 +191,34 @@ describe('design-system Button', () => {
     }
   });
 
-  it('empty accessible names throw in dev when no fallback exists', () => {
+  it('empty accessible names throw in dev when no fallback exists', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderButton(<Button onPress={jest.fn()}>{''}</Button>)).toThrow(
+    await expect(async () => {
+      await renderButton(<Button onPress={jest.fn()}>{''}</Button>);
+    }).rejects.toThrow(
       /non-empty/,
     );
     // Zero-width space survives trim() but names nothing (#229 round 2).
-    expect(() => renderButton(<Button onPress={jest.fn()}>{'\u200b'}</Button>)).toThrow(
+    await expect(async () => {
+      await renderButton(<Button onPress={jest.fn()}>{'\u200b'}</Button>);
+    }).rejects.toThrow(
       /non-empty/,
     );
-    expect(() =>
-      renderButton(
+    await expect(async () => {
+      await renderButton(
         <Button onPress={jest.fn()} accessibilityLabel=" ">
           <Text>Save</Text>
         </Button>,
-      ),
-    ).toThrow(/non-empty/);
+      );
+    }).rejects.toThrow(/non-empty/);
     spy.mockRestore();
   });
 
-  it('empty/zero-width explicit label falls back to the string label', () => {
+  it('empty/zero-width explicit label falls back to the string label', async () => {
     // t(missingKey) shape: explicit label resolves empty, derived label
     // must win instead of shipping a nameless control.
     for (const accessibilityLabel of ['', ' ', '\u200b', '\ufeff']) {
-      const { getByRole, unmount } = renderButton(
+      const { getByRole, unmount } = await renderButton(
         <Button onPress={jest.fn()} accessibilityLabel={accessibilityLabel}>
           Save
         </Button>,
@@ -224,7 +228,7 @@ describe('design-system Button', () => {
     }
   });
 
-  it('caller style cannot shrink the target or recolor the variant', () => {
+  it('caller style cannot shrink the target or recolor the variant', async () => {
     const bad = (
       // @ts-expect-error minHeight is not part of the layout escape hatch
       <Button onPress={jest.fn()} style={{ minHeight: 10 }}>
@@ -232,7 +236,7 @@ describe('design-system Button', () => {
       </Button>
     );
     expect(bad).toBeTruthy();
-    const { getByTestId } = renderButton(
+    const { getByTestId } = await renderButton(
       <Button
         testID="b"
         onPress={jest.fn()}
@@ -247,8 +251,8 @@ describe('design-system Button', () => {
     expect(style.backgroundColor).toBe(lightColors.primary);
   });
 
-  it('cast transform/max dims cannot shrink the target, pressed scale still wins', () => {
-    const { getByTestId, UNSAFE_root } = renderButton(
+  it('cast transform/max dims cannot shrink the target, pressed scale still wins', async () => {
+    const { getByTestId, UNSAFE_root } = await renderButton(
       <Button
         testID="b"
         onPress={jest.fn()}
@@ -267,7 +271,7 @@ describe('design-system Button', () => {
     expect(StyleSheet.flatten(styleFn({ pressed: false })).transform).toBeUndefined();
   });
 
-  it('per-side border/shadow siblings do not typecheck; every omitted key is cast-clamped', () => {
+  it('per-side border/shadow siblings do not typecheck; every omitted key is cast-clamped', async () => {
     // #229 round 3 probe: these compiled with no cast and survived.
     const bad = (
       // @ts-expect-error per-side border width is variant-owned
@@ -294,7 +298,7 @@ describe('design-system Button', () => {
     const sentinel = Object.fromEntries(
       BUTTON_OMITTED_STYLE_KEYS.map((key) => [key, 999]),
     );
-    const { getByTestId } = renderButton(
+    const { getByTestId } = await renderButton(
       <Button testID="b" onPress={jest.fn()} style={{ ...sentinel, marginTop: 7 } as never}>
         Save
       </Button>,
@@ -309,11 +313,11 @@ describe('design-system Button', () => {
     expect(style.marginTop).toBe(7); // layout escape hatch still works
   });
 
-  it('nested Text inside Button inherits the outer Text tone, not the label tone', () => {
+  it('nested Text inside Button inherits the outer Text tone, not the label tone', async () => {
     // #229 round-2 probe: labelTone-first precedence recolored the inner
     // Text to onPrimary; nearest ancestor Text must win. A plain Text
     // child still gets the label tone (covered above).
-    const { getByText } = renderButton(
+    const { getByText } = await renderButton(
       <Button onPress={jest.fn()} accessibilityLabel="x">
         <Text tone="danger">
           outer <Text>inner</Text>
@@ -325,19 +329,19 @@ describe('design-system Button', () => {
     expect(lightColors.danger).not.toBe(lightColors.primaryText);
   });
 
-  it('number children derive the label', () => {
-    const { getByRole } = renderButton(<Button onPress={jest.fn()}>{42}</Button>);
+  it('number children derive the label', async () => {
+    const { getByRole } = await renderButton(<Button onPress={jest.fn()}>{42}</Button>);
     expect(getByRole('button', { name: '42' })).toBeTruthy();
   });
 
-  it('loading spinner occupies the fixed icon slot (no layout shift)', () => {
-    const withIcon = renderButton(
+  it('loading spinner occupies the fixed icon slot (no layout shift)', async () => {
+    const withIcon = await renderButton(
       <Button testID="b" onPress={jest.fn()} icon={<Icon icon={icons.Plus} size="sm" />}>
         Add
       </Button>,
     );
     const slotBefore = flat(withIcon.getByTestId('b-slot'));
-    const loading = renderButton(
+    const loading = await renderButton(
       <Button testID="b" loading onPress={jest.fn()} icon={<Icon icon={icons.Plus} size="sm" />}>
         Add
       </Button>,
@@ -349,8 +353,8 @@ describe('design-system Button', () => {
     expect(loading.getByTestId('b-spinner')).toBeTruthy();
   });
 
-  it('icon slot and element children inherit the label tone by default', () => {
-    const { UNSAFE_getByType, getByText } = renderButton(
+  it('icon slot and element children inherit the label tone by default', async () => {
+    const { UNSAFE_getByType, getByText } = await renderButton(
       <Button
         onPress={jest.fn()}
         accessibilityLabel="Add set"
@@ -365,8 +369,8 @@ describe('design-system Button', () => {
     expect((flat(getByText('Add')) as TextStyle).color).toBe(lightColors.primaryText);
   });
 
-  it('composes icon slot and element children', () => {
-    const { UNSAFE_getByType, getByText } = renderButton(
+  it('composes icon slot and element children', async () => {
+    const { UNSAFE_getByType, getByText } = await renderButton(
       <Button
         onPress={jest.fn()}
         accessibilityLabel="Add set"
@@ -381,10 +385,10 @@ describe('design-system Button', () => {
     expect(getByText('Add')).toBeTruthy();
   });
 
-  it('light/dark x LTR/RTL smoke: fill, direction and label all apply', () => {
+  it('light/dark x LTR/RTL smoke: fill, direction and label all apply', async () => {
     for (const { mode, colors } of SCHEMES) {
       for (const direction of ['ltr', 'rtl'] as const) {
-        const { getByTestId, unmount } = renderButton(
+        const { getByTestId, unmount } = await renderButton(
           <Button
             testID="b"
             onPress={jest.fn()}

@@ -15,12 +15,12 @@ const SCHEMES = [
   { mode: 'dark', colors: darkColors },
 ] as const;
 
-function renderControl(
+async function renderControl(
   ui: React.ReactElement,
   mode: ThemeMode = 'light',
   direction: 'ltr' | 'rtl' = 'ltr',
 ) {
-  return render(
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -67,7 +67,7 @@ describe('design-system SegmentedControl', () => {
     await act(async () => {});
   };
   it.each(SCHEMES)('radiogroup/radio semantics, tones and AA in $mode', async ({ mode, colors }) => {
-    const { getByTestId, getByText } = renderControl(themeControl(jest.fn()), mode);
+    const { getByTestId, getByText } = await renderControl(themeControl(jest.fn()), mode);
     await flush();
     expect(getByTestId('seg').props.accessibilityRole).toBe('radiogroup');
     expect(getByTestId('seg').props.accessibilityLabel).toBe('Theme');
@@ -90,8 +90,8 @@ describe('design-system SegmentedControl', () => {
 
   it('pressing an item reports its value; disabled item/group do not', async () => {
     const onValueChange = jest.fn();
-    const { getByTestId, rerender } = renderControl(themeControl(onValueChange));
-    fireEvent.press(getByTestId('item-dark'));
+    const { getByTestId, rerender } = await renderControl(themeControl(onValueChange));
+    await fireEvent.press(getByTestId('item-dark'));
     expect(onValueChange).toHaveBeenCalledWith('dark');
     rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
@@ -110,7 +110,7 @@ describe('design-system SegmentedControl', () => {
       checked: false,
       disabled: true,
     });
-    fireEvent.press(getByTestId('item-off'));
+    await fireEvent.press(getByTestId('item-off'));
     expect(onValueChange).toHaveBeenCalledTimes(1);
   });
 
@@ -125,14 +125,14 @@ describe('design-system SegmentedControl', () => {
       // the logical end) — dropping the RTL sign slides it under
       // the wrong item in HE/AR, the headline delta vs profile's
       // forced LTR (R1 mutation survived without this pin).
-      const { getByTestId, queryByTestId } = renderControl(
+      const { getByTestId, queryByTestId } = await renderControl(
         themeControl(jest.fn(), 'light'),
         'dark',
         direction,
       );
       await flush();
       expect(queryByTestId('seg-indicator')).toBeNull();
-      fireEvent(getByTestId('seg'), 'layout', layout308);
+      await fireEvent(getByTestId('seg'), 'layout', layout308);
       const indicator = getByTestId('seg-indicator');
       const s = flat(indicator);
       expect(s.start).toBe(4);
@@ -154,39 +154,39 @@ describe('design-system SegmentedControl', () => {
         {themeControl(jest.fn(), value)}
       </ThemeProvider>
     );
-    const r = render(wrap('system'));
-    fireEvent(r.getByTestId('seg'), 'layout', layout308);
+    const r = await render(wrap('system'));
+    await fireEvent(r.getByTestId('seg'), 'layout', layout308);
     expect(indicatorX(r.getByTestId('seg-indicator'))).toBe(0);
     // Unknown yet: a value change jumps, never animates, so a
     // reduced-motion user cannot see motion before the read lands.
-    r.rerender(wrap('dark'));
+    await r.rerender(wrap('dark'));
     expect(indicatorX(r.getByTestId('seg-indicator'))).toBe(200);
     expect(timing).not.toHaveBeenCalled();
     await act(async () => resolveRead?.(true));
-    r.rerender(wrap('light'));
+    await r.rerender(wrap('light'));
     expect(indicatorX(r.getByTestId('seg-indicator'))).toBe(100);
     expect(timing).not.toHaveBeenCalled();
-    r.unmount();
+    await r.unmount();
 
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    const off = render(wrap('system'));
+    const off = await render(wrap('system'));
     await flush();
-    fireEvent(off.getByTestId('seg'), 'layout', layout308);
+    await fireEvent(off.getByTestId('seg'), 'layout', layout308);
     expect(timing).not.toHaveBeenCalled(); // first positioning never animates
-    off.rerender(wrap('dark'));
+    await off.rerender(wrap('dark'));
     expect(timing).toHaveBeenCalledTimes(1);
     expect(timing.mock.calls[0][1]).toEqual({
       toValue: 200,
       duration: 200, // motion.base
       useNativeDriver: true,
     });
-    off.unmount();
+    await off.unmount();
   });
 
   it('unknown value checks nothing and hides the indicator', async () => {
-    const { getByTestId, queryByTestId } = renderControl(themeControl(jest.fn(), 'loading'));
+    const { getByTestId, queryByTestId } = await renderControl(themeControl(jest.fn(), 'loading'));
     await flush();
-    fireEvent(getByTestId('seg'), 'layout', {
+    await fireEvent(getByTestId('seg'), 'layout', {
       nativeEvent: { layout: { width: 308, height: 52, x: 0, y: 0 } },
     });
     expect(queryByTestId('seg-indicator')).toBeNull();
@@ -194,7 +194,7 @@ describe('design-system SegmentedControl', () => {
   });
 
   it('cast style cannot restyle the track; contract violations throw in dev', async () => {
-    const { getByTestId } = renderControl(
+    const { getByTestId } = await renderControl(
       <SegmentedControl
         testID="seg"
         value="on"
@@ -213,22 +213,24 @@ describe('design-system SegmentedControl', () => {
     expect(s.opacity).toBe(1);
 
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() =>
-      renderControl(
+    await expect(async () => {
+      await renderControl(
         <SegmentedControl value="on" onValueChange={jest.fn()} accessibilityLabel="">
           <SegmentedControl.Item value="on">On</SegmentedControl.Item>
         </SegmentedControl>,
-      ),
-    ).toThrow(/non-empty/);
-    expect(() =>
-      renderControl(
+      );
+    }).rejects.toThrow(/non-empty/);
+    await expect(async () => {
+      await renderControl(
         <SegmentedControl value="on" onValueChange={jest.fn()} accessibilityLabel="State">
           <SegmentedControl.Item value="on">On</SegmentedControl.Item>
           <SegmentedControl.Item value="on">Again</SegmentedControl.Item>
         </SegmentedControl>,
-      ),
-    ).toThrow(/unique/);
-    expect(() => renderControl(<SegmentedControl.Item value="on">On</SegmentedControl.Item>)).toThrow(
+      );
+    }).rejects.toThrow(/unique/);
+    await expect(async () => {
+      await renderControl(<SegmentedControl.Item value="on">On</SegmentedControl.Item>);
+    }).rejects.toThrow(
       /within SegmentedControl/,
     );
     spy.mockRestore();

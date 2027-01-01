@@ -3,8 +3,8 @@ import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { ThemeProvider, darkColors, lightColors, type ThemeMode } from '../index';
 import { SliderTrack } from './SliderTrack';
 
-function renderTrack(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderTrack(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -31,8 +31,8 @@ describe('design-system SliderTrack', () => {
   it.each([
     { mode: 'light', colors: lightColors },
     { mode: 'dark', colors: darkColors },
-  ] as const)('readout, labels and track/fill/thumb tokens in $mode', ({ mode, colors }) => {
-    const on = renderTrack(
+  ] as const)('readout, labels and track/fill/thumb tokens in $mode', async ({ mode, colors }) => {
+    const on = await renderTrack(
       <SliderTrack {...baseProps} testID="track" minLabel="Cold" maxLabel="Hot" />,
       mode,
     );
@@ -49,7 +49,7 @@ describe('design-system SliderTrack', () => {
     expect(flat(on.getByTestId('track')).direction).toBe('ltr');
     // Token pins (R1: fill primary -> danger survived a truthiness
     // check). Thumb renders after track layout.
-    fireEvent(on.getByTestId('track-track'), 'layout', layout200);
+    await fireEvent(on.getByTestId('track-track'), 'layout', layout200);
     expect(flat(on.getByTestId('track-track')).backgroundColor).toBe(colors.border);
     expect(flat(on.getByTestId('track-fill')).backgroundColor).toBe(colors.primary);
     const thumb = flat(on.getByTestId('track-thumb'));
@@ -60,11 +60,11 @@ describe('design-system SliderTrack', () => {
     expect((flat(on.getByText('Hot')) as TextStyle).color).toBe(colors.textSecondary);
     on.unmount();
 
-    const off = renderTrack(
+    const off = await renderTrack(
       <SliderTrack {...baseProps} testID="track" disabled minLabel="Cold" maxLabel="Hot" />,
       mode,
     );
-    fireEvent(off.getByTestId('track-track'), 'layout', layout200);
+    await fireEvent(off.getByTestId('track-track'), 'layout', layout200);
     expect(flat(off.getByTestId('track-track')).backgroundColor).toBe(colors.border);
     expect(flat(off.getByTestId('track-fill')).backgroundColor).toBe(colors.textMuted);
     const offThumb = flat(off.getByTestId('track-thumb'));
@@ -74,22 +74,22 @@ describe('design-system SliderTrack', () => {
     off.unmount();
   });
 
-  it('increment/decrement accessibility actions step and clamp at both ends', () => {
+  it('increment/decrement accessibility actions step and clamp at both ends', async () => {
     const onValueChange = jest.fn();
-    const { getByLabelText, rerender } = renderTrack(
+    const { getByLabelText, rerender } = await renderTrack(
       <SliderTrack {...baseProps} onValueChange={onValueChange} />,
     );
     const adjustable = getByLabelText('Hot / Cold slider, current value 0.3');
-    fireEvent(adjustable, 'accessibilityAction', action('increment'));
+    await fireEvent(adjustable, 'accessibilityAction', action('increment'));
     expect(onValueChange).toHaveBeenCalledWith(0.4);
-    fireEvent(adjustable, 'accessibilityAction', action('decrement'));
+    await fireEvent(adjustable, 'accessibilityAction', action('decrement'));
     expect(onValueChange).toHaveBeenCalledWith(0.2);
     rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SliderTrack {...baseProps} value={1} onValueChange={onValueChange} />
       </ThemeProvider>,
     );
-    fireEvent(
+    await fireEvent(
       getByLabelText('Hot / Cold slider, current value 1.0'),
       'accessibilityAction',
       action('increment'),
@@ -100,7 +100,7 @@ describe('design-system SliderTrack', () => {
         <SliderTrack {...baseProps} value={-1} onValueChange={onValueChange} />
       </ThemeProvider>,
     );
-    fireEvent(
+    await fireEvent(
       getByLabelText('Hot / Cold slider, current value -1.0'),
       'accessibilityAction',
       action('decrement'),
@@ -108,11 +108,11 @@ describe('design-system SliderTrack', () => {
     expect(onValueChange).toHaveBeenLastCalledWith(-1);
   });
 
-  it('continuous slider (no step) adjusts by a tenth of the range', () => {
+  it('continuous slider (no step) adjusts by a tenth of the range', async () => {
     // Guru's sum RangeSlider is this case (50-200, no step): one
     // accessibility increment is 15, not a fifth of the range (R1).
     const onValueChange = jest.fn();
-    const { getByLabelText, rerender } = renderTrack(
+    const { getByLabelText, rerender } = await renderTrack(
       <SliderTrack
         value={100}
         onValueChange={onValueChange}
@@ -122,13 +122,13 @@ describe('design-system SliderTrack', () => {
         valueAccessibilityLabel={(v) => `Sum value ${v}`}
       />,
     );
-    fireEvent(
+    await fireEvent(
       getByLabelText('Sum slider, current value 100.00'),
       'accessibilityAction',
       action('increment'),
     );
     expect(onValueChange).toHaveBeenLastCalledWith(115);
-    fireEvent(
+    await fireEvent(
       getByLabelText('Sum slider, current value 100.00'),
       'accessibilityAction',
       action('decrement'),
@@ -146,7 +146,7 @@ describe('design-system SliderTrack', () => {
         />
       </ThemeProvider>,
     );
-    fireEvent(
+    await fireEvent(
       getByLabelText('Sum slider, current value 50.00'),
       'accessibilityAction',
       action('decrement'),
@@ -154,8 +154,8 @@ describe('design-system SliderTrack', () => {
     expect(onValueChange).toHaveBeenLastCalledWith(50);
   });
 
-  it('out-of-range value clamps readout, name and accessibilityValue together', () => {
-    const { getByLabelText, getByText, rerender } = renderTrack(
+  it('out-of-range value clamps readout, name and accessibilityValue together', async () => {
+    const { getByLabelText, getByText, rerender } = await renderTrack(
       <SliderTrack {...baseProps} value={5} />,
     );
     expect(getByText('1.0')).toBeTruthy();
@@ -173,16 +173,16 @@ describe('design-system SliderTrack', () => {
     ).toEqual({ min: -1, max: 1, now: -1, text: '-1.0' });
   });
 
-  it('disabled track ignores accessibility actions and reports state', () => {
+  it('disabled track ignores accessibility actions and reports state', async () => {
     const onValueChange = jest.fn();
-    const { getByLabelText } = renderTrack(
+    const { getByLabelText } = await renderTrack(
       <SliderTrack {...baseProps} disabled onValueChange={onValueChange} />,
       'dark',
       'rtl',
     );
     const adjustable = getByLabelText('Hot / Cold slider, current value 0.3');
     expect(adjustable.props.accessibilityState).toEqual({ disabled: true });
-    fireEvent(adjustable, 'accessibilityAction', action('increment'));
+    await fireEvent(adjustable, 'accessibilityAction', action('increment'));
     expect(onValueChange).not.toHaveBeenCalled();
   });
 });

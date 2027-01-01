@@ -8,8 +8,8 @@ describe('design-system SectionLabel', () => {
   it.each([
     ['light', lightColors],
     ['dark', darkColors],
-  ] as const)('caption/600/secondary, no uppercase transform (%s)', (mode, colors) => {
-    const { getByText } = render(
+  ] as const)('caption/600/secondary, no uppercase transform (%s)', async (mode, colors) => {
+    const { getByText } = await render(
       <ThemeProvider mode={mode} onModeChange={jest.fn()}>
         <SectionLabel>Recent draws</SectionLabel>
       </ThemeProvider>,
@@ -21,8 +21,8 @@ describe('design-system SectionLabel', () => {
     expect(s.textTransform).toBeUndefined();
   });
 
-  it('renders trailing action slot; row direction follows provider', () => {
-    const { getByTestId } = render(
+  it('renders trailing action slot; row direction follows provider', async () => {
+    const { getByTestId } = await render(
       <ThemeProvider mode="light" onModeChange={jest.fn()} direction="rtl">
         <SectionLabel testID="l" action={<View testID="act" />}>תוצאות</SectionLabel>
       </ThemeProvider>,
@@ -34,8 +34,8 @@ describe('design-system SectionLabel', () => {
     expect(s.justifyContent).toBe('space-between');
   });
 
-  it('label is a header and shrinks before the action', () => {
-    const { getByText } = render(
+  it('label is a header and shrinks before the action', async () => {
+    const { getByText } = await render(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SectionLabel action={<View />}>Sets</SectionLabel>
       </ThemeProvider>,
@@ -46,11 +46,11 @@ describe('design-system SectionLabel', () => {
     expect(s.flexShrink).toBe(1);
   });
 
-  it('cast style cannot restyle the row (clamp sentinel)', () => {
+  it('cast style cannot restyle the row (clamp sentinel)', async () => {
     const sentinel = Object.fromEntries(
       SECTION_LABEL_OMITTED_STYLE_KEYS.map((k) => [k, 999]),
     ) as ViewStyle;
-    const { getByTestId } = render(
+    const { getByTestId } = await render(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SectionLabel testID="l" style={sentinel as never}>Sets</SectionLabel>
       </ThemeProvider>,

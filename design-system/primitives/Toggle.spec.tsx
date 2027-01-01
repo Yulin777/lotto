@@ -8,8 +8,8 @@ const SCHEMES = [
   { mode: 'dark', colors: darkColors },
 ] as const;
 
-function renderToggle(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
-  return render(
+async function renderToggle(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
+  return await render(
     <ThemeProvider mode={mode} onModeChange={jest.fn()} direction={direction}>
       {ui}
     </ThemeProvider>,
@@ -23,8 +23,8 @@ const thumbOf = (root: { children: unknown[] }) =>
   flat(((root.children[0] as Node).children[0].children[0]) as Node);
 
 describe('design-system Toggle', () => {
-  it.each(SCHEMES)('track/thumb tokens on and off in $mode', ({ mode, colors }) => {
-    const on = renderToggle(<Toggle testID="t" value onToggle={jest.fn()} label="Pairs" />, mode);
+  it.each(SCHEMES)('track/thumb tokens on and off in $mode', async ({ mode, colors }) => {
+    const on = await renderToggle(<Toggle testID="t" value onToggle={jest.fn()} label="Pairs" />, mode);
     const track = flat(on.getByTestId('t').children[0] as never);
     expect(track.backgroundColor).toBe(colors.primary);
     expect(track.borderColor).toBe(colors.primary);
@@ -37,7 +37,7 @@ describe('design-system Toggle', () => {
     expect(thumb.width).toBe(18);
     expect(thumb.height).toBe(18);
     on.unmount();
-    const off = renderToggle(
+    const off = await renderToggle(
       <Toggle testID="t" value={false} onToggle={jest.fn()} label="Pairs" />,
       mode,
     );
@@ -47,9 +47,9 @@ describe('design-system Toggle', () => {
     expect(thumbOf(off.getByTestId('t')).backgroundColor).toBe(colors.textMuted);
   });
 
-  it('switch role/state derived from value; press flips; hitSlop reaches 44pt', () => {
+  it('switch role/state derived from value; press flips; hitSlop reaches 44pt', async () => {
     const onToggle = jest.fn();
-    const { getByTestId, rerender } = renderToggle(
+    const { getByTestId, rerender } = await renderToggle(
       <Toggle testID="t" value={false} onToggle={onToggle} label="Pairs" />,
     );
     expect(getByTestId('t').props.accessibilityRole).toBe('switch');
@@ -57,7 +57,7 @@ describe('design-system Toggle', () => {
     expect(getByTestId('t').props.accessibilityLabel).toBe('Pairs');
     // 24pt track + 10pt hitSlop top/bottom = the 44pt floor.
     expect(getByTestId('t').props.hitSlop).toEqual({ top: 10, bottom: 10, left: 6, right: 6 });
-    fireEvent.press(getByTestId('t'));
+    await fireEvent.press(getByTestId('t'));
     expect(onToggle).toHaveBeenCalledWith(true);
     rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
@@ -65,12 +65,12 @@ describe('design-system Toggle', () => {
       </ThemeProvider>,
     );
     expect(getByTestId('t').props.accessibilityState).toEqual({ checked: true, disabled: true });
-    fireEvent.press(getByTestId('t'));
+    await fireEvent.press(getByTestId('t'));
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('cast style cannot resize the fixed box', () => {
-    const { getByTestId } = renderToggle(
+  it('cast style cannot resize the fixed box', async () => {
+    const { getByTestId } = await renderToggle(
       <Toggle
         testID="t"
         value
@@ -85,11 +85,13 @@ describe('design-system Toggle', () => {
     expect(s.opacity).toBe(1);
   });
 
-  it('empty accessible name throws in dev; RTL keeps the track LTR', () => {
+  it('empty accessible name throws in dev; RTL keeps the track LTR', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderToggle(<Toggle value onToggle={jest.fn()} label="" />)).toThrow(/non-empty/);
+    await expect(async () => {
+      await renderToggle(<Toggle value onToggle={jest.fn()} label="" />);
+    }).rejects.toThrow(/non-empty/);
     spy.mockRestore();
-    const { getByTestId } = renderToggle(
+    const { getByTestId } = await renderToggle(
       <Toggle testID="t" value onToggle={jest.fn()} label="Pairs" />,
       'dark',
       'rtl',
