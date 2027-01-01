@@ -20,7 +20,7 @@ import { useTheme } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import { WebPullToRefresh } from './components/webPullToRefresh';
 import { LoadErrorRetry } from '@/components/loadErrorRetry';
-import { OfflineBanner } from '@/components/offlineBanner';
+import { StaleResultsBanner } from '@/components/staleResultsBanner';
 
 export function ResultsScreen() {
   const { colors } = useTheme();
@@ -170,7 +170,7 @@ export function ResultsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
       {(isLoading || jackpotLoading) && <ResultsLoadingBar />}
-      {drawsStale && <OfflineBanner />}
+      {drawsStale && <StaleResultsBanner />}
       <ListContainer refreshing={refreshing} onRefresh={onRefresh}>
       <View style={{ flex: 1, paddingHorizontal: 16 }}>
         <FlashList
