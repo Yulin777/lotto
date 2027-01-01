@@ -1,6 +1,9 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import type { PrizeTierView } from '../prizeTiers';
+// Imported before the mocks on purpose: jest.mock is hoisted above these anyway, and
+// the factories only read the mock values when a test renders the table.
+import { PrizeTierTable } from './prizeTierTable';
 
 let mockViews: PrizeTierView[] = [];
 let mockLoading = false;
@@ -13,8 +16,6 @@ jest.mock('../useDrawPrizes', () => ({
 jest.mock('../useJackpot', () => ({
   useJackpot: () => ({ jackpot: mockJackpot }),
 }));
-
-import { PrizeTierTable } from './prizeTierTable';
 
 const view = (tier: PrizeTierView['tier'], count: number, strong: boolean, lastDraw: number | null, typical: number | null, winners: number | null = null): PrizeTierView => ({
   tier, count, strong, lastDraw, winners, typical, sampleSize: typical === null ? 0 : 52,

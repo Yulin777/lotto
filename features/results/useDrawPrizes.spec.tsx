@@ -2,6 +2,9 @@ import React from 'react';
 import { Text } from 'react-native';
 import { render, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+// Imported before the mocks on purpose: jest.mock is hoisted above these anyway, and
+// the factories only read the mock functions when a query runs.
+import { useDrawPrizes } from './useDrawPrizes';
 
 const mockSelect = jest.fn();
 const mockRpc = jest.fn();
@@ -11,8 +14,6 @@ jest.mock('@/lib/supabase', () => ({
     rpc: () => mockRpc(),
   },
 }));
-
-import { useDrawPrizes } from './useDrawPrizes';
 
 function Probe({ drawNumber }: { drawNumber: number | null }) {
   const { views, hasDrawPrizes } = useDrawPrizes(drawNumber);
