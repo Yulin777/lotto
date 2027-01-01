@@ -40,7 +40,7 @@ sizes 13.5/12.5 are named steps (D4). Flat card default, shadow opt-in (D6).
 store. `useTheme()` returns colors plus every scale. The app wires its UI
 store into the provider in `app/_layout.tsx`.
 
-## Primitives (DS-2 #210, DS-3 #211, DS-6 #215)
+## Primitives (DS-2 #210, DS-3 #211, DS-6 #215, DS-7 #213)
 
 `Text`, `Button`, `IconButton`, plus the `Icon` wrapper for the curated
 lucide set (D3). Composition-first: children/icon slots, variant props,
@@ -160,6 +160,37 @@ only in `alignSelf` — all pinned in layoutStyle.spec.ts):
   `skeleton` token, decorative for assistive tech, pulse respects
   OS reduced motion live (RN core Animated; reanimated stays
   app-side). Dims are props, not style.
+
+DS-7 modal primitive (#213), same style-clamp discipline, with
+its own pinned list (not Card's — placement keys are clamped):
+
+- `Sheet visible onClose accessibilityLabel placement padding gap
+  maxHeight scroll bottomInset elevated dismissOnBackdropPress
+  closeLabel backdropLabel` — children composition over RN
+  `Modal`, not @gorhom/bottom-sheet (dev-only Storybook dep;
+  runtime use would need a boundary exception + extraction peers
+  — decision record `docs/decisions/2027-01-01-sheet-modal.md`).
+  Geometry contract: `placement="bottom"` (default) is full-bleed
+  with radius.xl top corners (delete-confirm shell);
+  `placement="center"` insets the backdrop spacing.xxl on every
+  side and shrink-wraps the sheet centered at radius.lg
+  (card-info/menu/number-detail geometry; the language shell's
+  stretch is `style={{ width: '100%' }}`, caps are `maxWidth` in
+  style, number-detail's height cap is `maxHeight="80%"` — a
+  prop, style maxHeight is clamped). Tall sheets use `scroll`
+  (ScrollView bounded by maxHeight, close row fixed; the DS-5
+  upgrade recipe). Backdrop is the `overlay` token; fade unless
+  reduced motion is on or not yet known (shared tri-state read
+  with Skeleton); required label announced on open,
+  `accessibilityViewIsModal` (focus trap/return is device-pass
+  verification, #213), direction from ThemeProvider (a Modal
+  escapes the app RTL shell). `bottomInset` is injected as a
+  number — only Screen imports safe-area-context. Flat default,
+  `elevated` is `shadow.sheet` opt-in (D6). No drag-to-dismiss.
+  Sheet has its own style-clamp list: placement keys
+  (position/insets/zIndex/pointerEvents/flex/alignSelf) Card
+  allows are clamped here. First migration: the delete-confirm
+  sheet, content/padding unchanged (parity by construction).
 
 Direction is injected into `ThemeProvider` (`direction` prop, wired
 from language in `app/_layout.tsx`) because the app drives RTL from

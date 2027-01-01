@@ -22,9 +22,12 @@ import {
   BADGE_STYLE_CLAMP,
   CHIP_OMITTED_STYLE_KEYS,
   EMPTY_STATE_OMITTED_STYLE_KEYS,
+  SHEET_OMITTED_STYLE_KEYS,
+  SHEET_STYLE_CLAMP,
   SKELETON_OMITTED_STYLE_KEYS,
   SKELETON_STYLE_CLAMP,
   type SkeletonLayoutStyle,
+  type SheetLayoutStyle,
   type BadgeLayoutStyle,
   type ScreenLayoutStyle,
   type SectionLabelLayoutStyle,
@@ -342,6 +345,16 @@ const EXPECTED_BADGE_OMITTED_KEYS = [
   ...EXPECTED_SKELETON_OMITTED_KEYS,
   'alignSelf',
 ] as const;
+// Sheet (DS-7): Card's list plus placement/modal invariants and
+// maxHeight (a prop). Independent literals for the additions.
+const EXPECTED_SHEET_OMITTED_KEYS = [
+  ...EXPECTED_CARD_OMITTED_KEYS,
+  'maxHeight', 'pointerEvents', 'position',
+  'top', 'bottom', 'left', 'right', 'start', 'end',
+  'inset', 'insetBlock', 'insetBlockStart', 'insetBlockEnd',
+  'insetInline', 'insetInlineStart', 'insetInlineEnd',
+  'zIndex', 'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf',
+] as const;
 
 type BadgeAllowedKey =
   | 'pointerEvents' | 'cursor' | 'display'
@@ -480,6 +493,16 @@ type DividerAllowedKey =
  
   | 'zIndex';
 
+type SheetAllowedKey =
+  | 'minHeight' | 'minWidth' | 'maxWidth'
+  | 'cursor' | 'display' | 'width' | 'height'
+  | 'margin' | 'marginBlock' | 'marginBlockEnd'
+  | 'marginBlockStart' | 'marginBottom' | 'marginEnd'
+  | 'marginHorizontal' | 'marginInline' | 'marginInlineEnd'
+  | 'marginInlineStart' | 'marginLeft' | 'marginRight'
+  | 'marginStart' | 'marginTop' | 'marginVertical'
+  | 'aspectRatio';
+
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
@@ -499,7 +522,8 @@ export const LAYOUT_KEY_TYPE_PINS: [
   Expect<Equal<keyof DividerLayoutStyle, DividerAllowedKey>>,
   Expect<Equal<keyof BadgeLayoutStyle, BadgeAllowedKey>>,
   Expect<Equal<keyof SkeletonLayoutStyle, SkeletonAllowedKey>>,
-] = [true, true, true, true, true, true, true, true, true, true];
+  Expect<Equal<keyof SheetLayoutStyle, SheetAllowedKey>>,
+] = [true, true, true, true, true, true, true, true, true, true, true];
 
 describe('layoutStyle omitted-key completeness', () => {
   it.each([
@@ -517,6 +541,7 @@ describe('layoutStyle omitted-key completeness', () => {
     ['Divider', DIVIDER_OMITTED_STYLE_KEYS, EXPECTED_DIVIDER_OMITTED_KEYS],
     ['Badge', BADGE_OMITTED_STYLE_KEYS, EXPECTED_BADGE_OMITTED_KEYS],
     ['Skeleton', SKELETON_OMITTED_STYLE_KEYS, EXPECTED_SKELETON_OMITTED_KEYS],
+    ['Sheet', SHEET_OMITTED_STYLE_KEYS, EXPECTED_SHEET_OMITTED_KEYS],
   ] as const)('%s omitted keys match the pinned list exactly', (_name, actual, expected) => {
     expect([...actual]).toEqual([...expected]);
     expect(new Set(actual).size).toBe(actual.length);
@@ -533,6 +558,7 @@ describe('layoutStyle omitted-key completeness', () => {
     ['Divider', DIVIDER_STYLE_CLAMP, EXPECTED_DIVIDER_OMITTED_KEYS],
     ['Badge', BADGE_STYLE_CLAMP, EXPECTED_BADGE_OMITTED_KEYS],
     ['Skeleton', SKELETON_STYLE_CLAMP, EXPECTED_SKELETON_OMITTED_KEYS],
+    ['Sheet', SHEET_STYLE_CLAMP, EXPECTED_SHEET_OMITTED_KEYS],
   ] as const)('%s runtime clamp resets every pinned key', (_name, clamp, expected) => {
     expect(Object.keys(clamp).sort()).toEqual([...expected].sort());
     expect(Object.values(clamp)).toEqual(expected.map(() => undefined));
@@ -541,6 +567,9 @@ describe('layoutStyle omitted-key completeness', () => {
   it('DS-6 aliases share their pinned lists by reference', () => {
     expect(CHIP_OMITTED_STYLE_KEYS).toBe(BUTTON_OMITTED_STYLE_KEYS);
     expect(EMPTY_STATE_OMITTED_STYLE_KEYS).toBe(STACK_OMITTED_STYLE_KEYS);
+    // Sheet has its own list (DS-7 review): placement keys Card
+    // allows must not leak onto a modal surface.
+    expect(SHEET_OMITTED_STYLE_KEYS).not.toBe(CARD_OMITTED_STYLE_KEYS);
   });
 });
 

@@ -18,3 +18,4 @@ Limits: Expert Pick generate buttons stay disabled until a filter is on.
 - Filter sliders: `Slider` (one thumb) and `RangeSlider` (min/max pair) compose the shared `CustomSlider` gesture core in `components/customSlider.tsx`; neither takes a mode flag (2026-12-31).
 - Set cards: `components/setCard.tsx` keeps the card body, the context menu and the reveal delegation; the source badge, pin marker and date live in `setCardHeader.tsx` (2026-12-31, #112).
 - Bulk review cards: `components/swipeCard.tsx` composes `useSwipeCardAnimation` (`swipeCardGesture.ts`, pan + collapse), `SwipeCardHeader` and `SwipeCardNumbers` (2026-12-31, #112).
+- Delete confirmation (`components/deleteConfirmSheet.tsx`) runs on the DS `Sheet` primitive (DS-7, #213) — first migrated modal shell; content and padding unchanged.

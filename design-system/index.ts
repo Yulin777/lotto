@@ -39,3 +39,5 @@ export { EmptyState } from './primitives/EmptyState';
 export type { EmptyStateProps } from './primitives/EmptyState';
 export { Skeleton } from './primitives/Skeleton';
 export type { SkeletonProps, SkeletonShape, SkeletonDimension } from './primitives/Skeleton';
+export { Sheet } from './primitives/Sheet';
+export type { SheetProps, SheetPlacement, SheetMaxHeight } from './primitives/Sheet';
