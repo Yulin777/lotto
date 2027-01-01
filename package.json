@@ -43,7 +43,8 @@
       "./jest.setupAfterEnv.js"
     ],
     "moduleNameMapper": {
-      "@react-native-async-storage/async-storage": "@react-native-async-storage/async-storage/jest/async-storage-mock"
+      "@react-native-async-storage/async-storage": "@react-native-async-storage/async-storage/jest/async-storage-mock",
+      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
@@ -73,7 +74,7 @@
     "expo-splash-screen": "~58.0.16",
     "expo-status-bar": "~58.0.6",
     "expo-web-browser": "~58.1.0",
-    "lucide-react-native": "^0.577.0",
+    "lucide-react-native": "^1.96.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
