@@ -17,9 +17,11 @@ function withQueryClient(ui: React.ReactElement) {
 
 
 // v14 renders host elements only, so the avatar's placeholder glyph (the lucide
-// User component) is the Svg it renders. It is the only glyph in this screen at
-// 19pt, which is what identifies it; and the web avatar is the only node
-// carrying referrerPolicy.
+// User component) is the Svg it renders. It is identified by its 19pt width,
+// which is a coupling to ProfileAvatar's `size={19}`: if that number changes this
+// query stops finding it, and the failure is a loud zero rather than a quiet
+// pass. Giving the placeholder its own testID would remove the coupling.
+// The web avatar is likewise the only node carrying referrerPolicy.
 const placeholderGlyphs = (root: { container: { queryAll: (p: (node: { type: string; props: Record<string, unknown> }) => boolean) => unknown[] } }) =>
   root.container.queryAll((node) => node.type === 'RNSVGSvgView' && node.props.width === 19);
 type WebAvatar = { props: { src?: string; style?: { borderRadius?: string } } };
