@@ -3,6 +3,7 @@ import { AccessibilityInfo, Modal, StyleSheet, Text, type ViewStyle } from 'reac
 import { ThemeProvider, darkColors, lightColors, type ThemeMode } from '../index';
 import { Sheet } from './Sheet';
 import * as SheetStories from './Sheet.stories';
+import { resetReduceMotionState } from './useReduceMotion';
 
 async function renderSheet(ui: React.ReactElement, mode: ThemeMode = 'light', direction: 'ltr' | 'rtl' = 'ltr') {
   return await render(
@@ -21,6 +22,8 @@ const sheet = (props: Partial<React.ComponentProps<typeof Sheet>> = {}) => (
 );
 
 describe('design-system Sheet', () => {
+  beforeEach(resetReduceMotionState);
+
   let removeSubscription: jest.Mock;
   let announce: jest.SpyInstance;
 
