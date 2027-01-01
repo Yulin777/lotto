@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { ThemeProvider, darkColors, lightColors, type ThemeMode } from '../index';
 import { SliderTrack } from './SliderTrack';
 
@@ -12,6 +12,10 @@ function renderTrack(ui: React.ReactElement, mode: ThemeMode = 'light', directio
 }
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
+const layout200 = { nativeEvent: { layout: { width: 200, height: 4, x: 0, y: 0 } } };
+const action = (name: 'increment' | 'decrement') => ({
+  nativeEvent: { actionName: name },
+});
 
 const baseProps = {
   value: 0.3,
@@ -27,16 +31,14 @@ describe('design-system SliderTrack', () => {
   it.each([
     { mode: 'light', colors: lightColors },
     { mode: 'dark', colors: darkColors },
-  ] as const)('readout, labels and track tokens in $mode', ({ mode, colors }) => {
-    const { getByText, getByLabelText, getByTestId } = renderTrack(
+  ] as const)('readout, labels and track/fill/thumb tokens in $mode', ({ mode, colors }) => {
+    const on = renderTrack(
       <SliderTrack {...baseProps} testID="track" minLabel="Cold" maxLabel="Hot" />,
       mode,
     );
-    expect(getByText('0.3')).toBeTruthy();
-    expect(getByText('Cold')).toBeTruthy();
-    expect(getByText('Hot')).toBeTruthy();
-    expect(getByLabelText('Hot / Cold value 0.3')).toBeTruthy();
-    const adjustable = getByLabelText('Hot / Cold slider, current value 0.3');
+    expect(on.getByText('0.3')).toBeTruthy();
+    expect(on.getByLabelText('Hot / Cold value 0.3')).toBeTruthy();
+    const adjustable = on.getByLabelText('Hot / Cold slider, current value 0.3');
     expect(adjustable.props.accessibilityRole).toBe('adjustable');
     expect(adjustable.props.accessibilityValue).toEqual({
       min: -1,
@@ -44,29 +46,131 @@ describe('design-system SliderTrack', () => {
       now: 0.3,
       text: '0.3',
     });
-    expect(flat(getByTestId('track')).direction).toBe('ltr');
-    expect(colors.primary).toBeTruthy();
+    expect(flat(on.getByTestId('track')).direction).toBe('ltr');
+    // Token pins (R1: fill primary -> danger survived a truthiness
+    // check). Thumb renders after track layout.
+    fireEvent(on.getByTestId('track-track'), 'layout', layout200);
+    expect(flat(on.getByTestId('track-track')).backgroundColor).toBe(colors.border);
+    expect(flat(on.getByTestId('track-fill')).backgroundColor).toBe(colors.primary);
+    const thumb = flat(on.getByTestId('track-thumb'));
+    expect(thumb.backgroundColor).toBe(colors.surface);
+    expect(thumb.borderColor).toBe(colors.primary);
+    expect((flat(on.getByText('0.3')) as TextStyle).color).toBe(colors.text);
+    expect((flat(on.getByText('Cold')) as TextStyle).color).toBe(colors.textSecondary);
+    expect((flat(on.getByText('Hot')) as TextStyle).color).toBe(colors.textSecondary);
+    on.unmount();
+
+    const off = renderTrack(
+      <SliderTrack {...baseProps} testID="track" disabled minLabel="Cold" maxLabel="Hot" />,
+      mode,
+    );
+    fireEvent(off.getByTestId('track-track'), 'layout', layout200);
+    expect(flat(off.getByTestId('track-track')).backgroundColor).toBe(colors.border);
+    expect(flat(off.getByTestId('track-fill')).backgroundColor).toBe(colors.textMuted);
+    const offThumb = flat(off.getByTestId('track-thumb'));
+    expect(offThumb.backgroundColor).toBe(colors.textMuted);
+    expect(offThumb.borderColor).toBe(colors.textMuted);
+    expect((flat(off.getByText('0.3')) as TextStyle).color).toBe(colors.textSecondary);
+    off.unmount();
   });
 
-  it('increment/decrement accessibility actions step and clamp', () => {
+  it('increment/decrement accessibility actions step and clamp at both ends', () => {
     const onValueChange = jest.fn();
     const { getByLabelText, rerender } = renderTrack(
       <SliderTrack {...baseProps} onValueChange={onValueChange} />,
     );
     const adjustable = getByLabelText('Hot / Cold slider, current value 0.3');
-    fireEvent(adjustable, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    fireEvent(adjustable, 'accessibilityAction', action('increment'));
     expect(onValueChange).toHaveBeenCalledWith(0.4);
-    fireEvent(adjustable, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    fireEvent(adjustable, 'accessibilityAction', action('decrement'));
     expect(onValueChange).toHaveBeenCalledWith(0.2);
     rerender(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
         <SliderTrack {...baseProps} value={1} onValueChange={onValueChange} />
       </ThemeProvider>,
     );
-    fireEvent(getByLabelText('Hot / Cold slider, current value 1.0'), 'accessibilityAction', {
-      nativeEvent: { actionName: 'increment' },
-    });
+    fireEvent(
+      getByLabelText('Hot / Cold slider, current value 1.0'),
+      'accessibilityAction',
+      action('increment'),
+    );
     expect(onValueChange).toHaveBeenLastCalledWith(1);
+    rerender(
+      <ThemeProvider mode="light" onModeChange={jest.fn()}>
+        <SliderTrack {...baseProps} value={-1} onValueChange={onValueChange} />
+      </ThemeProvider>,
+    );
+    fireEvent(
+      getByLabelText('Hot / Cold slider, current value -1.0'),
+      'accessibilityAction',
+      action('decrement'),
+    );
+    expect(onValueChange).toHaveBeenLastCalledWith(-1);
+  });
+
+  it('continuous slider (no step) adjusts by a tenth of the range', () => {
+    // Guru's sum RangeSlider is this case (50-200, no step): one
+    // accessibility increment is 15, not a fifth of the range (R1).
+    const onValueChange = jest.fn();
+    const { getByLabelText, rerender } = renderTrack(
+      <SliderTrack
+        value={100}
+        onValueChange={onValueChange}
+        min={50}
+        max={200}
+        accessibilityLabel={(v) => `Sum slider, current value ${v}`}
+        valueAccessibilityLabel={(v) => `Sum value ${v}`}
+      />,
+    );
+    fireEvent(
+      getByLabelText('Sum slider, current value 100.00'),
+      'accessibilityAction',
+      action('increment'),
+    );
+    expect(onValueChange).toHaveBeenLastCalledWith(115);
+    fireEvent(
+      getByLabelText('Sum slider, current value 100.00'),
+      'accessibilityAction',
+      action('decrement'),
+    );
+    expect(onValueChange).toHaveBeenLastCalledWith(85);
+    rerender(
+      <ThemeProvider mode="light" onModeChange={jest.fn()}>
+        <SliderTrack
+          value={50}
+          onValueChange={onValueChange}
+          min={50}
+          max={200}
+          accessibilityLabel={(v) => `Sum slider, current value ${v}`}
+          valueAccessibilityLabel={(v) => `Sum value ${v}`}
+        />
+      </ThemeProvider>,
+    );
+    fireEvent(
+      getByLabelText('Sum slider, current value 50.00'),
+      'accessibilityAction',
+      action('decrement'),
+    );
+    expect(onValueChange).toHaveBeenLastCalledWith(50);
+  });
+
+  it('out-of-range value clamps readout, name and accessibilityValue together', () => {
+    const { getByLabelText, getByText, rerender } = renderTrack(
+      <SliderTrack {...baseProps} value={5} />,
+    );
+    expect(getByText('1.0')).toBeTruthy();
+    expect(
+      getByLabelText('Hot / Cold slider, current value 1.0').props.accessibilityValue,
+    ).toEqual({ min: -1, max: 1, now: 1, text: '1.0' });
+    rerender(
+      <ThemeProvider mode="light" onModeChange={jest.fn()}>
+        <SliderTrack {...baseProps} value={-5} />
+      </ThemeProvider>,
+    );
+    expect(getByText('-1.0')).toBeTruthy();
+    expect(
+      getByLabelText('Hot / Cold slider, current value -1.0').props.accessibilityValue,
+    ).toEqual({ min: -1, max: 1, now: -1, text: '-1.0' });
   });
 
   it('disabled track ignores accessibility actions and reports state', () => {
@@ -78,7 +182,7 @@ describe('design-system SliderTrack', () => {
     );
     const adjustable = getByLabelText('Hot / Cold slider, current value 0.3');
     expect(adjustable.props.accessibilityState).toEqual({ disabled: true });
-    fireEvent(adjustable, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    fireEvent(adjustable, 'accessibilityAction', action('increment'));
     expect(onValueChange).not.toHaveBeenCalled();
   });
 });

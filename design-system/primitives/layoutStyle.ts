@@ -203,7 +203,6 @@ export const SHEET_OMITTED_STYLE_KEYS = [
   'zIndex', 'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf',
 ] as const satisfies readonly (keyof ViewStyle)[];
 
-
 // DS-8 rows/controls (#216): ListRow, SwitchRow, SegmentedControl and
 // the adopted Slider/RangeSlider containers share one list. Height is
 // owned (the >=44pt row/item floor and the slider track stack must not
@@ -260,12 +259,11 @@ export type EmptyStateLayoutStyle = StackLayoutStyle;
  * — that is a prop), display, cursor. No placement keys. */
 export type SheetLayoutStyle = Omit<ViewStyle, (typeof SHEET_OMITTED_STYLE_KEYS)[number]>;
 
-/** Layout escape hatch for Text: margins, flex, box dims. */
 /** Layout escape hatch for DS-8 rows/controls: margins, width, flex. */
 export type RowLayoutStyle = Omit<ViewStyle, (typeof ROW_OMITTED_STYLE_KEYS)[number]>;
 /** Layout escape hatch for Toggle: identical to IconButton's. */
 export type ToggleLayoutStyle = IconButtonLayoutStyle;
-
+/** Layout escape hatch for Text: margins, flex, box dims. */
 export type TextLayoutStyle = Omit<
   TextStyle,
   (typeof TEXT_OMITTED_STYLE_KEYS)[number]

@@ -92,6 +92,33 @@ describe('design-system ListRow', () => {
     expect(contrast(colors.text, colors.surfaceSecondary)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(SCHEMES)('pressed fill is surfaceSecondary in $mode; disabled does not fill', ({ mode, colors }) => {
+    const { UNSAFE_root, rerender } = renderRow(
+      <ListRow testID="row" label="What's new" onPress={jest.fn()} />,
+      mode,
+    );
+    // The Pressable host node carries the resolved style; the
+    // component node above it carries the style function (Button
+    // spec pattern). R1: pressed -> transparent survived unpinned.
+    const styleFnOf = () =>
+      UNSAFE_root.findAll((node) => typeof node.props?.style === 'function')[0].props
+        .style as (state: { pressed: boolean }) => ViewStyle;
+    expect(flat({ props: { style: styleFnOf()({ pressed: false }) } }).backgroundColor).toBe(
+      'transparent',
+    );
+    const pressed = flat({ props: { style: styleFnOf()({ pressed: true }) } });
+    expect(pressed.backgroundColor).toBe(colors.surfaceSecondary);
+    expect(contrast(colors.text, colors.surfaceSecondary)).toBeGreaterThanOrEqual(4.5);
+    rerender(
+      <ThemeProvider mode={mode} onModeChange={jest.fn()}>
+        <ListRow testID="row" label="What's new" disabled onPress={jest.fn()} />
+      </ThemeProvider>,
+    );
+    const disabledPressed = flat({ props: { style: styleFnOf()({ pressed: true }) } });
+    expect(disabledPressed.backgroundColor).toBe('transparent');
+    expect(disabledPressed.opacity).toBe(0.5);
+  });
+
   it('RTL direction injected; cast style cannot shrink or restyle the row', () => {
     const { getByTestId } = renderRow(
       <ListRow

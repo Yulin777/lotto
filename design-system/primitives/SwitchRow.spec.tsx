@@ -19,9 +19,19 @@ function renderRow(ui: React.ReactElement, mode: ThemeMode = 'light', direction:
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
 
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16) / 255);
+    const lin = rgb.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 describe('design-system SwitchRow', () => {
   it.each(SCHEMES)('RN Switch token styling in $mode', ({ mode, colors }) => {
-    const { UNSAFE_getByType, getByText } = renderRow(
+    const { UNSAFE_getByType, getByText, getByTestId } = renderRow(
       <SwitchRow
         testID="row"
         label="Notifications"
@@ -42,6 +52,20 @@ describe('design-system SwitchRow', () => {
     expect(sw.props.accessibilityRole).toBe('switch');
     expect(sw.props.accessibilityLabel).toBe('Toggle notifications');
     expect(sw.props.accessibilityState).toEqual({ checked: true, disabled: false });
+    expect(flat(getByTestId('row')).opacity).toBe(1);
+    // Boundary contrast, documented acceptance (see SwitchRow.tsx):
+    // off track `border` on `surface` — and thumb `surface` on that
+    // track, the same pair — is ~1.3:1, under the 3:1 non-text
+    // boundary guideline; profile-verbatim, pending Ivan's #216
+    // decision. On track `primary` on `surface` clears 3:1. Pinning
+    // the accepted values forces a deliberate spec update if the
+    // off token is ever strengthened.
+    expect(contrast(colors.border, colors.surface)).toBeCloseTo(
+      mode === 'light' ? 1.34 : 1.28,
+      2,
+    );
+    expect(contrast(colors.border, colors.surface)).toBeLessThan(3);
+    expect(contrast(colors.primary, colors.surface)).toBeGreaterThanOrEqual(3);
   });
 
   it('value change flows through onValueChange; label is the default name', () => {
@@ -57,7 +81,7 @@ describe('design-system SwitchRow', () => {
     expect(flat(getByTestId('row')).minHeight).toBeGreaterThanOrEqual(44);
   });
 
-  it('disabled state derived; RTL injected; cast style clamped', () => {
+  it('disabled dims the whole row; state derived; RTL injected; cast style clamped', () => {
     const { getByTestId } = renderRow(
       <SwitchRow
         testID="row"
@@ -79,7 +103,10 @@ describe('design-system SwitchRow', () => {
     expect(s.direction).toBe('rtl');
     expect(s.minHeight).toBe(44);
     expect(s.backgroundColor).toBeUndefined();
-    expect(s.opacity).toBe(1);
+    // Disabled dims label/description/leading too (DISABLED_OPACITY,
+    // as ListRow/Toggle/SegmentedControl); a cast opacity cannot
+    // un-dim it (R1).
+    expect(s.opacity).toBe(0.5);
   });
 
   it('empty accessible name throws in dev', () => {

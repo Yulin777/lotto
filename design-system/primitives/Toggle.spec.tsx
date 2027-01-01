@@ -17,6 +17,10 @@ function renderToggle(ui: React.ReactElement, mode: ThemeMode = 'light', directi
 }
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
+type Node = { props: { style?: unknown }; children: Node[] };
+// Composite + host duplication: track composite -> track host -> thumb.
+const thumbOf = (root: { children: unknown[] }) =>
+  flat(((root.children[0] as Node).children[0].children[0]) as Node);
 
 describe('design-system Toggle', () => {
   it.each(SCHEMES)('track/thumb tokens on and off in $mode', ({ mode, colors }) => {
@@ -27,6 +31,11 @@ describe('design-system Toggle', () => {
     expect(track.width).toBe(42);
     expect(track.height).toBe(24);
     expect(track.direction).toBe('ltr');
+    // Thumb token pin (R1: thumb -> danger survived track-only pins).
+    const thumb = thumbOf(on.getByTestId('t'));
+    expect(thumb.backgroundColor).toBe(colors.primaryText);
+    expect(thumb.width).toBe(18);
+    expect(thumb.height).toBe(18);
     on.unmount();
     const off = renderToggle(
       <Toggle testID="t" value={false} onToggle={jest.fn()} label="Pairs" />,
@@ -35,6 +44,7 @@ describe('design-system Toggle', () => {
     const offTrack = flat(off.getByTestId('t').children[0] as never);
     expect(offTrack.backgroundColor).toBe(colors.surfaceSecondary);
     expect(offTrack.borderColor).toBe(colors.border);
+    expect(thumbOf(off.getByTestId('t')).backgroundColor).toBe(colors.textMuted);
   });
 
   it('switch role/state derived from value; press flips; hitSlop reaches 44pt', () => {

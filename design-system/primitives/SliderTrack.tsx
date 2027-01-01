@@ -1,19 +1,13 @@
-// Gesture core for the adopted filter sliders (DS-8, #216). `Slider`
-// and `RangeSlider` compose it; this module owns the pan gesture, the
-// snapping and the value formatting. Adopted as-is from
-// features/sets/components/customSlider.tsx (#102/#140): API and
-// gesture behavior are unchanged, only the theme/i18n reads became
-// DS theme + injected label strings (the DS owns no i18n), and the
-// adjustable role gained accessibilityValue + increment/decrement
-// actions so a screen-reader user can actually adjust it.
+// Gesture core for the adopted filter sliders (DS-8, #216): Slider/
+// RangeSlider compose it; it owns the pan gesture, snapping and value
+// formatting. Adopted as-is from customSlider.tsx (#102/#140) — API
+// and gesture unchanged; theme/i18n reads became DS theme + injected
+// labels, and the adjustable role gained accessibilityValue +
+// increment/decrement actions so it can actually be adjusted.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useTheme } from '../theme/ThemeProvider';
 import { radius, spacing } from '../tokens';
 import { ROW_STYLE_CLAMP, type RowLayoutStyle } from './layoutStyle';
@@ -71,7 +65,9 @@ export function SliderTrack({
 }: SliderTrackProps) {
   const theme = useTheme();
   const [trackWidth, setTrackWidth] = useState(0);
-  const safeValue = Number.isFinite(value) ? value : min;
+  // Clamp at the source (snapWorklet without a step): an out-of-range
+  // prop must not put readout/name/now outside [min, max] (R1).
+  const safeValue = snapWorklet(value, min, max);
   const range = max - min;
   const percentage = range === 0 ? 0 : (safeValue - min) / range;
 
@@ -254,7 +250,9 @@ export function SliderTrack({
           accessibilityValue={{
             min,
             max,
-            now: safeValue,
+            // Live display value, as `text`/name — mid-drag the prop
+            // lags the thumb; clamped inside [min, max] (R1).
+            now: snapWorklet(displayValue, min, max),
             text: formatValue(displayValue, step),
           }}
           accessibilityState={{ disabled: disabled ?? false }}
@@ -265,6 +263,7 @@ export function SliderTrack({
           }}
         >
           <View
+            testID={testID ? `${testID}-track` : undefined}
             onLayout={(e) => {
               const w = e.nativeEvent.layout.width;
               trackWidthSV.value = w;
@@ -272,19 +271,18 @@ export function SliderTrack({
             }}
             style={themed.track}
           >
-            <Animated.View style={[themed.fill, fillStyle]} />
+            <Animated.View testID={testID ? `${testID}-fill` : undefined} style={[themed.fill, fillStyle]} />
           </View>
-          {trackWidth > 0 && <Animated.View style={[themed.thumb, thumbStyle]} />}
+          {trackWidth > 0 && (
+            <Animated.View testID={testID ? `${testID}-thumb` : undefined} style={[themed.thumb, thumbStyle]} />
+          )}
         </Animated.View>
       </GestureDetector>
     </View>
   );
 }
 
-function resolveLabel(
-  label: string | ((formattedValue: string) => string),
-  formattedValue: string,
-): string {
+function resolveLabel(label: string | ((v: string) => string), formattedValue: string): string {
   return typeof label === 'function' ? label(formattedValue) : label;
 }
 

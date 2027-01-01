@@ -1,5 +1,11 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  StyleSheet,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import { ThemeProvider, darkColors, icons, lightColors, type ThemeMode } from '../index';
 import { Icon } from './Icon';
 import { SegmentedControl } from './SegmentedControl';
@@ -22,6 +28,10 @@ function renderControl(
 }
 const flat = (n: { props: { style?: unknown } }) =>
   StyleSheet.flatten(n.props.style as ViewStyle) as ViewStyle;
+// The host node carries the resolved Animated value as a number.
+const indicatorX = (n: { props: { style?: unknown } }) =>
+  (flat(n).transform as { translateX: number }[])[0].translateX;
+const layout308 = { nativeEvent: { layout: { width: 308, height: 52, x: 0, y: 0 } } };
 
 function contrast(a: string, b: string): number {
   const lum = (hex: string) => {
@@ -51,6 +61,7 @@ describe('design-system SegmentedControl', () => {
   beforeEach(() => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   });
+  afterEach(() => jest.restoreAllMocks());
   // Flush the shared reduced-motion read so its settle lands in act.
   const flush = async () => {
     await act(async () => {});
@@ -103,19 +114,73 @@ describe('design-system SegmentedControl', () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
   });
 
-  it('indicator appears after layout, anchored at logical start; RTL direction injected', async () => {
-    const { getByTestId, queryByTestId } = renderControl(themeControl(jest.fn(), 'light'), 'dark', 'rtl');
+  it.each([
+    { direction: 'ltr', expectedX: 100 },
+    { direction: 'rtl', expectedX: -100 },
+  ] as const)(
+    'indicator anchored at logical start, translates toward logical end in $direction',
+    async ({ direction, expectedX }) => {
+      // Index 1 of 3 in a 308pt track: segmentWidth = (308 - 8) / 3
+      // = 100. RTL must translate -100 (toward the physical left,
+      // the logical end) — dropping the RTL sign slides it under
+      // the wrong item in HE/AR, the headline delta vs profile's
+      // forced LTR (R1 mutation survived without this pin).
+      const { getByTestId, queryByTestId } = renderControl(
+        themeControl(jest.fn(), 'light'),
+        'dark',
+        direction,
+      );
+      await flush();
+      expect(queryByTestId('seg-indicator')).toBeNull();
+      fireEvent(getByTestId('seg'), 'layout', layout308);
+      const indicator = getByTestId('seg-indicator');
+      const s = flat(indicator);
+      expect(s.start).toBe(4);
+      expect(s.width).toBe(100);
+      expect(indicatorX(indicator)).toBe(expectedX);
+      expect(s.backgroundColor).toBe(darkColors.surface);
+      expect(flat(getByTestId('seg')).direction).toBe(direction);
+    },
+  );
+
+  it('reduced motion on (or unknown) jumps the indicator; known-off animates', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+    let resolveRead: ((v: boolean) => void) | undefined;
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockImplementation(() => new Promise<boolean>((res) => { resolveRead = res; }));
+    const wrap = (value: string) => (
+      <ThemeProvider mode="light" onModeChange={jest.fn()}>
+        {themeControl(jest.fn(), value)}
+      </ThemeProvider>
+    );
+    const r = render(wrap('system'));
+    fireEvent(r.getByTestId('seg'), 'layout', layout308);
+    expect(indicatorX(r.getByTestId('seg-indicator'))).toBe(0);
+    // Unknown yet: a value change jumps, never animates, so a
+    // reduced-motion user cannot see motion before the read lands.
+    r.rerender(wrap('dark'));
+    expect(indicatorX(r.getByTestId('seg-indicator'))).toBe(200);
+    expect(timing).not.toHaveBeenCalled();
+    await act(async () => resolveRead?.(true));
+    r.rerender(wrap('light'));
+    expect(indicatorX(r.getByTestId('seg-indicator'))).toBe(100);
+    expect(timing).not.toHaveBeenCalled();
+    r.unmount();
+
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const off = render(wrap('system'));
     await flush();
-    expect(queryByTestId('seg-indicator')).toBeNull();
-    fireEvent(getByTestId('seg'), 'layout', {
-      nativeEvent: { layout: { width: 308, height: 52, x: 0, y: 0 } },
+    fireEvent(off.getByTestId('seg'), 'layout', layout308);
+    expect(timing).not.toHaveBeenCalled(); // first positioning never animates
+    off.rerender(wrap('dark'));
+    expect(timing).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls[0][1]).toEqual({
+      toValue: 200,
+      duration: 200, // motion.base
+      useNativeDriver: true,
     });
-    const indicator = getByTestId('seg-indicator');
-    const s = flat(indicator);
-    expect(s.start).toBe(4);
-    expect(s.width).toBe(100);
-    expect(s.backgroundColor).toBe(darkColors.surface);
-    expect(flat(getByTestId('seg')).direction).toBe('rtl');
+    off.unmount();
   });
 
   it('unknown value checks nothing and hides the indicator', async () => {

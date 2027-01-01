@@ -2,7 +2,11 @@ import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, Switch, View, type StyleProp } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { spacing } from '../tokens';
-import { MIN_TOUCH_TARGET, assertAccessibleName } from './buttonVariants';
+import {
+  DISABLED_OPACITY,
+  MIN_TOUCH_TARGET,
+  assertAccessibleName,
+} from './buttonVariants';
 import { ROW_STYLE_CLAMP, type RowLayoutStyle } from './layoutStyle';
 import { Text } from './Text';
 
@@ -37,9 +41,23 @@ export interface SwitchRowProps {
  * (switch role, checked/disabled state derived from props), so a
  * tap can never toggle twice through a nested pressable. The row
  * floor is 44pt; the native switch target is platform-sized.
+ * Disabled dims the whole row (`DISABLED_OPACITY`, as ListRow/
+ * Toggle/SegmentedControl), not just the native Switch.
  * For the compact filter toggle that ships with the sliders, see
  * Toggle — two switch visuals coexist until a migration unifies
  * them deliberately.
+ *
+ * Boundary contrast (WCAG 1.4.11): the off track `border` on a
+ * `surface` row (and the `surface` thumb on that track) is
+ * 1.34:1 light / 1.28:1 dark — well under 3:1; the on track
+ * `primary` is 5.31/3.44:1. These are profile's verbatim tokens,
+ * kept profile-verbatim on adoption rather than silently
+ * retokened in a new primitive (the Button-secondary precedent
+ * in buttonVariants.ts): the label + thumb position identify
+ * the control, and a stronger off token changes the shipped
+ * profile look. Accepted pending Ivan's decision on #216 —
+ * retoken here and in the spec's contrast pin if he prefers a
+ * >=3:1 off boundary over profile parity.
  */
 export function SwitchRow({
   label,
@@ -68,10 +86,10 @@ export function SwitchRow({
           paddingHorizontal: spacing.lg,
           paddingVertical: spacing.sm,
           direction: theme.direction,
-          opacity: 1,
+          opacity: disabled ? DISABLED_OPACITY : 1,
         },
       }),
-    [theme.direction],
+    [theme.direction, disabled],
   );
 
   return (
