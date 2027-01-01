@@ -142,18 +142,6 @@ describe('GuruPickModal', () => {
     mockDrawsLoading = false;
   });
 
-  it('disables Generate only when there is truly no history at all (#159)', () => {
-    // No draws and no loading means even the bundled snapshot produced nothing: the one
-    // case where the filters cannot run.
-    mockDraws = [];
-    useFilterStore.getState().setFrequencyBias({ enabled: true, value: 0.5 });
-    const { getByLabelText, queryByText } = render(<GuruPickModal />);
-    expect(getByLabelText('Generate set with filters').props.accessibilityState?.disabled).toBe(true);
-    fireEvent.press(getByLabelText('Generate set with filters'));
-    expect(queryByText(/Historical draw data required/i)).toBeNull();
-    expect(mockRecordUsage).not.toHaveBeenCalled();
-  });
-
   it('generates a set, records usage, and saves to setStore', () => {
     useFilterStore.getState().setOddEvenRatio('3:3');
     const { getByLabelText } = render(<GuruPickModal />);

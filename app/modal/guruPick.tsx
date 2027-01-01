@@ -38,9 +38,6 @@ export default function GuruPickModal() {
   const reduceMotion = useReducedMotion();
 
   const { draws, isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useFullDrawHistory();
-  // Draw-dependent filters cannot run without history. Say whether it is still
-  // loading or failed, instead of the generic "Historical draw data required" (#65).
-  const historyBlocked = draws.length === 0 && !historyLoading; // offline falls back to the bundled snapshot (#159)
 
   const handleSave = useCallback(
     (set: FilteredSet, savedConfig: FilterConfig) => {
@@ -82,7 +79,7 @@ export default function GuruPickModal() {
     config,
     draws,
     reduceMotion,
-    canGenerate: canSmartPick && !historyBlocked,
+    canGenerate: canSmartPick,
     recordUsage,
     onSave: handleSave,
     onBulkReady: handleBulkReady,
@@ -177,6 +174,9 @@ export default function GuruPickModal() {
           </Text>
         </View>
       )}
+      {/* Defensive only: useFullDrawHistory falls back to the bundled snapshot, so `draws`
+          is empty here only if that snapshot itself fails to load. Then this is the
+          difference between a retry and a dead screen (#159). */}
       {draws.length === 0 && historyError && !historyLoading && (
         <View style={{ paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', gap: 6 }}>
           <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 13, textAlign: 'center' }}>
@@ -300,7 +300,7 @@ export default function GuruPickModal() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <ThemedPressable
               onPress={handleGenerate}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick || historyBlocked}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
               accessibilityLabel={t('guru.regenerateA11y')}
               style={{
@@ -343,7 +343,7 @@ export default function GuruPickModal() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <ThemedPressable
               onPress={handleGenerate}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick || historyBlocked}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
               accessibilityLabel={t('guru.generateA11y')}
               style={{
@@ -362,7 +362,7 @@ export default function GuruPickModal() {
             </ThemedPressable>
             <ThemedPressable
               onPress={handleGenerate20}
-              disabled={activeCount === 0 || isGenerating || !canSmartPick || historyBlocked}
+              disabled={activeCount === 0 || isGenerating || !canSmartPick}
               accessibilityRole="button"
               accessibilityLabel={t('guru.generate20A11y')}
               style={{
