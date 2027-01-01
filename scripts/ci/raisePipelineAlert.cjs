@@ -6,7 +6,15 @@
 // workflow's own GITHUB_TOKEN, so no new account or webhook is involved.
 const { readFileSync } = require('node:fs');
 
-const LABEL = 'pipeline-alert';
+// One script, two scheduled checks. The label, the title and the opening line come
+// from the environment so a freshness failure does not comment on the draw-night
+// issue: each check keeps its own thread. The defaults are the pipeline's, so the
+// callers that set nothing behave exactly as before (#99, #182 review).
+const LABEL = process.env.ALERT_LABEL ?? 'pipeline-alert';
+const TITLE = process.env.ALERT_TITLE ?? 'Draw-night pipeline failed';
+const INTRO =
+  process.env.ALERT_INTRO ?? 'The draw-night pipeline check failed';
+const LABEL_DESCRIPTION = process.env.ALERT_LABEL_DESCRIPTION ?? 'A draw-night pipeline check failed';
 
 /**
  * The last lines of the check's output: the problems it printed, not the whole log.
@@ -40,8 +48,8 @@ function readSummary() {
 }
 
 /** The issue title carries the date so a new one per breakage stays readable. */
-function issueTitle(date) {
-  return `Draw-night pipeline failed (${date})`;
+function issueTitle(date, prefix = TITLE) {
+  return `${prefix} (${date})`;
 }
 
 /**
@@ -61,7 +69,7 @@ function planAlert(openIssues) {
 
 function issueBody({ summary, runUrl, date }) {
   const lines = [
-    `The draw-night pipeline check failed on ${date}.`,
+    `${INTRO} on ${date}.`,
     '',
     '```',
     summary.trim() || 'The check failed without a message.',
@@ -69,9 +77,12 @@ function issueBody({ summary, runUrl, date }) {
     '',
     runUrl ? `Run: ${runUrl}` : null,
     '',
-    'The check reads the outcome of the last draw: matches computed, analytics recomputed,',
-    'notification run recorded, and no failed pg_net sends since the close. The recorded rows',
-    'are in `pipeline_health`; `docs/runbook.md` has the apply checklist.',
+    process.env.ALERT_DETAIL ??
+      [
+        'The check reads the outcome of the last draw: matches computed, analytics recomputed,',
+        'notification run recorded, and no failed pg_net sends since the close. The recorded rows',
+        'are in `pipeline_health`; `docs/runbook.md` has the apply checklist.',
+      ].join('\n'),
     '',
     'Close this issue once the cause is fixed. The next failure comments here instead of',
     'opening another issue.',
@@ -111,7 +122,7 @@ async function ensureLabel(repo) {
   if (res.status !== 404) throw new Error(`GitHub API label lookup returned HTTP ${res.status}`);
   await github(`/repos/${repo}/labels`, {
     method: 'POST',
-    body: JSON.stringify({ name: LABEL, color: 'b60205', description: 'A draw-night pipeline check failed' }),
+    body: JSON.stringify({ name: LABEL, color: 'b60205', description: LABEL_DESCRIPTION }),
   });
 }
 
