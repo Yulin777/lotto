@@ -14,6 +14,7 @@ import { ResultsDropCard } from './components/resultsDropCard';
 import { ResultsLoadingBar } from './components/resultsLoadingBar';
 import { PulsingPlaceholder } from './components/pulsingPlaceholder';
 import { PrizeTierTable } from './components/prizeTierTable';
+import { SystematicTicketsCard } from './components/systematicTicketsCard';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
@@ -184,7 +185,14 @@ export function ResultsScreen() {
               progressBackgroundColor={colors.surface}
             />
           )}
-          ListFooterComponent={!isLoading ? <PrizeTierTable drawNumber={latestDraw?.drawNumber ?? null} /> : undefined}
+          ListFooterComponent={
+            !isLoading ? (
+              <View>
+                <PrizeTierTable drawNumber={latestDraw?.drawNumber ?? null} />
+                <SystematicTicketsCard drawNumber={latestDraw?.drawNumber ?? null} />
+              </View>
+            ) : undefined
+          }
           contentContainerStyle={{ paddingTop: 12, paddingBottom: 28 }}
         />
       </View>
