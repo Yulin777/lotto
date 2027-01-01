@@ -233,6 +233,32 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['draw_prizes']['Insert']>;
         Relationships: [];
       };
+      match_jobs: {
+        Row: {
+          draw_number: number;
+          batch_index: number;
+          notify: boolean;
+          status: string;
+          attempts: number;
+          last_error: string | null;
+          claimed_at: string | null;
+          finished_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          draw_number: number;
+          batch_index: number;
+          notify?: boolean;
+          status?: string;
+          attempts?: number;
+          last_error?: string | null;
+          claimed_at?: string | null;
+          finished_at?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['match_jobs']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
