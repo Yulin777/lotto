@@ -57,6 +57,7 @@ describe('supabase/config.toml', () => {
       'sendNotifications',
       'computeMatches',
       'seedHistoricalDraws',
+      'ingestDrawPrizes',
     ]) {
       expect({ name, verify_jwt: settings[name] }).toEqual({ name, verify_jwt: false });
     }

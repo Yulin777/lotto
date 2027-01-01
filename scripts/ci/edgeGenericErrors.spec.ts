@@ -47,6 +47,7 @@ describe('Edge Functions return generic error reasons (#44)', () => {
       'computeMatches',
       'deleteAccount',
       'fetchDrawResults',
+      'ingestDrawPrizes',
       'precomputeAnalytics',
       'seedHistoricalDraws',
       'sendNotifications',

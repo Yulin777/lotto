@@ -1,0 +1,88 @@
+{
+  "winNumbers": [
+    11,
+    21,
+    23,
+    24,
+    27,
+    37
+  ],
+  "_id": 3744,
+  "url": "https://www.pais.co.il/lotto/currentlotto.aspx?lotteryId=3744",
+  "date": "2024-10-22T12:00:00.000Z",
+  "strongNumber": 5,
+  "firstPrizeReg": 8000000,
+  "firstPrizeDouble": 16000000,
+  "secondPrizeReg": 2250000,
+  "secondPrizeDouble": 4500000,
+  "sumGivenPrizes": 8395492,
+  "winTableReg": {
+    "sixPlus": {
+      "winners": 0,
+      "sumPrize": 0
+    },
+    "six": {
+      "winners": 0,
+      "sumPrize": 0
+    },
+    "fivePlus": {
+      "winners": 13,
+      "sumPrize": 5945
+    },
+    "five": {
+      "winners": 105,
+      "sumPrize": 711
+    },
+    "fourPlus": {
+      "winners": 840,
+      "sumPrize": 150
+    },
+    "four": {
+      "winners": 4517,
+      "sumPrize": 52
+    },
+    "threePlus": {
+      "winners": 10848,
+      "sumPrize": 36
+    },
+    "three": {
+      "winners": 59610,
+      "sumPrize": 10
+    }
+  },
+  "winTableDouble": {
+    "sixPlus": {
+      "winners": 0,
+      "sumPrize": 0
+    },
+    "six": {
+      "winners": 1,
+      "sumPrize": 4500000
+    },
+    "fivePlus": {
+      "winners": 12,
+      "sumPrize": 11890
+    },
+    "five": {
+      "winners": 85,
+      "sumPrize": 1422
+    },
+    "fourPlus": {
+      "winners": 454,
+      "sumPrize": 300
+    },
+    "four": {
+      "winners": 2771,
+      "sumPrize": 104
+    },
+    "threePlus": {
+      "winners": 6613,
+      "sumPrize": 72
+    },
+    "three": {
+      "winners": 36718,
+      "sumPrize": 20
+    }
+  },
+  "__v": 0
+}

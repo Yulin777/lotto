@@ -211,12 +211,39 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['next_draw']['Insert']>;
         Relationships: [];
       };
+      draw_prizes: {
+        Row: {
+          draw_number: number;
+          game: string;
+          tier: string;
+          winners: number;
+          prize_per_winner: number;
+          source: string;
+          created_at: string;
+        };
+        Insert: {
+          draw_number: number;
+          game: string;
+          tier: string;
+          winners: number;
+          prize_per_winner: number;
+          source: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['draw_prizes']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
       increment_smart_picks: {
         Args: Record<string, never>;
         Returns: number;
+      };
+      // Typical prize per tier over recent draws (#166); one row per (game, tier).
+      lotto_prize_stats: {
+        Args: Record<string, never>;
+        Returns: { game: string; tier: string; draws_with_winners: number; median_prize: number }[];
       };
       smart_picks_used: {
         Args: Record<string, never>;
