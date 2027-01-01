@@ -26,3 +26,20 @@ export function checkSignInFreshness(
   if (nowSeconds - signedInAt > maxAgeSeconds) return { fresh: false, reason: 'stale', signedInAt };
   return { fresh: true, signedInAt };
 }
+
+/**
+ * Whether the recent-sign-in rule applies to this user at all.
+ *
+ * An anonymous session has no sign-in to repeat: there is no password, no
+ * provider, nothing to re-authenticate with, and Supabase may leave its
+ * `last_sign_in_at` null. Refusing those users would leave them with an account
+ * they can never delete (#46 review). The rule is for real identities.
+ *
+ * The accepted cost: an anonymous session has no freshness check at all, so a
+ * stolen one can delete the account and its sets. That is the trade - there is
+ * nothing to re-authenticate an anonymous user with - and it is recorded here so
+ * nobody reads the exemption as an oversight (#46 review).
+ */
+export function freshnessAppliesTo(user: { is_anonymous?: boolean | null }): boolean {
+  return user.is_anonymous !== true;
+}

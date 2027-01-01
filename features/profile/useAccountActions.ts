@@ -7,7 +7,8 @@ import { useFilterStore } from '@/features/sets/filterStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { unregisterPushNotifications } from '@/features/notifications';
+import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
+import { router } from 'expo-router';
 import { refusalReason } from './functionRefusal';
 
 /**
@@ -56,10 +57,30 @@ export function useAccountActions() {
         method: 'POST',
       });
       if (error) {
-        // A session open too long is refused (#46); say what to do about it
-        // instead of a generic failure.
+        // A session open too long is refused (#46). Say what to do about it, and
+        // make it doable: sign out and go to the sign-in screen, which records a
+        // new sign-in the server will accept (#46 review).
         if ((await refusalReason(error)) === 'Fresh sign-in required') {
-          showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'));
+          // The token was removed above to stop alerts even if the function failed
+          // partway. The account is still here, so put it back (#46 review).
+          if (tokenRemoved) {
+            const restored = await registerForPushNotifications().catch(() => undefined);
+            // Best effort, and now visibly so: permission can have been revoked, or
+            // the save can fail inside the service. Say it rather than implying the
+            // token is back (#46 review).
+            if (!restored?.granted) {
+              console.warn('[profile] The push token could not be restored; alerts stay off until the toggle is used.');
+            }
+          }
+          showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+              text: t('profile.deleteAccountFreshSignInAction'),
+              onPress: () => {
+                void signInAgain();
+              },
+            },
+          ]);
           return;
         }
         throw error;
@@ -81,6 +102,30 @@ export function useAccountActions() {
       deleteInFlight.current = false;
       setIsDeletingAccount(false);
     }
+  };
+
+  /**
+   * The re-authentication the refusal asks for: drop the current session and send
+   * the user to the sign-in screen, so the next attempt carries a fresh sign-in.
+   */
+  const signInAgain = async () => {
+    // The same teardown as signOut (#46 review). The token row names the account
+    // that was about to be deleted, and this device must not carry that account's
+    // sets and filters into whoever signs in next - on a shared device that would
+    // be a different person. Nothing is lost for the same user: the sets live on
+    // the server and come back with the next sync.
+    await unregisterPushNotifications().catch(() => undefined);
+
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      // Offline, or the server could not be reached. Drop the local session anyway,
+      // which is what the normal sign-out does, so the sign-in screen does not find
+      // a signed-in user and take the other branch (#46 review).
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    }
+
+    await clearLocalUserData();
+    router.replace('/modal/signIn');
   };
 
   /** Step 1 explains what is deleted, step 2 is the final confirmation. */

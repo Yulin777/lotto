@@ -1,4 +1,4 @@
-import { checkSignInFreshness } from './freshSession';
+import { checkSignInFreshness, freshnessAppliesTo } from './freshSession';
 
 const NOW = 1_800_000_000;
 const iso = (secondsAgo: number) => new Date((NOW - secondsAgo) * 1000).toISOString();
@@ -36,5 +36,16 @@ describe('fresh sign-in check for account deletion (#46)', () => {
 
   it('honours a shorter window when one is passed', () => {
     expect(checkSignInFreshness(iso(90), NOW, 60).fresh).toBe(false);
+  });
+});
+
+describe('freshnessAppliesTo (#46 review)', () => {
+  it('applies the rule to a real account', () => {
+    expect(freshnessAppliesTo({ is_anonymous: false })).toBe(true);
+    expect(freshnessAppliesTo({})).toBe(true);
+  });
+
+  it('does not apply it to an anonymous session, which has no sign-in to repeat', () => {
+    expect(freshnessAppliesTo({ is_anonymous: true })).toBe(false);
   });
 });

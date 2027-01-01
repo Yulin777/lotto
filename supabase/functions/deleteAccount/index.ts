@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { checkSignInFreshness } from '../_shared/freshSession.ts';
+import { checkSignInFreshness, freshnessAppliesTo } from '../_shared/freshSession.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -49,9 +49,13 @@ Deno.serve(async (req) => {
     // holding it is the owner: deletion is irreversible, so ask for a recent
     // sign-in (#46). This is the sign-in timestamp, not the token's `iat`,
     // which every refresh renews.
-    const freshness = checkSignInFreshness(user.last_sign_in_at, Math.floor(Date.now() / 1000));
-    if (!freshness.fresh) {
-      return jsonResponse({ error: true, reason: 'Fresh sign-in required' }, 401);
+    // An anonymous session has no sign-in to repeat, so the rule does not apply
+    // to it; without that, those users could never delete their account (#46 review).
+    if (freshnessAppliesTo(user)) {
+      const freshness = checkSignInFreshness(user.last_sign_in_at, Math.floor(Date.now() / 1000));
+      if (!freshness.fresh) {
+        return jsonResponse({ error: true, reason: 'Fresh sign-in required' }, 401);
+      }
     }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
