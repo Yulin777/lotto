@@ -6,6 +6,14 @@ on:
   pull_request:
     branches: [main]
 
+# A PR that gets two pushes in five minutes used to leave the first run burning a
+# runner to the end and then reporting on a commit nobody is looking at. Cancel the
+# superseded run instead. Pushes to main are never cancelled: each one is a merge
+# that deserves its own verdict.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   checks:
     runs-on: ubuntu-latest

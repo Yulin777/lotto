@@ -8,7 +8,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: process.env.CI ? 2 : undefined,
+  // The Playwright image on a GitHub runner has 4 cores. At 2 workers the suite sat
+  // on a core and a half for most of its run; 4 uses the runner and halves the wall
+  // clock. Retries stay at 0, so a real flake still shows up as a failure rather than
+  // being retried away.
+  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   timeout: 60_000,
   expect: {
