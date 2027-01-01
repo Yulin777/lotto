@@ -178,6 +178,52 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('rejects variable-indirection require/import in app and .rnstorybook code (review round 2)', () => {
+    const v = findViolations([
+      file(
+        'app/storybook.tsx',
+        "const p = '../design-system/primitives/Button';\nconst m = require(p);",
+      ),
+      file('features/profile/thing.ts', 'const m = await import(p);'),
+      file('.rnstorybook/evil.tsx', 'const m = require(p);'),
+      file('lib/thing.ts', "const m = require('../' + p);"),
+      file('components/thing.tsx', 'const m = require(`../${p}`);'),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+    ]);
+  });
+
+  it('allows plain-literal require/import in app code and mentions inside literals/comments', () => {
+    const v = findViolations([
+      file('app/_layout.tsx', "const font = require('../assets/fonts/SpaceMono-Regular.ttf');"),
+      file('features/profile/thing.ts', "const m = await import('./lazy');"),
+      file('features/profile/thing2.ts', 'const m = await import(`./lazy`);'),
+      file(
+        'app/docs.tsx',
+        'const a = "require(p)";\n// import(p)\nconst b = `require(p)`;\nvoid a;\nvoid b;',
+      ),
+      // Spec files are exempt from the plain-literal rule (they
+      // cannot ship); their literal deep imports stay banned above.
+      file('features/profile/thing.spec.tsx', 'const m = require(p);'),
+    ]);
+    expect(v).toEqual([]);
+  });
+
+  it('does not treat an import written inside a string as an import', () => {
+    const v = findViolations([
+      file(
+        'app/docs.tsx',
+        'const a = "import { Button } from \'../design-system/primitives/Button\'";\nvoid a;',
+      ),
+    ]);
+    expect(v).toEqual([]);
+  });
+
   it('collectFiles does not exempt nested dirs with exempt basenames', () => {
     // findViolations alone cannot catch a walk() skip; build a temp tree.
     // eslint-disable-next-line @typescript-eslint/no-require-imports

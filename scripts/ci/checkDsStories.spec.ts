@@ -2,10 +2,12 @@
  * Positive controls for the stories-in-definition-of-done gate
  * (DS-4, #212): every rule is proven against a fixture that must
  * fail, plus the real tree must pass. A guard that cannot fail is
- * not a guard. The evasion fixtures are the review-round-1
- * reproductions against PR #239 (fake/mislabeled stories, comment
- * title/registration, import without MODULES/EXPECTED, invisible
- * primitives) — each one passed the first substring-based gate.
+ * not a guard. The evasion fixtures are the review-round-1 and
+ * round-2 reproductions against PR #239 (fake/mislabeled stories,
+ * comment title/registration, import without MODULES/EXPECTED,
+ * invisible primitives, registration/helper-import/exports faked
+ * inside string/template literals, empty or wrong-primitive
+ * renders) — each one passed an earlier version of the gate.
  */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { findViolations, collectFiles } = require('./checkDsStories.cjs');
@@ -22,7 +24,7 @@ const storiesFor = (name = 'Chip', exports = STORY_NAMES) => `
 import { story } from '../stories/storyDecorator';
 import { ${name} } from './${name}';
 export default { title: 'Primitives/${name}', component: ${name} };
-const AllVariants = () => null;
+const AllVariants = () => <${name} />;
 ${exports
   .map((storyName) => {
     const args = storyName.includes('DarkRtl')
@@ -306,5 +308,143 @@ export type ChipTone = 'a' | 'b';`,
       spec(GOOD_SPEC),
     ];
     expect(rules(files)).toEqual(['primitive-export-mismatch']);
+  });
+});
+
+describe('checkDsStories review-round-2 evasions', () => {
+  it('rejects registration that only exists in a template literal', () => {
+    const body = `const fake = \`${GOOD_SPEC}\`;
+const MODULES = [];
+const EXPECTED = {};
+void fake;`;
+    expect(rules([primitive(), stories(GOOD_STORIES), spec(body)])).toEqual([
+      'missing-render-smoke-registration',
+    ]);
+  });
+
+  it('rejects a helper import that only exists in a string, with a local fake story', () => {
+    const body = GOOD_STORIES.replace(
+      "import { story } from '../stories/storyDecorator';",
+      `const x = "import { story } from '../stories/storyDecorator'";
+const story = (render: unknown) => ({ render, decorators: [(S: unknown) => S] });
+void x;`,
+    );
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([
+      'missing-story-helper-import',
+    ]);
+  });
+
+  it('rejects dark/RTL exports that only exist in a template literal', () => {
+    const body = GOOD_STORIES.replace(
+      "export const VariantsDark = story(AllVariants, 'dark');\n" +
+        "export const VariantsDarkRtl = story(AllVariants, 'dark', 'rtl');",
+      'const fake = `\n' +
+        "export const VariantsDark = story(AllVariants, 'dark');\n" +
+        "export const VariantsDarkRtl = story(AllVariants, 'dark', 'rtl');\n" +
+        '`;\nvoid fake;',
+    );
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([
+      'too-few-stories',
+      'missing-dark-story',
+      'missing-rtl-story',
+      'expected-stories-mismatch',
+    ]);
+  });
+
+  it('rejects a CSF title that only exists in a string', () => {
+    const body = GOOD_STORIES.replace(
+      "export default { title: 'Primitives/Chip', component: Chip };",
+      `const fake = "export default { title: 'Primitives/Chip', component: Chip }";
+void fake;
+export default { component: Chip };`,
+    );
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual(['missing-csf-title']);
+  });
+
+  it('rejects a primitive export that only exists in a template literal', () => {
+    const files = [
+      file(
+        'design-system/primitives/Chip.tsx',
+        'const fake = `\nexport function Chip() { return null; }\n`;\nvoid fake;\nexport function Other() { return null; }',
+      ),
+      stories(GOOD_STORIES),
+      spec(GOOD_SPEC),
+    ];
+    expect(rules(files)).toEqual(['primitive-export-mismatch']);
+  });
+
+  it('accepts a helper .ts that merely mentions a component export in a string', () => {
+    const files = [
+      ...good(),
+      file(
+        'design-system/primitives/badge.ts',
+        'export const BADGE_DOC = "export function Badge() { return null; }";',
+      ),
+    ];
+    expect(findViolations(files)).toEqual([]);
+  });
+
+  it('rejects stories that never render the primitive', () => {
+    const body = GOOD_STORIES.replace('const AllVariants = () => <Chip />;', 'const AllVariants = () => null;');
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([
+      'primitive-not-rendered',
+    ]);
+  });
+
+  it('rejects a primitive mention that only exists in a string', () => {
+    const body = GOOD_STORIES.replace(
+      'const AllVariants = () => <Chip />;',
+      'const AllVariants = () => null;\nconst doc = "<Chip />";\nvoid doc;',
+    );
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([
+      'primitive-not-rendered',
+    ]);
+  });
+
+  it('accepts createElement(Name) as rendering the primitive', () => {
+    const body = GOOD_STORIES.replace(
+      'const AllVariants = () => <Chip />;',
+      'const AllVariants = () => createElement(Chip);',
+    );
+    expect(findViolations([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([]);
+  });
+
+  it('rejects meta component aliased from another primitive', () => {
+    const body = GOOD_STORIES.replace(
+      "import { Chip } from './Chip';",
+      "import { Button as Chip } from './Button';",
+    );
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([
+      'primitive-import-mismatch',
+    ]);
+  });
+
+  it('rejects meta component imported from a non-sibling module', () => {
+    const body = GOOD_STORIES.replace(
+      "import { Chip } from './Chip';",
+      "import { Chip } from './Other';",
+    );
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([
+      'primitive-import-mismatch',
+    ]);
+  });
+
+  it('rejects an EXPECTED pin of 1 (decorator canvas alone, empty render)', () => {
+    const body = GOOD_SPEC.replaceAll(': 3', ': 1');
+    expect(rules([primitive(), stories(GOOD_STORIES), spec(body)])).toEqual([
+      'expected-stories-mismatch',
+    ]);
+  });
+
+  it('rejects a render argument that is only a string containing an arrow', () => {
+    const body = GOOD_STORIES.replace(
+      'export const Variants = story(AllVariants);',
+      "export const Variants = story('=>');",
+    );
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([
+      'invalid-story-render',
+      'too-few-stories',
+      'expected-stories-mismatch',
+    ]);
   });
 });

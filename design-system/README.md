@@ -21,6 +21,9 @@ In-app first (#85), extract later (#93). Decision record:
 - Enforcement: ESLint `no-restricted-imports` in `eslint.rtl.config.js`
   (the `npm run lint` gate) plus `scripts/ci/checkDsBoundary.cjs`, whose
   spec ships positive-control fixtures proving the guard can fail.
+  The checker also bans computed `require()`/`import()` specifiers
+  in non-spec code (variable/concatenation/template substitution),
+  which would otherwise evade the deep-import ban by indirection.
 - `lib/theme.ts` is a transition shim re-exporting DS tokens/theme for
   unmigrated screens. It shrinks as screens migrate and is deleted in DS-9.
 
@@ -187,6 +190,11 @@ CI via its Jest spec): discovery under `primitives/` is closed
 (flat, PascalCase; anything else fails instead of hiding), every
 primitive needs a sibling `*.stories.tsx` whose exports are real
 `story(...)` calls with literal dark/RTL arguments matching their
-names and a `Primitives/<Name>` CSF title, and registration is
-verified against the render-smoke spec's imports, `MODULES` and
-`EXPECTED` pins in both directions.
+names, a `Primitives/<Name>` CSF title whose component is the
+named sibling import, and JSX/`createElement` rendering the
+primitive itself; registration is verified against the
+render-smoke spec's imports, `MODULES` and `EXPECTED` pins in
+both directions (pins of 1 — decorator canvas alone — fail).
+Structural matching runs on a view with comments and
+string/template literal contents blanked, so fakes written
+inside literals register nothing.
