@@ -87,11 +87,15 @@ function findViolations(files) {
   return violations;
 }
 
-function walk(dir, out = []) {
+function walk(dir, out = [], isRoot = true) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (!EXEMPT_DIRS.has(name) && !name.startsWith('.')) walk(full, out);
+      // Exemptions apply at repo root only: a nested design-system/docs/ or
+      // features/scripts/ must not inherit the top-level exemption.
+      if (isRoot && (EXEMPT_DIRS.has(name) || name.startsWith('.'))) continue;
+      if (name === 'node_modules') continue;
+      walk(full, out, false);
     } else if (/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)) out.push(full);
   }
   return out;

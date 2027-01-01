@@ -99,6 +99,38 @@ describe('checkDsBoundary', () => {
     ]);
   });
 
+  it('collectFiles does not exempt nested dirs with exempt basenames', () => {
+    // findViolations alone cannot catch a walk() skip; build a temp tree.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('node:fs');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const os = require('node:os');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const path = require('node:path');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-boundary-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'design-system', 'docs'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmp, 'design-system', 'docs', 'evil.ts'),
+        "import { x } from '../../../lib/i18n';",
+      );
+      fs.mkdirSync(path.join(tmp, 'features', 'scripts'), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmp, 'features', 'scripts', 'evil.ts'),
+        "import { spacing } from '../../design-system/tokens/scales';",
+      );
+      fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'scripts', 'fixture.ts'), "import { spacing } from '@/design-system/tokens/scales';");
+      const v = findViolations(collectFiles(tmp));
+      expect(v.map((x: { path: string }) => x.path).sort()).toEqual([
+        'design-system/docs/evil.ts',
+        'features/scripts/evil.ts',
+      ]);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('real tree is clean', () => {
     expect(findViolations(collectFiles())).toEqual([]);
   });
