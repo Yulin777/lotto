@@ -43,7 +43,8 @@
       "./jest.setupAfterEnv.js"
     ],
     "moduleNameMapper": {
-      "@react-native-async-storage/async-storage": "@react-native-async-storage/async-storage/jest/async-storage-mock"
+      "@react-native-async-storage/async-storage": "@react-native-async-storage/async-storage/jest/async-storage-mock",
+      "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
