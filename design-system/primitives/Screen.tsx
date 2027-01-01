@@ -53,7 +53,8 @@ const EDGE_MAP: Record<ScreenEdge, Edge> = {
  * Requires an ancestor `SafeAreaProvider` (app root; DS-4's catalog
  * decorator must provide one from outside design-system/ — the
  * boundary bars the stories decorator from importing safe-area).
- * Without it insets read zero. `keyboardAvoiding` uses iOS `padding`
+ * Without it, inset behavior is platform/library-defined — do not
+ * rely on it. `keyboardAvoiding` uses iOS `padding`
  * behavior; on Android it is a no-op wrapper (the platform resizes
  * the window itself) — pinned in Screen.spec.
  *

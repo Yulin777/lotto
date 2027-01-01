@@ -31,5 +31,19 @@ const Paddings = () => (
     <Card padding="xl"><Text>padding=xl</Text></Card>
   </>
 );
+const Emphasis = () => (
+  <>
+    <Card borderTone="strong">
+      <Text variant="heading">borderTone=strong</Text>
+      <Text tone="secondary">Pinned/emphasis shells (borderStrong).</Text>
+    </Card>
+    <Card clip padding="none">
+      <Text>clip: children clipped to radius (swipe shells)</Text>
+    </Card>
+  </>
+);
+export const BorderToneClip = story(Emphasis);
+export const BorderToneClipDarkRtl = story(Emphasis, 'dark', 'rtl');
+
 export const PaddingScale = story(Paddings);
 export const PaddingScaleDarkRtl = story(Paddings, 'dark', 'rtl');

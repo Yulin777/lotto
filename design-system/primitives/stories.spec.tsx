@@ -93,7 +93,7 @@ const EXPECTED: Record<string, Record<string, number>> = {
     DirectionalRtl: 6,
     DirectionalDarkRtl: 6,
   },
-  Card: { AllVariants: 7, AllVariantsDark: 7, AllVariantsDarkRtl: 7, PaddingScale: 10, PaddingScaleDarkRtl: 10 },
+  Card: { AllVariants: 7, AllVariantsDark: 7, AllVariantsDarkRtl: 7, BorderToneClip: 6, BorderToneClipDarkRtl: 6, PaddingScale: 10, PaddingScaleDarkRtl: 10 },
   Stack: { GapScale: 23, GapScaleDark: 23, GapScaleRtl: 23, GapScaleDarkRtl: 23, AlignJustify: 63, AlignJustifyDarkRtl: 63 },
   Divider: { Orientations: 13, OrientationsDark: 13, OrientationsDarkRtl: 13 },
   SectionLabel: { WithAction: 13, WithActionDark: 13, WithActionRtl: 13, WithActionDarkRtl: 13 },

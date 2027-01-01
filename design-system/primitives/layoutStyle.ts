@@ -178,7 +178,8 @@ export type IconButtonLayoutStyle = Omit<
 export type CardLayoutStyle = Omit<ViewStyle, (typeof CARD_OMITTED_STYLE_KEYS)[number]>;
 /** Layout escape hatch for Row/Stack: flex sizing, box dims, position. */
 export type StackLayoutStyle = Omit<ViewStyle, (typeof STACK_OMITTED_STYLE_KEYS)[number]>;
-/** Layout escape hatch for Screen: display, position, zIndex only. */
+/** Layout escape hatch for Screen: display, position/insets,
+ * pointerEvents, cursor, zIndex — no sizing, margins or visuals. */
 export type ScreenLayoutStyle = Omit<ViewStyle, (typeof SCREEN_OMITTED_STYLE_KEYS)[number]>;
 export type SectionLabelLayoutStyle = Omit<ViewStyle, (typeof SECTION_LABEL_OMITTED_STYLE_KEYS)[number]>;
 export type DividerLayoutStyle = Omit<ViewStyle, (typeof DIVIDER_OMITTED_STYLE_KEYS)[number]>;
