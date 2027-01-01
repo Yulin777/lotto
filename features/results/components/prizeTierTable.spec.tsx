@@ -5,9 +5,10 @@ import type { PrizeTierView } from '../prizeTiers';
 let mockViews: PrizeTierView[] = [];
 let mockLoading = false;
 let mockJackpot: number | null = 5_000_000;
+let mockIsError = false;
 
 jest.mock('../useDrawPrizes', () => ({
-  useDrawPrizes: () => ({ views: mockViews, isLoading: mockLoading, isError: false, hasDrawPrizes: true }),
+  useDrawPrizes: () => ({ views: mockViews, isLoading: mockLoading, isError: mockIsError, hasDrawPrizes: true }),
 }));
 jest.mock('../useJackpot', () => ({
   useJackpot: () => ({ jackpot: mockJackpot }),
@@ -34,6 +35,7 @@ beforeEach(() => {
   mockViews = fullTable;
   mockLoading = false;
   mockJackpot = 5_000_000;
+  mockIsError = false;
 });
 
 describe('PrizeTierTable', () => {
@@ -52,7 +54,9 @@ describe('PrizeTierTable', () => {
     expect(getByText('Typical')).toBeTruthy();
     expect(getByText('₪125,000')).toBeTruthy();
     expect(getByText('₪150,000')).toBeTruthy();
-    expect(getByText('2 winners')).toBeTruthy();
+    // Label form rather than a plural form: "Winners: 2" is grammatical in every
+    // shipped language, which "2 winners" was not for Russian and Arabic.
+    expect(getByText('Winners: 2')).toBeTruthy();
   });
 
   it('shows the current jackpot on the 6 + Strong line, not a past payout', () => {
@@ -84,6 +88,15 @@ describe('PrizeTierTable', () => {
     expect(getByTestId('prize-tier-content')).toBeTruthy();
     fireEvent.press(getByTestId('prize-tier-header'));
     expect(queryByTestId('prize-tier-content')).toBeNull();
+  });
+
+  it('says so when the prize data could not be loaded, instead of eight dashes', () => {
+    mockIsError = true;
+    mockViews = [];
+    const { getByTestId, getByText, queryByText } = render(<PrizeTierTable drawNumber={3999} />);
+    fireEvent.press(getByTestId('prize-tier-header'));
+    expect(getByText('Could not load the prize data')).toBeTruthy();
+    expect(queryByText('–')).toBeNull();
   });
 
   it('says how many draws the typical values stand on', () => {

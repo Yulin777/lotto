@@ -20,7 +20,7 @@ export function PrizeTierTable({ drawNumber }: { drawNumber: number | null }) {
   const { colors } = useTheme();
   const { t, language } = useTranslation();
   const [expanded, setExpanded] = useState(false);
-  const { views, isLoading } = useDrawPrizes(drawNumber);
+  const { views, isLoading, isError } = useDrawPrizes(drawNumber);
   const { jackpot } = useJackpot();
 
   const ChevronIcon = expanded ? ChevronUp : ChevronDown;
@@ -74,6 +74,12 @@ export function PrizeTierTable({ drawNumber }: { drawNumber: number | null }) {
 
           {isLoading ? (
             <Text style={[styles.loading, { color: colors.textMuted }]}>{t('results.loading')}</Text>
+          ) : isError ? (
+            // A failed fetch and an empty draw both leave the cells blank; only this
+            // line tells the user which one they are looking at.
+            <Text style={[styles.loading, { color: colors.textMuted }]}>
+              {t('results.prizeTiersLoadFailed')}
+            </Text>
           ) : (
             payoutRows.map((view, idx) => (
               <PrizeTierRow
