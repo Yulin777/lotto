@@ -87,7 +87,11 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.user?.id) {
-      await supabase.rpc('lotto_register_push_token', { p_token: token, p_platform: platform });
+      // supabase-js resolves with { error } instead of throwing, so the catch below never sees
+      // a missing function or a rejected insert: the one failure this path exists for would be
+      // the one that says nothing (#49 review).
+      const { error } = await supabase.rpc('lotto_register_push_token', { p_token: token, p_platform: platform });
+      if (error) console.warn('[notifications] Failed to save push token:', error.message);
     }
   } catch (err) {
     console.warn('[notifications] Failed to save push token:', err);

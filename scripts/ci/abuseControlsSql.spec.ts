@@ -120,6 +120,28 @@ maybe('abuse controls (migration 031, #49)', () => {
     expect(psql(conn, 'select count(*) from public.push_tokens;')).toBe('0');
   });
 
+  it('refuses 5,001 rows in a single statement, which is one request', () => {
+    // The cap used to be a per-row trigger, which cannot see rows the same statement already
+    // inserted: a JSON array through PostgREST is one statement, so it walked straight past the
+    // count. The statement-level trigger with a transition table is what closes that.
+    expect(() =>
+      psql(conn, `
+        insert into public.events (user_id, event_name)
+        select '${ALICE}', 'e' from generate_series(1, 5001);
+      `),
+    ).toThrow(/event rate limit exceeded/);
+    // The statement is refused whole, so nothing from it landed.
+    expect(psql(conn, 'select count(*) from public.events;')).toBe('0');
+  });
+
+  it('stamps created_at on the server, so the window cannot be backdated', () => {
+    // created_at is an ordinary column with a default, and the insert policy checks only
+    // user_id: without the stamp a client could write rows dated last year and stay outside
+    // the 24-hour window forever.
+    psql(conn, `insert into public.events (user_id, event_name, created_at) values ('${ALICE}', 'e', now() - interval '400 days');`);
+    expect(psql(conn, "select (created_at > now() - interval '1 minute') from public.events;")).toBe('t');
+  });
+
   it('caps event writes per account per day, and only for the account that wrote them', () => {
     // 5,000 rows is the ceiling; a loop past it is refused rather than billed.
     psql(conn, `

@@ -14,8 +14,10 @@
 -- a site key and a Supabase Auth setting, both of which are Ivan's to create (see the issue).
 -- The Auth rate limits and spend alerts are dashboard settings for the same reason.
 
--- Size limits. `not valid` for the same reason as migration 021: existing rows must not make
--- the migration fail on a production table, and the constraint applies to every new row.
+-- Size limits, deliberately left NOT VALID: existing rows must not make the migration fail on a
+-- production table, and every new row is still checked. (Migration 021 is a different shape -
+-- it adds NOT VALID and then VALIDATEs once the legacy rows were fixed. There is no such
+-- backfill here, so these stay unvalidated and that is the intent, not an oversight.)
 alter table public.events
   drop constraint if exists events_payload_size_check;
 alter table public.events
@@ -73,7 +75,12 @@ begin
 
   insert into public.push_tokens (user_id, token, platform)
   values (v_user_id, p_token, p_platform)
-  on conflict (user_id, token) do update set platform = excluded.platform;
+  -- Conflict on the token, not on (user_id, token): if a row for this device reappears between
+  -- the delete above and this insert, moving it is the right answer and a unique violation is
+  -- not (#49 review).
+  on conflict (token) do update
+    set user_id = excluded.user_id,
+        platform = excluded.platform;
 end;
 $$;
 
@@ -82,28 +89,72 @@ grant execute on function public.lotto_register_push_token(text, text) to authen
 
 -- A ceiling on event writes per account per day. Guests are free to create, so the table is
 -- the cheapest place to spend someone else's storage: 5,000 rows a day is far above what the
--- app sends and far below what a loop can write. The check reads the existing index on
--- (user_id, created_at), so it is a range count and not a table scan.
+-- app sends and far below what a loop can write.
+--
+-- Two triggers, because the cap has to see a whole statement and the timestamp has to be set
+-- per row:
+--
+--   * a BEFORE ROW trigger that overwrites `created_at`. It is an ordinary column with a
+--     default, and the insert policy checks only `user_id`, so without this a client can
+--     backdate rows straight out of the window below.
+--   * an AFTER STATEMENT trigger with a transition table, so `insert ... select
+--     generate_series(1, n)` is counted as one batch. A per-row trigger cannot see rows the
+--     same statement already inserted, so the count is still 0 when it runs and the cap never
+--     fires - one PostgREST request with a JSON array would walk straight through it. Counting
+--     once per statement is also the difference between one range scan and n of them.
+create or replace function public.lotto_stamp_event_created_at()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  new.created_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_events_stamp_created_at on public.events;
+create trigger trg_events_stamp_created_at
+  before insert on public.events
+  for each row
+  execute function public.lotto_stamp_event_created_at();
+
 create or replace function public.lotto_cap_events_per_user()
 returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_offender uuid;
 begin
-  if (
-    select count(*)
-    from public.events
-    where user_id = new.user_id
-      and created_at > now() - interval '24 hours'
-  ) >= 5000 then
+  -- The statement has already inserted, so the window count includes its own rows. Only the
+  -- accounts this statement touched are counted: one range scan on the existing
+  -- (user_id, created_at) index, and no work at all for a single-row insert by a quiet user.
+  select e.user_id into v_offender
+  from public.events e
+  where e.created_at > now() - interval '24 hours'
+    and e.user_id in (select distinct n.user_id from new_events n)
+  group by e.user_id
+  having count(*) > 5000
+  limit 1;
+
+  if v_offender is not null then
     raise exception 'event rate limit exceeded';
   end if;
-  return new;
+
+  return null;
 end;
 $$;
 
 drop trigger if exists trg_events_rate_cap on public.events;
 create trigger trg_events_rate_cap
-  before insert on public.events
-  for each row
+  after insert on public.events
+  referencing new table as new_events
+  for each statement
   execute function public.lotto_cap_events_per_user();
 
+revoke all on function public.lotto_stamp_event_created_at() from public, anon, authenticated;
 revoke all on function public.lotto_cap_events_per_user() from public, anon, authenticated;
+
+-- Nothing in the app writes `events` today; the cap is here so the analytics writer cannot
+-- arrive without one. `service_role` bypasses RLS but not this trigger, which is intended: a
+-- backfill that needs more than 5,000 rows for one account in a day should say so explicitly
+-- (disable the trigger in a migration) rather than be silently exempt.
