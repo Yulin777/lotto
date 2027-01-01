@@ -1,0 +1,93 @@
+name: Refresh visual baselines
+
+# Throwaway helper: regenerates the Playwright screenshot baselines inside the same
+# image CI uses, and writes them back to the branch it ran on. Delete this file once
+# the baselines are current (#194 changed the Profile screen, so they had to move).
+#
+# The push goes through the GitHub contents API rather than `git`, because the job
+# runs inside the Playwright container where `git config` failed with
+# "fatal: not in a git directory".
+on:
+  # Runs on a push to this one branch: workflow_dispatch needs the file on the default
+  # branch, and this helper is not going to live on main.
+  push:
+    branches: [chore/baseline-refresh]
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx expo export --platform web --output-dir dist
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      - run: node scripts/injectWebCsp.mjs
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      - name: Regenerate the screenshot baselines
+        run: npx playwright test e2e/visual.spec.ts --update-snapshots
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      - name: Upload them for inspection too
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: e2e/screenshots/
+          retention-days: 7
+      - name: Commit them to this branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+          const branch = process.env.GITHUB_REF_NAME;
+          const token = process.env.GITHUB_TOKEN;
+          const dir = 'e2e/screenshots';
+          const headers = {
+            authorization: `Bearer ${token}`,
+            accept: 'application/vnd.github+json',
+            'x-github-api-version': '2022-11-28',
+            'content-type': 'application/json',
+            'user-agent': 'baseline-refresh',
+          };
+          const api = `https://api.github.com/repos/${owner}/${repo}/contents`;
+          let changed = 0;
+          for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort()) {
+            const path = `${dir}/${file}`;
+            const content = fs.readFileSync(path).toString('base64');
+            const current = await fetch(`${api}/${path}?ref=${branch}`, { headers });
+            if (!current.ok) throw new Error(`GET ${path} ${current.status} ${await current.text()}`);
+            const meta = await current.json();
+            if (meta.content && meta.content.replace(/\s/g, '') === content) {
+              console.log(`unchanged ${path}`);
+              continue;
+            }
+            const put = await fetch(`${api}/${path}`, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({
+                message: 'chore(e2e): regenerate the visual baselines in the CI image (#194)',
+                content,
+                branch,
+                sha: meta.sha,
+              }),
+            });
+            if (!put.ok) throw new Error(`PUT ${path} ${put.status} ${await put.text()}`);
+            console.log(`wrote ${path}`);
+            changed += 1;
+          }
+          console.log(`${changed} baseline(s) updated`);
+          JS
