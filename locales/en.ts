@@ -16,6 +16,7 @@ export const en = {
   'common.delete': 'Delete',
   'common.error': 'Error',
   'common.staleResultsBanner': "Couldn't refresh. Results may not be up to date.",
+  'common.staleResultsBannerOffline': 'You are offline. Results may not be up to date.',
   'common.loadFailed': "Couldn't load the data. Try again.",
   'common.retrying': 'Loading…',
   'results.jackpotLoadFailed': "Couldn't load the jackpot.",

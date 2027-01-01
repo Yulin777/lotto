@@ -1,5 +1,11 @@
 require('@react-native-async-storage/async-storage/jest/async-storage-mock');
 
+// NetInfo has no native module under jest; the library ships the mock. Specs that need
+// to drive connectivity re-mock it in the file (#254).
+jest.mock('@react-native-community/netinfo', () =>
+  require('@react-native-community/netinfo/jest/netinfo-mock.js'),
+);
+
 // Mock react-native-worklets to prevent native module initialization errors
 jest.mock('react-native-worklets', () => ({
   createWorklet: jest.fn(),
