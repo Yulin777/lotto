@@ -324,6 +324,13 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      // Registers this device's push token for the caller, moving it off any other account
+      // (#49). Service-definer in migration 031; the app calls it instead of upserting the
+      // table, because a token belongs to one account.
+      lotto_register_push_token: {
+        Args: { p_token: string; p_platform: string };
+        Returns: undefined;
+      };
       increment_smart_picks: {
         Args: Record<string, never>;
         Returns: number;

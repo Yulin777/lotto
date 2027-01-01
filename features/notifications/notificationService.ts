@@ -80,16 +80,18 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
   await rememberDeviceToken(token);
   const platform = Platform.OS as 'ios' | 'android';
 
-  // Save to Supabase (best-effort; never fail permission grant on transient network error)
+  // Save to Supabase (best-effort; never fail permission grant on transient network error).
+  // Through the RPC, not a table upsert: a device token belongs to one account, and the
+  // function moves it off the previous account (#49). A plain upsert fails on the unique
+  // index instead, and the device silently stops getting pushes.
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.user?.id) {
-      await supabase
-        .from('push_tokens')
-        .upsert(
-          { user_id: session.user.id, token, platform },
-          { onConflict: 'user_id,token' },
-        );
+      // supabase-js resolves with { error } instead of throwing, so the catch below never sees
+      // a missing function or a rejected insert: the one failure this path exists for would be
+      // the one that says nothing (#49 review).
+      const { error } = await supabase.rpc('lotto_register_push_token', { p_token: token, p_platform: platform });
+      if (error) console.warn('[notifications] Failed to save push token:', error.message);
     }
   } catch (err) {
     console.warn('[notifications] Failed to save push token:', err);

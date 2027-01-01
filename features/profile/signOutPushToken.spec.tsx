@@ -47,6 +47,13 @@ jest.mock('@/lib/supabase', () => ({
       getSession: async () => ({ data: { session: { user: { id: 'user-1' } } } }),
       signOut: (options?: { scope?: string }) => mockSignOut(options),
     },
+    rpc: async (name: string, args: { p_token: string; p_platform: string }) => {
+      if (name !== 'lotto_register_push_token') throw new Error(`unexpected rpc ${name}`);
+      mockCalls.push('register');
+      const exists = mockPushTokens.some((r) => r.user_id === 'user-1' && r.token === args.p_token);
+      if (!exists) mockPushTokens.push({ user_id: 'user-1', token: args.p_token, platform: args.p_platform });
+      return { error: null };
+    },
     from: (table: string) => {
       if (table !== 'push_tokens') throw new Error(`unexpected table ${table}`);
       return {
