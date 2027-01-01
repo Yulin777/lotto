@@ -15,7 +15,22 @@ The split is now the same for reads:
 - `features/results/drawsRepository.ts` — `fetchRecentDraws()` and `fetchAllDraws()`,
   with the paging loop that beats the PostgREST row cap;
 - `features/reveal/matchesRepository.ts` — `fetchLatestMatches()`, with the chunking
-  that keeps the set-id list inside the URL limit.
+  that keeps the set-id list inside the URL limit;
+- `features/results/jackpotRepository.ts` — `fetchNextJackpot()`;
+- `features/analytics/matchHistoryRepository.ts` — `fetchRevealedMatches()`, which
+  maps through `features/reveal/matchMappers.ts`.
+
+**What this does not cover yet** (all still inside #57, so nothing here closes it):
+`useSyncSets` still does its own sets read/insert/upsert/pin/delete, `useRangeAnalytics`
+still builds the `analytics_cache` query and casts its `unknown` jsonb, and
+`lib/entitlements.ts` still queries subscriptions and the usage RPCs directly. The
+boundary is convention, not a guard: there is no lint rule stopping the next inline
+query. Adding a ratcheted `no-restricted-imports` rule for `@/lib/supabase` outside
+repositories is the open decision.
+
+A repository may import another feature's mapper (`matchHistoryRepository` uses
+`reveal/matchMappers`): reusing one mapper beats a sixth copy, but a shared home for
+`mapMatch` is the better answer once a third feature needs it.
 
 A repository function takes plain arguments, returns app types and throws on error.
 The hook keeps what is its own: the query key, the stale time, the enabled flag and

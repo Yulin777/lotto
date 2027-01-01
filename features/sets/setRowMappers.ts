@@ -173,13 +173,6 @@ export function toFilterConfig(value: unknown): FilterConfig | null {
 
 /**
  * One story for the whole row (#57): every column the database constrains
- * (`set_size`, `source`, the flags) is trusted through the `Database` type, and the
- * one column with no constraint, the `filter_config` JSON, is validated field by
- * field. `numbers` is the exception among the constrained columns: it arrives as a
- * JSON array too, and a non-array there crashes the set card, so it is guarded.
- */
-/**
- * One story for the whole row (#57): every column the database constrains
  * (`set_size`, `source`, the numbers, the flags) is trusted through the `Database`
  * type, and the one column with no constraint, the `filter_config` JSON, is
  * validated field by field. A column added to the schema without a constraint
