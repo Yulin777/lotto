@@ -27,11 +27,16 @@ describe('design-system tokens', () => {
     expect(shadow.sheet.elevation).toBeGreaterThan(shadow.card.elevation);
   });
 
-  it('type scale keeps D4 half-steps and derives lineHeight from ratio', () => {
+  it('type scale keeps D4 half-steps; shipped steps carry computed dp only', () => {
     expect(typography.bodySm.fontSize).toBe(13.5);
     expect(typography.captionSm.fontSize).toBe(12.5);
+    // lineHeight = round(fontSize * source ratio); ratio stays in source (D1).
+    expect(typography.body.lineHeight).toBe(21);
+    expect(typography.bodySm.lineHeight).toBe(19);
+    expect(typography.display.lineHeight).toBe(34);
     for (const step of Object.values(typography)) {
-      expect(step.lineHeight).toBe(Math.round(step.fontSize * step.lineHeightRatio));
+      expect(step).not.toHaveProperty('lineHeightRatio');
+      expect(Object.isFrozen(step)).toBe(true);
       expect(['500', '600']).toContain(step.fontWeight);
     }
   });

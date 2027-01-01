@@ -75,6 +75,30 @@ describe('checkDsBoundary', () => {
     expect(v.map((x: { rule: string }) => x.rule)).toEqual(['app-deep-ds-import']);
   });
 
+  it('rejects deep imports from any top-level dir or repo root', () => {
+    const v = findViolations([
+      file('locales/en.ts', "import { spacing } from '@/design-system/tokens/scales';"),
+      file('rootThing.ts', "import { spacing } from './design-system/tokens/scales';"),
+      file('future-dir/thing.mjs', "import { spacing } from '@/design-system/tokens/scales';"),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'app-deep-ds-import',
+      'app-deep-ds-import',
+      'app-deep-ds-import',
+    ]);
+  });
+
+  it('rejects non-literal dynamic import/require inside DS', () => {
+    const v = findViolations([
+      file('design-system/primitives/Text.tsx', 'const m = await import(spec);'),
+      file('design-system/primitives/Text.tsx', 'const m = require(name);'),
+    ]);
+    expect(v.map((x: { rule: string }) => x.rule)).toEqual([
+      'dynamic-import-specifier',
+      'dynamic-import-specifier',
+    ]);
+  });
+
   it('real tree is clean', () => {
     expect(findViolations(collectFiles())).toEqual([]);
   });

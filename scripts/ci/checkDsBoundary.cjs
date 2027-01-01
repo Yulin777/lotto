@@ -20,7 +20,9 @@ const { join, relative } = require('node:path');
 
 const root = join(__dirname, '..', '..');
 const DS_ALLOWED_BARE = new Set(['react', 'react-native']);
-const APP_DIRS = ['app', 'features', 'lib', 'components', 'hooks', 'constants'];
+// Deep-import ban applies everywhere except tooling/test-infra that
+// legitimately mentions DS paths in fixtures/config (scripts/, e2e/).
+const EXEMPT_DIRS = new Set(['node_modules', 'dist', 'e2e', 'scripts', '.github', 'docs', 'changelog', 'assets', '_bmad', '_bmad-output', 'playwright-report', 'test-results']);
 
 function importSpecifiers(content) {
   const specs = [];
@@ -39,6 +41,13 @@ function importSpecifiers(content) {
 function findViolations(files) {
   const violations = [];
   for (const { path, content } of files) {
+    if (path.startsWith('design-system/') && !/\.(spec|test)\.[jt]sx?$/.test(path)) {
+      // await import(spec) / require(spec): non-literal specifier cannot be
+      // proven boundary-safe (same rule as ${...} templates).
+      if (/\bimport\s*\(\s*(?!['"`])/.test(content) || /\brequire\s*\(\s*(?!['"`])/.test(content)) {
+        violations.push({ path, spec: '(dynamic)', rule: 'dynamic-import-specifier' });
+      }
+    }
     const inDs = path.startsWith('design-system/');
     const isSpec = /\.(spec|test)\.[jt]sx?$/.test(path);
     for (const spec of importSpecifiers(content)) {
@@ -68,7 +77,7 @@ function findViolations(files) {
         } else if (!DS_ALLOWED_BARE.has(spec)) {
           violations.push({ path, spec, rule: 'ds-forbidden-import' });
         }
-      } else if (APP_DIRS.some((d) => path.startsWith(`${d}/`))) {
+      } else if (!EXEMPT_DIRS.has(path.split('/')[0])) {
         if (spec.startsWith('@/design-system/') || /(^|\/)design-system\//.test(spec)) {
           violations.push({ path, spec, rule: 'app-deep-ds-import' });
         }
@@ -82,30 +91,19 @@ function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (name !== 'node_modules') walk(full, out);
-    } else if (/\.(ts|tsx|js|jsx)$/.test(name)) out.push(full);
+      if (!EXEMPT_DIRS.has(name) && !name.startsWith('.')) walk(full, out);
+    } else if (/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)) out.push(full);
   }
   return out;
 }
 
 function collectFiles(baseDir = root) {
-  const files = [];
-  for (const dir of ['design-system', ...APP_DIRS]) {
-    let entries;
-    try {
-      entries = walk(join(baseDir, dir));
-    } catch {
-      if (dir === 'design-system') throw new Error('design-system/ not found');
-      continue; // optional app dirs (hooks/, constants/) may not exist
-    }
-    for (const full of entries) {
-      files.push({
-        path: relative(baseDir, full).split('\\').join('/'),
-        content: readFileSync(full, 'utf8'),
-      });
-    }
-  }
-  return files;
+  // Whole tree minus EXEMPT_DIRS: a deep import from locales/, repo root, or
+  // any future top-level dir is caught, not just known app dirs.
+  return walk(baseDir).map((full) => ({
+    path: relative(baseDir, full).split('\\').join('/'),
+    content: readFileSync(full, 'utf8'),
+  }));
 }
 
 if (require.main === module) {

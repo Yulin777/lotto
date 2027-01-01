@@ -15,28 +15,34 @@ export type Radius = typeof radius;
 export type RadiusStep = keyof Radius;
 
 export interface TypeStep {
-  fontSize: number;
-  fontWeight: '500' | '600';
-  /** Stored ratio (D1): lineHeight is computed from it, never hand-typed. */
-  lineHeightRatio: number;
-  lineHeight: number;
-  letterSpacing?: number;
-  textTransform?: 'uppercase';
+  readonly fontSize: number;
+  readonly fontWeight: '500' | '600';
+  readonly lineHeight: number;
+  readonly letterSpacing?: number;
+  readonly textTransform?: 'uppercase';
 }
 
-function typeStep(
-  fontSize: number,
-  fontWeight: '500' | '600',
-  lineHeightRatio: number,
-  extra: Pick<TypeStep, 'letterSpacing' | 'textTransform'> = {},
-): TypeStep {
-  return {
-    fontSize,
-    fontWeight,
-    lineHeightRatio,
-    lineHeight: Math.round(fontSize * lineHeightRatio),
-    ...extra,
-  };
+// Source table (D1): line-height ratios are stored HERE, in source, so the
+// future web transform reads exact ratios instead of reverse-engineering
+// them from rounded dp. The shipped TypeStep carries computed dp only
+// (decision doc units table: "ship the computed dp").
+const typeSource = {
+  display: { fontSize: 28, fontWeight: '600', lineHeightRatio: 1.2, letterSpacing: -0.6 },
+  title: { fontSize: 20, fontWeight: '600', lineHeightRatio: 1.25, letterSpacing: -0.4 },
+  heading: { fontSize: 17, fontWeight: '600', lineHeightRatio: 1.3 },
+  body: { fontSize: 15, fontWeight: '500', lineHeightRatio: 1.4 },
+  bodySm: { fontSize: 13.5, fontWeight: '500', lineHeightRatio: 1.4 },
+  captionSm: { fontSize: 12.5, fontWeight: '500', lineHeightRatio: 1.4 },
+  caption: { fontSize: 12, fontWeight: '500', lineHeightRatio: 1.35 },
+  overline: { fontSize: 11, fontWeight: '600', lineHeightRatio: 1.3, letterSpacing: 0.8, textTransform: 'uppercase' },
+} as const;
+
+function typeStep(source: (typeof typeSource)[keyof typeof typeSource]): TypeStep {
+  const { lineHeightRatio, ...rest } = source;
+  return Object.freeze({
+    ...rest,
+    lineHeight: Math.round(source.fontSize * lineHeightRatio),
+  });
 }
 
 /**
@@ -44,16 +50,16 @@ function typeStep(
  * named steps, not noise (D4): migration is a rename, zero visual change.
  * Weights are 500/600 only; 700/800 retire.
  */
-export const typography = {
-  display: typeStep(28, '600', 1.2, { letterSpacing: -0.6 }),
-  title: typeStep(20, '600', 1.25, { letterSpacing: -0.4 }),
-  heading: typeStep(17, '600', 1.3),
-  body: typeStep(15, '500', 1.4),
-  bodySm: typeStep(13.5, '500', 1.4),
-  captionSm: typeStep(12.5, '500', 1.4),
-  caption: typeStep(12, '500', 1.35),
-  overline: typeStep(11, '600', 1.3, { letterSpacing: 0.8, textTransform: 'uppercase' }),
-} as const;
+export const typography = Object.freeze({
+  display: typeStep(typeSource.display),
+  title: typeStep(typeSource.title),
+  heading: typeStep(typeSource.heading),
+  body: typeStep(typeSource.body),
+  bodySm: typeStep(typeSource.bodySm),
+  captionSm: typeStep(typeSource.captionSm),
+  caption: typeStep(typeSource.caption),
+  overline: typeStep(typeSource.overline),
+});
 export type Typography = typeof typography;
 export type TypeStepName = keyof Typography;
 

@@ -32,11 +32,15 @@ module.exports = [
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*'], message: 'design-system must not import app code or app dependencies; see design-system/README.md' },
       ] }],
+      'no-restricted-syntax': ['error',
+        { selector: "ImportExpression[source.type!='Literal']", message: 'Dynamic import specifiers cannot be proven boundary-safe in design-system' },
+        { selector: "CallExpression[callee.name='require'][arguments.0.type!='Literal']", message: 'Dynamic require specifiers cannot be proven boundary-safe in design-system' },
+      ],
     },
   },
   {
     files: ['design-system/**/*.{ts,tsx,js,jsx}'],
-    ignores: ['design-system/icons.ts'],
+    ignores: ['design-system/icons.ts', 'design-system/**/*.spec.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/*', '@react-navigation/*', 'expo*', 'zustand*'], message: 'design-system must not import app code or app dependencies; see design-system/README.md' },
@@ -46,7 +50,9 @@ module.exports = [
   },
   {
     // App code imports the DS only via the barrel (DS-1).
-    files: ['app/**/*.{ts,tsx,js,jsx}', 'features/**/*.{ts,tsx,js,jsx}', 'components/**/*.{ts,tsx,js,jsx}', 'lib/**/*.{ts,tsx,js,jsx}'],
+    files: ['**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+    ignores: ['design-system/**', 'scripts/**', 'e2e/**', 'node_modules/**', 'dist/**'],
+    languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['@/design-system/*'], message: 'Deep design-system imports are banned; import from @/design-system (barrel)' },
