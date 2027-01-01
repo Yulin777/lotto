@@ -56,11 +56,19 @@
 // so a /* or an unmatched backtick written as JSX text still
 // desyncs the blanker and blanks what follows (fail-closed for
 // the stories gate, confusing errors), and require(p) written as
-// JSX text false-positives in the boundary gate. That is an
-// explicit accept: telling JSX text apart from generics,
+// JSX text false-positives in the boundary gate. A comma or
+// unbalanced bracket written as JSX text in an inline render
+// (<Chip>Hello, world</Chip>, <Chip>Hi )</Chip>) is likewise
+// rejected by the structural scanners, which cannot tell JSX
+// text from argument syntax. That is an explicit accept: telling JSX text apart from generics,
 // comparisons and tagged templates needs a real parser, and a
 // wrong guess could hide real code from the boundary gate.
-// Write such text as {'/*'} / {'`'} expression containers.
+// Write such text as {'/*'} / {'`'} / {'Hi )'} expression
+// containers, or hoist the render to an AllVariants identifier
+// (the house style, where JSX text is never scanned as arguments).
+// An apostrophe in JSX text (Don't) is not in this accept: the
+// blanker and the scanners both treat a quote as a string
+// delimiter only where a value can start (review round 4).
 //
 // Enforced in CI through checkDsStories.spec.ts (real-tree assertion
 // runs under Jest, like checkDsBoundary), since ci.yml has no step
@@ -85,6 +93,33 @@ const STRING_KEYWORDS =
   /(?:^|[^A-Za-z0-9_$])(?:return|typeof|case|delete|void|in|of|new|instanceof|yield|await|do|else|throw|from|import|export|default|get|set|static|async)$/;
 const REGEX_KEYWORDS =
   /(?:^|[^A-Za-z0-9_$])(?:return|typeof|case|delete|void|in|of|new|instanceof|yield|await|do|else|throw|default)$/;
+
+/**
+ * Can a string literal start at src[index]? Only where a value
+ * can start: after an operator/opening punctuator or a keyword
+ * like from/return. An apostrophe in JSX text (Don't) follows a
+ * letter, so it is not a string delimiter. Shared by the blanker
+ * and the structural scanners below so the two cannot drift
+ * (review round 4: the scanners reintroduced unconditional
+ * quote-skipping and rejected inline Don't stories the blanker
+ * had left intact).
+ */
+function stringCanStartAt(src, index) {
+  let prev = '';
+  for (let j = index - 1; j >= 0; j -= 1) {
+    if (!/\s/.test(src[j])) {
+      prev = src.slice(Math.max(0, j - 11), j + 1);
+      break;
+    }
+  }
+  // A string may follow `)`/`}`/`.` (control-flow body, spread);
+  // a regex may not — after those, `/` is division.
+  return (
+    prev === '' ||
+    STRING_KEYWORDS.test(prev) ||
+    '(,=:[!&|?;{}+-*%<>^~/.)'.includes(prev.slice(-1))
+  );
+}
 
 /**
  * Same-length view of src with comments blanked. With
@@ -114,16 +149,7 @@ function blankSource(src, blankLiterals) {
     }
     return '';
   };
-  // A string may follow `)`/`}`/`.` (control-flow body, spread);
-  // a regex may not — after those, `/` is division.
-  const stringCanStart = () => {
-    const prev = prevSignificant();
-    return (
-      prev === '' ||
-      STRING_KEYWORDS.test(prev) ||
-      '(,=:[!&|?;{}+-*%<>^~/.)'.includes(prev.slice(-1))
-    );
-  };
+  const stringCanStart = () => stringCanStartAt(src, i);
   const regexCanStart = () => {
     const prev = prevSignificant();
     return (
@@ -255,7 +281,11 @@ function scanBalanced(src, openIndex) {
         stack.push('}');
         i += 1;
       }
-    } else if (ch === "'" || ch === '"') {
+    } else if ((ch === "'" || ch === '"') && stringCanStartAt(src, i)) {
+      // Only where a value can start: an apostrophe in JSX text
+      // (Don't) is ordinary text, not a string delimiter, and
+      // must not swallow the closing bracket / env arguments
+      // that follow it (review round 4).
       i += 1;
       while (i < src.length && src[i] !== ch && src[i] !== '\n') {
         if (src[i] === '\\') i += 1;
@@ -289,7 +319,13 @@ function splitTopLevelParts(inner) {
   let i = 0;
   while (i < inner.length) {
     const ch = inner[i];
-    if (ch === "'" || ch === '"' || ch === '`') {
+    if (((ch === "'" || ch === '"') && stringCanStartAt(inner, i)) || ch === '`') {
+      // Same value-start gate as scanBalanced: a JSX-text
+      // apostrophe (Don't) must not swallow the comma before
+      // the 'dark'/'rtl' arguments (review round 4). At the
+      // start of inner a value can start (inner follows an
+      // opening bracket), so a leading quoted key/arg still
+      // skips as a literal.
       i += 1;
       while (i < inner.length && inner[i] !== ch) {
         if (inner[i] === '\\') i += 1;

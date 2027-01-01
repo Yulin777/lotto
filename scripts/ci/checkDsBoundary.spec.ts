@@ -296,6 +296,16 @@ describe('checkDsBoundary review-round-3 JSX closing tags', () => {
       // pattern is not Ident>, so it is not a closing tag), and
       // code after it stays visible.
       file('app/c.tsx', 'if (a < /x/.source.length) { const m = require(p); }'),
+      // Pin that the regex after `<` still opens, not just that
+      // following code stays visible (review round 4 Nit): with
+      // an unescaped require(p) inside the pattern, an overbroad
+      // mutant guard (any slash after `<` treated as a closing
+      // tag) leaves the pattern-internal require(p) visible and
+      // false-positives both of these. The app/c.tsx form above
+      // cannot catch that mutant — require(p) after the regex
+      // is flagged either way.
+      file('app/e.tsx', 'if (a </require(p)/.source.length) {}'),
+      file('app/f.tsx', 'if (a < /require(p)/.source.length) {}'),
       // Division is not a regex start; what follows stays visible.
       file('app/d.tsx', 'const q = a / b; const m = require(p);'),
     ]);

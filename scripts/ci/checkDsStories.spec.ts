@@ -10,6 +10,9 @@
  * renders) — each one passed an earlier version of the gate.
  * Round 3 is the inverse: honest one-line stories the blanker
  * rejected by treating a JSX closing tag as a regex literal.
+ * Round 4 is the same family one layer down: the structural
+ * scanners treated an apostrophe in JSX text (Don't) as a
+ * string delimiter and rejected honest inline stories.
  */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { findViolations, collectFiles } = require('./checkDsStories.cjs');
@@ -493,5 +496,63 @@ export const VariantsRtl = story(() => <Chip>Hi</Chip>, 'light', 'rtl');
     expect(
       rules([primitive(), stories(body), spec(specFor({ Chip: names }))]),
     ).toEqual(['missing-dark-story']);
+  });
+});
+
+describe('checkDsStories review-round-4 apostrophe JSX text', () => {
+  // The blanker leaves <Chip>Don't</Chip> intact (a quote only
+  // opens a string where a value can start), but scanBalanced /
+  // splitTopLevelParts skipped quoted spans unconditionally:
+  // the apostrophe swallowed `t</Chip>, ` up to the opening
+  // quote of 'dark', so one-line sets failed non-story-export
+  // x3 + too-few/missing-dark/missing-rtl and multiline sets
+  // failed story-env-mismatch + missing-dark/missing-rtl.
+  const header = `
+import { story } from '../stories/storyDecorator';
+import { Chip } from './Chip';
+export default { title: 'Primitives/Chip', component: Chip };
+`;
+
+  it('accepts one-line inline stories rendering apostrophe JSX text, dark and RTL included', () => {
+    const body = `${header}
+export const Variants = story(() => <Chip>Don't</Chip>);
+export const VariantsDark = story(() => <Chip>Don't</Chip>, 'dark');
+export const VariantsDarkRtl = story(() => <Chip>Don't</Chip>, 'dark', 'rtl');
+`;
+    expect(findViolations([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([]);
+  });
+
+  it('accepts multiline inline stories rendering apostrophe JSX text, dark and RTL included', () => {
+    const body = `${header}
+export const Variants = story(
+  () => <Chip>Don't</Chip>,
+);
+export const VariantsDark = story(
+  () => <Chip>Don't</Chip>,
+  'dark',
+);
+export const VariantsDarkRtl = story(
+  () => (
+    <Chip>Don't show again</Chip>
+  ),
+  'dark',
+  'rtl',
+);
+`;
+    expect(findViolations([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([]);
+  });
+
+  it('still rejects a mislabeled dark story rendering apostrophe JSX text', () => {
+    // Positive control: the apostrophe fix must not make the
+    // env-argument checks blind — a Dark name baked light on
+    // the same inline form still fails story-env-mismatch.
+    const body = `${header}
+export const Variants = story(() => <Chip>Don't</Chip>);
+export const VariantsDark = story(() => <Chip>Don't</Chip>, 'light');
+export const VariantsDarkRtl = story(() => <Chip>Don't</Chip>, 'dark', 'rtl');
+`;
+    expect(rules([primitive(), stories(body), spec(GOOD_SPEC)])).toEqual([
+      'story-env-mismatch',
+    ]);
   });
 });
