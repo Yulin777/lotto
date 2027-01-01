@@ -1,0 +1,47 @@
+# Supabase project configuration.
+#
+# This file did not exist until 2027-01-01, even though docs/runbook.md told the
+# operator to keep each function's JWT setting from it. Without it, `supabase
+# functions deploy <name>` deploys with the CLI default verify_jwt = true, which
+# rejects the pg_cron callers and the relay script and leaves the pipeline 401ing.
+#
+# The values below are the ones live on project mkzrxovaigxuhtuuwros, read back
+# from the deployed functions on 2027-01-01 (a request with a deliberately invalid
+# bearer: verify_jwt = true answers at the gateway with "Invalid JWT", verify_jwt =
+# false lets the function answer with its own Unauthorized body). This file records
+# them so a redeploy stops resetting them. `scripts/ci/edgeVerifyJwt.spec.ts` fails
+# when a function is added here without a setting, or when a setting drifts.
+
+project_id = "mkzrxovaigxuhtuuwros"
+
+[functions.fetchDrawResults]
+# Called by pg_cron (migration 010) and by scripts/relayPaisResults.py, both with
+# the random Vault secret lotto_fetch_draw_results; accepts CRON_SECRET too.
+verify_jwt = false
+
+[functions.precomputeAnalytics]
+# Called by pg_cron (migration 022) with the same Vault secret.
+verify_jwt = false
+
+[functions.sendNotifications]
+# Called by computeMatches with the service role key, and by the retry cron in
+# migration 018 with the Vault secret.
+verify_jwt = false
+
+[functions.computeMatches]
+# Called by fetchDrawResults with the service role key; accepts CRON_SECRET for a
+# manual run.
+verify_jwt = false
+
+[functions.seedHistoricalDraws]
+# Manual only, CRON_SECRET.
+verify_jwt = false
+
+[functions.deleteAccount]
+# Called from the app with the user's own JWT, which the function re-verifies with
+# auth.getUser.
+verify_jwt = true
+
+[functions.validateIap]
+# Called from the app with the user's own JWT, re-verified with auth.getUser.
+verify_jwt = true
