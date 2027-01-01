@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react-native';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import { ThemeProvider, darkColors, lightColors, type Direction, type ThemeMode } from '../index';
 import { Screen } from './Screen';
 
@@ -48,12 +48,26 @@ describe('design-system Screen', () => {
     expect(cc.flexGrow).toBe(1);
   });
 
+  it('header slot gets content horizontal padding', () => {
+    const { getByTestId } = renderScreen(
+      <Screen testID="s" header={<View testID="hdr" />} padding="md"><View /></Screen>,
+    );
+    const wrapper = getByTestId('s-header');
+    const s = StyleSheet.flatten(wrapper.props.style as ViewStyle) as ViewStyle;
+    expect(s.paddingHorizontal).toBe(12);
+  });
+
   it('keyboardAvoiding opt-in wraps content', () => {
-    const { getByTestId, queryByTestId } = renderScreen(
+    const { getByTestId, queryByTestId, UNSAFE_getAllByProps } = renderScreen(
       <Screen testID="s" keyboardAvoiding><View /></Screen>,
     );
     expect(getByTestId('s-keyboard')).toBeTruthy();
     expect(queryByTestId('s-scroll')).toBeNull();
+    // Android: behavior undefined (platform resizes); iOS: padding.
+    const kav = UNSAFE_getAllByProps({ testID: 's-keyboard' }).find(
+      (n) => 'behavior' in n.props,
+    );
+    expect(kav?.props.behavior).toBe(Platform.OS === 'ios' ? 'padding' : undefined);
   });
 
   it.each([
@@ -73,7 +87,7 @@ describe('design-system Screen', () => {
     const { getByTestId } = renderScreen(
       <Screen
         testID="s"
-        style={{ backgroundColor: 'red', flex: 0, padding: 99, marginTop: 99 } as never}
+        style={{ backgroundColor: 'red', flex: 0, padding: 99, marginTop: 99, alignSelf: 'flex-start' } as never}
       >
         <View />
       </Screen>,
@@ -83,5 +97,6 @@ describe('design-system Screen', () => {
     expect(s.flex).toBe(1);
     expect(s.padding).toBeUndefined();
     expect(s.marginTop).toBeUndefined();
+    expect(s.alignSelf).toBeUndefined();
   });
 });

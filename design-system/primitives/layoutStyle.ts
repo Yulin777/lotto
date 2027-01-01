@@ -138,6 +138,8 @@ export const SCREEN_OMITTED_STYLE_KEYS = [
   ...STACK_OMITTED_STYLE_KEYS,
   'width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight',
   'aspectRatio', 'flex', 'flexGrow', 'flexShrink', 'flexBasis',
+  // alignSelf shrink-wraps the root surface against flex:1 (#235 R1).
+  'alignSelf',
 ] as const satisfies readonly (keyof ViewStyle)[];
 
 // SectionLabel is a fixed row (label + optional trailing action).
@@ -151,6 +153,9 @@ export const DIVIDER_OMITTED_STYLE_KEYS = [
   ...STACK_OMITTED_STYLE_KEYS,
   'width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight',
   'aspectRatio',
+  // Flex family: flex:1 on a horizontal divider grows it to fill the
+  // parent's height — the width/height siblings by another name (#235 R1).
+  'flex', 'flexGrow', 'flexShrink', 'flexBasis',
 ] as const satisfies readonly (keyof ViewStyle)[];
 
 export const TEXT_OMITTED_STYLE_KEYS = [

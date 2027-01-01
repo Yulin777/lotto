@@ -102,19 +102,27 @@ DS-9 ratchet bans it outside the barrel — migrate through `icons.*`.
 
 DS-3 layout primitives (#211), same style-clamp discipline:
 
-- `Card variant padding gap` — non-pressable container (pressable
-  cards compose a Pressable outside); `outline` flat default
-  (border+`surface`, radius lg), `elevated` shadow opt-in (D6);
-  padding/gap from spacing tokens.
+- `Card variant borderTone clip padding gap` — non-pressable
+  container (pressable cards compose a Pressable outside); `outline`
+  flat default (border+`surface`, radius lg), `elevated` shadow
+  opt-in (D6), `borderTone="strong"` for pinned/emphasis shells,
+  `clip` for overflow-hidden shells; padding/gap from spacing
+  tokens. Off-scale shell values round to the nearest token at
+  migration (padding 20 -> xl/lg, radius 14 -> lg) — the DS-5 proof
+  verifies each shell; that rounding is the deliberate D6/scale
+  consolidation, not a silent redesign.
 - `Screen header scroll keyboardAvoiding edges padding gap` — owns
-  safe-area insets, `bg` background and an optional header slot; no
-  navigation/store reads. Logical `start`/`end` edges map through the
-  injected direction. Scroll and keyboard-avoiding are opt-in.
+  safe-area insets, `bg` background and an optional header slot
+  (same horizontal padding as content); no navigation/store reads.
+  Logical `start`/`end` edges map through the injected direction.
+  Scroll and keyboard-avoiding are opt-in (Android keyboard behavior
+  is a no-op wrapper). Requires an ancestor `SafeAreaProvider`;
+  DS-4's catalog must supply one from outside `design-system/`.
 - `Stack` / `Row gap align justify wrap` — gap-token-only spacing, no
   margin/padding props or style keys: the parent owns spacing.
   `align`/`justify` are closed enums.
-- `SectionLabel action` — caption/600/secondary, optional trailing
-  action slot, no uppercase transform (meaningless in Hebrew).
+- `SectionLabel action` — caption/600/secondary, header role,
+  optional trailing action slot, no uppercase transform (Hebrew).
 - `Divider orientation inset` — hairline in `border`, decorative for
   accessibility (hidden from screen readers).
 

@@ -49,6 +49,17 @@ const EDGE_MAP: Record<ScreenEdge, Edge> = {
  *
  * Logical edges: `start`/`end` map through the injected direction,
  * so RTL screens inset the correct physical sides.
+ *
+ * Requires an ancestor `SafeAreaProvider` (app root; DS-4's catalog
+ * decorator must provide one from outside design-system/ — the
+ * boundary bars the stories decorator from importing safe-area).
+ * Without it insets read zero. `keyboardAvoiding` uses iOS `padding`
+ * behavior; on Android it is a no-op wrapper (the platform resizes
+ * the window itself) — pinned in Screen.spec.
+ *
+ * The header slot gets the same horizontal padding as content (no
+ * vertical padding); full-bleed headers compose inside `children`
+ * with `padding="none"` instead.
  */
 export function Screen({
   header,
@@ -83,6 +94,9 @@ export function Screen({
           padding: padding === 'none' ? 0 : spacing[padding],
           gap: gap === 'none' ? 0 : spacing[gap],
         },
+        header: {
+          paddingHorizontal: padding === 'none' ? 0 : spacing[padding],
+        },
         scrollContent: {
           padding: padding === 'none' ? 0 : spacing[padding],
           gap: gap === 'none' ? 0 : spacing[gap],
@@ -107,7 +121,11 @@ export function Screen({
   );
   const body = (
     <>
-      {header}
+      {header ? (
+        <View testID={testID ? `${testID}-header` : undefined} style={themed.header}>
+          {header}
+        </View>
+      ) : null}
       {content}
     </>
   );

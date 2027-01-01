@@ -47,12 +47,14 @@ describe('design-system Divider', () => {
   it('cast style cannot thicken or recolor it', () => {
     const rendered = render(
       <ThemeProvider mode="light" onModeChange={jest.fn()}>
-        <Divider testID="d" style={{ height: 99, backgroundColor: 'red', marginStart: 99 } as never} />
+        <Divider testID="d" style={{ height: 99, backgroundColor: 'red', marginStart: 99, flex: 1, flexGrow: 1 } as never} />
       </ThemeProvider>,
     );
     const s = flat(host(rendered, 'd'));
     expect(s.height).toBe(StyleSheet.hairlineWidth);
     expect(s.backgroundColor).toBe(lightColors.border);
     expect(s.marginStart).toBe(0);
+    expect(s.flex).toBeUndefined();
+    expect(s.flexGrow).toBeUndefined();
   });
 });

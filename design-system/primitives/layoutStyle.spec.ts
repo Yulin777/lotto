@@ -242,6 +242,7 @@ const EXPECTED_SCREEN_OMITTED_KEYS = [
   'minHeight', 'maxWidth', 'maxHeight',
   'aspectRatio', 'flex', 'flexGrow',
   'flexShrink', 'flexBasis',
+  'alignSelf',
 ] as const;
 
 const EXPECTED_SECTION_LABEL_OMITTED_KEYS = [
@@ -317,6 +318,10 @@ const EXPECTED_DIVIDER_OMITTED_KEYS = [
   'width', 'height', 'minWidth',
   'minHeight', 'maxWidth', 'maxHeight',
   'aspectRatio',
+  'flex',
+  'flexGrow',
+  'flexShrink',
+  'flexBasis',
 ] as const;
 
 type ButtonAllowedKey =
@@ -413,7 +418,7 @@ type ScreenAllowedKey =
   | 'right' | 'start' | 'top'
   | 'inset' | 'insetBlock' | 'insetBlockEnd'
   | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
-  | 'insetInlineStart' | 'position' | 'alignSelf'
+  | 'insetInlineStart' | 'position'
   | 'zIndex';
 
 type SectionLabelAllowedKey =
@@ -435,8 +440,8 @@ type DividerAllowedKey =
   | 'inset' | 'insetBlock' | 'insetBlockEnd'
   | 'insetBlockStart' | 'insetInline' | 'insetInlineEnd'
   | 'insetInlineStart' | 'position' | 'alignSelf'
-  | 'flex' | 'flexGrow' | 'flexShrink'
-  | 'flexBasis' | 'zIndex';
+ 
+  | 'zIndex';
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2

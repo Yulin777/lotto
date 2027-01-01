@@ -22,7 +22,7 @@ export { IconButton } from './primitives/IconButton';
 export type { IconButtonProps, IconButtonVariant, IconButtonSize } from './primitives/IconButton';
 export type { Tone } from './primitives/tone';
 export { Card } from './primitives/Card';
-export type { CardProps, CardVariant, CardPadding } from './primitives/Card';
+export type { CardProps, CardVariant, CardPadding, CardBorderTone } from './primitives/Card';
 export { Screen } from './primitives/Screen';
 export type { ScreenProps, ScreenEdge } from './primitives/Screen';
 export { Row, Stack } from './primitives/Stack';

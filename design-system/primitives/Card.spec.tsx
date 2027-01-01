@@ -78,3 +78,22 @@ describe('design-system Card', () => {
     expect(s.flex).toBe(1);
   });
 });
+
+describe('design-system Card borderTone/clip (#235 R1)', () => {
+  it('borderTone strong uses borderStrong (pinned/emphasis shells)', () => {
+    const { getByTestId } = renderCard(
+      <Card testID="c" borderTone="strong"><View /></Card>,
+    );
+    expect(flat(getByTestId('c')).borderColor).toBe(lightColors.borderStrong);
+  });
+  it('clip hides overflow; default visible', () => {
+    const { getByTestId, rerender } = renderCard(<Card testID="c" clip><View /></Card>);
+    expect(flat(getByTestId('c')).overflow).toBe('hidden');
+    rerender(
+      <ThemeProvider mode="light" onModeChange={jest.fn()}>
+        <Card testID="c"><View /></Card>
+      </ThemeProvider>,
+    );
+    expect(flat(getByTestId('c')).overflow).toBe('visible');
+  });
+});

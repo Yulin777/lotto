@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
-import { spacing } from '../tokens';
+import { radius, spacing } from '../tokens';
 import { story } from '../stories/storyDecorator';
 import { Row, Stack, type StackAlign, type StackJustify } from './Stack';
 import { Text } from './Text';
@@ -10,7 +10,7 @@ export default { title: 'Primitives/Stack', component: Stack };
 function Box({ label }: { label: string }) {
   const theme = useTheme();
   return (
-    <View style={{ backgroundColor: theme.colors.surfaceSecondary, padding: spacing.sm, borderRadius: 8 }}>
+    <View style={{ backgroundColor: theme.colors.surfaceSecondary, padding: spacing.sm, borderRadius: radius.sm }}>
       <Text variant="caption">{label}</Text>
     </View>
   );

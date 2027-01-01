@@ -39,10 +39,21 @@ export function SectionLabel({ action, testID, style, children }: SectionLabelPr
   );
   return (
     <View testID={testID} style={[style, themed.row]}>
-      <Text variant="caption" tone="secondary" weight="600">
+      <Text
+        variant="caption"
+        tone="secondary"
+        weight="600"
+        accessibilityRole="header"
+        style={styles.label}
+      >
         {children}
       </Text>
       {action}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Label shrinks/truncates before the trailing action is squeezed.
+  label: { flexShrink: 1 },
+});

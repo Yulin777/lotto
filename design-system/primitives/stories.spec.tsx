@@ -97,7 +97,7 @@ const EXPECTED: Record<string, Record<string, number>> = {
   Stack: { GapScale: 23, GapScaleDark: 23, GapScaleRtl: 23, GapScaleDarkRtl: 23, AlignJustify: 63, AlignJustifyDarkRtl: 63 },
   Divider: { Orientations: 13, OrientationsDark: 13, OrientationsDarkRtl: 13 },
   SectionLabel: { WithAction: 13, WithActionDark: 13, WithActionRtl: 13, WithActionDarkRtl: 13 },
-  Screen: { Default: 8, DefaultDark: 8, DefaultDarkRtl: 8, Scroll: 11, ScrollDarkRtl: 11, KeyboardAvoiding: 7, KeyboardAvoidingDark: 7 },
+  Screen: { Default: 9, DefaultDark: 9, DefaultDarkRtl: 9, Scroll: 11, ScrollDarkRtl: 11, KeyboardAvoiding: 7, KeyboardAvoidingDark: 7 },
 };
 
 interface StoryShape {

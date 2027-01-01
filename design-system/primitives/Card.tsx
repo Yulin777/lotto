@@ -6,6 +6,8 @@ import { CARD_STYLE_CLAMP, type CardLayoutStyle } from './layoutStyle';
 
 export type CardVariant = 'outline' | 'elevated';
 export type CardPadding = SpacingStep | 'none';
+/** Border emphasis: `strong` for pinned/selected shells (borderStrong). */
+export type CardBorderTone = 'default' | 'strong';
 
 export interface CardProps {
   /**
@@ -13,6 +15,12 @@ export interface CardProps {
    * redesign of the 9 duplicate shells); `elevated` is shadow opt-in.
    */
   variant?: CardVariant;
+  /** Border token: `default` (border) or `strong` (borderStrong,
+   * the pinned/emphasis shells). Default `default`. */
+  borderTone?: CardBorderTone;
+  /** Clip children to the radius (overflow hidden), e.g. swipe cards
+   * whose content must not paint over the corners. Default off. */
+  clip?: boolean;
   /** Padding from the spacing scale. Default `lg` (16, the shells). */
   padding?: CardPadding;
   /** Gap between children from the spacing scale. Default `none`. */
@@ -33,6 +41,8 @@ const BORDER_WIDTH = 1;
  */
 export function Card({
   variant = 'outline',
+  borderTone = 'default',
+  clip = false,
   padding = 'lg',
   gap = 'none',
   testID,
@@ -46,17 +56,18 @@ export function Card({
         card: {
           ...CARD_STYLE_CLAMP,
           backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.border,
+          borderColor: borderTone === 'strong' ? theme.colors.borderStrong : theme.colors.border,
           borderWidth: BORDER_WIDTH,
           borderRadius: radius.lg,
           padding: padding === 'none' ? 0 : spacing[padding],
           gap: gap === 'none' ? 0 : spacing[gap],
           direction: theme.direction,
           opacity: 1,
+          overflow: clip ? ('hidden' as const) : ('visible' as const),
           ...(variant === 'elevated' ? theme.shadow.card : null),
         },
       }),
-    [theme, variant, padding, gap],
+    [theme, variant, borderTone, clip, padding, gap],
   );
   return (
     <View testID={testID} style={[style, themed.card]}>
