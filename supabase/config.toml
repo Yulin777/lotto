@@ -28,6 +28,12 @@ verify_jwt = false
 # migration 018 with the Vault secret.
 verify_jwt = false
 
+[functions.ingestDrawPrizes]
+# Called by scripts/relayPaisResults.py with the relay's secret, which is the same
+# Vault secret fetchDrawResults accepts; the relay is the only caller that can reach
+# Pais. verify_jwt would reject that secret at the gateway.
+verify_jwt = false
+
 [functions.computeMatches]
 # Called by fetchDrawResults with the service role key; accepts CRON_SECRET for a
 # manual run.
