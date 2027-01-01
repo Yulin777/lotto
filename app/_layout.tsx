@@ -2,7 +2,7 @@
 import '../lib/webCsp';
 import '../global.css';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { ErrorBoundary as RouterErrorBoundary, Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
@@ -15,8 +15,17 @@ import { PersistentTabBar } from '@/components/persistentTabBar';
 import { useTheme, getNavigationTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
+import { captureError } from '@/lib/telemetry';
 
-export { ErrorBoundary } from 'expo-router';
+// A render error used to disappear into the dev console (#40). This keeps the
+// router's own boundary UI and reports the error first, tagged so it is easy to
+// tell apart from the handled failures lib/telemetry reports directly.
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  useEffect(() => {
+    captureError(props.error, { tags: { boundary: 'root' } });
+  }, [props.error]);
+  return <RouterErrorBoundary {...props} />;
+}
 
 export const unstable_settings = {
   initialRouteName: '(tabs)',

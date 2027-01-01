@@ -7,6 +7,7 @@ import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { readOptionalJsonObject } from '../_shared/validateInput.ts';
 import { runPrecomputeAnalyticsWithRetry } from '../_shared/runPrecomputeAnalytics.ts';
 import { createLogger, type Logger } from '../_shared/log.ts';
+import { functionTelemetry } from '../_shared/telemetry.ts';
 
 // Every line carries the draw it belongs to, so one filter shows the whole
 // fetch -> compute -> notify -> analytics chain for that draw (#99).
@@ -23,6 +24,10 @@ const BROWSER_UA =
 
 // How far back to look for draws missing from the table (catch-up after outages).
 const LOOKBACK = 10;
+
+// Built once per isolate. Inert unless SENTRY_DSN is set, so local runs and CI are
+// unaffected (#40).
+const telemetry = functionTelemetry('fetchDrawResults');
 
 Deno.serve(async (req) => {
   // One logger per request (#199): isolates are reused and requests interleave, so
@@ -124,9 +129,14 @@ Deno.serve(async (req) => {
     for (const drawNumber of insertedDraws) {
       supabaseAdmin.functions.invoke('computeMatches', {
         body: { drawNumber, notify: shouldNotifyForDraw(insertedDraws, drawNumber) },
-      }).catch((err: unknown) =>
-        log.error('computeMatches invoke failed:', err)
-      );
+      }).catch((err: unknown) => {
+        log.error('computeMatches invoke failed:', err);
+        // Fire-and-forget: this rejection is the only trace that the chain stopped
+        // before matches existed (#40). Report it, do not just log it.
+        void telemetry.captureError(err, {
+          tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber },
+        });
+      });
     }
     return await respondWithAnalytics(log, {
       inserted: true,
@@ -307,9 +317,12 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
   }
 
   for (const drawNumber of insertedDraws) {
-    supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber } }).catch((err: unknown) =>
-      log.error('computeMatches invoke failed:', err)
-    );
+    supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber } }).catch((err: unknown) => {
+      log.error('computeMatches invoke failed:', err);
+      void telemetry.captureError(err, {
+        tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber },
+      });
+    });
   }
   return await respondWithAnalytics(log.withDraw(latestStored), {
     inserted: true,
