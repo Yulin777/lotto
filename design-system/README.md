@@ -484,3 +484,23 @@ both directions (pins of 1 — decorator canvas alone — fail).
 Structural matching runs on a view with comments and
 string/template literal contents blanked, so fakes written
 inside literals register nothing.
+
+## Visual regression (#282)
+
+`e2e/visual.spec.ts` is the repeatable net after the one-time
+device passes: the five tabs, the migrated upgrade and
+delete-confirm screens, and a primitive gallery
+(`components/dsGallery.tsx`, route `/ds-gallery?section=...`)
+covering representative variants/states of each primitive
+in-viewport (representative, not exhaustive), each in
+light/dark x EN/HE (RTL). The gallery renders only in dev or on
+a localhost web origin — the Playwright export — and redirects
+home in hosted/native production. Stability measures (not a
+determinism guarantee): fixture-mocked Supabase, fixed clock,
+reduced motion, fonts awaited, settle wait. Baselines
+in `e2e/screenshots/` match only inside the Playwright Docker
+image CI uses; regenerate with `npm run test:visual:update`
+(never outside Docker) and review the PNG diff like code. A
+deliberate token change must fail a screenshot — if it does not,
+the matrix has a hole. Decision record:
+`docs/decisions/2027-01-01-ds-visual-regression.md`.
