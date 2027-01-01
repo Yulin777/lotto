@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { ElementRef } from 'react';
 import {
   captchaEnabled,
@@ -15,6 +15,17 @@ import {
  * `captchaGate.native.tsx`.
  */
 const SCRIPT_ID = 'cf-turnstile-script';
+const READY_POLL_MS = 100;
+
+interface TurnstileApi {
+  render: (node: HTMLElement, options: Record<string, unknown>) => string;
+  reset: (widgetId: string) => void;
+  remove: (widgetId: string) => void;
+}
+
+function turnstileApi(): TurnstileApi | undefined {
+  return (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+}
 
 export function CaptchaGate() {
   const [requestId, setRequestId] = useState<number | null>(() => pendingCaptchaRequestId());
@@ -29,17 +40,24 @@ export function CaptchaGate() {
     if (!node) return;
 
     let cancelled = false;
+    let poll: ReturnType<typeof setTimeout> | undefined;
+    let widgetId: string | undefined;
+
     const report = (token: string | null) => {
       if (!cancelled) deliverCaptchaToken(requestId, token);
     };
 
-    const renderWidget = () => {
-      const turnstile = (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+    // The script may still be loading, or already be in the DOM from an earlier
+    // request without having finished. Either way, wait for the API instead of
+    // giving up: a blocked load is caught by the request's own timeout.
+    const renderWhenReady = () => {
+      if (cancelled) return;
+      const turnstile = turnstileApi();
       if (!turnstile) {
-        report(null);
+        poll = setTimeout(renderWhenReady, READY_POLL_MS);
         return;
       }
-      turnstile.render(node, {
+      widgetId = turnstile.render(node, {
         sitekey: turnstileSiteKey(),
         callback: (token: string) => report(token),
         'error-callback': () => report(null),
@@ -48,27 +66,47 @@ export function CaptchaGate() {
     };
 
     if (document.getElementById(SCRIPT_ID)) {
-      renderWidget();
+      renderWhenReady();
     } else {
       const script = document.createElement('script');
       script.id = SCRIPT_ID;
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true;
-      script.onload = renderWidget;
+      script.onload = renderWhenReady;
       script.onerror = () => report(null);
       document.head.appendChild(script);
     }
 
     return () => {
       cancelled = true;
+      if (poll) clearTimeout(poll);
+      // Each request gets its own widget: a rendered one is single-use, and
+      // leaving it in the DOM makes the next render collide with it.
+      const turnstile = turnstileApi();
+      if (turnstile && widgetId) {
+        try {
+          turnstile.remove(widgetId);
+        } catch {
+          // Already gone; nothing to clean up.
+        }
+      }
     };
   }, [requestId]);
 
   if (!captchaEnabled() || requestId === null) return null;
 
-  return <View ref={hostRef} testID="captcha-gate" />;
+  // Same frame as the native gate: managed mode can show a checkbox, and a
+  // zero-height host would hide it.
+  return <View ref={hostRef} testID="captcha-gate" style={styles.frame} />;
 }
 
-interface TurnstileApi {
-  render: (node: HTMLElement, options: Record<string, unknown>) => void;
-}
+const styles = StyleSheet.create({
+  frame: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    bottom: 96,
+    alignItems: 'center',
+    height: 78,
+  },
+});
