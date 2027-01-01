@@ -1,4 +1,5 @@
-import { parsePaisDrawPage, mapPaisApiDraw } from '../../../lib/paisDrawPrizes.ts';
+import { parsePaisDrawPage } from '../../../lib/paisDrawPrizes.ts';
+import { mapPaisApiDraw } from '../../../lib/paisApiDrawPrizes.ts';
 import type { DrawPrizeRow, DrawPrizes } from '../../../lib/paisDrawPrizes.ts';
 import { bearerMatches } from '../_shared/timingSafeEqual.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';

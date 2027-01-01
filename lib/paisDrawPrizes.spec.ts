@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { parsePaisDrawPage, mapPaisApiDraw, missingTiers, TIER_ORDER } from './paisDrawPrizes';
+import { parsePaisDrawPage, missingTiers, TIER_ORDER } from './paisDrawPrizes';
+import { mapPaisApiDraw } from './paisApiDrawPrizes';
 
 const page = fs.readFileSync(path.join(__dirname, 'fixtures', 'paisDraw3999.html'), 'utf-8');
 const apiDraw = JSON.parse(
