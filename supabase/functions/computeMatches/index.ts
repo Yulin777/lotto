@@ -5,6 +5,7 @@ import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
 import { createLogger, type Logger } from '../_shared/log.ts';
+import { functionTelemetry } from '../_shared/telemetry.ts';
 
 const BATCH_SIZE = 100;
 
@@ -51,11 +52,25 @@ async function notifyDrawResults(
       });
       if (res.ok) return;
       log.error(`sendNotifications returned ${res.status} (attempt ${attempt})`);
+      if (attempt === 2) {
+        // Both attempts failed: matches exist but nobody is being told. That is a
+        // user-visible loss, so it goes to Sentry, not only to the log (#40).
+        void telemetry.captureError(new Error(`sendNotifications returned ${res.status}`), {
+          tags: { function: 'computeMatches', step: 'notify', draw: drawNumber, status: res.status },
+        });
+      }
     } catch (err) {
       log.error(`sendNotifications invoke failed (attempt ${attempt}):`, err);
+      if (attempt === 2) {
+        void telemetry.captureError(err, {
+          tags: { function: 'computeMatches', step: 'notify', draw: drawNumber },
+        });
+      }
     }
   }
 }
+
+const telemetry = functionTelemetry('computeMatches');
 
 Deno.serve(async (req) => {
   // One logger per request, stamped once the draw is validated: isolates are reused
