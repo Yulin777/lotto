@@ -38,10 +38,10 @@ export function subscribeToConnectivity(): () => void {
  * Current connectivity for rendering. Server snapshot is `true`: a first render that
  * guessed "offline" would flash the offline wording on every mount.
  */
+// Module scope on purpose: useSyncExternalStore resubscribes whenever this identity changes,
+// and an inline arrow would make that every render.
+const subscribe = (listener: () => void) => onlineManager.subscribe(listener);
+
 export function useIsOnline(): boolean {
-  return useSyncExternalStore(
-    (listener) => onlineManager.subscribe(listener),
-    () => onlineManager.isOnline(),
-    () => true,
-  );
+  return useSyncExternalStore(subscribe, () => onlineManager.isOnline(), () => true);
 }
