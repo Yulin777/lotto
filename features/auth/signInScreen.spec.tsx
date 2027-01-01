@@ -44,7 +44,7 @@ jest.mock('expo-web-browser', () => ({
 const { supabase } = require('@/lib/supabase');
 const WebBrowser = require('expo-web-browser');
 
-const pressGoogle = () => fireEvent.press(screen.getByLabelText('Sign in with Google'));
+const pressGoogle = async () => await fireEvent.press(screen.getByLabelText('Sign in with Google'));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -69,7 +69,7 @@ test('shows error on failed sign in', async () => {
   });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   expect(await screen.findByText('OAuth error')).toBeTruthy();
 });
@@ -81,7 +81,7 @@ test('anonymous user links identity via browser and exchanges PKCE code', async 
   });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   await waitFor(() =>
     expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-code-123')
@@ -101,7 +101,7 @@ test('implicit callback with hash tokens is refused and never calls setSession',
   });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   expect(await screen.findByText('Sign-in failed. Please try again.')).toBeTruthy();
   expect(supabase.auth.setSession).not.toHaveBeenCalled();
@@ -116,7 +116,7 @@ test('PKCE callback with a code exchanges it for a session', async () => {
   });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   await waitFor(() => expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-code-1'));
   expect(supabase.auth.setSession).not.toHaveBeenCalled();
@@ -130,7 +130,7 @@ test('non-anonymous user signs in with OAuth', async () => {
   });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   await waitFor(() => expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('code-2'));
   expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
@@ -147,7 +147,7 @@ test('OAuth error in callback URL surfaces error text', async () => {
   });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   expect(await screen.findByText('Something went wrong')).toBeTruthy();
   expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
@@ -168,7 +168,7 @@ test('returning user: identity already linked falls back to plain Google sign-in
     });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   await waitFor(() => expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('code-3'));
   expect(supabase.auth.setSession).not.toHaveBeenCalled();
@@ -187,7 +187,7 @@ test('returning user: fallback is attempted only once', async () => {
     .mockResolvedValueOnce({ type: 'success', url: linked });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   expect(await screen.findByText('Identity is already linked to another user')).toBeTruthy();
   expect(supabase.auth.signInWithOAuth).toHaveBeenCalledTimes(1);
@@ -198,7 +198,7 @@ test('user cancel clears loading without showing an error', async () => {
   WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({ type: 'cancel' });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   await waitFor(() => expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled());
   await waitFor(() =>
@@ -216,7 +216,7 @@ test('linkIdentity error (manual linking disabled) surfaces error text', async (
   });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   expect(await screen.findByText('Manual linking is disabled')).toBeTruthy();
   expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
@@ -226,7 +226,7 @@ test('missing OAuth URL shows a clear error', async () => {
   supabase.auth.linkIdentity.mockResolvedValueOnce({ data: { url: null }, error: null });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   expect(await screen.findByText('Could not start sign-in. Please try again.')).toBeTruthy();
 });
@@ -235,7 +235,7 @@ test('callback without tokens or code falls back to refreshSession', async () =>
   WebBrowser.openAuthSessionAsync.mockResolvedValueOnce({ type: 'success', url: REDIRECT });
 
   await render(<SignInScreen />);
-  pressGoogle();
+  await pressGoogle();
 
   await waitFor(() => expect(supabase.auth.refreshSession).toHaveBeenCalled());
 });
@@ -265,7 +265,7 @@ describe('web full-page redirect', () => {
 
   test('anonymous user links identity and redirects the whole page to Google', async () => {
     await render(<SignInScreen />);
-    pressGoogle();
+    await pressGoogle();
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith(AUTH_URL));
     expect(supabase.auth.linkIdentity).toHaveBeenCalledWith({
@@ -282,7 +282,7 @@ describe('web full-page redirect', () => {
     });
 
     await render(<SignInScreen />);
-    pressGoogle();
+    await pressGoogle();
 
     expect(await screen.findByText('Manual linking is disabled')).toBeTruthy();
     expect(assign).not.toHaveBeenCalled();
