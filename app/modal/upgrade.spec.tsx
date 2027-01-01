@@ -185,7 +185,7 @@ describe('UpgradeModal (DS-5 proof migration, #214)', () => {
     // hero Crown is the lg 24 instance of the same glyph.
     const glyphs = glyphsOf(container);
     // Hero crown 24, five others (4 benefits + close) at 20.
-    expect(glyphs.map((n) => n.props.width).sort()).toEqual([20, 20, 20, 20, 20, 24]);
+    expect(glyphs.map((n) => Number(n.props.width)).sort((a, b) => a - b)).toEqual([20, 20, 20, 20, 20, 24]);
     // Every glyph but the close X is accent; the X carries the text tone.
     expect(glyphs.map((n) => n.props.stroke).sort()).toEqual(
       [lightColors.accent, lightColors.accent, lightColors.accent, lightColors.accent, lightColors.accent, lightColors.text].sort(),
