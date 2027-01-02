@@ -57,6 +57,9 @@ updates:
       - dependency-name: react-native-gesture-handler
       - dependency-name: react-native-safe-area-context
       - dependency-name: react-native-svg
+      # SDK-pinned native module (14.0.1 for SDK 58); omitted until #309 proposed 17.2.0
+      # and CI's expo install --check rejected it. Captcha WebView moves with the SDK.
+      - dependency-name: react-native-webview
       - dependency-name: "@react-native-async-storage/async-storage"
       - dependency-name: "@shopify/flash-list"
       # The expo-* family, all pinned at ~58.x by the same file: a minor bump of one of these is
@@ -88,6 +91,19 @@ updates:
       # and @storybook/react-native is still 11.0.1.
       - dependency-name: storybook
       - dependency-name: "@storybook/react-native"
+      # Lint layer pins (#308): eslint-plugin-react (via eslint-config-expo 58) peers
+      # eslint ^9.7 and crashes on 10; typescript-eslint peers typescript <6.1.0, which
+      # is why #286/#307 split TS6 (lint) from TS7 (tsc alias). Majors-only is not enough
+      # for typescript: a 6.1 minor breaks the same peer. Remove each ignore only when
+      # the blocking upstream ships support, in a hand PR that proves lint:ratchet green.
+      # SDK-bundled dev pair: moves with the SDK like the production pins; a 59.x
+      # ahead of SDK 58 is the same break and expo install --check does not catch dev.
+      - dependency-name: eslint-config-expo
+      - dependency-name: jest-expo
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
 
   - package-ecosystem: github-actions
     directory: "/"
