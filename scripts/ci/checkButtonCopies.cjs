@@ -20,6 +20,12 @@
 // longer matches fails too, so the list cannot quietly become a permission
 // slip. Regenerate it with `node scripts/ci/checkButtonCopies.cjs --update`.
 //
+// Every entry carries the ticket that converts it, the way the file-size
+// baseline does (#105): an entry without a real issue link fails, because a
+// count with no owner is how ten entries sit there forever. --update keeps the
+// links it finds and marks a new entry with a TODO that fails until it is
+// linked.
+//
 // `npm run lint:buttons` runs it directly; CI runs it through
 // checkButtonCopies.spec.ts, the way checkDsUsage is enforced, because the
 // workflow has no step of its own for either.
@@ -135,7 +141,20 @@ function countByFile(copies) {
   return counts;
 }
 
-/** Compare the baseline to the current counts. Pure. */
+/** The counts a baseline records, keyed by file. Pure. */
+function baselineCounts(baseline) {
+  return Object.fromEntries(Object.entries(baseline).map(([file, entry]) => [file, entry.count]));
+}
+
+/** Baseline entries with no conversion ticket: `#341`, not a TODO. Pure. */
+function entriesWithoutIssue(baseline) {
+  return Object.entries(baseline)
+    .filter(([, entry]) => !/^#\d+$/.test(entry.issue ?? ''))
+    .map(([file]) => file)
+    .sort();
+}
+
+/** Compare the baseline counts to the current counts. Pure. */
 function compareToBaseline(baseline, counts) {
   const regressions = [];
   const improvements = [];
@@ -164,17 +183,33 @@ function main() {
   const total = copies.length;
 
   if (process.argv.includes('--update')) {
-    const sorted = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+    let previous = {};
+    try {
+      previous = JSON.parse(readFileSync(baselinePath, 'utf8')).files;
+    } catch {
+      // First run: there is nothing to carry forward.
+    }
+    const files = {};
+    for (const [file, count] of Object.entries(counts).sort(([a], [b]) => a.localeCompare(b))) {
+      files[file] = { count, issue: previous[file]?.issue ?? 'TODO: link the conversion issue' };
+    }
     writeFileSync(
       baselinePath,
-      `${JSON.stringify({ note: 'Pressables with a hand-rolled primary fill, per file (#322, finding 6). Shrink only: migrate a screen to the DS Button and lower its entry. Regenerate with node scripts/ci/checkButtonCopies.cjs --update.', rule: RULE, files: sorted }, null, 2)}\n`,
+      `${JSON.stringify({ note: 'Pressables with a hand-rolled primary fill, per file, with the ticket that converts each (#322, finding 6). Shrink only: migrate a screen to the DS Button and lower its entry. Regenerate with node scripts/ci/checkButtonCopies.cjs --update.', rule: RULE, files }, null, 2)}\n`,
     );
-    console.log(`Baseline updated: ${total} hand-rolled primary buttons in ${Object.keys(sorted).length} files.`);
+    console.log(`Baseline updated: ${total} hand-rolled primary buttons in ${Object.keys(files).length} files.`);
     return;
   }
 
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8')).files;
-  const { regressions, improvements } = compareToBaseline(baseline, counts);
+  const unlinked = entriesWithoutIssue(baseline);
+  if (unlinked.length > 0) {
+    console.error('These baseline entries have no conversion ticket:');
+    for (const file of unlinked) console.error(`  ${file} (${JSON.stringify(baseline[file].issue ?? null)})`);
+    console.error('Link each one to the issue that converts it, so the entry has an owner.');
+    process.exit(1);
+  }
+  const { regressions, improvements } = compareToBaseline(baselineCounts(baseline), counts);
 
   for (const { file, was, now } of improvements) {
     console.log(`smaller: ${file} ${was} -> ${now} hand-rolled primary buttons`);
@@ -206,4 +241,14 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { RULE, PRESSABLES, findCopies, collectFiles, countByFile, compareToBaseline, scanTree };
+module.exports = {
+  RULE,
+  PRESSABLES,
+  findCopies,
+  collectFiles,
+  countByFile,
+  baselineCounts,
+  entriesWithoutIssue,
+  compareToBaseline,
+  scanTree,
+};

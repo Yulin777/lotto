@@ -6,7 +6,14 @@
  * and the real tree must stay inside the baseline. A guard that cannot fail is
  * not a guard.
  */
-const { findCopies, countByFile, compareToBaseline, scanTree } = require('./checkButtonCopies.cjs');
+const {
+  findCopies,
+  countByFile,
+  baselineCounts,
+  entriesWithoutIssue,
+  compareToBaseline,
+  scanTree,
+} = require('./checkButtonCopies.cjs');
 const baseline = require('./buttonCopyBaseline.json');
 
 /** A pressable with an inline primary fill, in the form the two copies had. */
@@ -93,10 +100,23 @@ const B = () => <Pressable style={{ backgroundColor: colors.primary }} />;`;
     });
   });
 
+  it('every baseline entry carries the ticket that converts it', () => {
+    // A count with no owner is how a baseline sits there forever.
+    expect(entriesWithoutIssue(baseline.files)).toEqual([]);
+    expect(entriesWithoutIssue({ 'a.tsx': { count: 1, issue: 'TODO: link the conversion issue' } })).toEqual([
+      'a.tsx',
+    ]);
+    expect(entriesWithoutIssue({ 'a.tsx': { count: 1 } })).toEqual(['a.tsx']);
+    expect(entriesWithoutIssue({ 'a.tsx': { count: 1, issue: '#341' } })).toEqual([]);
+  });
+
   it('the real tree is inside the baseline, with nothing left to lower', () => {
     const { counts } = scanTree();
     // Both directions matter: a new copy fails, and a migrated screen must lower
     // its entry in the same PR, so the baseline never reads as permission.
-    expect(compareToBaseline(baseline.files, counts)).toEqual({ regressions: [], improvements: [] });
+    expect(compareToBaseline(baselineCounts(baseline.files), counts)).toEqual({
+      regressions: [],
+      improvements: [],
+    });
   });
 });
