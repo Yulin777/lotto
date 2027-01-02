@@ -462,7 +462,7 @@ function missingDraws(
   existing: Set<number>,
   latestStored: number | null,
   closedDate: string,
-): DrawResult[] {
+): YashirDraw[] {
   return draws
     .filter((d) => !existing.has(d.drawNumber))
     .filter((d) => latestStored === null || d.drawNumber > latestStored)
