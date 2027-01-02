@@ -55,6 +55,7 @@ draw-night windows are widened to cover both.
 | `lotto-precompute-analytics-daily` | `17 3 * * *` | `precomputeAnalytics` |
 | `lotto-pipeline-health` | `30 5 * * *` | `lotto_check_pipeline()` |
 | `lotto-http-failure-snapshot` | `47 * * * *` | `lotto_snapshot_http_failures()`, counting the responses of the last hour so each row covers a contiguous period |
+| `lotto-observability-prune` | `53 4 * * 0` | `lotto_prune_observability()`: `cron.job_run_details` older than 7 days, `net._http_response` older than 1 day, logged to `lotto_maintenance_log` |
 
 ### Draw provenance and corrections
 
