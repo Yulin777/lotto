@@ -114,12 +114,9 @@ export interface RangeAnalyticsStats {
   number_details: NumberDetailsMap;
 }
 
-export const LOTTO_MIN = 1;
-export const LOTTO_MAX = 37;
-export const NUMBERS: readonly number[] = Array.from(
-  { length: LOTTO_MAX - LOTTO_MIN + 1 },
-  (_, i) => i + LOTTO_MIN,
-);
+// The pool constants live in gameConstants.ts (#67); re-exported here
+// because the edge functions import them from this module.
+export { LOTTO_MIN, LOTTO_MAX, NUMBERS } from './gameConstants.ts';
 
 /**
  * Deadband (1.5 percentage points) between recent-half and earlier-half

@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
 import { telemetry } from '@/lib/telemetry';
+import { registerPushToken, deletePushToken } from './pushTokenRepository';
 
 /** The steps that can fail here, as a union so a typo cannot become a new Sentry group. */
 type NotificationStep = 'push-token' | 'permission' | 'save-token' | 'remove-token';
@@ -112,7 +113,7 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
       // supabase-js resolves with { error } instead of throwing, so the catch below never sees
       // a missing function or a rejected insert: the one failure this path exists for would be
       // the one that says nothing (#49 review).
-      const { error } = await supabase.rpc('lotto_register_push_token', { p_token: token, p_platform: platform });
+      const { error } = await registerPushToken(token, platform);
       if (error) reportFailure('save-token', error);
     }
   } catch (err) {
@@ -144,19 +145,14 @@ export async function unregisterPushNotifications(): Promise<boolean> {
     const token = remembered ?? (await currentDeviceToken());
     if (!token) return false;
 
-    // `select()` returns the deleted rows: a delete that matched nothing is not
-    // an error, so the row count is the only way to know it is gone.
-    const { data, error } = await supabase
-      .from('push_tokens')
-      .delete()
-      .eq('user_id', session.user.id)
-      .eq('token', token)
-      .select('id');
+    // A delete that matched nothing is not an error, so the deleted-row count
+    // from the repository is the only way to know it is gone.
+    const { deleted, error } = await deletePushToken(session.user.id, token);
     if (error) {
       reportFailure('remove-token', error);
       return false;
     }
-    if (!data || data.length === 0) {
+    if (deleted === 0) {
       console.warn('[notifications] No push token row matched this device; it may already be gone.');
       return false;
     }

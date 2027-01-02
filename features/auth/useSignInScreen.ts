@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import * as Linking from 'expo-linking';
 import { supabase } from '@/lib/supabase';
 import { useTranslation } from '@/lib/i18n';
 import { useAuth } from './authProvider';
@@ -14,6 +13,7 @@ import {
   parseAuthCallbackParams,
   setSignInFlowActive,
 } from './signInFlow';
+import { applyAuthCallbackParams, oauthRedirectTo, startOAuthSignIn } from './oauthFlow';
 
 // Same module-level call the screen made before the split: it lets a native auth session
 // that returned through a deep link be completed. It runs when the screen imports this hook.
@@ -54,9 +54,7 @@ export function useSignInScreen() {
       // Web: full-page redirect back to /auth/callback on the same origin (handled by app/auth/callback.tsx).
       // Native: e.g. exp://<tunnel-host>/--/auth/callback in Expo Go, lotto://auth/callback in a build.
       const isWeb = Platform.OS === 'web';
-      const redirectTo = isWeb
-        ? window.location.origin + '/auth/callback'
-        : Linking.createURL('auth/callback');
+      const redirectTo = oauthRedirectTo();
       const options = { redirectTo, skipBrowserRedirect: true };
 
       clearExistingAccountFallback();
@@ -65,13 +63,13 @@ export function useSignInScreen() {
         ? // Upgrade anonymous user — preserves same auth.uid()
           await supabase.auth.linkIdentity({ provider, options })
         : // Fresh sign-in (shouldn't happen in normal flow)
-          await supabase.auth.signInWithOAuth({ provider, options });
+          await startOAuthSignIn(provider, redirectTo);
 
       // Returning user on a new device: the Google identity already belongs to an
       // existing account, so sign into that account instead of linking.
       if (oauthError && isAnonymous && isIdentityAlreadyLinkedError(oauthError)) {
         markExistingAccountFallback();
-        ({ data, error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options }));
+        ({ data, error: oauthError } = await startOAuthSignIn(provider, redirectTo));
       }
 
       if (oauthError) {
@@ -105,7 +103,7 @@ export function useSignInScreen() {
         if (params.error_description || params.error || params.error_code) {
           if (attempt === 0 && isAnonymous && isIdentityAlreadyLinkedError(params) && !hasExistingAccountFallback()) {
             markExistingAccountFallback();
-            const retry = await supabase.auth.signInWithOAuth({ provider, options });
+            const retry = await startOAuthSignIn(provider, redirectTo);
             if (retry.error) {
               setError(retry.error.message);
               return;
@@ -121,17 +119,14 @@ export function useSignInScreen() {
           return;
         }
 
-        if (params.code) {
-          // PKCE flow
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
-          if (exchangeError) setError(exchangeError.message);
+        const applied = await applyAuthCallbackParams(params, t('auth.signInFailed'));
+        if (applied.kind === 'exchanged') {
+          if (applied.error) setError(applied.error);
           else clearExistingAccountFallback();
           return;
         }
-
-        if (params.access_token || params.refresh_token) {
-          // Implicit-flow tokens in a callback are refused: only a PKCE code is accepted.
-          setError(t('auth.signInFailed'));
+        if (applied.kind === 'refused') {
+          setError(applied.error);
           return;
         }
 

@@ -1,26 +1,6 @@
-export interface FilterConfig {
-  frequencyBias: {
-    enabled: boolean;
-    value: number;
-  } | null;
-  overduePriority: {
-    enabled: boolean;
-    intensity: number;
-  } | null;
-  pairSynergy: boolean;
-  oddEvenRatio: 'auto' | '3:3' | '4:2' | null;
-  highLowBalance: 'auto' | '3:3' | '4:2' | null;
-  sumRange: {
-    enabled: boolean;
-    min: number;
-    max: number;
-  } | null;
-  primeBias: boolean;
-  whitelist: number[];
-  blacklist: number[];
-  maxConsecutive: number | null;
-  avoidPastWinners: boolean;
-}
+import type { FilterConfig } from '@/lib/types';
+
+export type { FilterConfig };
 
 export const DEFAULT_FILTER_CONFIG: FilterConfig = {
   frequencyBias: null,

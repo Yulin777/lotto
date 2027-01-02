@@ -3,7 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { useSetStore } from '@/features/sets/setStore';
 import { useMutationError } from './mutationError';
-import type { TimeRange } from '@/features/analytics/types';
+import {
+  fetchSubscription,
+  fetchSmartPicksUsed,
+  incrementSmartPicks,
+} from './entitlementsRepository';
+import type { TimeRange } from './analyticsTypes';
 
 const FREE_SET_LIMIT = 10;
 const FREE_SMART_PICKS_PER_WEEK = 3;
@@ -73,13 +78,8 @@ function useSubscriptionStatus() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user?.id) return { isPro: false };
 
-      const { data, error } = await supabase
-        .from('subscriptions')
-        .select('status, expires_at')
-        .eq('user_id', session.user.id)
-        .maybeSingle();
-
-      if (error || !data) return { isPro: false };
+      const data = await fetchSubscription(session.user.id);
+      if (!data) return { isPro: false };
 
       if (data.status === 'active' || data.status === 'trial') {
         if (data.expires_at && new Date(data.expires_at) < new Date()) {
@@ -102,9 +102,7 @@ function useSmartPickUsage() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user?.id) return { used: 0 };
 
-      const { data, error } = await supabase.rpc('smart_picks_used');
-      if (error || data == null) return { used: 0 };
-      return { used: Number(data) };
+      return { used: await fetchSmartPicksUsed() };
     },
     staleTime: 1000 * 60,
   });
@@ -116,8 +114,7 @@ export async function recordSmartPickUsage(): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user?.id) return;
 
-  const { error } = await supabase.rpc('increment_smart_picks');
-  if (error) throw new Error(error.message);
+  await incrementSmartPicks();
 }
 
 /**

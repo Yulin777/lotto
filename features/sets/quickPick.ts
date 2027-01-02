@@ -1,6 +1,7 @@
 import { getRandomValues } from 'expo-crypto';
 import { Result, ok } from '../../lib/result';
 import type { ValidSetSize } from './hooks/useSetBuilder';
+import { NUMBERS, STRONG_MAX } from '@/lib/gameConstants';
 
 export interface QuickPickResult {
   numbers: number[];
@@ -26,13 +27,13 @@ export function secureRandomInt(maxExclusive: number): number {
 }
 
 export function generateQuickPick(setSize: ValidSetSize): Result<QuickPickResult, Error> {
-  const pool = Array.from({ length: 37 }, (_, i) => i + 1);
+  const pool = [...NUMBERS];
   // Fisher-Yates shuffle with crypto randomness (#66).
   for (let i = pool.length - 1; i > 0; i--) {
     const j = secureRandomInt(i + 1);
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   const numbers = pool.slice(0, setSize).sort((a, b) => a - b);
-  const strongNumber = secureRandomInt(7) + 1;
+  const strongNumber = secureRandomInt(STRONG_MAX) + 1;
   return ok({ numbers, strongNumber });
 }

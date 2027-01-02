@@ -9,7 +9,6 @@
     "features/analytics/analyticsScreen.spec.tsx @typescript-eslint/no-require-imports": 3,
     "features/analytics/components/timeRangeSelector.tsx @typescript-eslint/no-unused-vars": 1,
     "features/analytics/overdueAndHeatmap.spec.tsx import/first": 5,
-    "features/analytics/useAnalytics.ts @typescript-eslint/array-type": 1,
     "features/analytics/useRangeAnalyticsFallback.spec.tsx import/first": 1,
     "features/auth/signInScreen.spec.tsx @typescript-eslint/no-require-imports": 2,
     "features/auth/useAuthCallback.ts @typescript-eslint/array-type": 1,

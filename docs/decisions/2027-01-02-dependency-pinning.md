@@ -37,6 +37,10 @@ Mixed pinning is the policy, not an accident to align mechanically:
   (`storybook`, `@storybook/react-native`, `@gorhom/bottom-sheet`).
   These move only in a reviewed PR (see the Dependabot ignore rules for
   the ones that must wait on an SDK), never by range drift.
+- **Toolchain pins follow their upstream**: `jest`/`jest-expo` and
+  `typescript` (plus the `typescript-7` alias) on `~`, `@types/react` on
+  `~`, `@types/jest` exact — these move with the SDK/compiler, not by
+  range drift.
 - **`^` for the rest** — pure-JS libraries where a minor is expected to be
   safe and Dependabot proposes the bump for review anyway.
 

@@ -2,7 +2,7 @@ import type { DrawResult } from './types.ts';
 import { ok, err } from './result.ts';
 import type { Result } from './result.ts';
 import type { ParseError } from './paisTypes.ts';
-import { LOTTO_MAX, LOTTO_MIN } from './analyticsTypes.ts';
+import { LOTTO_MAX, LOTTO_MIN, STRONG_MAX, STRONG_MIN } from './gameConstants.ts';
 
 // Draws parsed out of a Pais results page (#112).
 
@@ -116,8 +116,8 @@ function parseSingleDraw(html: string): Result<DrawResult, ParseError> {
   if (new Set(numbers).size !== 6) {
     return err({ reason: `Draw ${drawNumber}: duplicate numbers` });
   }
-  if (strongNumber < 1 || strongNumber > 7) {
-    return err({ reason: `Draw ${drawNumber}: strong number ${strongNumber} out of range 1-7` });
+  if (strongNumber < STRONG_MIN || strongNumber > STRONG_MAX) {
+    return err({ reason: `Draw ${drawNumber}: strong number ${strongNumber} out of range ${STRONG_MIN}-${STRONG_MAX}` });
   }
   if (isNaN(totalPrizes)) {
     return err({ reason: `Draw ${drawNumber}: could not parse total prizes from "${prizesRaw}"` });

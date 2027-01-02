@@ -1,4 +1,5 @@
 import type { DrawResult } from '@/lib/types';
+import { LOTTO_MIN, LOTTO_MAX } from '@/lib/gameConstants';
 
 export interface OverdueEntry {
   number: number;
@@ -16,7 +17,7 @@ export function computeOverdueFromDraws(draws: DrawResult[]): OverdueEntry[] {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  for (let n = 1; n <= 37; n++) {
+  for (let n = LOTTO_MIN; n <= LOTTO_MAX; n++) {
     let drawsSince = 0;
     let lastDate: string | null = null;
     let found = false;
