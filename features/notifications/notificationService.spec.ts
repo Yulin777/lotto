@@ -162,7 +162,7 @@ describe('notificationService', () => {
     expect(mockDeleteEq).toHaveBeenCalledWith('token', 'ExponentPushToken[abc]');
   });
 
-  it('reports a failed delete instead of throwing, and swallows transient errors', async () => {
+  it('reports a failed delete with its step, and swallows transient errors', async () => {
     mockGetExpoPushTokenAsync.mockResolvedValue({ data: 'ExponentPushToken[abc]' });
     mockDeleteResult = { data: null, error: new Error('rejected by RLS') };
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -171,6 +171,11 @@ describe('notificationService', () => {
 
     mockGetSession.mockRejectedValueOnce(new Error('Offline'));
     await expect(unregisterPushNotifications()).resolves.toBe(false);
+    // Both shapes of this failure report, and both name the step (#320 review).
+    expect(mockCaptureError).toHaveBeenCalledTimes(2);
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'notifications', step: 'remove-token' },
+    });
     warnSpy.mockRestore();
   });
 
@@ -180,5 +185,8 @@ describe('notificationService', () => {
 
     mockGetPermissionsAsync.mockRejectedValueOnce(new Error('Native error'));
     expect(await getNotificationPermissionStatus()).toBe('undetermined');
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'notifications', step: 'permission' },
+    });
   });
 });

@@ -6,13 +6,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
 import { telemetry } from '@/lib/telemetry';
 
+/** The steps that can fail here, as a union so a typo cannot become a new Sentry group. */
+type NotificationStep = 'push-token' | 'permission' | 'save-token' | 'remove-token';
+
 /**
  * A failure the person never sees: notification registration happens behind a toggle and
  * a permission prompt, so in production these used to reach nothing but the console (#320).
  * They are captured with the step that failed, which is what makes one readable.
  */
-function reportFailure(step: string, error: unknown): void {
-  telemetry.captureError(error, { tags: { feature: 'notifications', step } });
+function reportFailure(step: NotificationStep, error: unknown): void {
+  // A PostgrestError is not an Error: wrapping it gives the report a title and keeps the
+  // grouping stable across the two shapes this path can produce.
+  const reported = error instanceof Error ? error : new Error(String((error as { message?: string })?.message ?? error));
+  telemetry.captureError(reported, { tags: { feature: 'notifications', step } });
 }
 
 /** Key under which this device's own Expo push token is kept (#107). */
