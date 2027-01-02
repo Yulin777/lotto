@@ -4,6 +4,16 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
+import { telemetry } from '@/lib/telemetry';
+
+/**
+ * A failure the person never sees: notification registration happens behind a toggle and
+ * a permission prompt, so in production these used to reach nothing but the console (#320).
+ * They are captured with the step that failed, which is what makes one readable.
+ */
+function reportFailure(step: string, error: unknown): void {
+  telemetry.captureError(error, { tags: { feature: 'notifications', step } });
+}
 
 /** Key under which this device's own Expo push token is kept (#107). */
 const DEVICE_TOKEN_KEY = 'lotto.pushToken';
@@ -21,7 +31,7 @@ async function currentDeviceToken(): Promise<string | null> {
     const { data } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
     return data ?? null;
   } catch (err) {
-    console.warn('[notifications] Unable to fetch Expo push token:', err);
+    reportFailure('push-token', err);
     return null;
   }
 }
@@ -61,7 +71,7 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
       finalStatus = status;
     }
   } catch (err) {
-    console.warn('[notifications] Permission check failed:', err);
+    reportFailure('permission', err);
     return { granted: false };
   }
 
@@ -91,10 +101,10 @@ export async function registerForPushNotifications(): Promise<{ granted: boolean
       // a missing function or a rejected insert: the one failure this path exists for would be
       // the one that says nothing (#49 review).
       const { error } = await supabase.rpc('lotto_register_push_token', { p_token: token, p_platform: platform });
-      if (error) console.warn('[notifications] Failed to save push token:', error.message);
+      if (error) reportFailure('save-token', error);
     }
   } catch (err) {
-    console.warn('[notifications] Failed to save push token:', err);
+    reportFailure('save-token', err);
   }
 
   return { granted: true, token };
@@ -131,7 +141,7 @@ export async function unregisterPushNotifications(): Promise<boolean> {
       .eq('token', token)
       .select('id');
     if (error) {
-      console.warn('[notifications] Failed to remove push token:', error.message);
+      reportFailure('remove-token', error);
       return false;
     }
     if (!data || data.length === 0) {
@@ -142,7 +152,7 @@ export async function unregisterPushNotifications(): Promise<boolean> {
     await AsyncStorage.removeItem(DEVICE_TOKEN_KEY).catch(() => {});
     return true;
   } catch (err) {
-    console.warn('[notifications] Failed to remove push token:', err);
+    reportFailure('remove-token', err);
     return false;
   }
 }
