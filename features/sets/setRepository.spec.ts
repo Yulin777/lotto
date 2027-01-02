@@ -1,5 +1,10 @@
-import { insertSetRemote, updatePinRemote, deleteSetRemote, upsertSetRemote, fetchSetsRemote } from './setRepository';
 import type { LottoSet } from '@/lib/types';
+import { insertSetRemote, updatePinRemote, deleteSetRemote, upsertSetRemote, fetchSetsRemote } from './setRepository';
+
+const mockCaptureError = jest.fn();
+jest.mock('@/lib/telemetry', () => ({
+  telemetry: { captureError: (...args: unknown[]) => mockCaptureError(...args) },
+}));
 
 const mockGetSession = jest.fn();
 const mockInsert = jest.fn();
@@ -86,6 +91,10 @@ describe('insertSetRemote', () => {
 
     expect(result).toEqual({ ok: false, reason: 'no-session', message: 'no authenticated user' });
     expect(mockInsert).not.toHaveBeenCalled();
+    // Signed out is a state, not a failure: the sync returns before it writes, so this
+    // path reports nothing. Asserted, because a guard that only exists in a comment stays
+    // green when it is inverted (#320 review).
+    expect(mockCaptureError).not.toHaveBeenCalled();
   });
 
   test('reports a database error', async () => {
@@ -95,6 +104,12 @@ describe('insertSetRemote', () => {
     const result = await insertSetRemote(lottoSet);
 
     expect(result).toEqual({ ok: false, reason: 'failed', message: 'duplicate key' });
+    // The write failed and the sync will retry it, so it reports at error level with the
+    // step and the reason as tags (#320).
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'sets-sync', step: 'insert', reason: 'failed' },
+      level: 'error',
+    });
   });
 
   test('reports a thrown error as offline instead of throwing', async () => {
@@ -105,6 +120,10 @@ describe('insertSetRemote', () => {
     // A thrown error is the transport failing, not the database rejecting the write, so
     // it reports 'offline' like the other three calls (#317 review).
     expect(result).toEqual({ ok: false, reason: 'offline', message: 'offline' });
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'sets-sync', step: 'insert', reason: 'offline' },
+      level: 'error',
+    });
   });
 });
 
@@ -197,6 +216,13 @@ describe('upsertSetRemote (#317)', () => {
       reason: 'failed',
       message: 'new row violates row-level security policy',
       code: '42501',
+    });
+    // The sync recovers from this by re-inserting under a new id, so it is a warning: a
+    // device that ever held another account hits it once per set, and at error level it
+    // would be the highest-volume event in the project (#320 review).
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'sets-sync', step: 'upsert', reason: 'failed', code: '42501' },
+      level: 'warning',
     });
   });
 });

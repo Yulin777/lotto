@@ -3,6 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { useSetStore } from './setStore';
 import { randomUUID } from 'expo-crypto';
 import { supabase } from '../../lib/supabase';
+import { telemetry } from '../../lib/telemetry';
 import type { LottoSet } from '../../lib/types';
 import { mapFromDb } from './setRowMappers';
 import {
@@ -130,7 +131,10 @@ export function useSyncSets() {
 
       setStatus(hadWriteError ? 'offline' : 'synced');
     } catch (e) {
+      // Anything that escaped a step: the sync stops and the user sees the offline
+      // status, so without this nobody learns why (#320).
       console.warn('[sync] Error:', e);
+      telemetry.captureError(e, { tags: { feature: 'sets-sync', step: 'sync' } });
       setStatus('offline');
     } finally {
       syncingRef.current = false;
