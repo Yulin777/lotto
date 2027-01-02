@@ -10,13 +10,12 @@ import { SyncIndicator } from './components/syncIndicator';
 import { useSetStore } from './setStore';
 import { useDeleteSet, useTogglePin } from './useSetMutations';
 import { useSyncSets } from './useSyncSets';
-import { useLatestMatches } from '@/features/reveal';
-import { RevealCard } from '@/features/reveal';
-import { markMatchRevealed } from '@/features/reveal';
+import { markMatchRevealed, RevealCard, useLatestMatches } from '@/features/reveal';
 import type { Match } from '@/lib/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { telemetry } from '@/lib/telemetry';
+import { LoadErrorRetry } from '@/components/loadErrorRetry';
 
 export function MySetsScreen() {
   const { colors } = useTheme();
@@ -25,7 +24,7 @@ export function MySetsScreen() {
   const { status: syncStatus } = useSyncSets();
 
   const setIds = useMemo(() => sets.map((s) => s.id), [sets]);
-  const { matchesBySet, refetch } = useLatestMatches(setIds);
+  const { matchesBySet, isError: matchesError, refetch } = useLatestMatches(setIds);
 
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [activeReveal, setActiveReveal] = useState<{ setId: string; match: Match } | null>(null);
@@ -130,6 +129,8 @@ export function MySetsScreen() {
       </View>
 
       <SyncIndicator status={syncStatus} />
+
+      {matchesError && <LoadErrorRetry onRetry={() => void refetch()} />}
 
       {sets.length === 0 ? (
         <EmptyState />

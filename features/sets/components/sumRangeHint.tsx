@@ -3,8 +3,7 @@ import { View, Text } from 'react-native';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { useDraws } from '@/features/results';
-import { useRangeAnalytics } from '@/features/analytics';
-import { SUM_BUCKET_LABEL_KEYS } from '@/features/analytics';
+import { SUM_BUCKET_LABEL_KEYS, useRangeAnalytics } from '@/features/analytics';
 import { computeSumRangeHint } from '../sumRangeHint';
 
 interface SumRangeHintProps {
