@@ -1,0 +1,102 @@
+import React, { createRef } from 'react';
+import { Text } from 'react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { FilterCounter } from './filterCounter';
+import type { CounterProps } from './filterDetails';
+
+const counterProps = (onPress = jest.fn()) =>
+  ({ ref: createRef(), onPress } as unknown as CounterProps);
+
+/** The counter both card headers compose (#323, finding 7). */
+describe('FilterCounter (#323)', () => {
+  it('is a button that reports its expanded state and opens the list on press', async () => {
+    const onPress = jest.fn();
+    const { getByTestId, getByRole } = await render(
+      <FilterCounter
+        canShowFilters
+        showFilters
+        counterProps={counterProps(onPress)}
+        accessibilityLabel="2 filters"
+        testID="counter"
+      >
+        <Text>2 filters</Text>
+      </FilterCounter>,
+    );
+
+    const button = getByRole('button', { name: '2 filters' });
+    expect(button.props.accessibilityState).toMatchObject({ expanded: true });
+    await fireEvent.press(getByTestId('counter'));
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  it('reports the closed state too, so the toggle is announced both ways', async () => {
+    const { getByRole } = await render(
+      <FilterCounter
+        canShowFilters
+        showFilters={false}
+        counterProps={counterProps()}
+        accessibilityLabel="1 filter"
+      >
+        <Text>1 filter</Text>
+      </FilterCounter>,
+    );
+
+    expect(getByRole('button', { name: '1 filter' }).props.accessibilityState).toMatchObject({
+      expanded: false,
+    });
+  });
+
+  it('carries the long-press menu where the card has one, and not where it does not', async () => {
+    const onLongPress = jest.fn();
+    const withMenu = await render(
+      <FilterCounter
+        canShowFilters
+        showFilters={false}
+        counterProps={counterProps()}
+        accessibilityLabel="Manual"
+        onLongPress={onLongPress}
+        testID="counter"
+      >
+        <Text>Manual</Text>
+      </FilterCounter>,
+    );
+    await fireEvent(withMenu.getByTestId('counter'), 'longPress');
+    expect(onLongPress).toHaveBeenCalled();
+    // The badge's 400ms, so the menu opens on a press-and-hold rather than RN's default.
+    expect(withMenu.getByTestId('counter').props.delayLongPress).toBe(400);
+
+    const withoutMenu = await render(
+      <FilterCounter
+        canShowFilters
+        showFilters={false}
+        counterProps={counterProps()}
+        accessibilityLabel="1 / 3"
+        testID="counter"
+      >
+        <Text>1 / 3</Text>
+      </FilterCounter>,
+    );
+    expect(withoutMenu.getByTestId('counter').props.delayLongPress).toBeUndefined();
+  });
+
+  it('renders the same content as a plain view when this card has no filters to show', async () => {
+    const onPress = jest.fn();
+    const { getByText, queryByRole } = await render(
+      <FilterCounter
+        canShowFilters={false}
+        showFilters={false}
+        counterProps={counterProps(onPress)}
+        accessibilityLabel="0 filters"
+        onLongPress={jest.fn()}
+      >
+        <Text>0 filters</Text>
+      </FilterCounter>,
+    );
+
+    // Nothing to open, so nothing pretends to be a control: the text still shows.
+    expect(getByText('0 filters')).toBeTruthy();
+    expect(queryByRole('button')).toBeNull();
+    await fireEvent.press(getByText('0 filters'));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+});

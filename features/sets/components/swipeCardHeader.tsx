@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import { icons } from '@/design-system';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { FilterCounter } from './filterCounter';
 import { AppliedFiltersList } from './filterDetails';
 import type { CounterProps } from './filterDetails';
 
@@ -29,6 +30,8 @@ export function SwipeCardHeader({
 }: SwipeCardHeaderProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const countLabel = t('bulk.filtersCount', { count: appliedFilters });
+  const countColor = canShowFilters && showFilters ? colors.text : colors.textSecondary;
 
   return (
     <>
@@ -50,42 +53,25 @@ export function SwipeCardHeader({
         >
           {index + 1} / {total}
         </Text>
-        {canShowFilters ? (
-          <Pressable
-            {...counterProps}
-            accessibilityRole="button"
-            accessibilityLabel={t('bulk.filtersCount', { count: appliedFilters })}
-            accessibilityState={{ expanded: showFilters }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+        <FilterCounter
+          canShowFilters={canShowFilters}
+          showFilters={showFilters}
+          counterProps={counterProps}
+          accessibilityLabel={countLabel}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+        >
+          <icons.Sparkles size={12} color={colors.accent} />
+          <Text
+            style={{
+              color: countColor,
+              fontSize: 12,
+              fontWeight: '500',
+              fontVariant: ['tabular-nums'],
+            }}
           >
-            <icons.Sparkles size={12} color={colors.accent} />
-            <Text
-              style={{
-                color: showFilters ? colors.text : colors.textSecondary,
-                fontSize: 12,
-                fontWeight: '500',
-                fontVariant: ['tabular-nums'],
-              }}
-            >
-              {t('bulk.filtersCount', { count: appliedFilters })}
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <icons.Sparkles size={12} color={colors.accent} />
-            <Text
-              style={{
-                color: colors.textSecondary,
-                fontSize: 12,
-                fontWeight: '500',
-                fontVariant: ['tabular-nums'],
-              }}
-            >
-              {t('bulk.filtersCount', { count: appliedFilters })}
-            </Text>
-          </View>
-        )}
+            {countLabel}
+          </Text>
+        </FilterCounter>
       </View>
 
       {showFilters && canShowFilters && (
