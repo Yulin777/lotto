@@ -10,6 +10,9 @@ const { requireConnection, isolatedDatabase, dropIsolated, stop, psql } = requir
 const root = join(__dirname, '..', '..');
 const migration026 = readFileSync(join(root, 'supabase', 'migrations', '026_pg_net_failures.sql'), 'utf8');
 const migration027 = readFileSync(join(root, 'supabase', 'migrations', '027_pg_net_failure_snapshots.sql'), 'utf8');
+// The cadence and the observation window moved together (#319): an hourly job that
+// still counted half an hour would leave half of every period unobserved.
+const migration034 = readFileSync(join(root, 'supabase', 'migrations', '034_http_failure_snapshot_hourly.sql'), 'utf8');
 
 const base = requireConnection();
 // One database per suite, like the other behavioural SQL specs (#127): both pg_net specs
@@ -67,6 +70,7 @@ maybe('pg_net failure snapshots (#99)', () => {
     psql(conn, setup);
     psql(conn, migration026);
     psql(conn, migration027);
+    psql(conn, migration034);
   });
 
   afterAll(() => {
@@ -74,21 +78,29 @@ maybe('pg_net failure snapshots (#99)', () => {
     stop();
   });
 
-  it('schedules the half-hourly snapshot well inside the six-hour retention', () => {
+  it('schedules the hourly snapshot well inside the six-hour retention', () => {
     const schedule = psql(conn, "select schedule from cron.jobs where jobname = 'lotto-http-failure-snapshot';");
-    expect(schedule).toBe('*/30 * * * *');
+    // The job name is reused, so this row is the replacement, not a second schedule.
+    expect(schedule).toBe('47 * * * *');
+    expect(psql(conn, "select count(*) from cron.jobs where jobname like 'lotto-http-failure-snapshot%';")).toBe('1');
   });
 
   it('snapshots the failures it can still see, and the volume around them', () => {
     psql(conn, 'delete from net._http_response;');
+    // Three recent responses, one of them a 401.
     psql(conn, "insert into net._http_response (status_code) values (200), (401), (200);");
+    // And one 45 minutes old, which the half-hour window could not have seen. This is what
+    // makes the window a behavioural assertion rather than a label: under
+    // `interval '30 minutes'` this row is invisible and the expected counts below fail
+    // (#319 review).
+    psql(conn, "insert into net._http_response (status_code, created) values (401, now() - interval '45 minutes');");
     psql(conn, 'select public.lotto_snapshot_http_failures();');
 
     const row = psql(
       conn,
       "select status || '|' || value || '|' || detail from public.pipeline_health where check_name = 'http_sends_window' order by id desc limit 1;",
     );
-    expect(row).toBe('fail|1|1 of 3 pg_net responses failed in the last 30 minutes');
+    expect(row).toBe('fail|2|2 of 4 pg_net responses failed in the last hour');
   });
 
   it('counts a draw-night failure the live table no longer has', () => {

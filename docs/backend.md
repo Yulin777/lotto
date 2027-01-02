@@ -54,7 +54,7 @@ draw-night windows are widened to cover both.
 | `lotto-stale-anonymous-cleanup` | `43 1 * * *` | `lotto_delete_stale_anonymous_users()` |
 | `lotto-precompute-analytics-daily` | `17 3 * * *` | `precomputeAnalytics` |
 | `lotto-pipeline-health` | `30 5 * * *` | `lotto_check_pipeline()` |
-| `lotto-http-failure-snapshot` | `*/30 * * * *` | `lotto_snapshot_http_failures()` |
+| `lotto-http-failure-snapshot` | `47 * * * *` | `lotto_snapshot_http_failures()`, counting the responses of the last hour so each row covers a contiguous period |
 
 ### Draw provenance and corrections
 
@@ -86,7 +86,7 @@ Internal tables the app never queries: `notification_runs` (the per-draw claim t
 notification idempotent), `pipeline_health`, `lotto_maintenance_log`.
 
 `pipeline_health` is the server-side record of pipeline checks. `lotto_check_pipeline()` writes
-its rows at 05:30 UTC, including the `http_sends` summary, and the half-hourly snapshot writes the
+its rows at 05:30 UTC, including the `http_sends` summary, and the hourly snapshot writes the
 `http_sends_window` rows that summary is built from. Two things read it: the GitHub pipeline-health
 workflow, through REST RPCs, and a person with SQL when something looks wrong.
 
@@ -120,7 +120,7 @@ On a schedule:
   has the checklist.
 - **`pg_net` keeps responses for about six hours.** The draw-night sends happen 19:37-01:37 UTC and
   the checks read the log at 05:30 and 08:10, so a failure at 23:07 used to be purged before anyone
-  looked. That is why the half-hourly snapshot exists: it copies the count into `pipeline_health`
+  looked. That is why the hourly snapshot exists: it copies the count into `pipeline_health`
   inside the retention window.
 - **`pg_cron`'s `http_post` is fire-and-forget.** The scheduled call reports success whether the
   function answered 200 or 401. Every scheduled call therefore needs its own evidence, which is what
