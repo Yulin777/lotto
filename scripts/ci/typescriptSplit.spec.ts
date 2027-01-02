@@ -29,6 +29,29 @@ function scriptFiles(dir: string): string[] {
   });
 }
 
+function workflowFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return workflowFiles(full);
+    return /\.ya?ml$/.test(entry.name) ? [full] : [];
+  });
+}
+
+/**
+ * Every spelling that reaches the ambiguous link instead of naming a compiler (#310):
+ * the `.bin/tsc` path (and its `join(root, 'node_modules', '.bin', 'tsc')` form), a bare
+ * `tsc` handed to a package runner (`npx tsc --noEmit` resolves through `.bin`), a bare
+ * `'tsc'` as the command of a child-process call, and a bare `tsc` at the start of a
+ * shell command (`tsc --noEmit`, `… && tsc -p …`).
+ *
+ * A plain bare-word match would false-positive on the tree's legitimate uses: the
+ * explicit `node_modules/typescript-7/bin/tsc`, the `join(…, 'typescript-7', 'bin',
+ * 'tsc')` form, and a variable that happens to be named `tsc`. So the pattern keys on
+ * command position, not on the word.
+ */
+const ambiguous =
+  /\.bin['"]?\s*,\s*['"]tsc|\.bin[\\/]tsc|\b(?:npx|bunx)(?:\s+--?[a-z-]+)*\s+tsc\b|\b(?:yarn|pnpm)(?:\s+(?:exec|dlx))?\s+tsc\b|\b(?:execFileSync|execSync|spawnSync|spawn|execFile|exec)\s*\(\s*['"`]tsc['"`]|(?:^\s*|[;&|]\s*|run:\s*)tsc\s+(?:--|-p\b)/m;
+
 describe('two TypeScript compilers on purpose (#286)', () => {
   it('keeps 6 for the lint layer and 7 for tsc', () => {
     expect(version('typescript')).toMatch(/^6\./);
@@ -40,9 +63,33 @@ describe('two TypeScript compilers on purpose (#286)', () => {
     expect(pkg.scripts['typecheck:ds']).toContain('node_modules/typescript-7/bin/tsc');
   });
 
+  it('the ambiguous-link pattern bites, and only on command position (#310)', () => {
+    // Positive controls: each spelling a future gate might regress to must match,
+    // the way dsStandaloneTsc.spec.ts proves its own gate can fail.
+    for (const bad of [
+      'node_modules/.bin/tsc --noEmit',
+      "join(root, 'node_modules', '.bin', 'tsc')",
+      'npx tsc --noEmit',
+      "execFileSync('tsc', ['--noEmit'])",
+      'tsc --noEmit',
+      'npm run lint && tsc -p tsconfig.json',
+      'run: tsc --noEmit',
+      'npx --yes tsc --noEmit',
+    ]) {
+      expect(bad).toMatch(ambiguous);
+    }
+    // Negative controls: naming the compiler, and a variable named tsc, stay legal.
+    for (const good of [
+      'node node_modules/typescript-7/bin/tsc -p tsconfig.json --noEmit',
+      "join(root, 'node_modules', 'typescript-7', 'bin', 'tsc')",
+      "execFileSync(tsc, ['--noEmit'])",
+      "describe('standalone design-system tsc (DS-9)', () => {})",
+    ]) {
+      expect(good).not.toMatch(ambiguous);
+    }
+  });
+
   it('no gate reaches for the ambiguous .bin/tsc link', () => {
-    // `node_modules/.bin/tsc` and the `join(root, 'node_modules', '.bin', 'tsc')` form.
-    const ambiguous = /\.bin['"]?\s*,\s*['"]tsc|\.bin\/tsc|\.bin\\\\tsc/;
     // Comments may name the trap; this spec defines the rule, so it is not a consumer.
     const stripComments = (source: string) =>
       source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -51,5 +98,16 @@ describe('two TypeScript compilers on purpose (#286)', () => {
       .filter((file) => ambiguous.test(stripComments(readFileSync(file, 'utf8'))));
     expect(offenders.map((file) => file.replace(`${root}/`, ''))).toEqual([]);
     expect(Object.entries(pkg.scripts).filter(([, cmd]) => ambiguous.test(cmd))).toEqual([]);
+    // Workflows are gates too (#310): a `run: npx tsc` step would pick the same
+    // arbitrary compiler, and nothing scanned .github/workflows before.
+    const workflowOffenders = workflowFiles(join(root, '.github', 'workflows')).filter((file) =>
+      ambiguous.test(
+        readFileSync(file, 'utf8')
+          .split('\n')
+          .filter((line) => !line.trim().startsWith('#'))
+          .join('\n'),
+      ),
+    );
+    expect(workflowOffenders.map((file) => file.replace(`${root}/`, ''))).toEqual([]);
   });
 });
