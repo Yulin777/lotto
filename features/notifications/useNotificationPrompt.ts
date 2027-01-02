@@ -1,4 +1,4 @@
-import { useSetStore } from '@/features/sets/setStore';
+import { useSetStore } from '@/features/sets';
 import { useUIStore } from '@/lib/uiStore';
 import { isDrawDay } from '@/lib/drawSchedule';
 

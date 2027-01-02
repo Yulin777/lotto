@@ -13,7 +13,7 @@ let mockDraws: Record<string, unknown> = {};
 let mockAnalytics: Record<string, unknown> = {};
 
 jest.mock('./useDraws', () => ({ useDraws: () => mockDraws }));
-jest.mock('@/features/results/useDraws', () => ({ useDraws: () => mockDraws }));
+jest.mock('@/features/results', () => ({ useDraws: () => mockDraws }));
 let mockJackpot: Record<string, unknown> = {};
 const mockRefetchJackpot = jest.fn().mockResolvedValue({});
 jest.mock('./useJackpot', () => ({ useJackpot: () => mockJackpot }));

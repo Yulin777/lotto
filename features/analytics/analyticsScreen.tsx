@@ -2,7 +2,7 @@ import { useTranslation } from '@/lib/i18n';
 import { useState, useCallback } from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useDraws } from '@/features/results/useDraws';
+import { useDraws } from '@/features/results';
 import { useRangeAnalytics } from './useAnalytics';
 import { useMatchHistory } from './useMatchHistory';
 import { FrequencyHeatmap } from './components/frequencyHeatmap';

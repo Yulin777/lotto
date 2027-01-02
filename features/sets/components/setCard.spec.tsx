@@ -12,6 +12,11 @@ jest.mock('lucide-react-native', () => {
   };
 });
 
+jest.mock('@/features/reveal', () => ({
+  PreRevealCard: jest.requireActual('@/features/reveal/components/preRevealCard').PreRevealCard,
+  PostRevealCard: jest.requireActual('@/features/reveal/components/postRevealCard').PostRevealCard,
+}));
+
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },

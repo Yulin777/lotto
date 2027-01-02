@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { useAuth } from '@/features/auth';
 import { useTranslation } from '@/lib/i18n';
 import { useUIStore } from '@/lib/uiStore';
-import { useNotificationToggle } from '@/features/notifications/useNotificationToggle';
+import { useNotificationToggle } from '@/features/notifications';
 import { getGoogleProfile } from './googleProfile';
 import { useAccountActions } from './useAccountActions';
 

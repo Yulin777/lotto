@@ -3,6 +3,9 @@
  * pinned exception (entitlements -> setStore) until that dependency is
  * inverted. Fixtures prove the guard can fail; the real tree must pass.
  */
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { findViolations, collectFiles } = require('./checkLibBoundary.cjs');
 
@@ -71,9 +74,6 @@ describe('checkLibBoundary evasions (review R1)', () => {
   });
 
   it('collects js/jsx/mjs/cjs files and fails closed on empty', () => {
-    const { mkdtempSync, mkdirSync, writeFileSync } = require('node:fs');
-    const { tmpdir } = require('node:os');
-    const { join } = require('node:path');
     const dir = mkdtempSync(join(tmpdir(), 'lib-boundary-'));
     mkdirSync(join(dir, 'lib'));
     writeFileSync(join(dir, 'lib', 'evil.jsx'), "import '@/features/auth';");
