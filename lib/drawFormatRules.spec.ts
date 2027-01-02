@@ -32,8 +32,11 @@ describe('draw format rules on the full archive (draws 1035-3999)', () => {
     expect(all.frequency.totalDraws).not.toBe(2536);
   });
 
-  it('every analytics and results query of draws filters max_number = 37', () => {
-    const filter = /\.eq\(\s*'max_number',\s*37\s*\)/g;
+  it('every analytics and results query of draws filters max_number = LOTTO_MAX', () => {
+    // The value is pinned by the fixture assertions above and by the migration gate in
+    // scripts/ci/lottoMaxMatchesMigrations.spec.ts (#316); this checks that the queries
+    // filter on the constant rather than on a literal of their own.
+    const filter = /\.eq\(\s*'max_number',\s*LOTTO_MAX\s*\)/g;
     expect(read('supabase/functions/_shared/runPrecomputeAnalytics.ts')).toMatch(filter);
     // Both draws queries live in one file now (#57), so a single "matches somewhere"
     // check would pass with the filter deleted from either one. Count them.
