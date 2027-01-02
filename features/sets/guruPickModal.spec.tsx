@@ -74,8 +74,17 @@ const DEFAULT_DRAWS: { drawNumber: number; date: string; time: string; numbers: 
   { drawNumber: 3998, date: '2026-12-26', time: '23:13', numbers: [15, 18, 21, 26, 27, 37], strongNumber: 6, totalPrizes: 0 },
 ];
 let mockDraws = DEFAULT_DRAWS;
+// A jest.fn rather than a plain arrow since #319: the screen's wiring moved into
+// useGuruPickScreen, so "the screen reads the full history" is now a fact about a call, not
+// about text in app/modal/guruPick.tsx. Asserted in the test below.
+const mockFullDrawHistory = jest.fn(() => ({
+  draws: mockDraws,
+  isLoading: mockDrawsLoading,
+  isError: false,
+  isFallback: false,
+}));
 jest.mock('@/features/results/useFullDrawHistory', () => ({
-  useFullDrawHistory: () => ({ draws: mockDraws, isLoading: mockDrawsLoading, isError: false, isFallback: false }),
+  useFullDrawHistory: () => mockFullDrawHistory(),
 }));
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
@@ -104,6 +113,15 @@ describe('GuruPickModal', () => {
       setCount: 2,
       setLimit: 10,
     };
+  });
+
+  it('reads the full draw history, not the latest-50 Results list (#65)', async () => {
+    await render(<GuruPickModal />);
+    // #65: Expert Pick used useDraws, which stops at the latest 50 draws. The hook is the
+    // screen's only source of history, so one call here is what keeps every 6-of-37 draw in
+    // the filter maths. This replaces the source-text read of the screen that broke when the
+    // wiring moved (#319): the call still happens, the file it happens in changed.
+    expect(mockFullDrawHistory).toHaveBeenCalled();
   });
 
   it('disables Generate and Generate 20 when no filters are active', async () => {

@@ -21,7 +21,7 @@ import { useTranslation } from '@/lib/i18n';
  * Everything the Expert Pick screen decides, kept out of its layout (#319).
  *
  * The screen used to open with sixty lines of store reads, entitlement arithmetic and
- * three callbacks before the first element, so a change to the layout meant reading all
+ * four callbacks before the first element, so a change to the layout meant reading all
  * of that to find out what it was rendering. Nothing here changed: the same stores, the
  * same entitlement conditions, the same callbacks in the same order. The screen calls
  * this and renders.
