@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { useSetStore } from '@/features/sets/setStore';
 import { useMutationError } from './mutationError';
-import type { TimeRange } from '@/features/analytics/types';
+import type { TimeRange } from './analyticsTypes';
 
 const FREE_SET_LIMIT = 10;
 const FREE_SMART_PICKS_PER_WEEK = 3;

@@ -16,6 +16,7 @@ import {
 import { scrubAuthParamsFromUrl } from '@/lib/authCallbackUrl';
 import { useCallbackScrub } from '@/features/auth/useCallbackScrub';
 import { useTranslation } from '@/lib/i18n';
+import { applyAuthCallbackParams, oauthRedirectTo, startOAuthSignIn } from './oauthFlow';
 
 /**
  * The callback route's work, kept out of its layout (#319).
@@ -117,31 +118,16 @@ export function useAuthCallback() {
     };
 
     /** Exchange code / set session from callback params. Returns an error message, if any. */
-    const applyParams = async (params: Record<string, string>): Promise<string | null> => {
-      if (params.code) {
-        const { error: e } = await supabase.auth.exchangeCodeForSession(params.code);
-        return e ? e.message : null;
-      }
-      if (params.access_token || params.refresh_token) {
-        // Implicit-flow tokens in a callback are refused: only a PKCE code is accepted.
-        return t('auth.signInFailed');
-      }
-      return null;
-    };
+    const applyParams = async (params: Record<string, string>): Promise<string | null> =>
+      (await applyAuthCallbackParams(params, t('auth.signInFailed'))).error;
 
     /** Returning user: the identity belongs to an existing account - sign into it (once). */
     const fallbackToExistingAccount = async (): Promise<void> => {
       // Web marks the guard when the redirect actually starts, so an interrupted
       // attempt does not make the next run think it already retried.
       if (Platform.OS !== 'web') markExistingAccountFallback();
-      const redirectTo =
-        Platform.OS === 'web' && typeof window !== 'undefined'
-          ? window.location.origin + '/auth/callback'
-          : Linking.createURL('auth/callback');
-      const { data, error: e } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo, skipBrowserRedirect: true },
-      });
+      const redirectTo = oauthRedirectTo();
+      const { data, error: e } = await startOAuthSignIn('google', redirectTo);
       if (cancelled) return;
       if (e || !data?.url) {
         setError(e?.message ?? t('auth.couldNotStart'));

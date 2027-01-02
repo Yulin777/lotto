@@ -2,6 +2,7 @@ import { useTranslation } from '@/lib/i18n';
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useTheme } from '@/lib/theme';
+import { LOTTO_MAX } from '@/lib/gameConstants';
 
 interface NumberPickerProps {
   selected: number[];
@@ -14,7 +15,7 @@ interface NumberPickerProps {
 export function NumberPicker({
   selected,
   onChange,
-  max = 37,
+  max = LOTTO_MAX,
   disabled = [],
   maxSelectable,
 }: NumberPickerProps) {

@@ -1,11 +1,12 @@
 import { View, Text, useWindowDimensions } from 'react-native';
 import { NumberCell } from './numberCell';
 import { getLayoutWidth } from '@/lib/webLayout';
+import { LOTTO_MAX } from '@/lib/gameConstants';
 
 const COLUMNS = 7;
 const SCREEN_PADDING = 16;
 const GAP = 6;
-const TOTAL_NUMBERS = 37;
+const TOTAL_NUMBERS = LOTTO_MAX;
 
 interface NumberGridProps {
   selectedNumbers: number[];
