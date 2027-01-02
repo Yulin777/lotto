@@ -72,8 +72,16 @@ export function createTelemetry(
   };
 }
 
-/** The telemetry for a function, built once per isolate from the environment. */
-export function functionTelemetry(scope: string, env: (key: string) => string | undefined = (k) => Deno.env.get(k)): Telemetry {
+/**
+ * The telemetry for a function, built once per isolate from the environment.
+ *
+ * `env` is required rather than defaulted to `Deno.env.get`: this module is imported by
+ * lib/telemetryParity.spec.ts so the two payloads can be compared, and a bare `Deno`
+ * reference here would pull the Deno global into the app's typecheck, where it does not
+ * exist. Each function's index.ts passes its own reader, so the reference stays in files
+ * the app never compiles (#326 review).
+ */
+export function functionTelemetry(scope: string, env: (key: string) => string | undefined): Telemetry {
   return createTelemetry({
     dsn: env('SENTRY_DSN'),
     environment: env('SENTRY_ENVIRONMENT') ?? 'production',

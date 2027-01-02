@@ -177,7 +177,7 @@ async function runBatch(
   };
 }
 
-const telemetry = functionTelemetry('computeMatches');
+const telemetry = functionTelemetry('computeMatches', (key) => Deno.env.get(key));
 
 Deno.serve(async (req) => {
   // One logger per request, stamped once the draw is validated: isolates are reused

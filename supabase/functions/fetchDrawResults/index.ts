@@ -29,7 +29,7 @@ const LOOKBACK = 10;
 
 // Built once per isolate. Inert unless SENTRY_DSN is set, so local runs and CI are
 // unaffected (#40).
-const telemetry = functionTelemetry('fetchDrawResults');
+const telemetry = functionTelemetry('fetchDrawResults', (key) => Deno.env.get(key));
 
 Deno.serve(async (req) => {
   // One logger per request (#199): isolates are reused and requests interleave, so
