@@ -10,6 +10,7 @@ import { createLogger, type Logger } from '../_shared/log.ts';
 import { functionTelemetry } from '../_shared/telemetry.ts';
 import { recordExistingDrawSighting } from '../_shared/drawSightings.ts';
 import { feedIdentity, sha256Hex } from '../_shared/drawProvenance.ts';
+import { LOTTO_MAX } from '../../../lib/analyticsTypes.ts';
 
 // Every line carries the draw it belongs to, so one filter shows the whole
 // fetch -> compute -> notify -> analytics chain for that draw (#99).
@@ -259,14 +260,19 @@ function latestClosedDrawDate(now: Date): string {
   throw new Error('no draw day found');
 }
 
+/**
+ * The Lotto Yashir sync (#318): named steps, in the order they run.
+ *
+ * This was one 202-line function with the fetch, the parse, the correction pass and the
+ * persist interleaved. Each step below is a slice of that function, moved without
+ * changing what it does or when: the orchestration reads top to bottom and every early
+ * return is where it was.
+ */
 async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
   // The scheduled path starts the chain, so it stamps the draw it is working on
   // just like the relay path does (#199 review).
   let log = baseLog;
-  const [{ data: latestRow, error: latestError }, { data: nextRow, error: nextError }] = await Promise.all([
-    supabaseAdmin.from('draws').select('draw_number, date, extra_numbers').order('draw_number', { ascending: false }).limit(1).maybeSingle(),
-    supabaseAdmin.from('next_draw').select('draw_number, jackpot').eq('id', 1).maybeSingle(),
-  ]);
+  const [{ data: latestRow, error: latestError }, { data: nextRow, error: nextError }] = await readStoredDrawState();
   if (latestRow) log = baseLog.withDraw(latestRow.draw_number);
   if (latestError || nextError) {
     const reason = `DB read failed: ${(latestError ?? nextError)?.message}`;
@@ -275,6 +281,95 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
   }
 
   const closedDate = latestClosedDrawDate(new Date());
+  const skip = await upToDatePayload(log, latestRow, nextRow, closedDate);
+  if (skip) return jsonResponse(skip);
+
+  const page = await fetchYashirPage(log);
+  if (!page.ok) return jsonResponse({ error: true, reason: 'Source fetch failed', source: 'lottoyashir' });
+
+  const parsed = parseLottoYashir(page.html);
+  if (!parsed.ok) {
+    log.error(parsed.error.reason);
+    return jsonResponse({ error: true, reason: 'Source parse failed', source: 'lottoyashir' });
+  }
+
+  const jackpot = await storeUpcomingJackpot(log, parsed.data.next, parsed.data.nextError);
+
+  const draws = parsed.data.draws;
+  const stored = await readStoredDraws(log, draws.map((d) => d.drawNumber));
+  if (!stored.ok) {
+    return jsonResponse({ error: true, reason: 'Database error', jackpot }, 500);
+  }
+  const yashirStored = stored.rows;
+  const existing = new Set(yashirStored.keys());
+  const latestStored: number | null = latestRow?.draw_number ?? null;
+  const missing = missingDraws(draws, existing, latestStored, closedDate);
+  const gap = gapReason(missing, latestStored);
+  if (gap) {
+    log.error(gap);
+    return jsonResponse({ error: true, reason: 'Draw gap detected', jackpot, source: 'lottoyashir' });
+  }
+
+  const yashirHash = await sha256Hex(page.html);
+  const yashirFeed = feedIdentity('lottoyashir');
+
+  await fillStoredDrawDetails(draws, existing);
+  const { provenance, correctedDraws } = await reconcileCorrections(
+    log,
+    draws,
+    yashirStored,
+    yashirFeed,
+    yashirHash,
+  );
+
+  const persisted = await persistNewDraws(log, missing, yashirFeed, yashirHash);
+  const insertedDraws = persisted.insertedDraws;
+  if (!persisted.ok) {
+    return jsonResponse({ error: true, reason: 'Database error', insertedDraws, jackpot }, 500);
+  }
+
+  // A correction deleted this draw's matches and its notification claim, so it is computed
+  // and announced again; a new draw follows the usual rule (#50 review, #108).
+  dispatchMatchJobs(log, correctedDraws, 'correction');
+
+  if (Object.keys(provenance).length > 0) {
+    log.info(`Provenance for ${Object.keys(provenance).length} stored draw(s): ${JSON.stringify(provenance)}`);
+  }
+
+  if (insertedDraws.length === 0) {
+    log.info(`No new draws on Lotto Yashir (latest stored ${latestStored})`);
+    return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, correctedDraws, provenance, source: 'lottoyashir', jackpot });
+  }
+
+  dispatchMatchJobs(log, insertedDraws);
+  return await respondWithAnalytics(log.withDraw(latestStored), {
+    inserted: true,
+    drawNumber: insertedDraws[insertedDraws.length - 1],
+    insertedDraws,
+    source: 'lottoyashir',
+    jackpot,
+  });
+}
+
+/** The latest stored draw and the pending jackpot, read together. */
+function readStoredDrawState() {
+  return Promise.all([
+    supabaseAdmin.from('draws').select('draw_number, date, extra_numbers').order('draw_number', { ascending: false }).limit(1).maybeSingle(),
+    supabaseAdmin.from('next_draw').select('draw_number, jackpot').eq('id', 1).maybeSingle(),
+  ]);
+}
+
+/**
+ * The skip decision: everything the next run would fetch is already stored.
+ *
+ * Returns the payload to answer with, or null when there is work to do.
+ */
+async function upToDatePayload(
+  log: Logger,
+  latestRow: { draw_number: number; date: string; extra_numbers: number[] | null } | null,
+  nextRow: { draw_number: number; jackpot: number | null } | null,
+  closedDate: string,
+): Promise<Record<string, unknown> | null> {
   const resultsStored = !!latestRow && String(latestRow.date) >= closedDate;
   const jackpotStored = !!latestRow && !!nextRow && nextRow.draw_number === latestRow.draw_number + 1 && nextRow.jackpot != null;
   // A draw inserted by the Pais backup relay has no EXTRA digits; fetch once to fill them.
@@ -291,72 +386,94 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
         .maybeSingle()
     : { data: null };
   const latestChecked = !!latestSighting;
-  if (resultsStored && jackpotStored && extraStored && latestChecked) {
-    log.info(`Up to date (draw ${latestRow.draw_number}, next ${nextRow.draw_number} jackpot stored); skipped Lotto Yashir fetch`);
-    return jsonResponse({
-      skipped: true,
-      inserted: false,
-      drawNumber: latestRow.draw_number,
-      nextDrawNumber: nextRow.draw_number,
-      latestClosedDrawDate: closedDate,
-      source: 'lottoyashir',
-    });
-  }
+  if (!(resultsStored && jackpotStored && extraStored && latestChecked)) return null;
+  // The four conditions above already imply both rows; this makes that visible to the
+  // compiler instead of leaving it to infer it from four booleans.
+  if (!latestRow || !nextRow) return null;
 
+  log.info(`Up to date (draw ${latestRow.draw_number}, next ${nextRow.draw_number} jackpot stored); skipped Lotto Yashir fetch`);
+  return {
+    skipped: true,
+    inserted: false,
+    drawNumber: latestRow.draw_number,
+    nextDrawNumber: nextRow.draw_number,
+    latestClosedDrawDate: closedDate,
+    source: 'lottoyashir',
+  };
+}
+
+/** Fetch the page, logging the reason when it cannot be read. */
+async function fetchYashirPage(log: Logger): Promise<{ ok: true; html: string } | { ok: false }> {
   const page = await fetchPage(YASHIR_URL);
   if (!page.ok) {
     log.error(page.reason);
-    return jsonResponse({ error: true, reason: 'Source fetch failed', source: 'lottoyashir' });
+    return { ok: false };
   }
-  const parsed = parseLottoYashir(page.html);
-  if (!parsed.ok) {
-    log.error(parsed.error.reason);
-    return jsonResponse({ error: true, reason: 'Source parse failed', source: 'lottoyashir' });
-  }
+  return page;
+}
 
-  let jackpot: Record<string, unknown> | undefined;
-  if (parsed.data.next) {
-    jackpot = await storeParsedNextJackpot(log, parsed.data.next);
-  } else {
-    if (parsed.data.nextError) log.error('upcoming jackpot parse failed:', parsed.data.nextError);
-    jackpot = { stored: false, reason: parsed.data.nextError ? 'Upcoming jackpot parse failed' : 'no upcoming jackpot' };
-  }
+/** Store the upcoming jackpot the page announced, or record why there is none. */
+async function storeUpcomingJackpot(
+  log: Logger,
+  next: Parameters<typeof storeParsedNextJackpot>[1] | null | undefined,
+  nextError: string | undefined,
+): Promise<Record<string, unknown>> {
+  if (next) return await storeParsedNextJackpot(log, next);
+  if (nextError) log.error('upcoming jackpot parse failed:', nextError);
+  return { stored: false, reason: nextError ? 'Upcoming jackpot parse failed' : 'no upcoming jackpot' };
+}
 
-  const draws = parsed.data.draws;
-  const numbers = draws.map((d) => d.drawNumber);
+/** The rows for these draw numbers, keyed by draw number. */
+async function readStoredDraws(
+  log: Logger,
+  numbers: number[],
+): Promise<
+  | { ok: true; rows: Map<number, { draw_number: number; date: string; numbers: number[]; strong_number: number }> }
+  | { ok: false }
+> {
   const { data: existingRows, error: existingError } = await supabaseAdmin
     .from('draws')
     .select('draw_number, date, numbers, strong_number')
     .in('draw_number', numbers);
   if (existingError) {
-    const reason = `DB read failed: ${existingError.message}`;
-    log.error(reason);
-    return jsonResponse({ error: true, reason: 'Database error', jackpot }, 500);
+    log.error(`DB read failed: ${existingError.message}`);
+    return { ok: false };
   }
-  const yashirStored = new Map(
+  const rows = new Map(
     (existingRows ?? []).map((r: { draw_number: number; date: string; numbers: number[]; strong_number: number }) => [
       r.draw_number,
       r,
     ]),
   );
-  const existing = new Set(yashirStored.keys());
-  const latestStored: number | null = latestRow?.draw_number ?? null;
-  // Only draws newer than the stored latest, and never one dated after the latest closed draw
-  // (guards against a partially published draw).
-  const missing = draws
+  return { ok: true, rows };
+}
+
+/**
+ * Only draws newer than the stored latest, and never one dated after the latest closed draw
+ * (guards against a partially published draw).
+ */
+function missingDraws(
+  draws: DrawResult[],
+  existing: Set<number>,
+  latestStored: number | null,
+  closedDate: string,
+): DrawResult[] {
+  return draws
     .filter((d) => !existing.has(d.drawNumber))
     .filter((d) => latestStored === null || d.drawNumber > latestStored)
     .filter((d) => d.date <= closedDate)
     .sort((a, b) => a.drawNumber - b.drawNumber);
+}
 
-  // Contiguity with what is stored: the first new draw must directly follow the latest stored one.
-  if (missing.length > 0 && latestStored !== null && missing[0].drawNumber !== latestStored + 1) {
-    const reason = `Gap: stored latest draw ${latestStored}, oldest new draw on page ${missing[0].drawNumber}`;
-    log.error(reason);
-    return jsonResponse({ error: true, reason: 'Draw gap detected', jackpot, source: 'lottoyashir' });
-  }
+/** Contiguity with what is stored: the first new draw must directly follow the latest stored one. */
+function gapReason(missing: DrawResult[], latestStored: number | null): string | null {
+  if (missing.length === 0 || latestStored === null) return null;
+  if (missing[0].drawNumber === latestStored + 1) return null;
+  return `Gap: stored latest draw ${latestStored}, oldest new draw on page ${missing[0].drawNumber}`;
+}
 
-  // Fill EXTRA digits and draw time on draws that were stored without them (e.g. by the Pais relay).
+/** Fill EXTRA digits and draw time on draws that were stored without them (e.g. by the Pais relay). */
+async function fillStoredDrawDetails(draws: DrawResult[], existing: Set<number>): Promise<void> {
   for (const d of draws) {
     if (!existing.has(d.drawNumber)) continue;
     if (d.extra) {
@@ -366,13 +483,21 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
       await supabaseAdmin.from('draws').update({ time: d.time }).eq('draw_number', d.drawNumber).is('time', null);
     }
   }
+}
 
-  // Second feed, second opinion (#50): a draw the relay wrote is checked against what this
-  // page says, and two feeds agreeing on different values is what allows a correction.
+/**
+ * Second feed, second opinion (#50): a draw the relay wrote is checked against what this
+ * page says, and two feeds agreeing on different values is what allows a correction.
+ */
+async function reconcileCorrections(
+  log: Logger,
+  draws: DrawResult[],
+  yashirStored: Map<number, { draw_number: number; date: string; numbers: number[]; strong_number: number }>,
+  yashirFeed: string,
+  yashirHash: string,
+): Promise<{ provenance: Record<string, string>; correctedDraws: number[] }> {
   const provenance: Record<string, string> = {};
   const correctedDraws: number[] = [];
-  const yashirHash = await sha256Hex(page.html);
-  const yashirFeed = feedIdentity('lottoyashir');
   for (const d of draws) {
     const stored = yashirStored.get(d.drawNumber);
     if (!stored) continue;
@@ -396,7 +521,16 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
     if (decision) provenance[String(d.drawNumber)] = decision.kind;
     if (decision?.kind === 'correct') correctedDraws.push(d.drawNumber);
   }
+  return { provenance, correctedDraws };
+}
 
+/** Insert the draws that are missing, newest last, and report which landed. */
+async function persistNewDraws(
+  log: Logger,
+  missing: DrawResult[],
+  yashirFeed: string,
+  yashirHash: string,
+): Promise<{ ok: boolean; insertedDraws: number[] }> {
   const insertedDraws: number[] = [];
   for (const draw of missing) {
     const row = {
@@ -404,7 +538,7 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
       time: draw.time || null,
       total_prizes: null,
       extra_numbers: draw.extra,
-      max_number: 37,
+      max_number: LOTTO_MAX,
       // Which feed supplied the row, when it was read, and a hash of the page (#50).
       source: yashirFeed,
       fetched_at: new Date().toISOString(),
@@ -415,51 +549,30 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
       .upsert(row, { onConflict: 'draw_number', ignoreDuplicates: true })
       .select('draw_number');
     if (error) {
-      const reason = `DB insert failed for draw ${draw.drawNumber}: ${error.message}`;
-      log.error(reason);
-      return jsonResponse({ error: true, reason: 'Database error', insertedDraws, jackpot }, 500);
+      log.error(`DB insert failed for draw ${draw.drawNumber}: ${error.message}`);
+      return { ok: false, insertedDraws };
     }
     if (Array.isArray(data) && data.length > 0) {
       insertedDraws.push(draw.drawNumber);
       log = log.withDraw(draw.drawNumber);
     }
   }
+  return { ok: true, insertedDraws };
+}
 
-  // A correction deleted this draw's matches and its notification claim, so it is computed
-  // and announced again; a new draw follows the usual rule (#50 review, #108).
-  for (const drawNumber of correctedDraws) {
-    supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber, notify: true } }).catch((err: unknown) => {
-      log.error('computeMatches invoke failed after correction:', err);
+/**
+ * Fire the match jobs. A correction also announces again, because the correction deleted
+ * the draw's matches and its notification claim.
+ */
+function dispatchMatchJobs(log: Logger, drawNumbers: number[], reason?: 'correction'): void {
+  for (const drawNumber of drawNumbers) {
+    supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber, ...(reason ? { notify: true } : {}) } }).catch((err: unknown) => {
+      log.error(reason ? 'computeMatches invoke failed after correction:' : 'computeMatches invoke failed:', err);
       void telemetry.captureError(err, {
-        tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber, reason: 'correction' },
+        tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber, ...(reason ? { reason } : {}) },
       });
     });
   }
-
-  if (Object.keys(provenance).length > 0) {
-    log.info(`Provenance for ${Object.keys(provenance).length} stored draw(s): ${JSON.stringify(provenance)}`);
-  }
-
-  if (insertedDraws.length === 0) {
-    log.info(`No new draws on Lotto Yashir (latest stored ${latestStored})`);
-    return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, correctedDraws, provenance, source: 'lottoyashir', jackpot });
-  }
-
-  for (const drawNumber of insertedDraws) {
-    supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber } }).catch((err: unknown) => {
-      log.error('computeMatches invoke failed:', err);
-      void telemetry.captureError(err, {
-        tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber },
-      });
-    });
-  }
-  return await respondWithAnalytics(log.withDraw(latestStored), {
-    inserted: true,
-    drawNumber: insertedDraws[insertedDraws.length - 1],
-    insertedDraws,
-    source: 'lottoyashir',
-    jackpot,
-  });
 }
 
 /** Upsert an already parsed upcoming jackpot into next_draw (same rules as the Pais path). */
