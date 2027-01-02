@@ -91,13 +91,6 @@ export function isNumberMatch(number: number, match: Match): boolean {
   return match.matchedNumbers.includes(number);
 }
 
-/** Total number of advance() calls from idle to done. */
-export function getTotalSteps(set: LottoSet): number {
-  const regularCount = set.setSize <= 6 ? 6 : 6; // always reveal 6 numbers
-  // idle->expanding(1) + expanding->revealingNumbers(1) + N reveals + pause(1) + strong(1) + summary(1) + done(1)
-  return 1 + 1 + regularCount + 1 + 1 + 1 + 1;
-}
-
 /**
  * Skip directly to the final state (for Reduce Motion).
  */

@@ -77,11 +77,6 @@ export function translate(key: TranslationKey, params?: TranslationParams): stri
   return translateIn(readStoredLanguage(), key, params);
 }
 
-/** Current app language outside React components. */
-export function getCurrentLanguage(): AppLanguage {
-  return readStoredLanguage();
-}
-
 export type TranslateFn = (key: TranslationKey, params?: TranslationParams) => string;
 
 export interface UseTranslationResult {
