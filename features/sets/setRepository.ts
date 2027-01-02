@@ -20,9 +20,18 @@ import type { SetRow } from './setRowMappers';
  * session (the sync engine does, once per run), so a sync does not ask for the
  * session again for every set it pushes.
  */
-export type SetWriteResult =
-  | { ok: true; userId: string }
-  | { ok: false; reason: 'no-session' | 'offline' | 'failed'; message: string; code?: string };
+/** What a write or a read reports when it did not happen. */
+export type SetFailure = {
+  ok: false;
+  reason: 'no-session' | 'offline' | 'failed';
+  message: string;
+  code?: string;
+};
+
+export type SetWriteResult = { ok: true; userId: string } | SetFailure;
+
+/** A read reports its rows instead of an owner, and fails the same way a write does. */
+export type SetFetchResult = { ok: true; userId: string; rows: SetRow[] } | SetFailure;
 
 const NO_SESSION = 'no authenticated user';
 
@@ -31,7 +40,7 @@ function failure(
   message: string,
   what: string,
   code?: string,
-): SetWriteResult {
+): SetFailure {
   console.warn(`[setRepository] ${what} failed:`, message);
   return { ok: false, reason, message, ...(code ? { code } : {}) };
 }
@@ -95,9 +104,7 @@ export async function upsertSetRemote(lottoSet: LottoSet, userIdOverride?: strin
  * Every set the signed-in user owns. The sync engine's pull side: one read, so the
  * table is spoken to from this file only (#317).
  */
-export async function fetchSetsRemote(userIdOverride?: string): Promise<
-  { ok: true; userId: string; rows: SetRow[] } | { ok: false; reason: 'no-session' | 'offline' | 'failed'; message: string; code?: string }
-> {
+export async function fetchSetsRemote(userIdOverride?: string): Promise<SetFetchResult> {
   try {
     const userId = await resolveUserId(userIdOverride);
     if (!userId) return failure('no-session', NO_SESSION, 'fetch');
