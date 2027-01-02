@@ -6,6 +6,9 @@ const read = (...parts: string[]) => readFileSync(join(__dirname, '..', '..', ..
 const migration = read('supabase', 'migrations', '018_notification_runs.sql');
 const sql = migration.toLowerCase();
 const fn = read('supabase', 'functions', 'sendNotifications', 'index.ts');
+// The cadence moved out of 018 and into its own migration (#319); the predicate
+// stayed behind, so both files are read here.
+const cadence = read('supabase', 'migrations', '033_notification_retry_cadence.sql');
 
 // The edge function runs on Deno against a live project and the repo has no Deno
 // test harness, so this pins the claim protocol rather than executing it (#89).
@@ -76,12 +79,32 @@ describe('a run that dies mid-send is retried (#89 review)', () => {
   );
 
   it('schedules a retry that only picks up a claim left open past the timeout', () => {
-    expect(sql).toContain("cron.schedule('lotto-notification-retry', '*/10 * * * *'");
-    expect(sql).toMatch(/r\.finished_at is null/);
-    expect(sql).toMatch(/r\.started_at < now\(\) - interval '15 minutes'/);
+    expect(cadence).toMatch(/r\.finished_at is null/);
+    expect(cadence).toMatch(/r\.started_at < now\(\) - interval '15 minutes'/);
+    // The request body is the one 018 shipped: this migration changes when the job
+    // runs, not what it sends.
+    expect(cadence).toContain('functions/v1/sendNotifications');
+    expect(cadence).toContain('drawNumber');
+  });
+
+  it('retries every 30 minutes through the draw window and hourly outside it (#319)', () => {
+    expect(cadence).toContain(
+      "cron.schedule('lotto-notification-retry-draw-night', '7,37 19-23 * * 2,6'",
+    );
+    expect(cadence).toContain(
+      "cron.schedule('lotto-notification-retry-draw-night-late', '7,37 0-1 * * 3,0'",
+    );
+    // A run can start outside the window (lotto-sync-hourly inserts a late draw), and
+    // the retry is the only thing that clears a stuck one, so an out-of-window
+    // cadence stays. It keeps the old job name, so pg_cron replaces the ten-minute
+    // schedule instead of running both.
+    expect(cadence).toContain("cron.schedule('lotto-notification-retry', '17 * * * *'");
+    expect(cadence).not.toContain("'*/10 * * * *'");
   });
 
   it('fails at apply time when the secret the retry needs is missing', () => {
     expect(sql).toMatch(/raise exception 'vault secret lotto_fetch_draw_results is missing/);
+    // The new schedules keep the same guard, since they make the same request.
+    expect(cadence).toMatch(/raise exception 'vault secret lotto_fetch_draw_results is missing/);
   });
 });

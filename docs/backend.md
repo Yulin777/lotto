@@ -47,7 +47,9 @@ draw-night windows are widened to cover both.
 | `lotto-sync-hourly` | `7 * * * *` | `fetchDrawResults` |
 | `lotto-sync-draw-night` | `37 19-23 * * 2,6` | `fetchDrawResults` |
 | `lotto-sync-draw-night-late` | `7,37 0-1 * * 3,0` | `fetchDrawResults` |
-| `lotto-notification-retry` | `*/10 * * * *` | `sendNotifications`, only for a run that started over 15 minutes ago and never finished |
+| `lotto-notification-retry` | `17 * * * *` | `sendNotifications`, only for a run that started over 15 minutes ago and never finished; hourly because a late-published draw picked up by `lotto-sync-hourly` can start a run at any hour |
+| `lotto-notification-retry-draw-night` | `7,37 19-23 * * 2,6` | the same, every 30 minutes through a draw night |
+| `lotto-notification-retry-draw-night-late` | `7,37 0-1 * * 3,0` | the same, through the small hours after one |
 | `lotto-matches-retention` | `23 1 * * *` | `lotto_delete_old_matches()` |
 | `lotto-stale-anonymous-cleanup` | `43 1 * * *` | `lotto_delete_stale_anonymous_users()` |
 | `lotto-precompute-analytics-daily` | `17 3 * * *` | `precomputeAnalytics` |
