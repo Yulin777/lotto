@@ -2,7 +2,7 @@ import type { DrawResult } from './types.ts';
 import { ok, err } from './result.ts';
 import type { Result } from './result.ts';
 import type { ParseError } from './paisTypes.ts';
-import { LOTTO_MAX, LOTTO_MIN } from './analyticsTypes.ts';
+import { LOTTO_MAX, LOTTO_MIN, STRONG_MAX, STRONG_MIN } from './gameConstants.ts';
 
 // Draws parsed out of a Pais archive page's JSON-LD (#112).
 
@@ -85,8 +85,8 @@ export function parseArchiveJsonLd(html: string): Result<DrawResult[], ParseErro
       errors.push(`Draw ${drawNumber}: duplicate numbers`);
       continue;
     }
-    if (!(strongNumber >= 1 && strongNumber <= 7)) {
-      errors.push(`Draw ${drawNumber}: strong number ${strongRaw} out of range 1-7`);
+    if (!(strongNumber >= STRONG_MIN && strongNumber <= STRONG_MAX)) {
+      errors.push(`Draw ${drawNumber}: strong number ${strongRaw} out of range ${STRONG_MIN}-${STRONG_MAX}`);
       continue;
     }
 

@@ -18,9 +18,18 @@ function walk(dir, out = []) {
  * module so the fingerprint still records the columns that end up cached.
  */
 function repositorySelects(file, src, after) {
-  const call = /queryFn:\s*\(\)\s*=>\s*(\w+)\(/.exec(after);
-  if (!call) return [];
-  const fn = call[1];
+  // Either `queryFn: () => fetchX(...)` or an async queryFn whose body calls
+  // the repository function after a session check (entitlements, #57): take
+  // the first called name that a sibling *Repository module declares.
+  const calls = [...after.matchAll(/\b(fetch\w+)\s*\(/g)].map((m) => m[1]);
+  for (const fn of calls) {
+    const selects = repositoryFunctionSelects(file, src, fn);
+    if (selects.length > 0) return selects;
+  }
+  return [];
+}
+
+function repositoryFunctionSelects(file, src, fn) {
   const declaration = new RegExp('function\\s+' + fn + '\\b');
   for (const m of src.matchAll(/from\s+'\.\/([\w-]+)'/g)) {
     const name = m[1];

@@ -12,7 +12,7 @@ import { useDeleteSet, useTogglePin } from './useSetMutations';
 import { useSyncSets } from './useSyncSets';
 import { useLatestMatches } from '../reveal/useLatestMatches';
 import { RevealCard } from '../reveal/components/revealCard';
-import { supabase } from '@/lib/supabase';
+import { markMatchRevealed } from '../reveal/matchesRepository';
 import type { Match } from '@/lib/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -77,10 +77,7 @@ export function MySetsScreen() {
   }, [activeReveal]);
 
   const handleRevealComplete = useCallback(async (_setId: string, matchId: string) => {
-    const { error } = await supabase
-      .from('matches')
-      .update({ revealed: true })
-      .eq('id', matchId);
+    const { error } = await markMatchRevealed(matchId);
     if (error) {
       // Invisible to the user (the reveal still closes), so it has to reach
       // telemetry or a stuck `revealed` flag is never learned about (#320).

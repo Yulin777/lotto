@@ -12,7 +12,6 @@ interface FrequencyHeatmapProps {
   onNumberPress?: (number: number) => void;
 }
 
-
 const COLS = 7;
 const COLS_PAD_PREFIX = 'pad-';
 

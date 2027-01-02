@@ -129,8 +129,8 @@ export function toFilterConfig(value: unknown): FilterConfig | null {
   });
 
   const sumRange = toggle(value.sumRange, 'sumRange', (enabled, read) => {
-    const min = read('min', 6, 37 * 6);
-    const max = read('max', 6, 37 * 6);
+    const min = read('min', 6, LOTTO_MAX * 6);
+    const max = read('max', 6, LOTTO_MAX * 6);
     if (min === undefined || max === undefined) return null;
     // min > max is unsatisfiable: the engine would retry until it gave up.
     if (min > max) {

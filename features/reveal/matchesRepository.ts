@@ -40,3 +40,18 @@ export async function fetchLatestMatches(setIds: string[]): Promise<Match[]> {
   }
   return rows.map(mapMatch);
 }
+
+/**
+ * Mark one match revealed. Returns the database error instead of throwing:
+ * the reveal still closes on failure, and the caller reports the error with
+ * its code so a stuck `revealed` flag is learned about (#320).
+ */
+export async function markMatchRevealed(
+  matchId: string,
+): Promise<{ error: { message: string; code?: string } | null }> {
+  const { error } = await supabase
+    .from('matches')
+    .update({ revealed: true })
+    .eq('id', matchId);
+  return { error };
+}
