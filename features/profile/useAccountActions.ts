@@ -6,6 +6,7 @@ import { useSetStore } from '@/features/sets/setStore';
 import { useFilterStore } from '@/features/sets/filterStore';
 import { useBulkStore } from '@/features/sets/bulkStore';
 import { queryClient, asyncStoragePersister } from '@/lib/queryClient';
+import { telemetry } from '@/lib/telemetry';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/features/notifications';
 import { router } from 'expo-router';
@@ -97,7 +98,11 @@ export function useAccountActions() {
         console.warn('[profile] This device push token may have outlived the deleted account.');
       }
       showAlert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
-    } catch {
+    } catch (error) {
+      // The one destructive flow in the app: when it fails, the person gets a generic
+      // alert, so the error has to reach telemetry or nobody can ever learn why (#315).
+      // The alert text stays as it is: it is the user's, not the log's.
+      telemetry.captureError(error, { tags: { flow: 'deleteAccount' } });
       showAlert(t('common.error'), t('profile.deleteAccountFailed'));
     } finally {
       deleteInFlight.current = false;

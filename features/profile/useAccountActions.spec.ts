@@ -27,6 +27,11 @@ jest.mock('@/features/notifications', () => ({
   registerForPushNotifications: (...args: unknown[]) => mockRegister(...args),
 }));
 
+const mockCaptureError = jest.fn();
+jest.mock('@/lib/telemetry', () => ({
+  telemetry: { captureError: (...args: unknown[]) => mockCaptureError(...args) },
+}));
+
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ router: { replace: (...args: unknown[]) => mockReplace(...args) } }));
 
@@ -103,6 +108,10 @@ describe('delete account', () => {
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(mockQueryClear).not.toHaveBeenCalled();
     expect(alertSpy.mock.calls[2][0]).toBe('Error');
+    // The alert tells the person nothing about why; telemetry is the only record (#315).
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { flow: 'deleteAccount' },
+    });
   });
 
   test('a stale session offers a real sign-in and puts the push token back (#46 review)', async () => {
