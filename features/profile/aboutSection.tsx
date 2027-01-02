@@ -5,6 +5,7 @@ import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
 import { ThemedPressable } from '@/components/themedPressable';
 import { PRIVACY_POLICY_URL } from './legal';
+import { buildStamp } from '@/lib/buildInfo';
 
 /**
  * The bottom of Profile: a What's new row (#158) and the legal disclaimer
@@ -66,6 +67,14 @@ export function AboutSection() {
           </Text>
         </Pressable>
       </View>
+
+      <Text
+        testID="profile-build"
+        style={[styles.buildStamp, { color: colors.textMuted }]}
+      >
+{t('whatsNew.build')}{' '}
+        <Text style={styles.buildStampValue}>{buildStamp()}</Text>
+      </Text>
     </View>
   );
 }
@@ -83,6 +92,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
+  buildStamp: { fontSize: 12, textAlign: 'center', marginTop: 16 },
+  buildStampValue: { writingDirection: 'ltr' },
   disclaimer: {
     marginTop: 24,
     borderRadius: 14,

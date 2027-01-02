@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
 import { useUIStore } from '@/features/ui/uiStore';
 import { groupsInLanguage, latestRelease } from './whatsNew';
+import { buildStamp } from '@/lib/buildInfo';
 
 const CATEGORY_LABEL: Record<string, TranslationKey> = {
   new: 'whatsNew.category.new',
@@ -17,7 +18,7 @@ const CATEGORY_LABEL: Record<string, TranslationKey> = {
 /** Release notes for the newest version, read from CHANGELOG.md (#158). */
 export function WhatsNewScreen() {
   const { colors } = useTheme();
-  const { t } = useTranslation();
+  const { t, isRTL } = useTranslation();
   const language = useUIStore((s) => s.language);
   const release = latestRelease();
   const groups = groupsInLanguage(release, language);
@@ -44,6 +45,17 @@ export function WhatsNewScreen() {
             {t('whatsNew.version', { date: release.date })}
           </Text>
         ) : null}
+        {/* Build stamp: which exact build this is (version · commit · date). */}
+        <Text
+          testID="whatsNew-build"
+          style={[
+            styles.buildStamp,
+            { color: colors.textMuted, textAlign: isRTL ? 'right' : 'left' },
+          ]}
+        >
+          {t('whatsNew.build')}{' '}
+          <Text style={styles.buildStampValue}>{buildStamp()}</Text>
+        </Text>
         {groups.length === 0 ? (
           <Text style={{ fontSize: 15, color: colors.textSecondary, marginTop: 12 }}>
             {t('whatsNew.empty')}
@@ -91,5 +103,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginBottom: 8,
   },
+  buildStamp: { fontSize: 13, marginBottom: 4 },
+  buildStampValue: { writingDirection: 'ltr' },
   card: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
 });

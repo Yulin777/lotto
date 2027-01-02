@@ -129,7 +129,7 @@ describe('translate', () => {
   });
 
   it('leaves unknown placeholders untouched', () => {
-    expect(translateIn('en', 'profile.version', {})).toBe('Version {{version}}');
+    expect(translateIn('en', 'whatsNew.version', {})).toBe('Released {{date}}');
   });
 
   it('reads the current language from the UI store', () => {
