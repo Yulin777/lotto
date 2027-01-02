@@ -1,17 +1,14 @@
-import { useMemo, useState } from 'react';
 import { View, Text, Pressable, Modal } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { icons } from '@/design-system';
 import type { LottoSet, Match } from '../../../lib/types';
-import { getActiveFilterCount } from '../types';
-import { describeActiveFilters } from '../filterSummary';
-import { AppliedFiltersList, useFilterDetails } from './filterDetails';
+import { AppliedFiltersList } from './filterDetails';
 import { PreRevealCard } from '../../reveal/components/preRevealCard';
 import { PostRevealCard } from '../../reveal/components/postRevealCard';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 import { SetCardHeader } from './setCardHeader';
+import { useSetCard } from './useSetCard';
 
 function formatDate(iso: string, locale: string = 'en-US'): string {
   return new Intl.DateTimeFormat(locale, {
@@ -32,17 +29,20 @@ interface SetCardProps {
 export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: SetCardProps) {
   const { colors } = useTheme();
   const { t, language } = useTranslation();
-  const isQuickPick = set.source === 'quick_pick';
-  const isGuruPick = set.source === 'smart_pick';
-  const guruFilterCount = isGuruPick && set.filterConfig ? getActiveFilterCount(set.filterConfig) : 0;
-  const [menuVisible, setMenuVisible] = useState(false);
-  const appliedFilters = useMemo(
-    () => (isGuruPick ? describeActiveFilters(set.filterConfig, t) : []),
-    [isGuruPick, set.filterConfig, t],
-  );
-  const canShowFilters = appliedFilters.length > 0;
-  const { showFilters, counterProps, cardTouchStartProps, closeFilters } = useFilterDetails();
-
+  const {
+    isGuruPick,
+    menuVisible,
+    setMenuVisible,
+    appliedFilters,
+    canShowFilters,
+    showFilters,
+    counterProps,
+    cardTouchStartProps,
+    handleLongPress,
+    handlePin,
+    handleDelete,
+    badgeText,
+  } = useSetCard({ set, onTogglePin, onDelete });
 
   if (latestMatch && !latestMatch.revealed && onReveal) {
     return <PreRevealCard set={set} match={latestMatch} onReveal={onReveal} />;
@@ -51,25 +51,6 @@ export function SetCard({ set, latestMatch, onTogglePin, onDelete, onReveal }: S
   if (latestMatch && latestMatch.revealed) {
     return <PostRevealCard set={set} match={latestMatch} />;
   }
-
-  const handleLongPress = () => {
-    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)?.catch?.(() => {}); } catch {}
-    closeFilters();
-    setMenuVisible(true);
-  };
-
-  const handlePin = () => {
-    setMenuVisible(false);
-    onTogglePin?.(set.id);
-  };
-
-  const handleDelete = () => {
-    setMenuVisible(false);
-    onDelete?.(set.id);
-  };
-
-  const sourceLabel = isQuickPick ? t('common.quickPick') : isGuruPick ? t('common.guruPick') : t('common.manual');
-  const badgeText = isGuruPick && guruFilterCount > 0 ? `${sourceLabel} · ${guruFilterCount}` : sourceLabel;
 
   return (
     <>
