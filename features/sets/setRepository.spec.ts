@@ -120,9 +120,11 @@ describe('insertSetRemote', () => {
     // A thrown error is the transport failing, not the database rejecting the write, so
     // it reports 'offline' like the other three calls (#317 review).
     expect(result).toEqual({ ok: false, reason: 'offline', message: 'offline' });
+    // Offline is a warning, not an error: the sync retries on the next foreground
+    // and the person already sees the offline status (#339 review).
     expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
       tags: { feature: 'sets-sync', step: 'insert', reason: 'offline' },
-      level: 'error',
+      level: 'warning',
     });
   });
 });

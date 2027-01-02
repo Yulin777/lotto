@@ -18,7 +18,13 @@ function reportFailure(step: NotificationStep, error: unknown): void {
   // A PostgrestError is not an Error: wrapping it gives the report a title and keeps the
   // grouping stable across the two shapes this path can produce.
   const reported = error instanceof Error ? error : new Error(String((error as { message?: string })?.message ?? error));
-  telemetry.captureError(reported, { tags: { feature: 'notifications', step } });
+  // A PostgrestError also carries the database code; without it every rejected
+  // save groups by message alone and an RLS rejection reads like a missing
+  // function (#338 review).
+  const code = (error as { code?: unknown })?.code;
+  telemetry.captureError(reported, {
+    tags: { feature: 'notifications', step, ...(typeof code === 'string' && code ? { code } : {}) },
+  });
 }
 
 /** Key under which this device's own Expo push token is kept (#107). */

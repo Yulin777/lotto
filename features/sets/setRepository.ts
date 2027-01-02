@@ -57,7 +57,12 @@ function failure(
       // An RLS rejection is the designed recovery, not a fault: the sync re-inserts the
       // set under a fresh id, and a device that ever held another account hits it once
       // per set. A warning keeps the signal without reading as a sync failure.
-      level: code === '42501' ? 'warning' : 'error',
+      // Offline is the same shape: the sync runs on mount and on every foreground, the
+      // person already sees the offline status, and the write is retried on the next
+      // run. At error level a phone in a tunnel files one event per foreground (and
+      // one per queued set once writes start failing), which buries the failures
+      // that are not the network (#339 review).
+      level: code === '42501' || reason === 'offline' ? 'warning' : 'error',
     });
   }
   return { ok: false, reason, message, ...(code ? { code } : {}) };
