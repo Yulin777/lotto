@@ -25,10 +25,6 @@ let mockHistory: Record<string, unknown> = { points: [], hasMatches: false, isLo
 const mockRefetchHistory = jest.fn().mockResolvedValue({});
 jest.mock('@/features/analytics/useAnalytics', () => ({ useRangeAnalytics: () => mockAnalytics }));
 jest.mock('@/features/analytics/useMatchHistory', () => ({ useMatchHistory: () => mockHistory }));
-jest.mock('@/features/analytics', () => ({
-  useRangeAnalytics: () => mockAnalytics,
-  useMatchHistory: () => mockHistory,
-}));
 // The results screen shows the draw-day placeholder instead of the empty state
 // whenever the clock says Tue or Sat (showPlaceholder = drawDay && !latestDraw
 // in resultsScreen.tsx), so a test that asserts the empty state has to pin the

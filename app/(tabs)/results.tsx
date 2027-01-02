@@ -1,5 +1,5 @@
 import { ErrorBoundary } from '@/components/errorBoundary';
-import { ResultsScreen } from '@/features/results';
+import { ResultsScreen } from '@/features/results/resultsScreen';
 
 export default function ResultsTab() {
   return (

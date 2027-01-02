@@ -29,6 +29,15 @@ describe('checkCrossFeatureImports', () => {
     expect(findViolations(files)).toEqual([]);
   });
 
+  it('flags node_modules-escape spellings anchored at the alias root', () => {
+    const files = [
+      { path: 'features/sets/components/a.ts', content: "import { useDraws } from '@/node_modules/../features/results/useDraws';" },
+      { path: 'features/sets/a.ts', content: "import { useDraws } from '@/features/sets/node_modules/../../results/useDraws';" },
+      { path: 'features/shared.ts', content: "import { useDraws } from '@/features/results/useDraws';" },
+    ];
+    expect(findViolations(files)).toHaveLength(3);
+  });
+
   it('flags side-effect and template deep imports, ignores strings', () => {
     const files = [
       { path: 'features/sets/a.ts', content: "import '@/features/results/useDraws';" },

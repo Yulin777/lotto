@@ -1,5 +1,5 @@
 import { ErrorBoundary } from '@/components/errorBoundary';
-import { WhatsNewScreen } from '@/features/whatsNew';
+import { WhatsNewScreen } from '@/features/whatsNew/whatsNewScreen';
 
 export default function WhatsNewModal() {
   return (

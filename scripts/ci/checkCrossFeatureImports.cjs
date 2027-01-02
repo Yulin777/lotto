@@ -11,12 +11,11 @@
 const { readdirSync, readFileSync, statSync } = require('node:fs');
 const { join, relative } = require('node:path');
 const { importSpecifiers } = require('./checkDsBoundary.cjs');
-const { effectiveSpecifier } = require('./specifierIdentity.cjs');
 
 const root = join(__dirname, '..', '..');
 
 function resolveTarget(filePath, specifier) {
-  const spec = effectiveSpecifier(specifier);
+  const spec = specifier.replace(/\\/g, '/');
   let segments;
   if (spec.startsWith('@/')) segments = [];
   else if (spec.startsWith('./') || spec.startsWith('../'))
@@ -33,9 +32,11 @@ function resolveTarget(filePath, specifier) {
 function findViolations(files) {
   const violations = [];
   for (const file of files) {
+    if (!file.path.startsWith('features/') || /\.(spec|stories)\.[jt]sx?$/.test(file.path)) continue;
+    // A file directly under features/ owns no feature: every deep
+    // feature import from it is cross-feature (fail closed on shape).
     const match = file.path.match(/^features\/([^/]+)\//);
-    if (!match || /\.(spec|stories)\.[jt]sx?$/.test(file.path)) continue;
-    const own = match[1];
+    const own = match ? match[1] : null;
     for (const specifier of importSpecifiers(file.content)) {
       const target = resolveTarget(file.path, specifier);
       if (!target) continue;
