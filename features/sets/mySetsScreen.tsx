@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import type { Match } from '@/lib/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { telemetry } from '@/lib/telemetry';
 
 export function MySetsScreen() {
   const { colors } = useTheme();
@@ -81,7 +82,10 @@ export function MySetsScreen() {
       .update({ revealed: true })
       .eq('id', matchId);
     if (error) {
+      // Invisible to the user (the reveal still closes), so it has to reach
+      // telemetry or a stuck `revealed` flag is never learned about (#320).
       console.warn('[MySetsScreen] Failed to mark match revealed:', error.message);
+      telemetry.captureError(error, { tags: { mutation: 'markMatchRevealed' } });
     }
     await refetch();
     setActiveReveal(null);

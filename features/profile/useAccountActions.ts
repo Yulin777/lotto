@@ -71,6 +71,10 @@ export function useAccountActions() {
             // token is back (#46 review).
             if (!restored?.granted) {
               console.warn('[profile] The push token could not be restored; alerts stay off until the toggle is used.');
+              telemetry.captureError(
+                new Error('Push token could not be restored after fresh-sign-in refusal'),
+                { tags: { mutation: 'restorePushToken' } },
+              );
             }
           }
           showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'), [
@@ -96,6 +100,10 @@ export function useAccountActions() {
       await supabase.auth.signOut({ scope: 'local' });
       if (!tokenRemoved) {
         console.warn('[profile] This device push token may have outlived the deleted account.');
+        telemetry.captureError(
+          new Error('Push token may have outlived the deleted account'),
+          { tags: { mutation: 'removePushTokenOnDelete' } },
+        );
       }
       showAlert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
     } catch (error) {
