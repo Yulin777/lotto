@@ -42,7 +42,9 @@ function workflowFiles(dir: string): string[] {
  * the `.bin/tsc` path (and its `join(root, 'node_modules', '.bin', 'tsc')` form), a bare
  * `tsc` handed to a package runner (`npx tsc --noEmit` resolves through `.bin`), a bare
  * `'tsc'` as the command of a child-process call, and a bare `tsc` at the start of a
- * shell command (`tsc --noEmit`, `… && tsc -p …`).
+ * shell command (`tsc --noEmit`, `… && tsc -p …`, and the flagless `run: tsc` /
+ * script value `tsc` — command position plus end-of-command is still command
+ * position, review of #356).
  *
  * A plain bare-word match would false-positive on the tree's legitimate uses: the
  * explicit `node_modules/typescript-7/bin/tsc`, the `join(…, 'typescript-7', 'bin',
@@ -50,7 +52,7 @@ function workflowFiles(dir: string): string[] {
  * command position, not on the word.
  */
 const ambiguous =
-  /\.bin['"]?\s*,\s*['"]tsc|\.bin[\\/]tsc|\b(?:npx|bunx)(?:\s+--?[a-z-]+)*\s+tsc\b|\b(?:yarn|pnpm)(?:\s+(?:exec|dlx))?\s+tsc\b|\b(?:execFileSync|execSync|spawnSync|spawn|execFile|exec)\s*\(\s*['"`]tsc['"`]|(?:^\s*|[;&|]\s*|run:\s*)tsc\s+(?:--|-p\b)/m;
+  /\.bin['"]?\s*,\s*['"]tsc|\.bin[\\/]tsc|\b(?:npx|bunx)(?:\s+(?:-p|--package)(?:=|\s+)\S+|\s+--?[a-z-]+)*\s+tsc\b|\b(?:yarn|pnpm)(?:\s+(?:exec|dlx))?\s+tsc\b|\b(?:execFileSync|execSync|spawnSync|spawn|execFile|exec)\s*\(\s*['"`]tsc['"`]|(?:^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*|[;&|]\s*|run:\s*)tsc(?:\s+(?:--|-p\b|-b\b)|\s*$|\s*[;&|])/m;
 
 describe('two TypeScript compilers on purpose (#286)', () => {
   it('keeps 6 for the lint layer and 7 for tsc', () => {
@@ -75,6 +77,14 @@ describe('two TypeScript compilers on purpose (#286)', () => {
       'npm run lint && tsc -p tsconfig.json',
       'run: tsc --noEmit',
       'npx --yes tsc --noEmit',
+      // Flagless command position (#356 review): the canonical simplification.
+      'tsc',
+      'run: tsc',
+      'npm run lint && tsc',
+      'tsc -b',
+      'FOO=1 tsc --noEmit',
+      'npx -p typescript tsc --noEmit',
+      'npx --package=typescript tsc',
     ]) {
       expect(bad).toMatch(ambiguous);
     }
