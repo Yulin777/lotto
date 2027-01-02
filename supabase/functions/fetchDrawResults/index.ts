@@ -570,11 +570,11 @@ async function persistNewDraws(
  *
  * The plan used to be created inside computeMatches, so the un-awaited invoke
  * was the only thing standing between a stored draw and its matches: when it
- * was lost, no plan existed, the five-minute resume had nothing to resume,
+ * was lost, no plan existed, the resume cron had nothing to resume,
  * and the next sync saw the draw already stored and never dispatched again.
  * That is draw 3999's shape exactly. A correction already plans in the
  * database (migration 030); a new draw now does the same here, so the invoke
- * is only an accelerator and a lost one costs five minutes, not the draw.
+ * is only an accelerator and a lost one costs a resume tick, not the draw.
  *
  * The invoke's result is checked, not only its rejection: supabase-js
  * resolves with `{ error }` on an HTTP failure instead of throwing, so the

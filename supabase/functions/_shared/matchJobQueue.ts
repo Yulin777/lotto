@@ -65,7 +65,7 @@ export interface MatchJobProgress {
  * - `give-up`: at least one batch used all its attempts. The match table is incomplete, so
  *   the draw is not announced (a push over a partial table shows wrong reveal results) and
  *   the failure goes to Sentry for a human.
- * - `wait`: batches are still open, so the five-minute resume will pick them up.
+ * - `wait`: batches are still open, so the resume cron will pick them up.
  * - `notify`: every batch is done and the plan allows a push.
  */
 export type MatchJobOutcome = 'notify' | 'wait' | 'give-up';

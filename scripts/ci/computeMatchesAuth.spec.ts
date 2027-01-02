@@ -4,7 +4,7 @@ import { join } from 'node:path';
 // computeMatches has three callers with three different credentials:
 //   - fetchDrawResults invokes it through supabase-js with the service role key;
 //   - a person or a script can post with CRON_SECRET;
-//   - the five-minute match-job resume in migration 029 posts with the Vault
+//   - the match-job resume (migrations 029 and 038) posts with the Vault
 //     secret `lotto_fetch_draw_results`, which migration 008 records as random.
 // The function used to accept only the first two, so every resume 401'd at
 // the function with nothing to show for it: pg_cron's net.http_post is

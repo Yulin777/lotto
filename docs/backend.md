@@ -50,6 +50,9 @@ draw-night windows are widened to cover both.
 | `lotto-notification-retry` | `17 * * * *` | `sendNotifications`, only for a run that started over 15 minutes ago and never finished; hourly because a late-published draw picked up by `lotto-sync-hourly` can start a run at any hour |
 | `lotto-notification-retry-draw-night` | `7,37 19-23 * * 2,6` | the same, every 30 minutes through a draw night |
 | `lotto-notification-retry-draw-night-late` | `7,37 0-1 * * 3,0` | the same, through the small hours after one |
+| `lotto-match-jobs-resume` | `23 * * * *` | `computeMatches`, for the newest three draws that still have open batches; hourly because a late-published draw picked up by `lotto-sync-hourly` can leave work at any hour |
+| `lotto-match-jobs-resume-draw-night` | `4,19,34,49 19-23 * * 2,6` | the same, every 15 minutes through a draw night |
+| `lotto-match-jobs-resume-draw-night-late` | `4,19,34,49 0-1 * * 3,0` | the same, through the small hours after one |
 | `lotto-precompute-analytics-weekly` | `17 3 * * 0` | `precomputeAnalytics`, the backstop for a cache every `fetchDrawResults` run already recomputes; a stale cache is still reported same-day by the `analytics_fresh` check |
 | `lotto-maintenance-nightly` | `30 5 * * *` | one run, three steps: `lotto_delete_old_matches()`, `lotto_delete_stale_anonymous_users()`, then `lotto_check_pipeline()`. Each step has its own exception block so a failure in one does not hide the others, and the run then fails as a whole so `cron.job_run_details` records it |
 | `lotto-http-failure-snapshot` | `47 * * * *` | `lotto_snapshot_http_failures()`, counting the responses of the last hour so each row covers a contiguous period |
@@ -69,7 +72,7 @@ has been corrected: `select * from draw_corrections order by corrected_at desc;`
 ### Draw night, in order
 
 A draw closes on Tuesday or Saturday evening Israel time, inside the 19:00-23:59 UTC window.
-`fetchDrawResults` inserts the draw, writes the draw's batch plan into `match_jobs` itself, and then calls `computeMatches` as an accelerator (#231): the plan is the durable record, so a lost invoke is resumed rather than stranding the draw. `computeMatches` computes what it can in one invocation and calls `sendNotifications` once every batch is done (migration 029, #54). Anything left open is resumed by the five-minute `lotto-match-jobs-resume` job.
+`fetchDrawResults` inserts the draw, writes the draw's batch plan into `match_jobs` itself, and then calls `computeMatches` as an accelerator (#231): the plan is the durable record, so a lost invoke is resumed rather than stranding the draw. `computeMatches` computes what it can in one invocation and calls `sendNotifications` once every batch is done (migration 029, #54). Anything left open is resumed by `lotto-match-jobs-resume`: every fifteen minutes through a draw night and hourly otherwise (migration 038).
 The early hours of the following day are covered by the late job, and `lotto-sync-hourly` is the
 catch-up for anything that was missed. If a notification run dies part way, the ten-minute retry
 picks it up. `precomputeAnalytics` refreshes the analytics cache on its own weekly schedule: every
