@@ -1,0 +1,16 @@
+{
+  "note": "Pressables with a hand-rolled primary fill, per file (#322, finding 6). Shrink only: migrate a screen to the DS Button and lower its entry. Regenerate with node scripts/ci/checkButtonCopies.cjs --update.",
+  "rule": "no-inline-primary-fill",
+  "files": {
+    "app/modal/bulkReview.tsx": 1,
+    "app/modal/guruPick.tsx": 2,
+    "components/loadErrorRetry.tsx": 1,
+    "features/auth/signInScreen.tsx": 1,
+    "features/notifications/notificationPrompt.tsx": 1,
+    "features/profile/profileScreen.tsx": 1,
+    "features/results/components/systematicTicketsCard.tsx": 1,
+    "features/reveal/components/postRevealCard.tsx": 1,
+    "features/sets/components/emptyState.tsx": 1,
+    "features/sets/components/quickPickButton.tsx": 1
+  }
+}

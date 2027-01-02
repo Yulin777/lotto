@@ -17,7 +17,7 @@ import { useTheme } from '@/lib/theme';
 import { scrubAuthParamsFromUrl } from '@/lib/authCallbackUrl';
 import { useCallbackScrub } from '@/features/auth/useCallbackScrub';
 import { useTranslation } from '@/lib/i18n';
-import { ThemedPressable } from '@/components/themedPressable';
+import { Button } from '@/design-system';
 
 const NATIVE_WAIT_MS = 4000;
 const isSignedIn = (session: Session | null | undefined) => !!session && !session.user?.is_anonymous;
@@ -277,21 +277,15 @@ export default function AuthCallbackScreen() {
           >
             {error}
           </Text>
-          <ThemedPressable
+          {/* The DS button, not a local copy of one: the fill, radius, padding and
+              label tone have one owner (#322, finding 6). */}
+          <Button
+            variant="primary"
             onPress={() => router.replace('/')}
-            accessibilityRole="button"
             accessibilityLabel={t('notFound.goHome')}
-            style={{
-              backgroundColor: colors.primary,
-              paddingHorizontal: 24,
-              paddingVertical: 12,
-              borderRadius: 12,
-            }}
           >
-            <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '600' }}>
-              {t('notFound.goHome')}
-            </Text>
-          </ThemedPressable>
+            {t('notFound.goHome')}
+          </Button>
         </>
       ) : (
         <>

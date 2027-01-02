@@ -4,7 +4,6 @@
     "app/auth/callback.spec.tsx @typescript-eslint/no-require-imports": 2,
     "app/auth/callback.tsx @typescript-eslint/array-type": 1,
     "app/auth/callback.tsx react-hooks/exhaustive-deps": 1,
-    "components/errorBoundary.spec.tsx @typescript-eslint/no-unused-vars": 2,
     "components/persistentTabBar.tsx react-hooks/immutability": 2,
     "design-system/primitives/SliderTrack.tsx react-hooks/set-state-in-effect": 1,
     "e2e/flows.spec.ts @typescript-eslint/no-unused-vars": 1,
