@@ -42,9 +42,12 @@ describe('draw format rules on the full archive (draws 1035-3999)', () => {
 
   it('the historical seed only stores draws >= 2254', () => {
     expect(read('supabase/functions/seedHistoricalDraws/index.ts')).toMatch(/MIN_DRAW_NUMBER = 2254/);
-    // Same reason as the seed constant above: this is a Deno module, so jest cannot run
-    // it. The results query of the same filter is covered behaviourally in
-    // features/results/drawsRepository.spec.ts (#321); this one has to stay a read.
+  });
+
+  it('the analytics precompute filters on the pool size', () => {
+    // A Deno module, so jest cannot run it: this one stays a read. The results query of
+    // the same filter is covered behaviourally in features/results/drawsRepository.spec.ts
+    // (#321); the edge query that feeds every analytics number has no other guard.
     expect(read('supabase/functions/_shared/runPrecomputeAnalytics.ts')).toMatch(
       /\.eq\('max_number', LOTTO_MAX\)/,
     );
