@@ -1,5 +1,5 @@
 {
-  "buster": "2027-01-01-draw-prizes",
+  "buster": "2027-01-02-zustand-v1",
   "shape": [
     "features/analytics/useAnalytics.ts ['analytics-range', 2, timeRange] select=stat_type, data, computed_at",
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",
@@ -10,9 +10,9 @@
     "features/reveal/useLatestMatches.ts ['matches', 'latest', sortedKey] select=*",
     "lib/entitlements.ts ['subscription', 'status'] select=status, expires_at",
     "lib/entitlements.ts ['usage', 'smartPicks'] select=",
-    "features/sets/filterStore.ts filter-storage version=0",
-    "features/sets/setStore.ts sets-storage version=0",
-    "features/ui/uiStore.ts ui-storage version=0",
+    "features/sets/filterStore.ts filter-storage version=1",
+    "features/sets/setStore.ts sets-storage version=1",
+    "features/ui/uiStore.ts ui-storage version=1",
     "draws mapped: date,draw_number,numbers,numbers,strong_number,time,total_prizes"
   ]
 }
