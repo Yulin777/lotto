@@ -96,6 +96,10 @@ updates:
       # is why #286/#307 split TS6 (lint) from TS7 (tsc alias). Majors-only is not enough
       # for typescript: a 6.1 minor breaks the same peer. Remove each ignore only when
       # the blocking upstream ships support, in a hand PR that proves lint:ratchet green.
+      # SDK-bundled dev pair: moves with the SDK like the production pins; a 59.x
+      # ahead of SDK 58 is the same break and expo install --check does not catch dev.
+      - dependency-name: eslint-config-expo
+      - dependency-name: jest-expo
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
       - dependency-name: typescript
