@@ -4,6 +4,7 @@ import { join } from 'node:path';
 const read = (...parts: string[]) => readFileSync(join(__dirname, '..', '..', ...parts), 'utf8');
 
 const migration = read('supabase', 'migrations', '023_pipeline_health.sql');
+const nightly = read('supabase', 'migrations', '035_nightly_maintenance_run.sql');
 const workflow = read('.github', 'workflows', 'pipeline-health.yml');
 const runbook = read('docs', 'runbook.md');
 
@@ -21,7 +22,12 @@ describe('pipeline_health migration', () => {
   });
 
   it('is scheduled daily after the draw-night window', () => {
-    expect(migration).toContain("cron.schedule('lotto-pipeline-health', '30 5 * * *'");
+    // 035 merged the three nightly jobs into one run at the same 05:30 UTC (#319):
+    // the check still runs after the draw-night window, just from the merged job.
+    expect(nightly).toContain('perform public.lotto_check_pipeline();');
+    expect(nightly).toContain("cron.schedule('lotto-maintenance-nightly', '30 5 * * *'");
+    // 023 keeps its own schedule line - migrations are history - and 035 removes it.
+    expect(nightly).toContain("array['lotto-matches-retention', 'lotto-stale-anonymous-cleanup', 'lotto-pipeline-health']");
   });
 
   it('lets the anon REST check count matches without exposing rows', () => {

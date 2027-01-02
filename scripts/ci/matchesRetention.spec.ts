@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+const read = (...parts: string[]) => readFileSync(join(__dirname, '..', '..', ...parts), 'utf8');
+
 // #55: match rows older than 1 year are deleted daily by pg_cron.
 const sql = readFileSync(
   join(__dirname, '..', '..', 'supabase', 'migrations', '014_matches_retention.sql'),
@@ -14,8 +16,14 @@ describe('matches retention (#55)', () => {
     expect(sql).not.toMatch(/truncate|drop table/);
   });
 
-  it('runs the cleanup daily with pg_cron', () => {
-    expect(sql).toContain("cron.schedule('lotto-matches-retention', '23 1 * * *', 'select public.lotto_delete_old_matches()')");
+  it('runs the cleanup daily inside the one nightly maintenance run (#319)', () => {
+    // 035 merged the three nightly jobs: the standalone schedule is gone and this
+    // function is one step of the merged run, which is still daily.
+    const nightly = read('supabase', 'migrations', '035_nightly_maintenance_run.sql');
+    expect(nightly).toContain('perform public.lotto_delete_old_matches();');
+    expect(nightly).toContain("cron.schedule('lotto-maintenance-nightly', '30 5 * * *'");
+    // 014 keeps its own schedule line - migrations are history - and 035 removes it.
+    expect(nightly).toContain("array['lotto-matches-retention', 'lotto-stale-anonymous-cleanup', 'lotto-pipeline-health']");
   });
 
   it('keeps the cleanup function private and pins search_path', () => {

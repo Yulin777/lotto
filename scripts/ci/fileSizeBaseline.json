@@ -3,7 +3,7 @@
   "limit": 300,
   "files": {
     "app/modal/guruPick.tsx": {
-      "lines": 389,
+      "lines": 334,
       "issue": "#96"
     },
     "features/auth/signInScreen.tsx": {
