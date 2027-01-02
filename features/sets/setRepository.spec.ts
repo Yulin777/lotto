@@ -120,9 +120,11 @@ describe('insertSetRemote', () => {
     // A thrown error is the transport failing, not the database rejecting the write, so
     // it reports 'offline' like the other three calls (#317 review).
     expect(result).toEqual({ ok: false, reason: 'offline', message: 'offline' });
+    // Offline is a warning, not an error: the sync retries on the next foreground
+    // and the person already sees the offline status (#339 review).
     expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
       tags: { feature: 'sets-sync', step: 'insert', reason: 'offline' },
-      level: 'error',
+      level: 'warning',
     });
   });
 });
@@ -236,6 +238,21 @@ describe('fetchSetsRemote (#317)', () => {
 
     expect(result).toEqual({ ok: true, userId: 'user-9', rows: [{ id: 'set-1' }] });
     expect(mockSelectEq).toHaveBeenCalledWith('user_id', 'user-9');
+  });
+
+  test('reports an offline read at warning level, like the writes (#339 review)', async () => {
+    mockGetSession.mockResolvedValue(session('user-9'));
+    mockSelectEq.mockRejectedValue(new Error('offline'));
+
+    const result = await fetchSetsRemote();
+
+    expect(result).toEqual({ ok: false, reason: 'offline', message: 'offline' });
+    // The level rule is shared by every step; pinning insert alone would let a
+    // narrowing put the foreground pull back at error level unnoticed.
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'sets-sync', step: 'fetch', reason: 'offline' },
+      level: 'warning',
+    });
   });
 
   test('reports a failed read instead of returning an empty list', async () => {

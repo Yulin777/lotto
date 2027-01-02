@@ -169,7 +169,7 @@ describe('notificationService', () => {
     mockGetExpoPushTokenAsync.mockResolvedValue({ data: 'ExponentPushToken[abc]' });
     // supabase-js resolves with { error } instead of throwing, so this is the shape a
     // rejected save takes in production: the catch below it never runs.
-    mockRpc.mockResolvedValue({ error: { message: 'rejected' } });
+    mockRpc.mockResolvedValue({ error: { message: 'rejected', code: '42501' } });
 
     const res = await registerForPushNotifications();
 
@@ -177,7 +177,7 @@ describe('notificationService', () => {
     // device never registered and draw alerts will not arrive (#320 review).
     expect(res).toEqual({ granted: true, token: 'ExponentPushToken[abc]' });
     expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
-      tags: { feature: 'notifications', step: 'save-token' },
+      tags: { feature: 'notifications', step: 'save-token', code: '42501' },
     });
     // A PostgrestError is not an Error: the report wraps it so the title says what failed
     // instead of "[object Object]" (#320 review).

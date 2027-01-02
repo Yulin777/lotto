@@ -49,7 +49,7 @@ describe('draw format rules on the full archive (draws 1035-3999)', () => {
     // the same filter is covered behaviourally in features/results/drawsRepository.spec.ts
     // (#321); the edge query that feeds every analytics number has no other guard.
     expect(read('supabase/functions/_shared/runPrecomputeAnalytics.ts')).toMatch(
-      /\.eq\('max_number', LOTTO_MAX\)/,
+      /\.eq\(\s*'max_number',\s*LOTTO_MAX\s*\)/,
     );
   });
 });
