@@ -8,7 +8,7 @@ import {
   type StoredDraw,
 } from './drawProvenance.ts';
 
-const telemetry = functionTelemetry('drawProvenance');
+const telemetry = functionTelemetry('drawProvenance', (key) => Deno.env.get(key));
 
 /**
  * Record what a feed says about a draw we already store, and act on it (#50).
