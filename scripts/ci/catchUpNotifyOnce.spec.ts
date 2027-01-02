@@ -22,7 +22,7 @@ describe('a catch-up notifies only for the newest draw (#108)', () => {
     expect(fetchDrawResults).toMatch(/body: \{ drawNumber, notify \}/);
     // The flag is written on the plan before the invoke, so a lost invoke
     // cannot turn a silent backfill into a push when the resume runs it.
-    expect(fetchDrawResults).toMatch(/p_notify: notify/);
+    expect(fetchDrawResults).toMatch(/p_notify: notify,/);
   });
 
   it('computeMatches stores notify on the plan, so every batch of the draw agrees', () => {

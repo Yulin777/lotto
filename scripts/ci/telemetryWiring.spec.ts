@@ -27,6 +27,18 @@ describe('error reporting wiring', () => {
     const helper = src.slice(src.indexOf('async function dispatchMatchJobs'), invokes[0].index);
     expect(helper).toContain('await planMatchJobs(');
     expect(src).toContain("step: 'plan-match-jobs'");
+    // The helper must use the caller's notify policy, not its own default:
+    // hardcoding true here undoes the catch-up rule inside the one place
+    // neither call site can see (#231 review).
+    expect(helper).toContain('const notify = notifyFor(drawNumber);');
+    // A failed plan still invokes: computeMatches re-plans on invoke, so
+    // skipping it would strand the draw the fallback would have saved.
+    expect(helper).toContain('if (!planned) planFailures.push(drawNumber);');
+    expect(helper).not.toMatch(/if \(!planned\)[^}]*continue/);
+    // And the plan written is for this draw, sized from the set count.
+    const plan = src.slice(src.indexOf('async function planMatchJobs'));
+    expect(plan).toContain("p_draw_number: drawNumber,");
+    expect(plan).toContain('p_batches: planBatchCount(count ?? 0)');
   });
 
   it('reports a notification that failed both attempts in computeMatches', () => {

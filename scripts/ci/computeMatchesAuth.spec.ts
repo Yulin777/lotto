@@ -22,8 +22,10 @@ describe('computeMatches authentication (#231)', () => {
 
   it('accepts the service role key and CRON_SECRET through the shared check', () => {
     expect(fn).toMatch(/isAuthorizedFor\(log, req\.headers\.get\('Authorization'\)/);
-    expect(fn).toContain("name: 'service-role'");
-    expect(fn).toContain("name: 'cron'");
+    // Values, not just names: bearerMatches refuses an unset secret, so a
+    // candidate wired to undefined would break that caller silently.
+    expect(fn).toContain("{ name: 'service-role', value: serviceRoleKey }");
+    expect(fn).toContain("{ name: 'cron', value: Deno.env.get('CRON_SECRET') }");
   });
 
   it('accepts the scheduler secret through the same check the other pipeline functions use', () => {

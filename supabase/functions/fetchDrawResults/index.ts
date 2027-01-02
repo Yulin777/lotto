@@ -581,7 +581,11 @@ async function persistNewDraws(
  * old `.catch(...)` never saw a 401 or a 500 from computeMatches.
  *
  * Returns the draws whose plan could not be written. Those are reported to
- * Sentry and fail the run, because nothing durable owns them yet.
+ * Sentry and fail the run, because nothing durable owns them yet - but the
+ * invoke still fires for them: computeMatches plans the draw itself on
+ * invoke (the enqueue is idempotent), so it is the fallback planner for the
+ * transient failure that just hit the count/enqueue here. Skipping it would
+ * strand a stored draw with no plan and no resume, which is #231 again.
  */
 async function dispatchMatchJobs(
   log: Logger,
@@ -593,10 +597,7 @@ async function dispatchMatchJobs(
   for (const drawNumber of drawNumbers) {
     const notify = notifyFor(drawNumber);
     const planned = await planMatchJobs(log, drawNumber, notify, reason);
-    if (!planned) {
-      planFailures.push(drawNumber);
-      continue;
-    }
+    if (!planned) planFailures.push(drawNumber);
     supabaseAdmin.functions
       .invoke('computeMatches', { body: { drawNumber, notify } })
       .then(({ error }: { error: unknown }) => {
