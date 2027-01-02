@@ -8,19 +8,25 @@
  *
  * No SDK: the functions deploy with `deno check` and no import map, and the Sentry
  * Deno SDK would add a dependency to every function bundle for what is one HTTP POST.
- * This speaks the envelope protocol directly, which is all the capture path needs.
+ *
+ * The payload lives in lib/telemetryEnvelope.ts, shared with the app (#326). This file
+ * is the edge transport: it awaits the POST and reports its own failure to the console,
+ * because a request that survived its error matters more than the report about it.
  *
  * Inert without SENTRY_DSN: no DSN means no network call and no throw, so tests, local
  * runs and CI behave exactly as before.
  */
+import {
+  buildEnvelope,
+  buildSentryEvent,
+  envelopeHeaders,
+  eventId,
+  parseDsn,
+  type TelemetryContext,
+} from '../../../lib/telemetryEnvelope.ts';
 
-export interface TelemetryContext {
-  /** Extra key/value pairs shown on the event, such as the draw number. */
-  tags?: Record<string, string | number | null | undefined>;
-  /** Free-form context, shown as "extra" in Sentry. */
-  extra?: Record<string, unknown>;
-  level?: 'error' | 'warning' | 'fatal';
-}
+export { buildEnvelope, eventId, parseDsn };
+export type { TelemetryContext };
 
 export interface Telemetry {
   readonly enabled: boolean;
@@ -28,77 +34,13 @@ export interface Telemetry {
   captureError: (error: unknown, context?: TelemetryContext) => Promise<void>;
 }
 
-/** The pieces of a DSN the envelope needs, or null when it cannot be used. */
-export function parseDsn(dsn: string | undefined | null): { url: string; publicKey: string } | null {
-  if (!dsn) return null;
-  try {
-    const parsed = new URL(dsn);
-    const publicKey = parsed.username;
-    const projectId = parsed.pathname.replace(/^\//, '');
-    if (!publicKey || !projectId) return null;
-    // The envelope endpoint sits under the same host as the DSN's ingest host.
-    return { url: `${parsed.protocol}//${parsed.host}/api/${projectId}/envelope/`, publicKey };
-  } catch {
-    return null;
-  }
-}
-
-/** A Sentry event id: 32 hex characters, no dashes. */
-export function eventId(): string {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function errorParts(error: unknown): { type: string; value: string } {
-  if (error instanceof Error) {
-    return { type: error.name || 'Error', value: error.message || String(error) };
-  }
-  if (typeof error === 'string') return { type: 'Error', value: error };
-  try {
-    return { type: 'Error', value: JSON.stringify(error) };
-  } catch {
-    return { type: 'Error', value: String(error) };
-  }
-}
-
-/** The JSON event body of the envelope. Pure, so the shape is testable. */
+/** The edge event: the shared shape, tagged with the edge logger. */
 export function buildEvent(
   error: unknown,
   context: TelemetryContext = {},
   options: { now?: number; id?: string; environment?: string; release?: string; serverName?: string } = {},
 ): Record<string, unknown> {
-  const parts = errorParts(error);
-  const tags: Record<string, string> = {};
-  for (const [key, value] of Object.entries(context.tags ?? {})) {
-    if (value === null || value === undefined) continue;
-    tags[key] = String(value);
-  }
-  // The stack goes in `extra` rather than a `stacktrace`: Sentry only reads a
-  // stacktrace when it has real frames, and an empty `frames: []` renders worse than
-  // no stack at all. Deno's stack string is still the most useful thing on the event.
-  const extra = { ...(context.extra ?? {}) };
-  if (error instanceof Error && error.stack) extra.stack = error.stack;
-  return {
-    event_id: options.id ?? eventId(),
-    timestamp: (options.now ?? Date.now()) / 1000,
-    platform: 'javascript',
-    level: context.level ?? 'error',
-    environment: options.environment ?? 'production',
-    ...(options.release ? { release: options.release } : {}),
-    ...(options.serverName ? { server_name: options.serverName } : {}),
-    logger: 'edge-function',
-    tags,
-    ...(Object.keys(extra).length > 0 ? { extra } : {}),
-    exception: { values: [{ type: parts.type, value: parts.value }] },
-  };
-}
-
-/** The envelope: a header line, an item header line, then the event. */
-export function buildEnvelope(event: Record<string, unknown>): string {
-  const header = JSON.stringify({ event_id: event.event_id, sent_at: new Date().toISOString() });
-  const item = JSON.stringify({ type: 'event', content_type: 'application/json' });
-  return `${header}\n${item}\n${JSON.stringify(event)}\n`;
+  return buildSentryEvent(error, context, { ...options, logger: 'edge-function' });
 }
 
 export function createTelemetry(
@@ -118,10 +60,7 @@ export function createTelemetry(
         });
         await doFetch(target.url, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-sentry-envelope',
-            'X-Sentry-Auth': `Sentry sentry_version=7, sentry_client=lotto-edge/1, sentry_key=${target.publicKey}`,
-          },
+          headers: envelopeHeaders(target.publicKey, 'lotto-edge/1'),
           body: buildEnvelope(event),
         });
       } catch (reportingError) {
