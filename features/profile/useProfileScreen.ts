@@ -11,9 +11,9 @@ import { useAccountActions } from './useAccountActions';
  *
  * The screen opened with the session, the notification toggle, the Google profile and the
  * account actions before the first element, so a change to the layout meant reading all of
- * that to find out what it was rendering. Nothing here changed: the same hooks, in the same
- * order, with the same conditions. The screen calls this, keeps its theme and its strings,
- * and renders.
+ * that to find out what it was rendering. Nothing here changed: the same hooks with the same
+ * conditions, in the order they ran in among themselves. The screen still calls its own
+ * theme, strings and router first, as it did before, and calls this for the rest.
  */
 export function useProfileScreen() {
   const { user, isLoading, isAnonymous } = useAuth();
