@@ -6,10 +6,6 @@
       "lines": 334,
       "issue": "#96"
     },
-    "features/auth/signInScreen.tsx": {
-      "lines": 354,
-      "issue": "#67"
-    },
     "features/profile/profileScreen.tsx": {
       "lines": 401,
       "issue": "#96"

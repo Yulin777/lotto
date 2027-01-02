@@ -12,7 +12,7 @@ import {
   hasExistingAccountFallback,
   clearExistingAccountFallback,
   isSignInFlowActive,
-} from '@/features/auth/signInScreen';
+} from '@/features/auth/oauthFlow';
 import { useTheme } from '@/lib/theme';
 import { scrubAuthParamsFromUrl } from '@/lib/authCallbackUrl';
 import { useCallbackScrub } from '@/features/auth/useCallbackScrub';
