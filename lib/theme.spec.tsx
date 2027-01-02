@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import * as RN from 'react-native';
 import { lightColors, darkColors, getNavigationTheme, useTheme } from './theme';
 import { ThemeProvider } from '@/design-system';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 
 function ThemeProbe() {
   const { mode, resolvedScheme, isDark, colors } = useTheme();

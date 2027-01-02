@@ -2,7 +2,7 @@ import { renderHook, act } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { useAccountActions, clearLocalUserData } from './useAccountActions';
 import { useSetStore } from '@/features/sets/setStore';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 
 const mockInvoke = jest.fn();
 const mockSignOut = jest.fn();

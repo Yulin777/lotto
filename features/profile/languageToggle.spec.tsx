@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { LanguageToggle, LANGUAGE_NAMES } from './languageToggle';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(() => Promise.resolve()),

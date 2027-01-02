@@ -3,7 +3,7 @@ import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 import { telemetry } from '@/lib/telemetry';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { useNotificationToggle } from './useNotificationToggle';
 
 const mockRegister = jest.fn();

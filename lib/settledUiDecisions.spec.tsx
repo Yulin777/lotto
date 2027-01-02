@@ -7,7 +7,7 @@ import { TimeRangeSelector } from '@/features/analytics/components/timeRangeSele
 import { PRO_TIME_RANGES } from '@/features/analytics/types';
 import { PrizeCard } from '@/features/drawDay/components/prizeCard';
 import { formatJackpotFull } from '@/lib/jackpotFormat';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 
 let mockIsPro = false;
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));

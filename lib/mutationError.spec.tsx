@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { telemetry } from './telemetry';
 import { useMutationError } from './mutationError';
 

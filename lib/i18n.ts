@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
-import { APP_LANGUAGES, normalizeAppLanguage, useUIStore, type AppLanguage } from '@/features/ui/uiStore';
+import { APP_LANGUAGES, normalizeAppLanguage, useUIStore, type AppLanguage } from '@/lib/uiStore';
 import { ar } from '@/locales/ar';
 import { en, type TranslationKey } from '@/locales/en';
 import { he } from '@/locales/he';
 import { ru } from '@/locales/ru';
 
-export type { AppLanguage } from '@/features/ui/uiStore';
+export type { AppLanguage } from '@/lib/uiStore';
 export type { TranslationKey } from '@/locales/en';
 export type TranslationParams = Record<string, string | number>;
 

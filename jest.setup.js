@@ -83,5 +83,5 @@ jest.mock('react-native-gesture-handler', () => {
 // Required unconditionally: a catch here used to hide a store that failed to load. The
 // per-test reset lives in jest.setupAfterEnv.js, because this file runs before the test
 // framework exists (#72 review).
-const { useUIStore } = require('@/features/ui/uiStore');
+const { useUIStore } = require('@/lib/uiStore');
 useUIStore.setState({ language: 'en' });

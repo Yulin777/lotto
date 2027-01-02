@@ -14,7 +14,7 @@ import { Providers } from '@/components/providers';
 import { PersistentTabBar } from '@/components/persistentTabBar';
 import { useTheme, getNavigationTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { captureError } from '@/lib/telemetry';
 import { applyDocumentLanguage } from '@/lib/webDocument';
 

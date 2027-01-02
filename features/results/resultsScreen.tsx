@@ -7,7 +7,7 @@ import type { DrawResult } from '@/lib/types';
 import { useDraws } from './useDraws';
 import { useJackpot } from './useJackpot';
 import { isJackpotStale } from '@/lib/jackpotFormat';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { JackpotCard } from './components/jackpotCard';
 import { DrawCard } from './components/drawCard';
 import { ResultsDropCard } from './components/resultsDropCard';

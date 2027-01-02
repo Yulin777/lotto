@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { migrateSetState, useSetStore } from './setStore';
 import { migrateFilterState, useFilterStore } from './filterStore';
 import { DEFAULT_FILTER_CONFIG } from './types';
-import { migrateUIState, useUIStore } from '../ui/uiStore';
+import { migrateUIState, useUIStore } from '@/lib/uiStore';
 
 jest.mock('../../lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'mock-uuid' }));

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 import { useTogglePin, useDeleteSet } from './useSetMutations';
 import { useSetStore } from './setStore';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import type { LottoSet } from '@/lib/types';
 
 const mockUpdatePinRemote = jest.fn();

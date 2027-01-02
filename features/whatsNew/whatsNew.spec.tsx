@@ -2,7 +2,7 @@ import React from 'react';
 import { render } from '@testing-library/react-native';
 import { groupsInLanguage } from './whatsNew';
 import { WhatsNewScreen } from './whatsNewScreen';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 jest.mock('expo-constants', () => ({ expoConfig: { version: '1.0.0' } }));
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));

@@ -54,7 +54,7 @@ jest.mock('@/lib/queryClient', () => ({
 }));
 
 let mockLanguage = 'en';
-jest.mock('@/features/ui/uiStore', () => {
+jest.mock('@/lib/uiStore', () => {
   const state = {
     get language() { return mockLanguage; },
     colorScheme: 'system' as const,
@@ -63,7 +63,7 @@ jest.mock('@/features/ui/uiStore', () => {
     setNotificationsEnabled: jest.fn(),
   };
   return {
-    ...jest.requireActual('@/features/ui/uiStore'),
+    ...jest.requireActual('@/lib/uiStore'),
     useUIStore: (selector?: (s: typeof state) => unknown) => (selector ? selector(state) : state),
   };
 });

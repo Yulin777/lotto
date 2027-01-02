@@ -2,7 +2,7 @@ import React from 'react';
 import { render } from '@testing-library/react-native';
 import { ThemeProvider } from '@/design-system';
 import { GuruFilterCards } from './guruFilterCards';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 
 beforeEach(() => {
   useUIStore.setState({ language: 'en' });

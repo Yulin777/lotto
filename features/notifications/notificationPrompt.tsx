@@ -2,7 +2,7 @@ import { useTranslation } from '@/lib/i18n';
 import { View, Text, Pressable } from 'react-native';
 import { icons } from '@/design-system';
 import { registerForPushNotifications } from './notificationService';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 

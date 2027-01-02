@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
 import { onlineManager } from '@tanstack/react-query';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { StaleResultsBanner } from './staleResultsBanner';
 
 beforeEach(() => {
