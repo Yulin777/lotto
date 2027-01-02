@@ -54,9 +54,17 @@ export function migrateUIState(persisted: unknown): Partial<UIState> {
     hasSeenQuickPickPrompt: bool(state.hasSeenQuickPickPrompt),
     hasSeenGuruNudge: bool(state.hasSeenGuruNudge),
     lastResultsDropDrawNumber:
-      typeof state.lastResultsDropDrawNumber === 'number' ? state.lastResultsDropDrawNumber : null,
+      typeof state.lastResultsDropDrawNumber === 'number' &&
+      Number.isInteger(state.lastResultsDropDrawNumber) &&
+      state.lastResultsDropDrawNumber > 0
+        ? state.lastResultsDropDrawNumber
+        : null,
     notificationPromptCount:
-      typeof state.notificationPromptCount === 'number' ? state.notificationPromptCount : 0,
+      typeof state.notificationPromptCount === 'number' &&
+      Number.isFinite(state.notificationPromptCount) &&
+      state.notificationPromptCount >= 0
+        ? Math.floor(state.notificationPromptCount)
+        : 0,
     notificationsEnabled: bool(state.notificationsEnabled),
   };
 }

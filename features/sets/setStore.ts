@@ -21,13 +21,28 @@ interface SetState {
 /**
  * v0 -> v1 (#63): persisted state written before versioning existed. Keep the
  * user's sets, but a corrupt or shape-drifted payload must not rehydrate as
- * trusted state — non-array fields fall back to empty.
+ * trusted state: a set needs a string id and numeric numbers/strong number to
+ * survive, and pending deletes must be strings (#365 review).
  */
+function isSavedSet(value: unknown): value is LottoSet {
+  if (!value || typeof value !== 'object') return false;
+  const set = value as Partial<LottoSet>;
+  return (
+    typeof set.id === 'string' &&
+    Array.isArray(set.numbers) &&
+    set.numbers.every((n) => typeof n === 'number' && Number.isFinite(n)) &&
+    typeof set.strongNumber === 'number' &&
+    Number.isFinite(set.strongNumber)
+  );
+}
+
 export function migrateSetState(persisted: unknown): Partial<SetState> {
   const state = (persisted ?? {}) as Partial<SetState>;
   return {
-    sets: Array.isArray(state.sets) ? state.sets : [],
-    pendingDeletes: Array.isArray(state.pendingDeletes) ? state.pendingDeletes : [],
+    sets: Array.isArray(state.sets) ? state.sets.filter(isSavedSet) : [],
+    pendingDeletes: Array.isArray(state.pendingDeletes)
+      ? state.pendingDeletes.filter((d): d is string => typeof d === 'string')
+      : [],
   };
 }
 
