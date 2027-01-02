@@ -14,7 +14,7 @@ const { join, relative } = require('node:path');
 
 const root = join(__dirname, '..', '..');
 const SCAN_DIRS = ['app', 'features', 'lib', 'components', 'design-system'];
-const QUERY = /(?<!Array)\.from\(|\.rpc\(/;
+const QUERY = /(?<!Array)\.from\s*\(|\.rpc\s*\(/;
 
 function isRepository(path) {
   return /(^|\/)[^/]*Repository\.ts$/.test(path);
@@ -28,11 +28,16 @@ function findViolations(files) {
   const violations = [];
   for (const file of files) {
     if (isRepository(file.path) || isSpecOrStory(file.path)) continue;
-    const lines = file.content.split('\n');
+    // Mentions in comments do not count. Block comments are blanked first
+    // (newlines kept, so line numbers hold); a `//` only starts a line
+    // comment when it is not the `://` of a URL on the same line, or a
+    // query after a URL string would be stripped with the comment.
+    const withoutBlockComments = file.content.replace(/\/\*[\s\S]*?\*\//g, (m) =>
+      m.replace(/[^\n]/g, ' '),
+    );
+    const lines = withoutBlockComments.split('\n');
     lines.forEach((line, index) => {
-      // Mentions in comments do not count; code after a comment marker on
-      // the same line is not a shape this codebase uses for queries.
-      const code = line.replace(/\/\/.*$/, '');
+      const code = line.replace(/(^|[^:])\/\/.*$/, '$1');
       if (QUERY.test(code)) {
         violations.push({ path: file.path, line: index + 1, rule: 'query-outside-repository' });
       }

@@ -47,6 +47,23 @@ describe('checkRepositoryBoundary (#57)', () => {
     expect(v).toEqual([]);
   });
 
+  it('rejects a space before the paren and a query after a URL on the same line', () => {
+    const v = findViolations([
+      file('lib/a.ts', "await supabase.from ('draws').select('*');"),
+      file('lib/b.ts', "await supabase.rpc ('smart_picks_used');"),
+      file('lib/c.ts', "const u = 'https://x.example'; await supabase.from('draws');"),
+    ]);
+    expect(v.map((x: { path: string }) => x.path)).toEqual(['lib/a.ts', 'lib/b.ts', 'lib/c.ts']);
+  });
+
+  it('allows mentions inside block comments', () => {
+    const v = findViolations([
+      file('lib/a.ts', "/* was supabase.from('draws') before #57 */\nconst x = 1;"),
+      file('lib/b.ts', "/**\n * Queries live in repositories, not supabase.rpc('f') here.\n */\nconst y = 2;"),
+    ]);
+    expect(v).toEqual([]);
+  });
+
   it('the real tree is clean', () => {
     expect(findViolations(collectFiles())).toEqual([]);
   });

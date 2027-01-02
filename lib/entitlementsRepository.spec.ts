@@ -23,8 +23,8 @@ jest.mock('./supabase', () => ({
       }
       return api;
     },
-    rpc: (fn: string) => {
-      (mockCalls.rpc ??= []).push([fn]);
+    rpc: (fn: string, args?: unknown) => {
+      (mockCalls.rpc ??= []).push([fn, args]);
       return Promise.resolve(mockResult);
     },
   },
@@ -56,7 +56,8 @@ describe('entitlementsRepository (#57)', () => {
   it('reads smart-pick usage, defaulting to 0 on error or null', async () => {
     mockResult = { data: 2, error: null };
     await expect(fetchSmartPicksUsed()).resolves.toBe(2);
-    expect(mockCalls.rpc).toEqual([['smart_picks_used']]);
+    // No second argument: the week is the server's, the client sends nothing (#84).
+    expect(mockCalls.rpc).toEqual([['smart_picks_used', undefined]]);
 
     mockResult = { data: null, error: { message: 'nope' } };
     await expect(fetchSmartPicksUsed()).resolves.toBe(0);
@@ -65,7 +66,7 @@ describe('entitlementsRepository (#57)', () => {
   it('increments through the RPC and throws the failure message', async () => {
     mockResult = { data: 3, error: null };
     await expect(incrementSmartPicks()).resolves.toBeUndefined();
-    expect(mockCalls.rpc).toEqual([['increment_smart_picks']]);
+    expect(mockCalls.rpc).toEqual([['increment_smart_picks', undefined]]);
 
     mockResult = { data: null, error: { message: 'limit reached' } };
     await expect(incrementSmartPicks()).rejects.toThrow('limit reached');
