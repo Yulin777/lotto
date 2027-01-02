@@ -43,6 +43,11 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
+const mockCaptureError = jest.fn();
+jest.mock('@/lib/telemetry', () => ({
+  telemetry: { captureError: (...args: unknown[]) => mockCaptureError(...args) },
+}));
+
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
@@ -135,14 +140,17 @@ describe('notificationService', () => {
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 
-  it('handles push token fetch failure gracefully without throwing', async () => {
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  it('handles push token fetch failure gracefully, and reports it (#320)', async () => {
     mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' });
     mockGetExpoPushTokenAsync.mockRejectedValue(new Error('No Firebase config'));
 
     const res = await registerForPushNotifications();
     expect(res).toEqual({ granted: true });
-    warnSpy.mockRestore();
+    // The person sees a granted toggle either way, so the failure has to reach telemetry
+    // or nobody learns the device is not getting notifications (#320).
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'notifications', step: 'push-token' },
+    });
   });
 
   it("deletes only this device's push token on unregister (#107)", async () => {
