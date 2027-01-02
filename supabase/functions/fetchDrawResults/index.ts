@@ -1,6 +1,6 @@
 import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../../lib/paisParser.ts';
 import { isAuthorized } from '../_shared/authorize.ts';
-import { parseLottoYashir } from '../../../lib/lottoYashirParser.ts';
+import { parseLottoYashir, type YashirDraw } from '../../../lib/lottoYashirParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { shouldNotifyForDraw } from '../../../lib/notificationPolicy.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
@@ -9,7 +9,7 @@ import { runPrecomputeAnalyticsWithRetry } from '../_shared/runPrecomputeAnalyti
 import { createLogger, type Logger } from '../_shared/log.ts';
 import { functionTelemetry } from '../_shared/telemetry.ts';
 import { recordExistingDrawSighting } from '../_shared/drawSightings.ts';
-import { feedIdentity, sha256Hex } from '../_shared/drawProvenance.ts';
+import { feedIdentity, sha256Hex, type FeedId } from '../_shared/drawProvenance.ts';
 import { LOTTO_MAX } from '../../../lib/analyticsTypes.ts';
 
 // Every line carries the draw it belongs to, so one filter shows the whole
@@ -458,7 +458,7 @@ async function readStoredDraws(
  * (guards against a partially published draw).
  */
 function missingDraws(
-  draws: DrawResult[],
+  draws: YashirDraw[],
   existing: Set<number>,
   latestStored: number | null,
   closedDate: string,
@@ -471,14 +471,14 @@ function missingDraws(
 }
 
 /** Contiguity with what is stored: the first new draw must directly follow the latest stored one. */
-function gapReason(missing: DrawResult[], latestStored: number | null): string | null {
+function gapReason(missing: YashirDraw[], latestStored: number | null): string | null {
   if (missing.length === 0 || latestStored === null) return null;
   if (missing[0].drawNumber === latestStored + 1) return null;
   return `Gap: stored latest draw ${latestStored}, oldest new draw on page ${missing[0].drawNumber}`;
 }
 
 /** Fill EXTRA digits and draw time on draws that were stored without them (e.g. by the Pais relay). */
-async function fillStoredDrawDetails(draws: DrawResult[], existing: Set<number>): Promise<void> {
+async function fillStoredDrawDetails(draws: YashirDraw[], existing: Set<number>): Promise<void> {
   for (const d of draws) {
     if (!existing.has(d.drawNumber)) continue;
     if (d.extra) {
@@ -496,9 +496,9 @@ async function fillStoredDrawDetails(draws: DrawResult[], existing: Set<number>)
  */
 async function reconcileCorrections(
   log: Logger,
-  draws: DrawResult[],
+  draws: YashirDraw[],
   yashirStored: Map<number, { draw_number: number; date: string; numbers: number[]; strong_number: number }>,
-  yashirFeed: string,
+  yashirFeed: FeedId,
   yashirHash: string,
 ): Promise<{ provenance: Record<string, string>; correctedDraws: number[] }> {
   const provenance: Record<string, string> = {};
@@ -532,8 +532,8 @@ async function reconcileCorrections(
 /** Insert the draws that are missing, newest last, and report which landed. */
 async function persistNewDraws(
   log: Logger,
-  missing: DrawResult[],
-  yashirFeed: string,
+  missing: YashirDraw[],
+  yashirFeed: FeedId,
   yashirHash: string,
 ): Promise<{ ok: boolean; insertedDraws: number[] }> {
   const insertedDraws: number[] = [];
