@@ -43,6 +43,9 @@ describe('drawsRepository queries (#321)', () => {
     await fetchAllDraws();
 
     expect(mockCalls.from).toEqual([['draws'], ['draws']]);
+    // The no-argument call is the Results screen's: its default limit is part
+    // of the query, not a detail a refactor may shrink unnoticed.
+    expect(mockCalls.limit).toEqual([[50]]);
     expect(mockCalls.eq).toEqual([
       ['max_number', LOTTO_MAX],
       ['max_number', LOTTO_MAX],
