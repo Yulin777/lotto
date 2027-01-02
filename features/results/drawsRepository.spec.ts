@@ -1,4 +1,5 @@
 import { LOTTO_MAX } from '@/lib/analyticsTypes';
+import { fetchRecentDraws, fetchAllDraws } from './drawsRepository';
 
 const mockCalls: Record<string, unknown[][]> = {};
 function mockChain() {
@@ -16,8 +17,6 @@ function mockChain() {
 }
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: () => mockChain() } }));
-
-import { fetchRecentDraws, fetchAllDraws } from './drawsRepository';
 
 beforeEach(() => {
   for (const key of Object.keys(mockCalls)) delete mockCalls[key];
