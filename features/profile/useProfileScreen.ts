@@ -12,8 +12,9 @@ import { useAccountActions } from './useAccountActions';
  * The screen opened with the session, the notification toggle, the Google profile and the
  * account actions before the first element, so a change to the layout meant reading all of
  * that to find out what it was rendering. Nothing here changed: the same hooks with the same
- * conditions, in the order they ran in among themselves. The screen still calls its own
- * theme, strings and router first, as it did before, and calls this for the rest.
+ * conditions. `useAuth` now runs after the screen's theme, strings and router rather
+ * than ahead of them; nothing depends on that order, since all of these read context or
+ * a store and the component mounts fresh with each build.
  */
 export function useProfileScreen() {
   const { user, isLoading, isAnonymous } = useAuth();
