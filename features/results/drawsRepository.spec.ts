@@ -1,11 +1,11 @@
 import { LOTTO_MAX } from '@/lib/analyticsTypes';
 
-const calls: Record<string, unknown[][]> = {};
-function chain() {
+const mockCalls: Record<string, unknown[][]> = {};
+function mockChain() {
   const api: Record<string, unknown> = {};
   for (const method of ['select', 'eq', 'order', 'limit', 'range']) {
     api[method] = (...args: unknown[]) => {
-      (calls[method] ??= []).push(args);
+      (mockCalls[method] ??= []).push(args);
       // The two terminal calls resolve; the rest keep the builder going.
       return method === 'limit' || method === 'range'
         ? Promise.resolve({ data: [], error: null })
@@ -15,12 +15,12 @@ function chain() {
   return api;
 }
 
-jest.mock('@/lib/supabase', () => ({ supabase: { from: () => chain() } }));
+jest.mock('@/lib/supabase', () => ({ supabase: { from: () => mockChain() } }));
 
 import { fetchRecentDraws, fetchAllDraws } from './drawsRepository';
 
 beforeEach(() => {
-  for (const key of Object.keys(calls)) delete calls[key];
+  for (const key of Object.keys(mockCalls)) delete mockCalls[key];
 });
 
 /**
@@ -33,7 +33,7 @@ describe('drawsRepository queries (#321)', () => {
     await fetchRecentDraws();
     await fetchAllDraws();
 
-    expect(calls.eq).toEqual([
+    expect(mockCalls.eq).toEqual([
       ['max_number', LOTTO_MAX],
       ['max_number', LOTTO_MAX],
     ]);
@@ -42,13 +42,13 @@ describe('drawsRepository queries (#321)', () => {
   it('asks for the latest draws newest-first, limited', async () => {
     await fetchRecentDraws(25);
 
-    expect(calls.order?.[0]).toEqual(['draw_number', { ascending: false }]);
-    expect(calls.limit?.[0]).toEqual([25]);
+    expect(mockCalls.order?.[0]).toEqual(['draw_number', { ascending: false }]);
+    expect(mockCalls.limit?.[0]).toEqual([25]);
   });
 
   it('pages the full history from the start', async () => {
     await fetchAllDraws();
 
-    expect(calls.range?.[0]).toEqual([0, 999]);
+    expect(mockCalls.range?.[0]).toEqual([0, 999]);
   });
 });
