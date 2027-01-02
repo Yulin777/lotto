@@ -31,6 +31,10 @@ export function useLatestMatches(setIds: string[]) {
   return {
     matchesBySet,
     isLoading: query.isLoading,
+    // Parity with useDraws/useMatchHistory (#64): a failed fetch with
+    // nothing cached is an error, not an empty map. A failed refresh
+    // over cached data keeps showing the matches.
+    isError: query.isError && !query.data,
     refetch: query.refetch,
   };
 }

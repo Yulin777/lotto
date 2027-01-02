@@ -63,8 +63,14 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: jest.fn() }),
 }));
 
+const mockMatches = { isError: false, refetch: jest.fn() };
 jest.mock('../reveal/useLatestMatches', () => ({
-  useLatestMatches: () => ({ matchesBySet: new Map(), isLoading: false, refetch: jest.fn() }),
+  useLatestMatches: () => ({
+    matchesBySet: new Map(),
+    isLoading: false,
+    isError: mockMatches.isError,
+    refetch: mockMatches.refetch,
+  }),
 }));
 
 jest.mock('../reveal/components/revealCard', () => ({
@@ -97,6 +103,8 @@ const mockSet2: LottoSet = {
 
 beforeEach(() => {
   useSetStore.setState({ sets: [] });
+  mockMatches.isError = false;
+  mockMatches.refetch.mockClear();
 });
 
 describe('MySetsScreen', () => {
@@ -115,6 +123,14 @@ describe('MySetsScreen', () => {
   it('shows empty state when no sets exist', async () => {
     const { getByText } = await render(<MySetsScreen />);
     expect(getByText('No sets yet')).toBeTruthy();
+  });
+
+  it('shows matches load error with retry that refetches (#64)', async () => {
+    mockMatches.isError = true;
+    const { getByTestId, getByLabelText } = await render(<MySetsScreen />);
+    expect(getByTestId('load-error-retry')).toBeTruthy();
+    await fireEvent.press(getByLabelText('Try again'));
+    expect(mockMatches.refetch).toHaveBeenCalledTimes(1);
   });
 
   it('renders set cards when sets exist', async () => {
