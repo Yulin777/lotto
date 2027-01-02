@@ -7,6 +7,12 @@ const migration = readFileSync(
 );
 const sql = migration.toLowerCase();
 const entitlements = readFileSync(join(__dirname, '..', '..', 'lib', 'entitlements.ts'), 'utf8');
+// The RPC calls themselves live in the repository since #57; the client-side
+// shape this guards (no week sent, no week computed) spans both files.
+const entitlementsRepository = readFileSync(
+  join(__dirname, '..', '..', 'lib', 'entitlementsRepository.ts'),
+  'utf8',
+);
 
 // CI has no Postgres, so these guard the shape of the fix rather than run it:
 // the week must come from Jerusalem time on the server, and the client must not
@@ -44,7 +50,8 @@ describe('the free Expert Pick week is derived on the server (#84)', () => {
   it('leaves the client no week to send and no week to compute', () => {
     expect(entitlements).not.toContain('p_week_start');
     expect(entitlements).not.toContain('toISOString');
-    expect(entitlements).toContain("supabase.rpc('increment_smart_picks')");
-    expect(entitlements).toContain("supabase.rpc('smart_picks_used')");
+    expect(entitlementsRepository).not.toContain('p_week_start');
+    expect(entitlementsRepository).toContain("supabase.rpc('increment_smart_picks')");
+    expect(entitlementsRepository).toContain("supabase.rpc('smart_picks_used')");
   });
 });
