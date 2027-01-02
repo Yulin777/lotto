@@ -36,7 +36,8 @@
     "lint:buttons": "node scripts/ci/checkButtonCopies.cjs",
     "typecheck:ds": "node node_modules/typescript-7/bin/tsc --noEmit -p design-system/tsconfig.json",
     "check:ds-stories": "node scripts/ci/checkDsStories.cjs",
-    "export:web": "node scripts/exportWeb.cjs"
+    "export:web": "node scripts/exportWeb.cjs",
+    "test:coverage": "jest --ci --coverage"
   },
   "jest": {
     "preset": "jest-expo",
@@ -57,7 +58,25 @@
       "/node_modules/",
       "/e2e/",
       "/dist/"
-    ]
+    ],
+    "collectCoverageFrom": [
+      "app/**/*.{ts,tsx}",
+      "features/**/*.{ts,tsx}",
+      "lib/**/*.{ts,tsx}",
+      "components/**/*.{ts,tsx}",
+      "design-system/**/*.{ts,tsx}",
+      "!**/*.spec.{ts,tsx}",
+      "!**/*.stories.{ts,tsx}",
+      "!**/*.d.ts"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 82,
+        "statements": 80,
+        "functions": 77,
+        "branches": 76
+      }
+    }
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

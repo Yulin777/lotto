@@ -53,3 +53,6 @@ supabase/.temp/
 
 # PR body drafts written while authoring a slice; never commit them
 .pr-body-*.md
+
+# Jest coverage report (npm run test:coverage, #64)
+coverage/

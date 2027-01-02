@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import type { Match } from '@/lib/types';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
+import { telemetry } from '@/lib/telemetry';
 
 export function MySetsScreen() {
   const { colors } = useTheme();
@@ -81,7 +82,14 @@ export function MySetsScreen() {
       .update({ revealed: true })
       .eq('id', matchId);
     if (error) {
+      // Invisible to the user (the reveal still closes), so it has to reach
+      // telemetry or a stuck `revealed` flag is never learned about (#320).
       console.warn('[MySetsScreen] Failed to mark match revealed:', error.message);
+      // Wrap the PostgrestError so Sentry groups on a stable title, with the DB
+      // code as a tag (the notificationService/setRepository pattern, #363 review).
+      telemetry.captureError(new Error(error.message), {
+        tags: { mutation: 'markMatchRevealed', ...(error.code ? { code: error.code } : {}) },
+      });
     }
     await refetch();
     setActiveReveal(null);
