@@ -4,7 +4,7 @@ import { AnalyticsScreen } from './analyticsScreen';
 import { getHeatmapColor } from './components/heatmapCell';
 import { computePercentiles } from '@/lib/analyticsCompute';
 
-jest.mock('@/features/results/useDraws', () => ({
+jest.mock('@/features/results', () => ({
   useDraws: jest.fn(),
 }));
 jest.mock('./useAnalytics', () => ({
@@ -30,7 +30,7 @@ jest.mock('@/lib/entitlements', () => ({
   }),
 }));
 
-const mockUseDraws = require('@/features/results/useDraws').useDraws as jest.Mock;
+const mockUseDraws = require('@/features/results').useDraws as jest.Mock;
 const mockUseRangeAnalytics = require('./useAnalytics').useRangeAnalytics as jest.Mock;
 const mockUseMatchHistory = require('./useMatchHistory').useMatchHistory as jest.Mock;
 

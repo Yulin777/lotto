@@ -71,6 +71,7 @@ jest.mock('@/lib/uiStore', () => {
 jest.mock('@/features/notifications', () => ({
   registerForPushNotifications: jest.fn(),
   unregisterPushNotifications: jest.fn(),
+  useNotificationToggle: () => ({ mutate: jest.fn(), isPending: false }),
 }));
 
 jest.mock('expo-constants', () => ({

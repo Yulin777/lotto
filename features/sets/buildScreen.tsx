@@ -10,7 +10,7 @@ import { CombinationBadge } from './components/combinationBadge';
 import { isDrawDay } from '@/lib/drawSchedule';
 import { NotificationPrompt } from '@/features/notifications';
 import { useTheme } from '@/lib/theme';
-import { PrizeCard } from '@/features/drawDay/components/prizeCard';
+import { PrizeCard } from '@/features/drawDay';
 import { useTranslation } from '@/lib/i18n';
 import { useBuildScreen } from './useBuildScreen';
 

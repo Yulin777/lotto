@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { Match } from '@/lib/types';
-import { mapMatch } from '@/features/reveal/matchMappers';
+import { mapMatch } from '@/features/reveal';
 
 /**
  * Every revealed match, oldest draw first, for the Analytics history chart (#57).

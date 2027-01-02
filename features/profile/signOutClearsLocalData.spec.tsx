@@ -25,6 +25,7 @@ const mockUnregisterPushNotifications = jest.fn(async () => true);
 jest.mock('@/features/notifications', () => ({
   registerForPushNotifications: jest.fn(),
   unregisterPushNotifications: () => mockUnregisterPushNotifications(),
+  useNotificationToggle: () => ({ mutate: jest.fn(), isPending: false }),
 }));
 
 const mockRemoveClient = jest.fn().mockResolvedValue(undefined);

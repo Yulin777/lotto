@@ -13,7 +13,7 @@ import {
   useEntitlements,
   useRecordSmartPick,
 } from '@/lib/entitlements';
-import { useFullDrawHistory } from '@/features/results/useFullDrawHistory';
+import { useFullDrawHistory } from '@/features/results';
 import type { FilterConfig, FilteredSet } from '@/features/sets/types';
 import { useTranslation } from '@/lib/i18n';
 

@@ -8,3 +8,5 @@ export type { QuickPickResult } from './quickPick';
 export { useSetStore } from './setStore';
 export { useSyncSets, type SyncStatus } from './useSyncSets';
 export { SyncIndicator } from './components/syncIndicator';
+export { useFilterStore } from './filterStore';
+export { useBulkStore } from './bulkStore';

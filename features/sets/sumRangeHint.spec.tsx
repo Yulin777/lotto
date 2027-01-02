@@ -4,13 +4,14 @@ import { computeSumRangeHint } from './sumRangeHint';
 import { SumRangeHint } from './components/sumRangeHint';
 import { translateIn } from '@/lib/i18n';
 
-jest.mock('@/features/results/useDraws', () => ({
+jest.mock('@/features/results', () => ({
   useDraws: () => ({ latestDraw: null, pastDraws: [] }),
 }));
 
 const mockRange = jest.fn();
-jest.mock('@/features/analytics/useAnalytics', () => ({
+jest.mock('@/features/analytics', () => ({
   useRangeAnalytics: (...args: unknown[]) => mockRange(...args),
+  SUM_BUCKET_LABEL_KEYS: jest.requireActual('@/features/analytics/components/sumDistributionChart').SUM_BUCKET_LABEL_KEYS,
 }));
 
 // All-time counts verified against SQL over 1,745 draws.

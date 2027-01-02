@@ -7,3 +7,5 @@ export { SumDistributionChart } from './components/sumDistributionChart';
 export { MatchHistoryChart } from './components/matchHistoryChart';
 export { useMatchHistory } from './useMatchHistory';
 export type { MatchHistoryPoint } from './useMatchHistory';
+export { useRangeAnalytics } from './useAnalytics';
+export { SUM_BUCKET_LABEL_KEYS } from './components/sumDistributionChart';

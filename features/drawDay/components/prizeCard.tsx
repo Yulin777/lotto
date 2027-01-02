@@ -16,9 +16,9 @@ import { useTheme } from '@/lib/theme';
 import { MAX_FONT_SCALE } from '@/lib/textScale';
 import { useNow } from '@/lib/useNow';
 import { formatJackpotFull, selectUpcomingJackpot } from '@/lib/jackpotFormat';
-import { useJackpot } from '@/features/results/useJackpot';
-import { useDraws } from '@/features/results/useDraws';
-import { useSetStore } from '@/features/sets/setStore';
+import { useJackpot } from '@/features/results';
+import { useDraws } from '@/features/results';
+import { useSetStore } from '@/features/sets';
 import { isLatestDrawMissingAfterWindow, useDrawDayState } from '../useDrawDayState';
 import { localizeBannerText } from './drawDayBanner';
 
