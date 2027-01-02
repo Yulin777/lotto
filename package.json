@@ -34,7 +34,8 @@
     "lint:ds-boundary": "node scripts/ci/checkDsBoundary.cjs",
     "lint:ds-usage": "node scripts/ci/checkDsUsage.cjs",
     "typecheck:ds": "node node_modules/typescript-7/bin/tsc --noEmit -p design-system/tsconfig.json",
-    "check:ds-stories": "node scripts/ci/checkDsStories.cjs"
+    "check:ds-stories": "node scripts/ci/checkDsStories.cjs",
+    "export:web": "node scripts/exportWeb.cjs"
   },
   "jest": {
     "preset": "jest-expo",

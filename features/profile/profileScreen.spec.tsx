@@ -254,7 +254,7 @@ describe('ProfileScreen', () => {
     });
 
     const { getByText } = await render(withQueryClient(<ProfileScreen />));
-    expect(getByText('Version 1.2.3')).toBeTruthy();
+    expect(getByText('Version 1.2.3 · dev · dev')).toBeTruthy();
   });
 
   it('shows sign-in button for anonymous users and hides for authenticated', async () => {

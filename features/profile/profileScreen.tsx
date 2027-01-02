@@ -3,7 +3,6 @@ import { View, Text, Image, ScrollView, Switch, ActivityIndicator, Platform } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { icons } from '@/design-system';
-import Constants from 'expo-constants';
 import { useAuth } from '@/features/auth';
 import { useTheme } from '@/lib/theme';
 import { ThemeToggle } from './themeToggle';
@@ -16,7 +15,6 @@ import { getGoogleProfile } from './googleProfile';
 import { AboutSection } from './aboutSection';
 import { useAccountActions } from './useAccountActions';
 
-const version = Constants.expoConfig?.version ?? '0.0.0';
 
 /** Published bilingual privacy policy and terms site (public since 2026-12-22). */
 export { PRIVACY_POLICY_URL } from './legal';
@@ -397,18 +395,6 @@ export function ProfileScreen() {
 
         <AboutSection />
 
-        {/* App Version */}
-        <View style={{ marginTop: 20, alignItems: 'center' }}>
-          <Text
-            style={{
-              fontSize: 12,
-              color: colors.textMuted,
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            {t('profile.version', { version })}
-          </Text>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );

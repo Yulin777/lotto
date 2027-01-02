@@ -3,6 +3,7 @@ import { render } from '@testing-library/react-native';
 import { groupsInLanguage } from './whatsNew';
 import { WhatsNewScreen } from './whatsNewScreen';
 import { useUIStore } from '@/features/ui/uiStore';
+jest.mock('expo-constants', () => ({ expoConfig: { version: '1.0.0' } }));
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
 
@@ -67,6 +68,23 @@ describe('WhatsNewScreen', () => {
     expect(screen.getByText('חדש')).toBeTruthy();
     expect(screen.getByText(/שורה חדשה בפרופיל/)).toBeTruthy();
     expect(screen.getByTestId('whatsNew-fixed')).toBeTruthy();
+  });
+
+  it('shows the build stamp so the exact build is identifiable', async () => {
+    useUIStore.setState({ language: 'en' });
+    const screen = await render(<WhatsNewScreen />);
+    // No EXPO_PUBLIC_BUILD_* in Jest: honest dev stamp, real app version.
+    expect(screen.getByTestId('whatsNew-build')).toBeTruthy();
+    expect(screen.getByText(/Version \d+\.\d+\.\d+ · dev · dev/)).toBeTruthy();
+  });
+
+  it('keeps the stamp LTR inside a Hebrew paragraph', async () => {
+    useUIStore.setState({ language: 'he' });
+    const screen = await render(<WhatsNewScreen />);
+    const stamp = screen.getByTestId('whatsNew-build');
+    const flat = Object.assign({}, ...[].concat(stamp.props.style));
+    expect(flat.textAlign).toBe('right');
+    expect(screen.getByText(/\d+\.\d+\.\d+ · dev · dev/)).toBeTruthy();
   });
 
   it('renders the notes in English for an English reader', async () => {
