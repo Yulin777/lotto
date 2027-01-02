@@ -14,6 +14,10 @@ let mockJackpot = {
 };
 let mockLatest: { drawNumber: number; date: string } | null = { drawNumber: 3998, date: '2026-12-26' };
 
+// This spec drives its own clock with setSystemTime below, so it overrides the
+// suite-wide fixed-Wednesday useNow default (jest.setupAfterEnv.js, #299) with a
+// system-time-driven one.
+jest.mock('@/lib/useNow', () => ({ useNow: () => new Date() }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/features/results/useJackpot', () => ({ useJackpot: () => mockJackpot }));
 jest.mock('@/features/results/useDraws', () => ({ useDraws: () => ({ latestDraw: mockLatest }) }));

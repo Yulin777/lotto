@@ -1,5 +1,8 @@
 import { renderHook, act } from '@testing-library/react-native';
-import { useNow } from './useNow';
+
+// The suite-wide default pins useNow to a fixed Wednesday (jest.setupAfterEnv.js, #299);
+// this spec is the clock's subject, so it takes the real hook, not the mock.
+const { useNow } = jest.requireActual<typeof import('./useNow')>('./useNow');
 
 describe('useNow', () => {
   beforeEach(() => jest.useFakeTimers());

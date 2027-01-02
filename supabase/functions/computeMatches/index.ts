@@ -17,8 +17,9 @@ import { batchRange, matchJobOutcome, planBatchCount } from '../_shared/matchJob
  * recorded that work was owed.
  *
  * Now the batches are rows in `public.match_jobs`. Each invocation claims what it can,
- * computes it, and reports back; a five-minute cron posts any draw whose batches are still
- * open, so a killed invocation resumes instead of vanishing. The draw is announced only
+ * computes it, and reports back; a cron posts any draw whose batches are still open (every
+ * fifteen minutes through a draw night, hourly otherwise, migration 038), so a killed
+ * invocation resumes instead of vanishing. The draw is announced only
  * when every batch of it is done, and a batch that used all its attempts goes to Sentry
  * instead of a push.
  */
@@ -187,7 +188,7 @@ Deno.serve(async (req) => {
   try {
     // Auth: the service role key (fetchDrawResults invokes with it), CRON_SECRET,
     // or the scheduler secret in Vault. The Vault path is not optional: the
-    // five-minute match-job resume (migration 029) posts with that secret, and
+    // match-job resume (migrations 029 and 038) posts with that secret, and
     // this function used to accept only the first two, so every resume 401'd
     // and an open plan stayed open - the same shape as the sendNotifications
     // retry in #224, in the one pipeline function #330 did not move (#231).
