@@ -2,6 +2,7 @@ import type { DrawResult } from './types.ts';
 import { ok, err } from './result.ts';
 import type { Result } from './result.ts';
 import type { ParseError } from './paisTypes.ts';
+import { LOTTO_MAX, LOTTO_MIN } from './analyticsTypes.ts';
 
 // Draws parsed out of a Pais results page (#112).
 
@@ -109,8 +110,8 @@ function parseSingleDraw(html: string): Result<DrawResult, ParseError> {
   if (numbers.length !== 6) {
     return err({ reason: `Draw ${drawNumber}: expected 6 numbers, got ${numbers.length}` });
   }
-  if (numbers.some((n) => n < 1 || n > 37)) {
-    return err({ reason: `Draw ${drawNumber}: number out of range 1-37` });
+  if (numbers.some((n) => n < LOTTO_MIN || n > LOTTO_MAX)) {
+    return err({ reason: `Draw ${drawNumber}: number out of range ${LOTTO_MIN}-${LOTTO_MAX}` });
   }
   if (new Set(numbers).size !== 6) {
     return err({ reason: `Draw ${drawNumber}: duplicate numbers` });
