@@ -2,59 +2,118 @@ import { supabase } from '@/lib/supabase';
 import type { LottoSet } from '@/lib/types';
 
 /**
- * The remote half of the sets store (#103).
+ * The remote half of the sets store (#103, #317).
  *
  * The store owns local state and the tombstone list; everything that talks to
  * Supabase lives here, so a network failure has one place to be reported from
  * instead of a `console.warn` inside a state setter. The functions return a
  * result rather than throwing: a failed write never loses the local change, and
  * the caller decides what to do with the failure.
+ *
+ * The sync engine used to write the table directly anyway (#317), which is how a
+ * table ends up with two error behaviours. Every write goes through here now;
+ * batching and the order of a sync stay in the hook, because that is sync policy
+ * rather than persistence.
+ *
+ * Each function takes an optional `userId` for callers that already resolved the
+ * session (the sync engine does, once per run), so a sync does not ask for the
+ * session again for every set it pushes.
  */
 export type SetWriteResult =
   | { ok: true; userId: string }
-  | { ok: false; reason: 'no-session' | 'offline' | 'failed'; message: string };
+  | { ok: false; reason: 'no-session' | 'offline' | 'failed'; message: string; code?: string };
 
 const NO_SESSION = 'no authenticated user';
 
-function failure(reason: 'no-session' | 'offline' | 'failed', message: string, what: string): SetWriteResult {
+function failure(
+  reason: 'no-session' | 'offline' | 'failed',
+  message: string,
+  what: string,
+  code?: string,
+): SetWriteResult {
   console.warn(`[setRepository] ${what} failed:`, message);
-  return { ok: false, reason, message };
+  return { ok: false, reason, message, ...(code ? { code } : {}) };
+}
+
+/** The row shape every write uses. Exported so the sync engine cannot build a second one. */
+export function mapToDb(s: LottoSet, userId: string) {
+  return {
+    id: s.id,
+    user_id: userId,
+    numbers: s.numbers,
+    strong_number: s.strongNumber,
+    set_size: s.setSize,
+    is_double_lotto: s.isDoubleLotto,
+    is_pinned: s.isPinned,
+    source: s.source,
+    filter_config: s.filterConfig,
+    created_at: s.createdAt,
+  };
+}
+
+async function resolveUserId(fallback?: string): Promise<string | undefined> {
+  if (fallback) return fallback;
+  const { data: { session } } = await supabase.auth.getSession();
+  return session?.user?.id;
 }
 
 /** Insert a saved set for the signed-in user (or the set's own user id when there is no session). */
-export async function insertSetRemote(lottoSet: LottoSet): Promise<SetWriteResult> {
+export async function insertSetRemote(lottoSet: LottoSet, userIdOverride?: string): Promise<SetWriteResult> {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id ?? lottoSet.userId;
+    const userId = await resolveUserId(userIdOverride) ?? lottoSet.userId;
     if (!userId) return failure('no-session', NO_SESSION, 'insert');
 
-    const { error } = await supabase.from('sets').insert({
-      id: lottoSet.id,
-      user_id: userId,
-      numbers: lottoSet.numbers,
-      strong_number: lottoSet.strongNumber,
-      set_size: lottoSet.setSize,
-      is_double_lotto: lottoSet.isDoubleLotto,
-      is_pinned: lottoSet.isPinned,
-      source: lottoSet.source,
-      filter_config: lottoSet.filterConfig,
-      created_at: lottoSet.createdAt,
-    });
-    if (error) return failure('failed', error.message, 'insert');
+    const { error } = await supabase.from('sets').insert(mapToDb(lottoSet, userId));
+    if (error) return failure('failed', error.message, 'insert', error.code);
     return { ok: true, userId };
   } catch (e) {
     return failure('failed', e instanceof Error ? e.message : String(e), 'insert');
   }
 }
 
-export async function updatePinRemote(id: string, isPinned: boolean): Promise<SetWriteResult> {
+/**
+ * Upsert a saved set. The sync engine's push path: a set that already exists under
+ * this id is updated, and one that does not is created.
+ */
+export async function upsertSetRemote(lottoSet: LottoSet, userIdOverride?: string): Promise<SetWriteResult> {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
+    const userId = await resolveUserId(userIdOverride) ?? lottoSet.userId;
+    if (!userId) return failure('no-session', NO_SESSION, 'upsert');
+
+    const { error } = await supabase.from('sets').upsert(mapToDb(lottoSet, userId), { onConflict: 'id' });
+    if (error) return failure('failed', error.message, 'upsert', error.code);
+    return { ok: true, userId };
+  } catch (e) {
+    return failure('offline', e instanceof Error ? e.message : String(e), 'upsert');
+  }
+}
+
+/**
+ * Every set the signed-in user owns. The sync engine's pull side: one read, so the
+ * table is spoken to from this file only (#317).
+ */
+export async function fetchSetsRemote(userIdOverride?: string): Promise<
+  { ok: true; userId: string; rows: Record<string, unknown>[] } | { ok: false; reason: 'no-session' | 'offline' | 'failed'; message: string; code?: string }
+> {
+  try {
+    const userId = await resolveUserId(userIdOverride);
+    if (!userId) return failure('no-session', NO_SESSION, 'fetch');
+
+    const { data, error } = await supabase.from('sets').select('*').eq('user_id', userId);
+    if (error) return failure('failed', error.message, 'fetch', error.code);
+    return { ok: true, userId, rows: (data ?? []) as Record<string, unknown>[] };
+  } catch (e) {
+    return failure('offline', e instanceof Error ? e.message : String(e), 'fetch');
+  }
+}
+
+export async function updatePinRemote(id: string, isPinned: boolean, userIdOverride?: string): Promise<SetWriteResult> {
+  try {
+    const userId = await resolveUserId(userIdOverride);
     if (!userId) return failure('no-session', NO_SESSION, 'pin update');
 
     const { error } = await supabase.from('sets').update({ is_pinned: isPinned }).eq('id', id);
-    if (error) return failure('failed', error.message, 'pin update');
+    if (error) return failure('failed', error.message, 'pin update', error.code);
     return { ok: true, userId };
   } catch (e) {
     // A thrown error is the transport failing, not the database rejecting the
@@ -63,14 +122,13 @@ export async function updatePinRemote(id: string, isPinned: boolean): Promise<Se
   }
 }
 
-export async function deleteSetRemote(id: string): Promise<SetWriteResult> {
+export async function deleteSetRemote(id: string, userIdOverride?: string): Promise<SetWriteResult> {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
+    const userId = await resolveUserId(userIdOverride);
     if (!userId) return failure('no-session', NO_SESSION, 'delete');
 
     const { error } = await supabase.from('sets').delete().eq('id', id);
-    if (error) return failure('failed', error.message, 'delete');
+    if (error) return failure('failed', error.message, 'delete', error.code);
     return { ok: true, userId };
   } catch (e) {
     return failure('offline', e instanceof Error ? e.message : String(e), 'delete');

@@ -1,4 +1,4 @@
-import { insertSetRemote, updatePinRemote, deleteSetRemote } from './setRepository';
+import { insertSetRemote, updatePinRemote, deleteSetRemote, upsertSetRemote, fetchSetsRemote } from './setRepository';
 import type { LottoSet } from '@/lib/types';
 
 const mockGetSession = jest.fn();
@@ -7,6 +7,8 @@ const mockUpdate = jest.fn();
 const mockUpdateEq = jest.fn();
 const mockDelete = jest.fn();
 const mockDeleteEq = jest.fn();
+const mockUpsert = jest.fn();
+const mockSelectEq = jest.fn();
 
 jest.mock('@/lib/supabase', () => ({
   supabase: {
@@ -21,6 +23,8 @@ jest.mock('@/lib/supabase', () => ({
         mockDelete();
         return { eq: (...eqArgs: unknown[]) => mockDeleteEq(...eqArgs) };
       },
+      upsert: (...args: unknown[]) => mockUpsert(...args),
+      select: () => ({ eq: (...eqArgs: unknown[]) => mockSelectEq(...eqArgs) }),
     }),
   },
 }));
@@ -164,5 +168,55 @@ describe('deleteSetRemote', () => {
       reason: 'failed',
       message: 'not found',
     });
+  });
+});
+
+describe('upsertSetRemote (#317)', () => {
+  test('writes the row for the user the sync already resolved, without asking for the session again', async () => {
+    mockUpsert.mockResolvedValue({ error: null });
+
+    const result = await upsertSetRemote(lottoSet, 'user-9');
+
+    expect(result).toEqual({ ok: true, userId: 'user-9' });
+    expect(mockGetSession).not.toHaveBeenCalled();
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'set-1', user_id: 'user-9' }),
+      { onConflict: 'id' },
+    );
+  });
+
+  test('reports an RLS failure with its code, so the sync can re-insert under a new id', async () => {
+    mockUpsert.mockResolvedValue({ error: { message: 'new row violates row-level security policy', code: '42501' } });
+
+    const result = await upsertSetRemote(lottoSet, 'user-9');
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'failed',
+      message: 'new row violates row-level security policy',
+      code: '42501',
+    });
+  });
+});
+
+describe('fetchSetsRemote (#317)', () => {
+  test('reads the rows for the signed-in user', async () => {
+    mockGetSession.mockResolvedValue(session('user-9'));
+    mockSelectEq.mockResolvedValue({ data: [{ id: 'set-1' }], error: null });
+
+    const result = await fetchSetsRemote();
+
+    expect(result).toEqual({ ok: true, userId: 'user-9', rows: [{ id: 'set-1' }] });
+    expect(mockSelectEq).toHaveBeenCalledWith('user_id', 'user-9');
+  });
+
+  test('reports a failed read instead of returning an empty list', async () => {
+    mockGetSession.mockResolvedValue(session('user-9'));
+    mockSelectEq.mockResolvedValue({ data: null, error: { message: 'permission denied', code: '42501' } });
+
+    const result = await fetchSetsRemote();
+
+    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ reason: 'failed', message: 'permission denied' });
   });
 });

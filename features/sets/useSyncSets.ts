@@ -5,6 +5,13 @@ import { randomUUID } from 'expo-crypto';
 import { supabase } from '../../lib/supabase';
 import type { LottoSet } from '../../lib/types';
 import { mapFromDb } from './setRowMappers';
+import {
+  deleteSetRemote,
+  fetchSetsRemote,
+  insertSetRemote,
+  updatePinRemote,
+  upsertSetRemote,
+} from './setRepository';
 
 export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'idle';
 
@@ -40,29 +47,24 @@ export function useSyncSets() {
 
       // 1. Push pending deletes
       for (const id of pendingDeletes) {
-        const { error } = await supabase.from('sets').delete().eq('id', id);
-        if (!error) {
+        // The repository reports the failure; the tombstone stays until it succeeds.
+        const result = await deleteSetRemote(id, userId);
+        if (result.ok) {
           useSetStore.getState().clearPendingDelete(id);
         } else {
-          console.warn('[sync] Delete failed:', error.message);
           hadWriteError = true;
         }
       }
 
       // 2. Fetch server sets
-      const { data: serverRows, error } = await supabase
-        .from('sets')
-        .select('*')
-        .eq('user_id', userId);
-
-      if (error) {
-        console.warn('[sync] Fetch failed:', error.message);
+      const fetched = await fetchSetsRemote(userId);
+      if (!fetched.ok) {
         setStatus('offline');
         syncingRef.current = false;
         return;
       }
 
-      const serverSets = (serverRows ?? []).map(mapFromDb);
+      const serverSets = fetched.rows.map(mapFromDb);
       const serverIds = new Set(serverSets.map(s => s.id));
 
       // 3. Push: local sets not on server (re-read fresh state)
@@ -73,11 +75,8 @@ export function useSyncSets() {
       // Re-insert it under a fresh id owned by the current user and update the local copy.
       const reinsertWithNewId = async (s: LottoSet) => {
         const newId = randomUUID();
-        const { error: insertError } = await supabase
-          .from('sets')
-          .insert({ ...mapToDb(s, userId), id: newId });
-        if (insertError) {
-          console.warn('[sync] Re-insert failed:', insertError.message);
+        const result = await insertSetRemote({ ...s, id: newId }, userId);
+        if (!result.ok) {
           hadWriteError = true;
           return;
         }
@@ -93,15 +92,14 @@ export function useSyncSets() {
           continue;
         }
 
-        const { error: upsertError } = await supabase.from('sets').upsert(mapToDb(s, userId), { onConflict: 'id' });
-        if (upsertError) {
+        const upsert = await upsertSetRemote(s, userId);
+        if (!upsert.ok) {
           // Local sets are saved with an empty userId, so ownership is unknown: an RLS
           // failure means the id belongs to a previous account.
-          if (!s.userId && !isAnonymous && isRlsError(upsertError)) {
+          if (!s.userId && !isAnonymous && isRlsError(upsert)) {
             await reinsertWithNewId(s);
             continue;
           }
-          console.warn('[sync] Upsert failed:', upsertError.message);
           hadWriteError = true;
         } else if (s.userId !== userId) {
           useSetStore.getState().reassignSet(s.id, s.id, userId);
@@ -123,9 +121,8 @@ export function useSyncSets() {
       for (const local of freshForPins) {
         const server = serverSets.find(s => s.id === local.id);
         if (server && server.isPinned !== local.isPinned) {
-          const { error: pinError } = await supabase.from('sets').update({ is_pinned: local.isPinned }).eq('id', local.id);
-          if (pinError) {
-            console.warn('[sync] Pin update failed:', pinError.message);
+          const pin = await updatePinRemote(local.id, local.isPinned, userId);
+          if (!pin.ok) {
             hadWriteError = true;
           }
         }
@@ -183,17 +180,3 @@ function isRlsError(error: { code?: string; message?: string }) {
   return error.code === '42501' || /row-level security/i.test(error.message ?? '');
 }
 
-function mapToDb(s: LottoSet, userId: string) {
-  return {
-    id: s.id,
-    user_id: userId,
-    numbers: s.numbers,
-    strong_number: s.strongNumber,
-    set_size: s.setSize,
-    is_double_lotto: s.isDoubleLotto,
-    is_pinned: s.isPinned,
-    source: s.source,
-    filter_config: s.filterConfig,
-    created_at: s.createdAt,
-  };
-}
