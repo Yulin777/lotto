@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { LOTTO_MAX } from '../../lib/analyticsTypes';
+import { LOTTO_MAX } from '../../lib/gameConstants';
 
 /**
  * The pool size is 37 in one TypeScript constant and in SQL that cannot import it (#316).
@@ -40,7 +40,12 @@ describe('the pool size has one source of truth (#316)', () => {
   });
 
   it('keeps one TypeScript constant, with no second copy', () => {
-    expect(readFileSync(join(root, 'lib', 'analyticsTypes.ts'), 'utf8')).toMatch(
+    // The definition lives in gameConstants since #67; analyticsTypes only
+    // re-exports it for the edge functions.
+    expect(readFileSync(join(root, 'lib', 'gameConstants.ts'), 'utf8')).toMatch(
+      /export const LOTTO_MAX = \d+;/,
+    );
+    expect(readFileSync(join(root, 'lib', 'analyticsTypes.ts'), 'utf8')).not.toMatch(
       /export const LOTTO_MAX = \d+;/,
     );
     // The duplicate that #316 removed: offlineDraws had its own 37 under another name.
