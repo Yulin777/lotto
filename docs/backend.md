@@ -53,6 +53,7 @@ draw-night windows are widened to cover both.
 | `lotto-precompute-analytics-weekly` | `17 3 * * 0` | `precomputeAnalytics`, the backstop for a cache every `fetchDrawResults` run already recomputes; a stale cache is still reported same-day by the `analytics_fresh` check |
 | `lotto-maintenance-nightly` | `30 5 * * *` | one run, three steps: `lotto_delete_old_matches()`, `lotto_delete_stale_anonymous_users()`, then `lotto_check_pipeline()`. Each step has its own exception block so a failure in one does not hide the others, and the run then fails as a whole so `cron.job_run_details` records it |
 | `lotto-http-failure-snapshot` | `47 * * * *` | `lotto_snapshot_http_failures()`, counting the responses of the last hour so each row covers a contiguous period |
+| `lotto-observability-prune` | `53 4 * * 0` | `lotto_prune_observability()`: `cron.job_run_details` older than 7 days, `net._http_response` older than 1 day, logged to `lotto_maintenance_log` |
 
 ### Draw provenance and corrections
 
