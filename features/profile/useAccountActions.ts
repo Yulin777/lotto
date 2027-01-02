@@ -70,6 +70,9 @@ export function useAccountActions() {
             // the save can fail inside the service. Say it rather than implying the
             // token is back (#46 review).
             if (!restored?.granted) {
+              // No capture here (#363 review): registerForPushNotifications already
+              // captures its real failures, and granted:false also means the person
+              // denied permission, which is a choice, not a failure.
               console.warn('[profile] The push token could not be restored; alerts stay off until the toggle is used.');
             }
           }
@@ -96,6 +99,10 @@ export function useAccountActions() {
       await supabase.auth.signOut({ scope: 'local' });
       if (!tokenRemoved) {
         console.warn('[profile] This device push token may have outlived the deleted account.');
+        telemetry.captureError(
+          new Error('Push token may have outlived the deleted account'),
+          { tags: { mutation: 'removePushTokenOnDelete' } },
+        );
       }
       showAlert(t('profile.deleteAccountDoneTitle'), t('profile.deleteAccountDoneBody'));
     } catch (error) {

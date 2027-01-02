@@ -158,6 +158,39 @@ describe('delete account', () => {
   });
 });
 
+describe('push-token telemetry (#320, #363 review)', () => {
+  test('captures when the token may have outlived the deleted account', async () => {
+    mockUnregister.mockResolvedValue(false);
+    mockInvoke.mockResolvedValue({ data: { deleted: true }, error: null });
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { result } = await renderHook(() => useAccountActions());
+    await act(() => result.current.confirmDeleteAccount());
+    await pressAlertButton(alertSpy, 0, 'Continue');
+    await pressAlertButton(alertSpy, 1, 'Delete permanently');
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { mutation: 'removePushTokenOnDelete' },
+    });
+  });
+
+  test('does not capture a failed token restore (already reported / permission choice)', async () => {
+    const refusal = new Error('unauthorized');
+    (refusal as unknown as { context: { json: () => Promise<{ reason: string }> } }).context = {
+      json: async () => ({ reason: 'Fresh sign-in required' }),
+    };
+    mockInvoke.mockResolvedValue({ data: null, error: refusal });
+    mockRegister.mockResolvedValue({ granted: false });
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    const { result } = await renderHook(() => useAccountActions());
+    await act(() => result.current.confirmDeleteAccount());
+    await pressAlertButton(alertSpy, 0, 'Continue');
+    await pressAlertButton(alertSpy, 1, 'Delete permanently');
+    expect(mockRegister).toHaveBeenCalledTimes(1);
+    expect(mockCaptureError).not.toHaveBeenCalled();
+  });
+});
+
 describe('sign out', () => {
   test('confirms, signs out and wipes the local data', async () => {
     const alertSpy = jest.spyOn(Alert, 'alert');
