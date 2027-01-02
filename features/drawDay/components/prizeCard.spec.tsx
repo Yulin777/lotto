@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
 import { PrizeCard, easeOutCubic } from './prizeCard';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { MAX_FONT_SCALE } from '@/lib/textScale';
 
 let mockJackpot = {

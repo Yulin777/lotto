@@ -5,7 +5,7 @@ import { useSetBuilder } from './hooks/useSetBuilder';
 import { useQuickPickAnimation } from './hooks/useQuickPickAnimation';
 import { generateQuickPick } from './quickPick';
 import { useSetStore } from './setStore';
-import { useUIStore } from '../ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { useEntitlements } from '@/lib/entitlements';
 import type { SetSource } from '../../lib/types';
 import { useShowNotificationPrompt } from '@/features/notifications';

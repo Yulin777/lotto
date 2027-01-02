@@ -10,7 +10,7 @@ import {
   getDateLocale,
   normalizeLanguage,
 } from '@/lib/i18n';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { renderHook, act } from '@testing-library/react-native';
 
 const placeholders = (s: string) =>

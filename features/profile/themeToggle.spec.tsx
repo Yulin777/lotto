@@ -9,8 +9,8 @@ let mockState = {
   setColorScheme: mockSetColorScheme,
 };
 
-jest.mock('@/features/ui/uiStore', () => ({
-  ...jest.requireActual('@/features/ui/uiStore'),
+jest.mock('@/lib/uiStore', () => ({
+  ...jest.requireActual('@/lib/uiStore'),
   useUIStore: (selector?: (s: typeof mockState) => unknown) =>
     selector ? selector(mockState) : mockState,
 }));

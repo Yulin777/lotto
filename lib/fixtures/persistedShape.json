@@ -12,7 +12,7 @@
     "lib/entitlements.ts ['usage', 'smartPicks'] select=",
     "features/sets/filterStore.ts filter-storage version=1",
     "features/sets/setStore.ts sets-storage version=1",
-    "features/ui/uiStore.ts ui-storage version=1",
+    "lib/uiStore.ts ui-storage version=1",
     "draws mapped: date,draw_number,numbers,numbers,strong_number,time,total_prizes"
   ]
 }

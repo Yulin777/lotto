@@ -6,7 +6,7 @@
  */
 import { useColorScheme } from 'react-native';
 import { DefaultTheme, DarkTheme, type Theme as NavTheme } from '@react-navigation/native';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { isRTL, normalizeLanguage } from './i18n';
 import {
   darkColors,

@@ -11,10 +11,10 @@ const file = (path: string, content: string) => ({ path, content });
 describe('checkDsBoundary', () => {
   it('rejects DS importing app code via alias', () => {
     const v = findViolations([
-      file('design-system/primitives/Text.tsx', "import { useUIStore } from '@/features/ui/uiStore';"),
+      file('design-system/primitives/Text.tsx', "import { useUIStore } from '@/lib/uiStore';"),
     ]);
     expect(v).toEqual([
-      { path: 'design-system/primitives/Text.tsx', spec: '@/features/ui/uiStore', rule: 'ds-forbidden-import' },
+      { path: 'design-system/primitives/Text.tsx', spec: '@/lib/uiStore', rule: 'ds-forbidden-import' },
     ]);
   });
 
@@ -170,7 +170,7 @@ describe('checkDsBoundary', () => {
 
   it('rejects template-literal and comment-obfuscated specifiers', () => {
     const v = findViolations([
-      file('design-system/primitives/Text.tsx', 'const m = await import(`@/features/ui/uiStore`);'),
+      file('design-system/primitives/Text.tsx', 'const m = await import(`@/lib/uiStore`);'),
       file('design-system/primitives/Text.tsx', "import { x } from /* sneaky */ '@/lib/i18n';"),
       file('design-system/primitives/Text.tsx', 'const m = await import(`../../features/${name}`);'),
       file('app/index.tsx', 'const m = await import(`@/design-system/${name}`);'),

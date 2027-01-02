@@ -12,6 +12,7 @@ Pure logic and app services.
 - `entitlements.ts`: Pro gating; its subscription/usage queries live in `entitlementsRepository.ts` (#57). Dev override forces Pro; tests disable it with `?devPro=0` or `EXPO_PUBLIC_DISABLE_DEV_PRO=1`. The free Expert Pick week is the server's (`usage_week_start()`, Monday in Asia/Jerusalem) and is read through `smart_picks_used()`; the client sends no week and no user id (#84).
 - `queryClient.ts`: persistence, `persistBuster`, and `shouldPersistQuery`, which keeps `subscription` and `usage` out of the persisted cache. Bump `persistBuster` when persisted query keys/shapes change; guard: `lib/persistedShape.spec.ts`.
 - `matchEngine.ts`: match counting. `i18n.ts`, `theme.ts`.
+- `uiStore.ts`: language, color scheme, one-time prompts (moved from `features/ui` in #67 so lib's only feature import is the pinned entitlements exception (#67 gate); persisted as `ui-storage`).
 - `gameConstants.ts`: the game's numbers (pool 1-37, strong 1-7) in one place (#67); `analyticsTypes.ts` re-exports them for the edge functions.
 - `fixtures/`: saved pages, `archiveDraws.json` (draws 1035–3999), `persistedShape.json`.
 - `database.types.ts`: the hand-maintained subset of the Supabase schema `createClient<Database>` uses (tables the app touches, plus the `increment_smart_picks` and `smart_picks_used` RPCs). Keep it in step with `supabase/migrations`; a missing column is a typecheck failure (2026-12-31, #57).

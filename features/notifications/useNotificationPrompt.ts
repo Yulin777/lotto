@@ -1,5 +1,5 @@
 import { useSetStore } from '@/features/sets/setStore';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { isDrawDay } from '@/lib/drawSchedule';
 
 /** Returns true if the notification prompt should be shown */

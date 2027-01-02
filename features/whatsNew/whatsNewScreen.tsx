@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { icons } from '@/design-system';
 import { useTheme } from '@/lib/theme';
 import { useTranslation, type TranslationKey } from '@/lib/i18n';
-import { useUIStore } from '@/features/ui/uiStore';
+import { useUIStore } from '@/lib/uiStore';
 import { groupsInLanguage, latestRelease } from './whatsNew';
 import { buildStamp } from '@/lib/buildInfo';
 
