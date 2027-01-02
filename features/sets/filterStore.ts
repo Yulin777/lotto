@@ -20,6 +20,18 @@ interface FilterState {
   resetFilters: () => void;
 }
 
+/**
+ * v0 -> v1 (#63): merge the persisted config over the defaults, so a config
+ * written before a filter field existed rehydrates with that field's default
+ * instead of `undefined`.
+ */
+export function migrateFilterState(persisted: unknown): Partial<FilterState> {
+  const state = (persisted ?? {}) as Partial<FilterState>;
+  const config =
+    state.config && typeof state.config === 'object' ? state.config : ({} as FilterConfig);
+  return { config: { ...DEFAULT_FILTER_CONFIG, ...config } };
+}
+
 export const useFilterStore = create<FilterState>()(
   persist(
     (set) => ({
@@ -51,6 +63,8 @@ export const useFilterStore = create<FilterState>()(
     }),
     {
       name: 'filter-storage',
+      version: 1,
+      migrate: (persisted) => migrateFilterState(persisted) as FilterState,
       storage: createJSONStorage(() => AsyncStorage),
     },
   ),

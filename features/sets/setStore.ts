@@ -18,6 +18,19 @@ interface SetState {
   reassignSet: (oldId: string, newId: string, newUserId: string) => void;
 }
 
+/**
+ * v0 -> v1 (#63): persisted state written before versioning existed. Keep the
+ * user's sets, but a corrupt or shape-drifted payload must not rehydrate as
+ * trusted state — non-array fields fall back to empty.
+ */
+export function migrateSetState(persisted: unknown): Partial<SetState> {
+  const state = (persisted ?? {}) as Partial<SetState>;
+  return {
+    sets: Array.isArray(state.sets) ? state.sets : [],
+    pendingDeletes: Array.isArray(state.pendingDeletes) ? state.pendingDeletes : [],
+  };
+}
+
 export const useSetStore = create<SetState>()(
   persist(
     (set, get) => ({
@@ -71,6 +84,8 @@ export const useSetStore = create<SetState>()(
     }),
     {
       name: 'sets-storage',
+      version: 1,
+      migrate: (persisted) => migrateSetState(persisted) as SetState,
       storage: createJSONStorage(() => AsyncStorage),
     },
   ),
