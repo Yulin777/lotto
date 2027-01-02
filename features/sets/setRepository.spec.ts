@@ -97,12 +97,14 @@ describe('insertSetRemote', () => {
     expect(result).toEqual({ ok: false, reason: 'failed', message: 'duplicate key' });
   });
 
-  test('reports a thrown error instead of throwing', async () => {
+  test('reports a thrown error as offline instead of throwing', async () => {
     mockGetSession.mockRejectedValue(new Error('offline'));
 
     const result = await insertSetRemote(lottoSet);
 
-    expect(result).toEqual({ ok: false, reason: 'failed', message: 'offline' });
+    // A thrown error is the transport failing, not the database rejecting the write, so
+    // it reports 'offline' like the other three calls (#317 review).
+    expect(result).toEqual({ ok: false, reason: 'offline', message: 'offline' });
   });
 });
 
