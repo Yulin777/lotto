@@ -20,6 +20,12 @@ describe('pipeline logging (#99)', () => {
     expect(read(path)).not.toMatch(/\bconsole\.(log|warn|error|info|debug)\b/);
   });
 
+  it('the shared auth check logs through the logger too (#314)', () => {
+    expect(read('supabase/functions/_shared/authorize.ts')).not.toMatch(
+      /\bconsole\.(log|warn|error|info|debug)\b/,
+    );
+  });
+
   it('the shared precompute logs through the logger too', () => {
     expect(read('supabase/functions/_shared/runPrecomputeAnalytics.ts')).not.toMatch(
       /\bconsole\.(log|warn|error|info|debug)\b/,

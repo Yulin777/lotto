@@ -1,7 +1,7 @@
 import { parsePaisDrawPage } from '../../../lib/paisDrawPrizes.ts';
 import { mapPaisApiDraw } from '../../../lib/paisApiDrawPrizes.ts';
 import type { DrawPrizeRow, DrawPrizes } from '../../../lib/paisDrawPrizes.ts';
-import { bearerMatches } from '../_shared/timingSafeEqual.ts';
+import { isAuthorized } from '../_shared/authorize.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { readBodyTextCapped, MAX_RELAY_BODY_BYTES, isPositiveInt } from '../_shared/validateInput.ts';
 import { createLogger, type Logger } from '../_shared/log.ts';
@@ -231,25 +231,6 @@ async function knownDrawNumbers(numbers: number[]): Promise<Set<number> | null> 
     .in('draw_number', numbers);
   if (error) return null;
   return new Set((data ?? []).map((row: { draw_number: number }) => row.draw_number));
-}
-
-/**
- * Auth: cron secret, or the scheduler secret stored in Supabase Vault (the same
- * pair fetchDrawResults accepts, because the same relay and pg_cron callers post here).
- */
-async function isAuthorized(log: Logger, authHeader: string | null): Promise<boolean> {
-  if (!authHeader) return false;
-  const cronSecret = Deno.env.get('CRON_SECRET');
-  if (await bearerMatches(authHeader, cronSecret)) return true;
-
-  const { data, error } = await supabaseAdmin.rpc('lotto_check_fetch_secret', {
-    candidate: authHeader.replace(/^Bearer\s+/i, ''),
-  });
-  if (error) {
-    log.error('secret check failed:', error.message);
-    return false;
-  }
-  return data === true;
 }
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
