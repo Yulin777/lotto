@@ -99,12 +99,16 @@ test('web: a real PKCE return exchanges the code and leaves no callback entry be
 
   await page.goto('/auth/callback?code=test-auth-code');
 
-  await expect.poll(() => tokenCalls.length).toBe(1);
-  // grant_type is in the query string; auth_code and code_verifier are the JSON body.
-  expect(new URL(tokenCalls[0].url).searchParams.get('grant_type')).toBe('pkce');
+  // Count PKCE exchanges only (#303): a refresh grant in the same window is
+  // other auth traffic, and coupling this assertion to it would fail the spec
+  // for a reason unrelated to the exchange. grant_type is in the query string;
+  // auth_code and code_verifier are the JSON body.
+  const pkceCalls = () =>
+    tokenCalls.filter((c) => new URL(c.url).searchParams.get('grant_type') === 'pkce');
+  await expect.poll(() => pkceCalls().length).toBe(1);
   // The seeded verifier has to be in the request: an exchange with an empty
   // verifier would mean the seed was never read.
-  const body = JSON.parse(tokenCalls[0].body) as { auth_code?: string; code_verifier?: string };
+  const body = JSON.parse(pkceCalls()[0].body) as { auth_code?: string; code_verifier?: string };
   expect(body.auth_code).toBe('test-auth-code');
   expect(body.code_verifier).toBe(VERIFIER);
 
@@ -140,8 +144,14 @@ test('web: without a seeded verifier the return is refused and no PKCE exchange 
   await page.goto('/auth/callback?code=test-auth-code');
 
   // The negative control is precise: no PKCE exchange. Other auth traffic (session
-  // reads) may still happen and is not what this is about.
-  await page.waitForTimeout(1000);
-  expect(tokenPosts.filter((u) => u.includes('grant_type=pkce'))).toEqual([]);
+  // reads, a refresh grant) may still happen and is not what this is about, so the
+  // filter keys on the grant_type parameter, not on the token endpoint (#303).
+  // No fixed wait: the failure card is the app's own signal that the exchange
+  // attempt is over, so once it is visible a PKCE POST would already have fired.
   await expect(page.getByText('Sign-in failed. Please try again.').first()).toBeVisible();
+  await expect
+    .poll(() =>
+      tokenPosts.filter((u) => new URL(u).searchParams.get('grant_type') === 'pkce'),
+    )
+    .toEqual([]);
 });
