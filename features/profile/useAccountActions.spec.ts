@@ -76,6 +76,14 @@ describe('clearLocalUserData', () => {
 describe('delete account', () => {
   test('asks twice, then deletes, signs out and wipes local data', async () => {
     mockInvoke.mockResolvedValue({ data: { deleted: true }, error: null });
+    // Seed real local state: the flow's promise is that it is gone afterwards, and a
+    // call-order assertion cannot show that (#324).
+    useSetStore.setState({
+      sets: [
+        { id: 's1', numbers: [1, 2, 3, 4, 5, 6], strongNumber: 1, createdAt: '2026-12-29', isPinned: false, source: 'manual' },
+      ] as never,
+      pendingDeletes: ['gone-1'],
+    });
     const alertSpy = jest.spyOn(Alert, 'alert');
     const { result } = await renderHook(() => useAccountActions());
 
@@ -93,11 +101,21 @@ describe('delete account', () => {
     expect(mockSignOut).toHaveBeenCalled();
     expect(mockQueryClear).toHaveBeenCalled();
     expect(alertSpy.mock.calls[2][0]).toBe('Account deleted');
+    expect(alertSpy.mock.calls[2][1]).toBe('Your account and all your data have been deleted.');
     expect(result.current.isDeletingAccount).toBe(false);
+    // The behaviour, not the calls: nothing of the deleted account is left on the device.
+    expect(useSetStore.getState().sets).toEqual([]);
+    expect(useSetStore.getState().pendingDeletes).toEqual([]);
   });
 
   test('reports a failure and keeps the session when the server refuses', async () => {
     mockInvoke.mockResolvedValue({ data: { deleted: false }, error: null });
+    useSetStore.setState({
+      sets: [
+        { id: 'keep-1', numbers: [2, 4, 6, 8, 10, 12], strongNumber: 2, createdAt: '2026-12-29', isPinned: false, source: 'manual' },
+      ] as never,
+      pendingDeletes: [],
+    });
     const alertSpy = jest.spyOn(Alert, 'alert');
     const { result } = await renderHook(() => useAccountActions());
 
@@ -108,6 +126,8 @@ describe('delete account', () => {
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(mockQueryClear).not.toHaveBeenCalled();
     expect(alertSpy.mock.calls[2][0]).toBe('Error');
+    // A failure leaves the account and the device as they were (#324).
+    expect(useSetStore.getState().sets.map((s) => s.id)).toEqual(['keep-1']);
     // The alert tells the person nothing about why; telemetry is the only record (#315).
     expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
       tags: { mutation: 'deleteAccount' },
