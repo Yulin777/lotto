@@ -43,6 +43,11 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
+const mockCaptureError = jest.fn();
+jest.mock('@/lib/telemetry', () => ({
+  telemetry: { captureError: (...args: unknown[]) => mockCaptureError(...args) },
+}));
+
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
@@ -110,6 +115,17 @@ describe('notificationService', () => {
     expect(mockGetExpoPushTokenAsync).not.toHaveBeenCalled();
   });
 
+  it('reports a permission lookup failure, and returns granted: false (#320)', async () => {
+    mockGetPermissionsAsync.mockRejectedValue(new Error('Native error'));
+
+    await expect(registerForPushNotifications()).resolves.toEqual({ granted: false });
+    // The toggle reads "off" either way, so without this event a device that cannot even
+    // ask for permission looks exactly like one that declined (#320 review).
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'notifications', step: 'permission' },
+    });
+  });
+
   it('skips remote push token fetch on Android in Expo Go (SDK 53+ guard)', async () => {
     mockExecutionEnvironment = 'storeClient';
     mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' });
@@ -135,14 +151,39 @@ describe('notificationService', () => {
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 
-  it('handles push token fetch failure gracefully without throwing', async () => {
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  it('handles push token fetch failure gracefully, and reports it (#320)', async () => {
     mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' });
     mockGetExpoPushTokenAsync.mockRejectedValue(new Error('No Firebase config'));
 
     const res = await registerForPushNotifications();
     expect(res).toEqual({ granted: true });
-    warnSpy.mockRestore();
+    // The person sees a granted toggle either way, so the failure has to reach telemetry
+    // or nobody learns the device is not getting notifications (#320).
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'notifications', step: 'push-token' },
+    });
+  });
+
+  it('reports a rejected token save, the path where a device silently gets no notifications (#320)', async () => {
+    mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' });
+    mockGetExpoPushTokenAsync.mockResolvedValue({ data: 'ExponentPushToken[abc]' });
+    // supabase-js resolves with { error } instead of throwing, so this is the shape a
+    // rejected save takes in production: the catch below it never runs.
+    mockRpc.mockResolvedValue({ error: { message: 'rejected' } });
+
+    const res = await registerForPushNotifications();
+
+    // The person still sees a granted toggle, so this event is the only sign that the
+    // device never registered and draw alerts will not arrive (#320 review).
+    expect(res).toEqual({ granted: true, token: 'ExponentPushToken[abc]' });
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'notifications', step: 'save-token' },
+    });
+    // A PostgrestError is not an Error: the report wraps it so the title says what failed
+    // instead of "[object Object]" (#320 review).
+    const reported = mockCaptureError.mock.calls[0][0] as Error;
+    expect(reported).toBeInstanceOf(Error);
+    expect(reported.message).toBe('rejected');
   });
 
   it("deletes only this device's push token on unregister (#107)", async () => {
@@ -154,7 +195,7 @@ describe('notificationService', () => {
     expect(mockDeleteEq).toHaveBeenCalledWith('token', 'ExponentPushToken[abc]');
   });
 
-  it('reports a failed delete instead of throwing, and swallows transient errors', async () => {
+  it('reports a failed delete with its step, and swallows transient errors', async () => {
     mockGetExpoPushTokenAsync.mockResolvedValue({ data: 'ExponentPushToken[abc]' });
     mockDeleteResult = { data: null, error: new Error('rejected by RLS') };
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -163,6 +204,11 @@ describe('notificationService', () => {
 
     mockGetSession.mockRejectedValueOnce(new Error('Offline'));
     await expect(unregisterPushNotifications()).resolves.toBe(false);
+    // Both shapes of this failure report, and both name the step (#320 review).
+    expect(mockCaptureError).toHaveBeenCalledTimes(2);
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'notifications', step: 'remove-token' },
+    });
     warnSpy.mockRestore();
   });
 
@@ -172,5 +218,8 @@ describe('notificationService', () => {
 
     mockGetPermissionsAsync.mockRejectedValueOnce(new Error('Native error'));
     expect(await getNotificationPermissionStatus()).toBe('undetermined');
+    // A status read stays quiet on purpose: the caller renders 'undetermined' and the
+    // register path is what reports a permission failure (#320 review).
+    expect(mockCaptureError).not.toHaveBeenCalled();
   });
 });
