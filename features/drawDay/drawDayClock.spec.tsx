@@ -4,6 +4,10 @@ import { computeDrawDayState, useDrawDayState } from './useDrawDayState';
 import { PrizeCard } from './components/prizeCard';
 import { setServerTimeOffset } from '@/lib/drawSchedule';
 
+// This spec drives its own clock with setSystemTime, so it overrides the
+// suite-wide fixed-Wednesday useNow default (jest.setupAfterEnv.js, #299) with a
+// system-time-driven one; PrizeCard reads the clock through useNow.
+jest.mock('@/lib/useNow', () => ({ useNow: () => new Date() }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-linear-gradient', () => {
   const { View } = require('react-native');
