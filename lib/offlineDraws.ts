@@ -1,3 +1,4 @@
+import { LOTTO_MAX } from './analyticsTypes';
 import type { DrawResult } from './types';
 
 /**
@@ -22,16 +23,13 @@ import type { DrawResult } from './types';
  */
 type Row = [number, string, number[], number, number];
 
-/** The ball matrix of the current game, the same filter `fetchAllDraws` applies. */
-export const CURRENT_MAX_NUMBER = 37;
-
 let cached: DrawResult[] | null = null;
 
 export function bundledDraws(): DrawResult[] {
   if (cached) return cached;
   const archive = require('./fixtures/archiveDraws.json') as Row[];
   cached = archive
-    .filter((row) => row[4] === CURRENT_MAX_NUMBER)
+    .filter((row) => row[4] === LOTTO_MAX)
     .map(([drawNumber, date, numbers, strongNumber]) => ({
       drawNumber,
       date,

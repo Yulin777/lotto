@@ -2,6 +2,7 @@ import type { DrawResult } from './types.ts';
 import { ok, err } from './result.ts';
 import type { Result } from './result.ts';
 import type { ParseError } from './paisTypes.ts';
+import { LOTTO_MAX, LOTTO_MIN } from './analyticsTypes.ts';
 
 // Draws parsed out of a Pais archive page's JSON-LD (#112).
 
@@ -76,7 +77,7 @@ export function parseArchiveJsonLd(html: string): Result<DrawResult[], ParseErro
     const prizesDigits = prizesRaw.replace(/[^\d]/g, '');
     const totalPrizes = prizesDigits ? parseInt(prizesDigits, 10) : 0;
 
-    if (numbers.length !== 6 || numbers.some((n) => !Number.isFinite(n) || n < 1 || n > 37)) {
+    if (numbers.length !== 6 || numbers.some((n) => !Number.isFinite(n) || n < LOTTO_MIN || n > LOTTO_MAX)) {
       errors.push(`Draw ${drawNumber}: invalid winning numbers "${numbersRaw}"`);
       continue;
     }

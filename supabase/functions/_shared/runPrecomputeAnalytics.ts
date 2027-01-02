@@ -1,5 +1,6 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { createLogger, type Logger } from './log.ts';
+import { LOTTO_MAX } from '../../../lib/analyticsTypes.ts';
 
 import {
   TIME_RANGES,
@@ -31,7 +32,7 @@ async function fetchAllDraws(supabaseAdmin: SupabaseClient): Promise<AnalyticsDr
       .from('draws')
       .select('draw_number, date, numbers')
       // Only 6-of-37 draws (1464 onward); older archive draws use other matrices.
-      .eq('max_number', 37)
+      .eq('max_number', LOTTO_MAX)
       .order('draw_number', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
 

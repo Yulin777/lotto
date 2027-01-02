@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { DrawResult } from '@/lib/types';
 import { mapDraw } from './drawMappers';
+import { LOTTO_MAX } from '@/lib/analyticsTypes';
 
 /** PostgREST returns at most 1,000 rows per request, so the full history is read in pages. */
 const PAGE_SIZE = 1000;
@@ -23,7 +24,7 @@ export async function fetchRecentDraws(limit: number = RECENT_DRAWS_LIMIT): Prom
     .from('draws')
     .select('*')
     // Only 6-of-37 draws (1464 onward); older archive draws use other matrices.
-    .eq('max_number', 37)
+    .eq('max_number', LOTTO_MAX)
     .order('draw_number', { ascending: false })
     .limit(limit);
 
@@ -47,7 +48,7 @@ export async function fetchAllDraws(): Promise<DrawResult[]> {
     const { data, error } = await supabase
       .from('draws')
       .select('draw_number, date, time, numbers, strong_number, total_prizes')
-      .eq('max_number', 37)
+      .eq('max_number', LOTTO_MAX)
       .order('draw_number', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
