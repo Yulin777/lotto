@@ -29,6 +29,7 @@ export function BuildScreen() {
     setLimit,
     showNotificationPrompt,
     promptDismissed,
+    setPromptDismissed,
     showGuruNudge,
     showPrompt,
     handleQuickPick,

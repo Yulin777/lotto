@@ -9,7 +9,6 @@ import { useUIStore } from '../ui/uiStore';
 import { useEntitlements } from '@/lib/entitlements';
 import type { SetSource } from '../../lib/types';
 import { useShowNotificationPrompt } from '@/features/notifications';
-import { useTranslation } from '@/lib/i18n';
 
 /**
  * What the Build screen decides, kept out of its layout (#319).
@@ -175,6 +174,7 @@ export function useBuildScreen() {
     setLimit,
     showNotificationPrompt,
     promptDismissed,
+    setPromptDismissed,
     showGuruNudge,
     showPrompt,
     handleQuickPick,
