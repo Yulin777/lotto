@@ -51,4 +51,4 @@ time, and say in the issue which step you reached:
 - If the health check fails, the order to look at things: `fetchDrawResults` logs (did the draw
   arrive?), `computeMatches` (were matches computed?), `sendNotifications` (did the invoke land?),
   `precomputeAnalytics` (did the cache recompute?). The daily `lotto-precompute-analytics-daily`
-  and `lotto-pipeline-health` jobs are the backstops.
+  job and the `lotto_check_pipeline()` step of `lotto-maintenance-nightly` are the backstops.

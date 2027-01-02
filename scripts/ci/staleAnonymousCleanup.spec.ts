@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+const read = (...parts: string[]) => readFileSync(join(__dirname, '..', '..', ...parts), 'utf8');
+
 // #56: anonymous users inactive for 90 days are deleted daily, with their data.
 // Registered users must never be touched.
 const sql = readFileSync(
   join(__dirname, '..', '..', 'supabase', 'migrations', '015_cleanup_stale_anonymous_users.sql'),
   'utf8',
 ).toLowerCase();
+const nightly = read('supabase', 'migrations', '035_nightly_maintenance_run.sql');
 
 describe('stale anonymous user cleanup (#56)', () => {
   it('selects only anonymous users', () => {
@@ -35,7 +38,12 @@ describe('stale anonymous user cleanup (#56)', () => {
   });
 
   it('runs daily with pg_cron and keeps the function private', () => {
-    expect(sql).toContain("cron.schedule('lotto-stale-anonymous-cleanup', '43 1 * * *'");
+    // The schedule itself moved into the merged nightly run in 035 (#319); what this
+    // asserts here is that this function is still the one that runs, and that it
+    // stays private.
+    expect(nightly).toContain('perform public.lotto_delete_stale_anonymous_users();');
+    // 015 keeps its own schedule line - migrations are history - and 035 removes it.
+    expect(nightly).toContain("array['lotto-matches-retention', 'lotto-stale-anonymous-cleanup', 'lotto-pipeline-health']");
     expect(sql).toContain('security definer');
     expect(sql).toContain("set search_path = ''");
     expect(sql).toContain('revoke all on function public.lotto_delete_stale_anonymous_users(integer) from public, anon, authenticated');
