@@ -11,11 +11,12 @@ const counterProps = (onPress = jest.fn()) =>
 describe('FilterCounter (#323)', () => {
   it('is a button that reports its expanded state and opens the list on press', async () => {
     const onPress = jest.fn();
+    const ref = createRef();
     const { getByTestId, getByRole } = await render(
       <FilterCounter
         canShowFilters
         showFilters
-        counterProps={counterProps(onPress)}
+        counterProps={{ ref, onPress } as unknown as CounterProps}
         accessibilityLabel="2 filters"
         testID="counter"
       >
@@ -25,8 +26,13 @@ describe('FilterCounter (#323)', () => {
 
     const button = getByRole('button', { name: '2 filters' });
     expect(button.props.accessibilityState).toMatchObject({ expanded: true });
+    // The 10pt slop is what makes a 12pt count tappable at all.
+    expect(getByTestId('counter').props.hitSlop).toEqual({ top: 10, bottom: 10, left: 10, right: 10 });
     await fireEvent.press(getByTestId('counter'));
     expect(onPress).toHaveBeenCalled();
+    // The counter's ref has to reach the pressable: the card's touch-outside-to-close
+    // compares touches against it, and a dropped ref breaks that on native only (#323 review).
+    expect(ref.current).not.toBeNull();
   });
 
   it('reports the closed state too, so the toggle is announced both ways', async () => {
