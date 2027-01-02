@@ -1,5 +1,5 @@
 import React from 'react';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useLatestMatches } from './useLatestMatches';
 type Row = Record<string, unknown>;
@@ -90,6 +90,7 @@ describe('useLatestMatches (#91)', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(mockCalls).toEqual([]);
     expect(result.current.matchesBySet.size).toBe(0);
+    expect(result.current.isError).toBe(false);
   });
 });
 
@@ -100,8 +101,39 @@ describe('useLatestMatches error handling (#91)', () => {
 
     const { result } = await renderLatest(['a', 'b', 'c']);
 
-    // The map stays empty rather than showing the two chunks that succeeded.
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    // The map stays empty rather than showing the two chunks that succeeded,
+    // and the failure is reported as an error (#64) — an empty success and a
+    // failed fetch must not look the same to the screen.
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.isLoading).toBe(false);
     expect(result.current.matchesBySet.size).toBe(0);
+  });
+
+  it('keeps cached matches and reports no error when a refresh fails (#64)', async () => {
+    mockRows = (ids) => ids.map((id) => row(id, 4001));
+    const { result } = await renderLatest(['a', 'b']);
+    await waitFor(() => expect(result.current.matchesBySet.size).toBe(2));
+
+    mockErrorFor = () => new Error('offline');
+    await act(async () => { await result.current.refetch(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+
+    expect(result.current.isError).toBe(false);
+    expect(result.current.matchesBySet.get('a')?.drawNumber).toBe(4001);
+  });
+
+  it('enabled empty success is not an error, and a failed refresh over it stays not-error', async () => {
+    // data === [] is cached data: same semantics as useMatchHistory (!data).
+    // useDraws differs (draws.length === 0 reports error); pinned here so
+    // the choice is deliberate, not accidental.
+    const { result } = await renderLatest(['a']);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.isError).toBe(false);
+    expect(result.current.matchesBySet.size).toBe(0);
+
+    mockErrorFor = () => new Error('offline');
+    await act(async () => { await result.current.refetch(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(result.current.isError).toBe(false);
   });
 });
