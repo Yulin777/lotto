@@ -167,4 +167,22 @@ describe('BuildScreen', () => {
     await fireEvent.press(getByLabelText('Clear selections'));
     expect(getByText('0/6')).toBeTruthy();
   });
+
+  it('saves a quick-picked set with source quick_pick (#370 review)', async () => {
+    // Mutation found reviewing #370: flipping lastAction to 'manual' in
+    // useBuildScreen passed the whole spec, because no test saved after a
+    // quick pick. The source is what My Sets badges the set with.
+    const { getByLabelText } = await render(<BuildScreen />);
+
+    await fireEvent.press(getByLabelText('Quick Pick — generate random numbers'));
+    await act(() => {
+      jest.runAllTimers();
+    });
+    await fireEvent.press(getByLabelText('Save Set'));
+
+    const saved = useSetStore.getState().sets;
+    expect(saved).toHaveLength(1);
+    expect(saved[0].source).toBe('quick_pick');
+    expect(saved[0].numbers).toHaveLength(6);
+  });
 });

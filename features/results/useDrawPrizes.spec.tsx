@@ -59,3 +59,31 @@ describe('useDrawPrizes', () => {
     await waitFor(() => expect(getByText('none|false')).toBeTruthy());
   });
 });
+
+function ErrorProbe({ drawNumber }: { drawNumber: number | null }) {
+  const { views, isError, isLoading } = useDrawPrizes(drawNumber);
+  return <Text>{`${isError ? 'error' : 'ok'}|${views.length}|${isLoading}`}</Text>;
+}
+
+describe('useDrawPrizes error paths (#64)', () => {
+  beforeEach(() => {
+    mockSelect.mockReset();
+    mockRpc.mockReset();
+  });
+
+  it('reports an error when the draw rows fail, even if the medians succeed', async () => {
+    mockSelect.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    mockRpc.mockResolvedValue({ data: [], error: null });
+
+    const { getByText } = await render(<ErrorProbe drawNumber={4000} />, { wrapper });
+    await waitFor(() => expect(getByText('error|0|false')).toBeTruthy());
+  });
+
+  it('reports an error when the medians RPC rejects', async () => {
+    mockSelect.mockResolvedValue({ data: [], error: null });
+    mockRpc.mockRejectedValue(new Error('network down'));
+
+    const { getByText } = await render(<ErrorProbe drawNumber={4000} />, { wrapper });
+    await waitFor(() => expect(getByText('error|0|false')).toBeTruthy());
+  });
+});

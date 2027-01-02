@@ -81,3 +81,46 @@ describe('the announced close reaches the schedule (#90)', () => {
     expect(getAnnouncedSalesClose()).toBeNull();
   });
 });
+
+describe('useJackpot error paths (#64)', () => {
+  it('reports an error and no jackpot when the fetch fails with nothing cached', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    const { result } = await renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.jackpot).toBeNull();
+    expect(result.current.announcedClose).toBeNull();
+    // A failed fetch must not publish a close to the schedule.
+    expect(getAnnouncedSalesClose()).toBeNull();
+  });
+
+  it('keeps the cached jackpot and reports no error when a refresh fails', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['jackpot', 'next_draw'], {
+      jackpot: 4000000,
+      doubleJackpot: null,
+      drawNumber: 4133,
+      salesClose: '2026-12-31T20:30:00.000Z',
+      announcedCloseIso: '2026-12-31T20:30:00.000Z',
+    });
+    mockMaybeSingle.mockResolvedValue({ data: null, error: { message: 'offline' } });
+
+    const { result } = await renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
+
+    await waitFor(() => expect(mockMaybeSingle).toHaveBeenCalled());
+    expect(result.current.isError).toBe(false);
+    expect(result.current.jackpot).toBe(4000000);
+  });
+
+  it('surfaces a rejected fetch the same way as a database error', async () => {
+    mockMaybeSingle.mockRejectedValue(new Error('network down'));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    const { result } = await renderHook(() => useJackpot(), { wrapper: wrapperFor(client) });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.jackpot).toBeNull();
+  });
+});
