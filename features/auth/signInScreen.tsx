@@ -1,10 +1,15 @@
 import { View, Text, Platform } from 'react-native';
+import { useTranslation } from '@/lib/i18n';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/lib/theme';
 import { ThemedPressable } from '@/components/themedPressable';
 import { useSignInScreen } from './useSignInScreen';
 
+// Re-exported, not just imported: app/auth/callback.tsx takes these helpers from this path,
+// and loading this module is also what runs WebBrowser.maybeCompleteAuthSession() for that
+// route. Point the callback at ./signInFlow directly and the auth-session completion stops
+// happening there, silently (#319 review).
 export {
   parseAuthCallbackParams,
   isIdentityAlreadyLinkedError,
@@ -17,6 +22,7 @@ export {
 
 export function SignInScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const router = useRouter();
   const { isLoading, error, handleSignIn } = useSignInScreen();
 
