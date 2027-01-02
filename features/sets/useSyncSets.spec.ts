@@ -119,6 +119,35 @@ function useUser(id: string, anon: boolean) {
   signIn(id, anon);
 }
 
+describe('useSyncSets write containment (#317 review)', () => {
+  it('keeps going when one write throws, and still ends offline', async () => {
+    // The in-memory table returns error objects and never throws, so without this case the
+    // containment path has no coverage: a refactor could restore the old abort silently.
+    const broken = makeSet({ id: 'broken-set', userId: '', numbers: [1, 2, 3, 4, 5, 6] });
+    const fine = makeSet({ id: 'fine-set', userId: '', numbers: [7, 8, 9, 10, 11, 12] });
+    useSetStore.setState({ sets: [broken, fine] });
+    useUser('user-7', false);
+
+    const table = setsTable('user-7');
+    mockFrom.mockImplementation(() => ({
+      ...table,
+      upsert: (row: Row) => {
+        if (row.id === 'broken-set') return Promise.reject(new Error('transport died'));
+        return table.upsert(row);
+      },
+    }));
+
+    const { result } = await renderHook(() => useSyncSets());
+    await waitFor(() => expect(result.current.status).toBe('offline'));
+
+    // The run continued past the set that threw, and the one that could be written landed.
+    expect(db.map((r) => r.id)).toContain('fine-set');
+    expect(db.map((r) => r.id)).not.toContain('broken-set');
+    // Nothing is lost: the set that could not be written is still local.
+    expect(useSetStore.getState().sets.map((s) => s.id)).toContain('broken-set');
+  });
+});
+
 describe('useSyncSets cross-account sync', () => {
   it('moves anonymous local sets to an existing Google account without losing either side', async () => {
     const anonSet = makeSet({ id: 'anon-set-1', userId: 'anon-1', numbers: [2, 4, 6, 8, 10, 12] });
