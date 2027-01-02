@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Image, Platform } from 'react-native';
+import { Image, Platform } from 'react-native';
 import { icons } from '@/design-system';
 
 /**
