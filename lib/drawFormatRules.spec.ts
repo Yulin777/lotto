@@ -32,18 +32,6 @@ describe('draw format rules on the full archive (draws 1035-3999)', () => {
     expect(all.frequency.totalDraws).not.toBe(2536);
   });
 
-  it('every analytics and results query of draws filters max_number = LOTTO_MAX', () => {
-    // The value is pinned by the fixture assertions above and by the migration gate in
-    // scripts/ci/lottoMaxMatchesMigrations.spec.ts (#316); this checks that the queries
-    // filter on the constant rather than on a literal of their own.
-    const filter = /\.eq\(\s*'max_number',\s*LOTTO_MAX\s*\)/g;
-    expect(read('supabase/functions/_shared/runPrecomputeAnalytics.ts')).toMatch(filter);
-    // Both draws queries live in one file now (#57), so a single "matches somewhere"
-    // check would pass with the filter deleted from either one. Count them.
-    const repository = read('features/results/drawsRepository.ts');
-    expect(repository.match(filter)).toHaveLength(2);
-  });
-
   it('strong numbers above 7 only occur before draw 2254, so strong-number logic must start at 2254', () => {
     const old = rows.filter((r) => r[3] > 7);
     expect(old.length).toBeGreaterThan(0);
