@@ -1,7 +1,7 @@
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { selectAllPages } from '../_shared/selectAllPages.ts';
 import { isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
-import { bearerMatches } from '../_shared/timingSafeEqual.ts';
+import { isAuthorizedFor } from '../_shared/authorize.ts';
 import { isRetryableStatus, withRetry } from '../_shared/retry.ts';
 import { createLogger } from '../_shared/log.ts';
 
@@ -74,17 +74,13 @@ Deno.serve(async (req) => {
     // in Supabase Vault, which the retry cron in migration 018 sends and which is
     // random rather than a JWT. Without the second path that cron 401s every ten
     // minutes and nothing surfaces it: pg_cron's http_post is fire-and-forget.
-    const authHeader = req.headers.get('Authorization');
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    const isServiceRole = await bearerMatches(authHeader, serviceRoleKey);
-    let isVaultSecret = false;
-    if (!isServiceRole && authHeader) {
-      const { data } = await supabaseAdmin.rpc('lotto_check_fetch_secret', {
-        candidate: authHeader.replace(/^Bearer\s+/i, ''),
-      });
-      isVaultSecret = data === true;
-    }
-    if (!isServiceRole && !isVaultSecret) {
+    // The service role key (computeMatches invokes it) or the scheduler secret in Vault
+    // (the retry cron in migration 018), through the same check the draw pipeline uses:
+    // a header that is not `Bearer <token>` is refused before anything is compared (#330).
+    const authorized = await isAuthorizedFor(log, req.headers.get('Authorization'), [
+      { name: 'service-role', value: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') },
+    ]);
+    if (!authorized) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 
