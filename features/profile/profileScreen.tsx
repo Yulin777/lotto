@@ -1,93 +1,39 @@
-import { useState } from 'react';
-import { View, Text, Image, ScrollView, Switch, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, ScrollView, Switch, ActivityIndicator, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { icons } from '@/design-system';
-import { useAuth } from '@/features/auth';
 import { useTheme } from '@/lib/theme';
 import { ThemeToggle } from './themeToggle';
 import { LanguageToggle, LANGUAGE_NAMES } from './languageToggle';
 import { useTranslation } from '@/lib/i18n';
-import { useUIStore } from '@/features/ui/uiStore';
-import { useNotificationToggle } from '@/features/notifications/useNotificationToggle';
 import { ThemedPressable } from '@/components/themedPressable';
-import { getGoogleProfile } from './googleProfile';
 import { AboutSection } from './aboutSection';
-import { useAccountActions } from './useAccountActions';
+import { ProfileAvatar } from './profileAvatar';
+import { useProfileScreen } from './useProfileScreen';
 
 
 /** Published bilingual privacy policy and terms site (public since 2026-12-22). */
 export { PRIVACY_POLICY_URL } from './legal';
 
 
-function ProfileAvatar({ uri, color }: { uri: string | null; color: string }) {
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const showPhoto = uri !== null && !failed;
-
-  return (
-    <>
-      {(!showPhoto || !loaded) && <icons.User size={19} color={color} strokeWidth={1.8} />}
-      {showPhoto &&
-        // React Native Web uses background images and does not apply a referrer policy.
-        (Platform.OS === 'web' ? (
-          <img
-            src={uri}
-            alt=""
-            referrerPolicy="no-referrer"
-            data-testid="profile-avatar"
-            onLoad={() => setLoaded(true)}
-            onError={() => setFailed(true)}
-            style={{
-              position: 'absolute',
-              top: 0,
-              // rtl-allow -- avatar image fills its circle from the top-left corner, width 100%
-              left: 0,
-              width: '100%',
-              height: '100%',
-              borderRadius: '50%',
-              objectFit: 'cover',
-              opacity: loaded ? 1 : 0,
-            }}
-          />
-        ) : (
-          <Image
-            testID="profile-avatar"
-            accessible={false}
-            source={{ uri }}
-            resizeMode="cover"
-            onLoad={() => setLoaded(true)}
-            onError={() => setFailed(true)}
-            style={{
-              position: 'absolute',
-              top: 0,
-              start: 0,
-              width: '100%',
-              height: '100%',
-              borderRadius: 21,
-              opacity: loaded ? 1 : 0,
-            }}
-          />
-        ))}
-    </>
-  );
-}
-
 export function ProfileScreen() {
-  const { user, isLoading, isAnonymous } = useAuth();
   const { colors, resolvedScheme } = useTheme();
-  const { t, language, isRTL } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
-  const notificationsEnabled = useUIStore((s) => s.notificationsEnabled);
-  const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
-  const notificationsToggle = useNotificationToggle(notificationsEnabled, setNotificationsEnabled);
-
-  const profile = getGoogleProfile(!isLoading && !isAnonymous ? user : null);
-  // Web infers text direction from its content; native follows the root layout direction.
-  const identityTextAlign =
-    Platform.OS === 'web' ? (isRTL ? ('right' as const) : ('left' as const)) : undefined;
-
-  const { isDeletingAccount, confirmDeleteAccount, confirmSignOut } = useAccountActions();
+  const {
+    user,
+    isLoading,
+    isAnonymous,
+    language,
+    isRTL,
+    notificationsEnabled,
+    notificationsToggle,
+    profile,
+    identityTextAlign,
+    isDeletingAccount,
+    confirmDeleteAccount,
+    confirmSignOut,
+  } = useProfileScreen();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={[]}>
