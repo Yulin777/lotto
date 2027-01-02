@@ -35,8 +35,10 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.computeMatches]
-# Called by fetchDrawResults with the service role key; accepts CRON_SECRET for a
-# manual run.
+# Called by fetchDrawResults with the service role key, by the five-minute
+# match-job resume (migration 029) with the Vault secret, and accepts
+# CRON_SECRET for a manual run. verify_jwt would reject the Vault secret at
+# the gateway and strand every open plan (#231).
 verify_jwt = false
 
 [functions.seedHistoricalDraws]

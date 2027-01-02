@@ -1,6 +1,6 @@
 import { computeMatch, type SetInput } from '../../../lib/matchEngine.ts';
 import { percentileValue } from '../../../lib/percentile.ts';
-import { bearerMatches } from '../_shared/timingSafeEqual.ts';
+import { isAuthorizedFor } from '../_shared/authorize.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { supabaseAdmin } from '../_shared/supabaseAdmin.ts';
 import { isNonNegativeInt, isPositiveInt, readJsonObject } from '../_shared/validateInput.ts';
@@ -185,13 +185,18 @@ Deno.serve(async (req) => {
   let log = createLogger('computeMatches');
   const startedAt = Date.now();
   try {
-    // Auth: service role or CRON_SECRET
-    const authHeader = req.headers.get('Authorization');
+    // Auth: the service role key (fetchDrawResults invokes with it), CRON_SECRET,
+    // or the scheduler secret in Vault. The Vault path is not optional: the
+    // five-minute match-job resume (migration 029) posts with that secret, and
+    // this function used to accept only the first two, so every resume 401'd
+    // and an open plan stayed open - the same shape as the sendNotifications
+    // retry in #224, in the one pipeline function #330 did not move (#231).
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    const cronSecret = Deno.env.get('CRON_SECRET');
-    const isServiceRole = await bearerMatches(authHeader, serviceRoleKey);
-    const isCron = await bearerMatches(authHeader, cronSecret);
-    if (!isServiceRole && !isCron) {
+    const authorized = await isAuthorizedFor(log, req.headers.get('Authorization'), [
+      { name: 'service-role', value: serviceRoleKey },
+      { name: 'cron', value: Deno.env.get('CRON_SECRET') },
+    ]);
+    if (!authorized) {
       return jsonResponse({ error: true, reason: 'Unauthorized' }, 401);
     }
 

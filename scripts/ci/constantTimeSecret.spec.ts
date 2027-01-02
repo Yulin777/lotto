@@ -34,12 +34,9 @@ describe('constant-time secret comparison (#43)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it.each(['computeMatches', 'seedHistoricalDraws'])(
-    '%s uses bearerMatches',
-    (fn) => {
-      expect(readFileSync(join(dir, fn, 'index.ts'), 'utf8')).toMatch(/bearerMatches\(/);
-    },
-  );
+  it.each(['seedHistoricalDraws'])('%s uses bearerMatches', (fn) => {
+    expect(readFileSync(join(dir, fn, 'index.ts'), 'utf8')).toMatch(/bearerMatches\(/);
+  });
 
   // fetchDrawResults moved its comparison into the shared module (#314), so the gate
   // follows it: the constant-time compare has to stay there, and both draw-pipeline
@@ -58,7 +55,9 @@ describe('constant-time secret comparison (#43)', () => {
     // precomputeAnalytics and sendNotifications accept the service role key as well, so
     // they pass an explicit list instead of comparing their own header (#330). The
     // comparison itself stays in one module.
-    for (const fn of ['precomputeAnalytics', 'sendNotifications']) {
+    // computeMatches joined them in #231: its resume cron sends the Vault
+    // secret, which only the shared check accepts.
+    for (const fn of ['precomputeAnalytics', 'sendNotifications', 'computeMatches']) {
       const src = readFileSync(join(dir, fn, 'index.ts'), 'utf8');
       expect(src).toMatch(/from '\.\.\/_shared\/authorize\.ts'/);
       expect(src).toMatch(/isAuthorizedFor\(/);

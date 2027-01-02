@@ -12,7 +12,17 @@ const computeMatches = read('supabase', 'functions', 'computeMatches', 'index.ts
 describe('a catch-up notifies only for the newest draw (#108)', () => {
   it('fetchDrawResults tells computeMatches which inserted draw may push', () => {
     expect(fetchDrawResults).toContain('shouldNotifyForDraw');
-    expect(fetchDrawResults).toMatch(/body: \{ drawNumber, notify: shouldNotifyForDraw\(insertedDraws, drawNumber\) \}/);
+    // Both insert paths (relay and Lotto Yashir) dispatch through the one
+    // helper with the same policy; the Yashir path used to pass no flag, so
+    // every backfilled draw defaulted to its own push (#231 review).
+    const dispatches = fetchDrawResults.match(
+      /\(drawNumber\) => shouldNotifyForDraw\(insertedDraws, drawNumber\)/g,
+    );
+    expect(dispatches).toHaveLength(2);
+    expect(fetchDrawResults).toMatch(/body: \{ drawNumber, notify \}/);
+    // The flag is written on the plan before the invoke, so a lost invoke
+    // cannot turn a silent backfill into a push when the resume runs it.
+    expect(fetchDrawResults).toMatch(/p_notify: notify,/);
   });
 
   it('computeMatches stores notify on the plan, so every batch of the draw agrees', () => {
