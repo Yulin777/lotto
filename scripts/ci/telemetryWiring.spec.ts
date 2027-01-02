@@ -12,10 +12,14 @@ const code = (p: string) => read(p).replace(/\/\/.*$/gm, '');
 describe('error reporting wiring', () => {
   it('reports the fire-and-forget computeMatches rejection in fetchDrawResults', () => {
     const src = code('supabase/functions/fetchDrawResults/index.ts');
-    const catches = src.match(/computeMatches invoke failed[\s\S]{0,400}?captureError/g) ?? [];
-    // Four invoke sites: the catch-up loop and the Lotto Yashir path, each also invoked
-    // after a correction so a corrected draw is recomputed (#50 review).
-    expect(catches.length).toBe(4);
+    // Count the invokes, not the catch texts: the Lotto Yashir path now dispatches both its
+    // plain and its correction runs from one helper (#318), so counting messages would count
+    // the wording rather than the wiring. Every invoke must carry a catch that reports.
+    const invokes = [...src.matchAll(/functions\.invoke\('computeMatches'/g)];
+    expect(invokes.length).toBe(3);
+    for (const invoke of invokes) {
+      expect(src.slice(invoke.index, invoke.index + 600)).toMatch(/\.catch\([\s\S]*?captureError/);
+    }
     expect(src).toContain("step: 'invoke-computeMatches'");
   });
 

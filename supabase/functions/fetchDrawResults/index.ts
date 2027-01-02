@@ -328,12 +328,17 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
     return jsonResponse({ error: true, reason: 'Database error', insertedDraws, jackpot }, 500);
   }
 
+  // The old body reassigned `log` inside the insert loop, so everything after it ran stamped
+  // with the last inserted draw (#318 review). persistNewDraws keeps its stamp to itself, so
+  // the stamp is taken here instead: same lines, same draw on them.
+  const dispatchLog = insertedDraws.length > 0 ? log.withDraw(insertedDraws[insertedDraws.length - 1]) : log;
+
   // A correction deleted this draw's matches and its notification claim, so it is computed
   // and announced again; a new draw follows the usual rule (#50 review, #108).
-  dispatchMatchJobs(log, correctedDraws, 'correction');
+  dispatchMatchJobs(dispatchLog, correctedDraws, 'correction');
 
   if (Object.keys(provenance).length > 0) {
-    log.info(`Provenance for ${Object.keys(provenance).length} stored draw(s): ${JSON.stringify(provenance)}`);
+    dispatchLog.info(`Provenance for ${Object.keys(provenance).length} stored draw(s): ${JSON.stringify(provenance)}`);
   }
 
   if (insertedDraws.length === 0) {
@@ -341,7 +346,7 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
     return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, correctedDraws, provenance, source: 'lottoyashir', jackpot });
   }
 
-  dispatchMatchJobs(log, insertedDraws);
+  dispatchMatchJobs(dispatchLog, insertedDraws);
   return await respondWithAnalytics(log.withDraw(latestStored), {
     inserted: true,
     drawNumber: insertedDraws[insertedDraws.length - 1],
