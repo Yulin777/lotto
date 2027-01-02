@@ -1,22 +1,6 @@
 {
   "note": "Known `npm audit --omit=dev` advisories (#94). CI fails on anything not listed here. Regenerate with node scripts/ci/checkAudit.cjs --update.",
   "packages": {
-    "@babel/core": {
-      "severity": "low",
-      "why": "Build-time only; the advisory needs a crafted sourceMappingURL in a file the repo itself builds.",
-      "advisories": [
-        "GHSA-4x5r-pxfx-6jf8"
-      ]
-    },
-    "cross-spawn": {
-      "severity": "critical",
-      "why": "Expo CLI / Metro spawns local processes; the advisory is Windows argument injection into commands the repo itself writes.",
-      "advisories": [
-        "GHSA-ghv9-86vm-4v8m",
-        "GHSA-m6qr-m48x-3xhh",
-        "GHSA-w3gc-668g-rf8f"
-      ]
-    },
     "css-what": {
       "severity": "moderate",
       "why": "Reached through react-native-svg CSS selector parsing, fed SVG the app renders itself rather than remote input.",
@@ -38,6 +22,16 @@
         "GHSA-qx47-vpjg-465w"
       ]
     },
+    "glob": {
+      "severity": "moderate",
+      "why": "Reached through @react-native/metro-config, installed as a peer once legacy-peer-deps was dropped (#70); Metro file matching at build time, not in the shipped bundle.",
+      "advisories": [
+        "GHSA-3g3m-2fjr-6pw4",
+        "GHSA-ph72-6qx5-m2gq",
+        "GHSA-qxr8-q827-836c",
+        "GHSA-w4g8-mp59-hhc3"
+      ]
+    },
     "minimatch": {
       "severity": "moderate",
       "why": "Expo config tooling at build time.",
@@ -52,35 +46,6 @@
       "advisories": [
         "GHSA-3v7f-55p6-f55p",
         "GHSA-c2c7-rcm5-vvqj"
-      ]
-    },
-    "semver": {
-      "severity": "moderate",
-      "why": "Build toolchain.",
-      "advisories": [
-        "GHSA-rfgr-cjwv-66j6"
-      ]
-    },
-    "shell-quote": {
-      "severity": "critical",
-      "why": "Expo CLI shell quoting at build time.",
-      "advisories": [
-        "GHSA-395f-4hp3-45gv",
-        "GHSA-w7jw-789q-3m8p"
-      ]
-    },
-    "terser": {
-      "severity": "moderate",
-      "why": "Minifier at build time; the advisory concerns source maps of input the repo controls.",
-      "advisories": [
-        "GHSA-6jpm-p5cq-9q44"
-      ]
-    },
-    "ua-parser-js": {
-      "severity": "moderate",
-      "why": "Reached through Expo dev tooling, not the shipped bundle.",
-      "advisories": [
-        "GHSA-xmcr-vgrj-vxj8"
       ]
     }
   }

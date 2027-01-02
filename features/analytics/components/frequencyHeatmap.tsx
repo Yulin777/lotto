@@ -5,13 +5,13 @@ import { WidgetHeader } from './cardInfoButton';
 import { computePercentiles } from '@/lib/analyticsCompute';
 import type { FrequencyData } from '../types';
 import { useTheme } from '@/lib/theme';
+import { NUMBERS } from '@/lib/gameConstants';
 
 interface FrequencyHeatmapProps {
   data: FrequencyData;
   onNumberPress?: (number: number) => void;
 }
 
-const NUMBERS = Array.from({ length: 37 }, (_, i) => i + 1);
 const COLS = 7;
 const COLS_PAD_PREFIX = 'pad-';
 

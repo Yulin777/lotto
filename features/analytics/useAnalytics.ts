@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
+import { fetchAnalyticsCache } from './analyticsCacheRepository';
 import type { DrawResult } from '@/lib/types';
 import {
   computeAllRangeStats,
@@ -48,22 +48,7 @@ export function useRangeAnalytics(
 ) {
   const query = useQuery<Record<string, AnalyticsCacheRow> | null>({
     queryKey: ['analytics-range', 2, timeRange],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('analytics_cache')
-        .select('stat_type, data, computed_at')
-        .eq('time_range', timeRange);
-      if (error) {
-        if (error.code === '42P01') return null;
-        throw error;
-      }
-      if (!data || data.length === 0) return null;
-      const byType: Record<string, AnalyticsCacheRow> = {};
-      for (const row of data as Array<{ stat_type: string; data: unknown; computed_at: string }>) {
-        byType[row.stat_type] = row;
-      }
-      return byType;
-    },
+    queryFn: () => fetchAnalyticsCache(timeRange),
     staleTime: 1000 * 60 * 15, // 15 minutes
     retry: false,
   });

@@ -79,5 +79,15 @@ describe('useSetCard (#319)', () => {
     await act(async () => result.current.handleLongPress());
     await act(async () => result.current.handlePin());
     expect(result.current.menuVisible).toBe(false);
+
+    await act(async () => result.current.handleLongPress());
+    await act(async () => result.current.handleDelete());
+    expect(result.current.menuVisible).toBe(false);
+  });
+
+  it('labels a smart pick without a filter config with no count suffix', async () => {
+    const guru = await renderHook(() => useSetCard({ set: { ...set, source: 'smart_pick' } }));
+    expect(guru.result.current.badgeText).toBe('Expert Pick');
+    expect(guru.result.current.canShowFilters).toBe(false);
   });
 });

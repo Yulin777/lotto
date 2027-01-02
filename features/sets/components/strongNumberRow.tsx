@@ -3,11 +3,11 @@ import { NumberCell } from './numberCell';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { getLayoutWidth } from '@/lib/webLayout';
+import { STRONG_MAX } from '@/lib/gameConstants';
 
 const COLUMNS = 7;
 const SCREEN_PADDING = 16;
 const GAP = 6;
-const STRONG_MAX = 7;
 
 interface StrongNumberRowProps {
   selectedStrong: number | null;

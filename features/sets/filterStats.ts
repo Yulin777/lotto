@@ -1,8 +1,10 @@
 import type { DrawResult } from '../../lib/types';
+import { LOTTO_MAX } from '@/lib/gameConstants';
 
 // Draw statistics the filter engine weighs candidates with (#112).
 
-export const MAX_NUMBER = 37;
+/** The regular-number pool size; the constant itself lives in lib/gameConstants (#67). */
+export const MAX_NUMBER = LOTTO_MAX;
 
 export const REFERENCE_WINDOW = 50;
 

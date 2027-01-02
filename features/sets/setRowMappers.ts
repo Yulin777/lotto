@@ -1,13 +1,14 @@
 import type { Database } from '@/lib/database.types';
 import type { LottoSet } from '@/lib/types';
+import { LOTTO_MIN, LOTTO_MAX } from '@/lib/gameConstants';
 import { DEFAULT_FILTER_CONFIG, type FilterConfig } from './types';
 
 export type SetRow = Database['public']['Tables']['sets']['Row'];
 
 const SET_SIZES: readonly number[] = [6, 8, 10, 12];
 const RATIOS: readonly string[] = ['auto', '3:3', '4:2'];
-const NUMBER_MIN = 1;
-const NUMBER_MAX = 37;
+const NUMBER_MIN = LOTTO_MIN;
+const NUMBER_MAX = LOTTO_MAX;
 
 /**
  * The database guarantees these by constraint, but a row that predates a constraint
@@ -128,8 +129,8 @@ export function toFilterConfig(value: unknown): FilterConfig | null {
   });
 
   const sumRange = toggle(value.sumRange, 'sumRange', (enabled, read) => {
-    const min = read('min', 6, 37 * 6);
-    const max = read('max', 6, 37 * 6);
+    const min = read('min', 6, LOTTO_MAX * 6);
+    const max = read('max', 6, LOTTO_MAX * 6);
     if (min === undefined || max === undefined) return null;
     // min > max is unsatisfiable: the engine would retry until it gave up.
     if (min > max) {

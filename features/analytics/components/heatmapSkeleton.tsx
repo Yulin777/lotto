@@ -9,8 +9,9 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
+import { LOTTO_MAX } from '@/lib/gameConstants';
 
-const CIRCLES = Array.from({ length: 37 });
+const CIRCLES = Array.from({ length: LOTTO_MAX });
 
 export function HeatmapSkeleton() {
   const { colors } = useTheme();

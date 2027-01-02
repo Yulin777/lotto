@@ -1,9 +1,9 @@
 {
-  "buster": "2027-01-02-zustand-v1",
+  "buster": "2027-01-02-repository-selects",
   "shape": [
     "features/analytics/useAnalytics.ts ['analytics-range', 2, timeRange] select=stat_type, data, computed_at",
     "features/analytics/useMatchHistory.ts ['matches', 'history'] select=*",
-    "features/results/useDrawPrizes.ts ['draw-prizes', drawNumber] select=",
+    "features/results/useDrawPrizes.ts ['draw-prizes', drawNumber] select=game, tier, winners, prize_per_winner",
     "features/results/useDraws.ts ['draws', 'history'] select=*",
     "features/results/useFullDrawHistory.ts ['draws', 'full-history'] select=draw_number, date, time, numbers, strong_number, total_prizes",
     "features/results/useJackpot.ts ['jackpot', 'next_draw'] select=draw_number, jackpot, double_jackpot, sales_close, sales_close_at",

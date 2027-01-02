@@ -2,7 +2,7 @@
 
 Analytics screen: range chips, frequency heatmap, overdue, odd/even, sum distribution, common pairs, number popup.
 
-- Data: `useRangeAnalytics` reads precomputed `analytics_cache` rows for the selected range; falls back to computing from the local draws (latest 50) if the cache is empty.
+- Data: `useRangeAnalytics` reads precomputed `analytics_cache` rows through `analyticsCacheRepository.ts` (#57) for the selected range; falls back to computing from the local draws (latest 50) if the cache is empty.
 - Chip order (2026-12-30): 30d, 6m, year, Last 50/100/500/1000 draws, All time last. Last 50 is free; year, 100/500/1000 and All time are Pro.
 - Stats use draws with `max_number = 37` (2,536 draws as of draw 3999).
 - Trend in the number popup compares appearance rate in the recent half vs earlier half of the range, deadband 1.5 percentage points.
