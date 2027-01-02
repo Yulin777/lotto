@@ -68,21 +68,24 @@ describe('FilterCounter (#323)', () => {
     );
     await fireEvent(withMenu.getByTestId('counter'), 'longPress');
     expect(onLongPress).toHaveBeenCalled();
-    // The badge's 400ms, so the menu opens on a press-and-hold rather than RN's default.
-    expect(withMenu.getByTestId('counter').props.delayLongPress).toBe(400);
 
+    // Without a menu a long press is just a press that took longer: it must not
+    // fire the toggle. (The 400ms itself is Pressability config, not host props,
+    // so it is asserted where it is observable: the badge menu in setCard.spec.)
+    const onPress = jest.fn();
     const withoutMenu = await render(
       <FilterCounter
         canShowFilters
         showFilters={false}
-        counterProps={counterProps()}
+        counterProps={counterProps(onPress)}
         accessibilityLabel="1 / 3"
         testID="counter"
       >
         <Text>1 / 3</Text>
       </FilterCounter>,
     );
-    expect(withoutMenu.getByTestId('counter').props.delayLongPress).toBeUndefined();
+    await fireEvent(withoutMenu.getByTestId('counter'), 'longPress');
+    expect(onPress).not.toHaveBeenCalled();
   });
 
   it('renders the same content as a plain view when this card has no filters to show', async () => {
