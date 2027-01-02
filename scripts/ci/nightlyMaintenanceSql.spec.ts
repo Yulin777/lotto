@@ -61,11 +61,11 @@ insert into cron.job (jobname, schedule, command) values
   ('lotto-pipeline-health', '30 5 * * *', 'select 1');
 `;
 
+// `last_value` alone cannot tell "never called" from "called once": a fresh sequence
+// reports 1 either way. `is_called` is the flag that records it, so the probe carries both.
+const probe = (name: string) => `(select last_value || ':' || is_called from public.${name})`;
 const steps = () =>
-  psql(
-    conn,
-    `select (select last_value from public.step_matches) || '|' || (select last_value from public.step_anon) || '|' || (select last_value from public.step_pipeline);`,
-  );
+  psql(conn, `select ${probe('step_matches')} || '|' || ${probe('step_anon')} || '|' || ${probe('step_pipeline')};`);
 
 maybe('one nightly maintenance run (#319)', () => {
   beforeAll(() => {
@@ -97,9 +97,9 @@ maybe('one nightly maintenance run (#319)', () => {
     expect(() => psql(conn, 'select public.lotto_run_nightly_maintenance();')).toThrow(/retention exploded/);
 
     // Sequences are not transactional, so they prove the later steps ran even though the
-    // whole run rolled back. A sequence nobody has called reports last_value 1, so the
-    // untouched first step stays at 1 while the other two advance to 2.
-    expect(steps()).toBe('1|2|2');
+    // whole run rolled back. The first step threw before touching its sequence, so its
+    // is_called is still false; the other two ran once each.
+    expect(steps()).toBe('1:false|1:true|1:true');
   });
 
   it('succeeds when every step succeeds', () => {
@@ -112,8 +112,8 @@ maybe('one nightly maintenance run (#319)', () => {
 
     psql(conn, 'select public.lotto_run_nightly_maintenance();');
 
-    // All three advanced from where the failed run left them: 1 -> 2, 2 -> 3, 2 -> 3.
-    expect(steps()).toBe('2|3|3');
+    // The first step now runs too (1, called), and the other two take their second value.
+    expect(steps()).toBe('1:true|2:true|2:true');
     // The successful run commits: its side effects are there afterwards.
     expect(psql(conn, 'select count(*) from public.step_calls;')).toBe('3');
   });
