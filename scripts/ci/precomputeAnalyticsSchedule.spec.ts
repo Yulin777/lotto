@@ -8,8 +8,17 @@ const fetchDrawResults = read('supabase', 'functions', 'fetchDrawResults', 'inde
 const shared = read('supabase', 'functions', '_shared', 'runPrecomputeAnalytics.ts');
 
 describe('precomputeAnalytics has its own schedule (#100)', () => {
-  it('schedules the function daily through pg_cron', () => {
-    expect(migration).toContain("cron.schedule('lotto-precompute-analytics-daily', '17 3 * * *'");
+  it('schedules the function weekly through pg_cron (#319)', () => {
+    // 022's daily run became weekly: fetchDrawResults recomputes on every run, so the
+    // standalone job is the backstop, not the repair path.
+    const weekly = read('supabase', 'migrations', '036_precompute_weekly.sql');
+    expect(weekly).toContain("cron.schedule('lotto-precompute-analytics-weekly', '17 3 * * 0'");
+    expect(weekly).toContain('functions/v1/precomputeAnalytics');
+    expect(weekly).toContain("name = 'lotto_fetch_draw_results'");
+    // The daily job is removed, not left running beside the weekly one: by id, so a
+    // database where it was never created is not an error.
+    expect(weekly).toContain('cron.unschedule(j.jobid)');
+    expect(weekly).toContain("where j.jobname = 'lotto-precompute-analytics-daily'");
   });
 
   it('calls the precomputeAnalytics endpoint with the scheduler vault secret', () => {

@@ -50,7 +50,7 @@ draw-night windows are widened to cover both.
 | `lotto-notification-retry` | `17 * * * *` | `sendNotifications`, only for a run that started over 15 minutes ago and never finished; hourly because a late-published draw picked up by `lotto-sync-hourly` can start a run at any hour |
 | `lotto-notification-retry-draw-night` | `7,37 19-23 * * 2,6` | the same, every 30 minutes through a draw night |
 | `lotto-notification-retry-draw-night-late` | `7,37 0-1 * * 3,0` | the same, through the small hours after one |
-| `lotto-precompute-analytics-daily` | `17 3 * * *` | `precomputeAnalytics` |
+| `lotto-precompute-analytics-weekly` | `17 3 * * 0` | `precomputeAnalytics`, the backstop for a cache every `fetchDrawResults` run already recomputes; a stale cache is still reported same-day by the `analytics_fresh` check |
 | `lotto-maintenance-nightly` | `30 5 * * *` | one run, three steps: `lotto_delete_old_matches()`, `lotto_delete_stale_anonymous_users()`, then `lotto_check_pipeline()`. Each step has its own exception block so a failure in one does not hide the others, and the run then fails as a whole so `cron.job_run_details` records it |
 | `lotto-http-failure-snapshot` | `47 * * * *` | `lotto_snapshot_http_failures()`, counting the responses of the last hour so each row covers a contiguous period |
 
