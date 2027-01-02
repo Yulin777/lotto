@@ -2,8 +2,6 @@ import React from 'react';
 import { Text } from 'react-native';
 import { render, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 // #65: Expert Pick used useDraws, which stops at the latest 50 draws. It now
 // reads every 6-of-37 draw (max_number = 37), in pages of 1,000.
@@ -64,9 +62,9 @@ describe('useFullDrawHistory (#65)', () => {
     expect(mockRange.mock.calls).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
   });
 
-  it('Expert Pick uses the full history, not the latest-50 Results list', () => {
-    const src = readFileSync(join(__dirname, '..', '..', 'app', 'modal', 'guruPick.tsx'), 'utf8');
-    expect(src).toMatch(/useFullDrawHistory\(\)/);
-    expect(src).not.toMatch(/useDraws\(/);
-  });
+  // "Expert Pick uses this hook, not useDraws" used to be asserted here by reading
+  // app/modal/guruPick.tsx. #319 moved that wiring into features/sets/useGuruPickScreen.ts,
+  // so a text read of the screen proves nothing; the assertion now lives in
+  // features/sets/guruPickModal.spec.tsx, where the modal is rendered and this hook is a
+  // mock that records its calls.
 });

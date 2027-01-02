@@ -50,5 +50,5 @@ time, and say in the issue which step you reached:
   `select checked_at, check_name, status, detail from pipeline_health order by checked_at desc limit 20;`
 - If the health check fails, the order to look at things: `fetchDrawResults` logs (did the draw
   arrive?), `computeMatches` (were matches computed?), `sendNotifications` (did the invoke land?),
-  `precomputeAnalytics` (did the cache recompute?). The daily `lotto-precompute-analytics-daily`
+  `precomputeAnalytics` (did the cache recompute?). The weekly `lotto-precompute-analytics-weekly`
   job and the `lotto_check_pipeline()` step of `lotto-maintenance-nightly` are the backstops.
