@@ -1,4 +1,9 @@
 import { insertSetRemote, updatePinRemote, deleteSetRemote, upsertSetRemote, fetchSetsRemote } from './setRepository';
+
+const mockCaptureError = jest.fn();
+jest.mock('@/lib/telemetry', () => ({
+  telemetry: { captureError: (...args: unknown[]) => mockCaptureError(...args) },
+}));
 import type { LottoSet } from '@/lib/types';
 
 const mockGetSession = jest.fn();
@@ -197,6 +202,11 @@ describe('upsertSetRemote (#317)', () => {
       reason: 'failed',
       message: 'new row violates row-level security policy',
       code: '42501',
+    });
+    // A sync failure is the one nobody sees: the console line goes nowhere in production,
+    // so the capture is what makes it visible (#320).
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { feature: 'sets-sync', step: 'upsert', reason: 'failed', code: '42501' },
     });
   });
 });

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { telemetry } from '@/lib/telemetry';
 import type { LottoSet } from '@/lib/types';
 import type { SetRow } from './setRowMappers';
 
@@ -41,7 +42,12 @@ function failure(
   what: string,
   code?: string,
 ): SetFailure {
+  // The sync runs unattended, so this is the failure nobody sees (#320). The console
+  // line stays for a developer watching a dev build; telemetry is what survives it.
   console.warn(`[setRepository] ${what} failed:`, message);
+  telemetry.captureError(new Error(`${what} failed: ${message}`), {
+    tags: { feature: 'sets-sync', step: what, reason, ...(code ? { code } : {}) },
+  });
   return { ok: false, reason, message, ...(code ? { code } : {}) };
 }
 
