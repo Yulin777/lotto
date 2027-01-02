@@ -2,6 +2,7 @@ import type { DrawResult } from './types.ts';
 import { ok, err } from './result.ts';
 import type { Result } from './result.ts';
 import type { ParseError } from './paisParser.ts';
+import { LOTTO_MAX, LOTTO_MIN, STRONG_MAX, STRONG_MIN } from './gameConstants.ts';
 
 /**
  * Parser for the Lotto Yashir results page (https://www.lottoyashir.co.il/lotto/results).
@@ -83,13 +84,13 @@ function validateDraw(raw: unknown): { draw?: YashirDraw; error?: string } {
   const dt = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(dateRaw);
   if (!dt) return { error: `Draw ${drawNumber}: invalid date "${dateRaw}"` };
   const nums = r.numbers;
-  if (!Array.isArray(nums) || nums.length !== 6 || nums.some((n) => !Number.isInteger(n) || n < 1 || n > 37)) {
+  if (!Array.isArray(nums) || nums.length !== 6 || nums.some((n) => !Number.isInteger(n) || n < LOTTO_MIN || n > LOTTO_MAX)) {
     return { error: `Draw ${drawNumber}: invalid winning numbers ${JSON.stringify(nums)}` };
   }
   if (new Set(nums).size !== 6) return { error: `Draw ${drawNumber}: duplicate numbers` };
   const strong = r.strong;
-  if (typeof strong !== 'number' || !Number.isInteger(strong) || strong < 1 || strong > 7) {
-    return { error: `Draw ${drawNumber}: strong number ${String(strong)} out of range 1-7` };
+  if (typeof strong !== 'number' || !Number.isInteger(strong) || strong < STRONG_MIN || strong > STRONG_MAX) {
+    return { error: `Draw ${drawNumber}: strong number ${String(strong)} out of range ${STRONG_MIN}-${STRONG_MAX}` };
   }
   const extraRaw = r.extra;
   const extra = Array.isArray(extraRaw) && extraRaw.length === 6 &&

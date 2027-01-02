@@ -8,7 +8,7 @@ import {
   fetchSmartPicksUsed,
   incrementSmartPicks,
 } from './entitlementsRepository';
-import type { TimeRange } from '@/features/analytics/types';
+import type { TimeRange } from './analyticsTypes';
 
 const FREE_SET_LIMIT = 10;
 const FREE_SMART_PICKS_PER_WEEK = 3;

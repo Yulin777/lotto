@@ -4,6 +4,7 @@ import type { FilterConfig, FilteredSet, FilterError } from './types';
 import { getActiveFilterCount } from './types';
 import { MAX_NUMBER, REFERENCE_WINDOW, computeCoOccurrence, computeFrequencies, computeOverdue, weightedSelect } from './filterStats';
 import { secureRandomInt } from './quickPick';
+import { STRONG_MAX } from '@/lib/gameConstants';
 import {
   hasDrawDependentFilter,
   checkConsecutive,
@@ -16,7 +17,7 @@ import {
 
 export const PRIMES = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]);
 
-const MAX_STRONG = 7;
+const MAX_STRONG = STRONG_MAX;
 /** Bound for the fraction weighted selection needs; the int source is uniform below it. */
 const FRACTION_BOUND = 2 ** 32;
 
