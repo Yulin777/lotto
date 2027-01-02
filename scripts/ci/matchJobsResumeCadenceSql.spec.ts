@@ -34,19 +34,27 @@ insert into vault.decrypted_secrets values ('lotto_fetch_draw_results', 'test-se
 create table public.draws (draw_number integer primary key);
 `;
 
-// Fires per week for a cron line, expanded rather than assumed, so a typo in a range shows
-// up as a wrong count instead of passing.
-const expand = (field: string): number[] =>
-  field.split(',').flatMap((part) => {
+// Fires per week for a cron line, expanded rather than assumed, so a typo in a range or a
+// wildcard shows up as a wrong count instead of passing. `max` is the field's own bound.
+const expand = (field: string, max: number): number[] => {
+  if (field === '*') return Array.from({ length: max + 1 }, (_, i) => i);
+  if (field.startsWith('*/')) {
+    const step = Number(field.slice(2));
+    const out: number[] = [];
+    for (let i = 0; i <= max; i += step) out.push(i);
+    return out;
+  }
+  return field.split(',').flatMap((part) => {
     const [from, to] = part.split('-');
     if (to === undefined) return [Number(from)];
     const out: number[] = [];
     for (let i = Number(from); i <= Number(to); i += 1) out.push(i);
     return out;
   });
+};
 const firesPerWeek = (schedule: string): number => {
   const [minutes, hours, , , days] = schedule.split(' ');
-  return expand(minutes).length * expand(hours).length * expand(days).length;
+  return expand(minutes, 59).length * expand(hours, 23).length * expand(days, 6).length;
 };
 
 maybe('match-job resume cadence (migration 038, #319)', () => {
@@ -114,7 +122,7 @@ maybe('match-job resume cadence (migration 038, #319)', () => {
     ).toBe('3');
   });
 
-  it('wakes 224 times a week instead of 2,016, and never faster than the claim timeout', () => {
+  it('wakes 224 times a week instead of 2,016, and no faster than the claim timeout', () => {
     const schedules = psql(conn, "select schedule from cron.jobs where jobname like 'lotto-match-jobs-resume%' order by jobname;")
       .split('\n')
       .map((s: string) => s.trim())
@@ -125,9 +133,14 @@ maybe('match-job resume cadence (migration 038, #319)', () => {
     expect(total).toBe(224);
     // A batch cannot be re-claimed until lotto_match_job_claim_timeout() (ten minutes) has
     // passed, so a cadence faster than that would only add wakes that find nothing to do.
+    // Checked within each schedule, not across them: the hourly :23 tick can land four
+    // minutes after the window's :19 tick on a draw night, which is one extra wake an hour
+    // and harmless, since the predicate decides what actually gets posted.
     for (const schedule of schedules) {
-      const minutes = expand(schedule.split(' ')[0]);
-      const gaps = minutes.map((m, i) => (i === 0 ? m : m - minutes[i - 1]));
+      const minutes = expand(schedule.split(' ')[0], 59);
+      const gaps = minutes.map((m, i) =>
+        i === 0 ? m + 60 - minutes[minutes.length - 1] : m - minutes[i - 1],
+      );
       expect(Math.min(...gaps)).toBeGreaterThanOrEqual(10);
     }
   });
