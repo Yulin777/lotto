@@ -21,6 +21,9 @@ import type { SetRow } from './setRowMappers';
  * session (the sync engine does, once per run), so a sync does not ask for the
  * session again for every set it pushes.
  */
+/** The step a failure belongs to, as a union so a typo cannot become a new Sentry group. */
+export type SetStep = 'insert' | 'upsert' | 'fetch' | 'pin update' | 'delete';
+
 /** What a write or a read reports when it did not happen. */
 export type SetFailure = {
   ok: false;
@@ -37,17 +40,26 @@ export type SetFetchResult = { ok: true; userId: string; rows: SetRow[] } | SetF
 const NO_SESSION = 'no authenticated user';
 
 function failure(
-  reason: 'no-session' | 'offline' | 'failed',
+  reason: SetFailure['reason'],
   message: string,
-  what: string,
+  step: SetStep,
   code?: string,
 ): SetFailure {
   // The sync runs unattended, so this is the failure nobody sees (#320). The console
   // line stays for a developer watching a dev build; telemetry is what survives it.
-  console.warn(`[setRepository] ${what} failed:`, message);
-  telemetry.captureError(new Error(`${what} failed: ${message}`), {
-    tags: { feature: 'sets-sync', step: what, reason, ...(code ? { code } : {}) },
-  });
+  console.warn(`[setRepository] ${step} failed:`, message);
+  // Being signed out is a state, not a failure: the sync returns on that path before it
+  // writes anything, so capturing it would put an error-level event with a stack behind
+  // every signed-out device (#320 review).
+  if (reason !== 'no-session') {
+    telemetry.captureError(new Error(`${step} failed: ${message}`), {
+      tags: { feature: 'sets-sync', step, reason, ...(code ? { code } : {}) },
+      // An RLS rejection is the designed recovery, not a fault: the sync re-inserts the
+      // set under a fresh id, and a device that ever held another account hits it once
+      // per set. A warning keeps the signal without reading as a sync failure.
+      level: code === '42501' ? 'warning' : 'error',
+    });
+  }
   return { ok: false, reason, message, ...(code ? { code } : {}) };
 }
 
