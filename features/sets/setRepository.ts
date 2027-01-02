@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { LottoSet } from '@/lib/types';
+import type { SetRow } from './setRowMappers';
 
 /**
  * The remote half of the sets store (#103, #317).
@@ -67,7 +68,9 @@ export async function insertSetRemote(lottoSet: LottoSet, userIdOverride?: strin
     if (error) return failure('failed', error.message, 'insert', error.code);
     return { ok: true, userId };
   } catch (e) {
-    return failure('failed', e instanceof Error ? e.message : String(e), 'insert');
+    // A thrown error is the transport failing, not the database rejecting the write,
+    // so it is the same 'offline' case the other three report (#317 review).
+    return failure('offline', e instanceof Error ? e.message : String(e), 'insert');
   }
 }
 
@@ -93,7 +96,7 @@ export async function upsertSetRemote(lottoSet: LottoSet, userIdOverride?: strin
  * table is spoken to from this file only (#317).
  */
 export async function fetchSetsRemote(userIdOverride?: string): Promise<
-  { ok: true; userId: string; rows: Record<string, unknown>[] } | { ok: false; reason: 'no-session' | 'offline' | 'failed'; message: string; code?: string }
+  { ok: true; userId: string; rows: SetRow[] } | { ok: false; reason: 'no-session' | 'offline' | 'failed'; message: string; code?: string }
 > {
   try {
     const userId = await resolveUserId(userIdOverride);
@@ -101,7 +104,8 @@ export async function fetchSetsRemote(userIdOverride?: string): Promise<
 
     const { data, error } = await supabase.from('sets').select('*').eq('user_id', userId);
     if (error) return failure('failed', error.message, 'fetch', error.code);
-    return { ok: true, userId, rows: (data ?? []) as Record<string, unknown>[] };
+    // The client is typed (createClient<Database>), so the select already returns SetRow[].
+    return { ok: true, userId, rows: data ?? [] };
   } catch (e) {
     return failure('offline', e instanceof Error ? e.message : String(e), 'fetch');
   }
