@@ -34,12 +34,25 @@ describe('constant-time secret comparison (#43)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it.each(['computeMatches', 'precomputeAnalytics', 'sendNotifications', 'seedHistoricalDraws', 'fetchDrawResults'])(
+  it.each(['computeMatches', 'precomputeAnalytics', 'sendNotifications', 'seedHistoricalDraws'])(
     '%s uses bearerMatches',
     (fn) => {
       expect(readFileSync(join(dir, fn, 'index.ts'), 'utf8')).toMatch(/bearerMatches\(/);
     },
   );
+
+  // fetchDrawResults moved its comparison into the shared module (#314), so the gate
+  // follows it: the constant-time compare has to stay there, and both draw-pipeline
+  // functions have to keep importing it. Asserting the import rather than the call is
+  // what makes a second copy impossible to reintroduce quietly.
+  it('the draw pipeline compares through the shared authorize module (#314)', () => {
+    expect(readFileSync(join(dir, '_shared', 'authorize.ts'), 'utf8')).toMatch(/bearerMatches\(/);
+    for (const fn of ['fetchDrawResults', 'ingestDrawPrizes']) {
+      expect(readFileSync(join(dir, fn, 'index.ts'), 'utf8')).toMatch(
+        /from '\.\.\/_shared\/authorize\.ts'/,
+      );
+    }
+  });
 
   it('bearerMatches accepts only the exact secret and never an unset secret', async () => {
     const { bearerMatches, timingSafeEqual } = require('../../supabase/functions/_shared/timingSafeEqual');

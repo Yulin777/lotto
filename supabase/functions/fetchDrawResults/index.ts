@@ -1,5 +1,5 @@
 import { parseLottoResults, parseArchiveJsonLd, parseNextJackpot } from '../../../lib/paisParser.ts';
-import { bearerMatches } from '../_shared/timingSafeEqual.ts';
+import { isAuthorized } from '../_shared/authorize.ts';
 import { parseLottoYashir } from '../../../lib/lottoYashirParser.ts';
 import type { DrawResult } from '../../../lib/types.ts';
 import { shouldNotifyForDraw } from '../../../lib/notificationPolicy.ts';
@@ -543,25 +543,6 @@ async function storeNextJackpot(log: Logger, html: string): Promise<Record<strin
     log.error('jackpot store failed:', e);
     return { stored: false, reason: 'Unexpected error' };
   }
-}
-
-/**
- * Auth: cron secret, or the scheduler secret stored in Supabase Vault
- * (used by the pg_cron job, which cannot read Edge Function secrets).
- */
-async function isAuthorized(log: Logger, authHeader: string | null): Promise<boolean> {
-  if (!authHeader) return false;
-  const cronSecret = Deno.env.get('CRON_SECRET');
-  if (await bearerMatches(authHeader, cronSecret)) return true;
-
-  const { data, error } = await supabaseAdmin.rpc('lotto_check_fetch_secret', {
-    candidate: authHeader.replace(/^Bearer\s+/i, ''),
-  });
-  if (error) {
-    log.error('secret check failed:', error.message);
-    return false;
-  }
-  return data === true;
 }
 
 function parseRelayHtml(html: string): { ok: true; draws: DrawResult[]; source: string } | { ok: false; reason: string } {
