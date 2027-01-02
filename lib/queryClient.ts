@@ -20,7 +20,7 @@ export const asyncStoragePersister = createAsyncStoragePersister({
 export const persistMaxAge = 24 * 60 * 60 * 1000; // 24 hours — matches gcTime
 
 /** Bump whenever a persisted query's data shape changes, so stale shapes are dropped on load. */
-export const persistBuster = '2027-01-01-draw-prizes';
+export const persistBuster = '2027-01-02-zustand-v1';
 
 /**
  * Query scopes that must not be written to disk (#63).

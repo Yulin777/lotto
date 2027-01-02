@@ -40,6 +40,35 @@ export function normalizeAppLanguage(lang: unknown): AppLanguage {
   return APP_LANGUAGES.includes(lang as AppLanguage) ? (lang as AppLanguage) : 'he';
 }
 
+/**
+ * v0 -> v1 (#63): validate each persisted field; anything shape-drifted falls
+ * back to its first-run default rather than rehydrating as trusted state.
+ */
+export function migrateUIState(persisted: unknown): Partial<UIState> {
+  const state = (persisted ?? {}) as Partial<UIState>;
+  const bool = (v: unknown) => (typeof v === 'boolean' ? v : false);
+  return {
+    colorScheme:
+      state.colorScheme === 'light' || state.colorScheme === 'dark' ? state.colorScheme : 'system',
+    language: normalizeAppLanguage(state.language),
+    hasSeenQuickPickPrompt: bool(state.hasSeenQuickPickPrompt),
+    hasSeenGuruNudge: bool(state.hasSeenGuruNudge),
+    lastResultsDropDrawNumber:
+      typeof state.lastResultsDropDrawNumber === 'number' &&
+      Number.isInteger(state.lastResultsDropDrawNumber) &&
+      state.lastResultsDropDrawNumber > 0
+        ? state.lastResultsDropDrawNumber
+        : null,
+    notificationPromptCount:
+      typeof state.notificationPromptCount === 'number' &&
+      Number.isFinite(state.notificationPromptCount) &&
+      state.notificationPromptCount >= 0
+        ? Math.floor(state.notificationPromptCount)
+        : 0,
+    notificationsEnabled: bool(state.notificationsEnabled),
+  };
+}
+
 export const useUIStore = create<UIState>()(
   persist(
     (set) => ({
@@ -67,6 +96,8 @@ export const useUIStore = create<UIState>()(
     }),
     {
       name: 'ui-storage',
+      version: 1,
+      migrate: (persisted) => migrateUIState(persisted) as UIState,
       storage: createJSONStorage(() => AsyncStorage),
       onRehydrateStorage: () => (state) => {
         if (state?.colorScheme) {
