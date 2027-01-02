@@ -54,7 +54,7 @@
         "npm:expo@~58.1.5",
         "npm:jest-expo@~58.0.18",
         "npm:jest@~30.5.2",
-        "npm:lucide-react-native@1.96",
+        "npm:lucide-react-native@1.97",
         "npm:react-dom@19.3.0",
         "npm:react-native-gesture-handler@3.3",
         "npm:react-native-reanimated@4.7.1",
