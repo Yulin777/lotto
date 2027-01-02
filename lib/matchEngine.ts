@@ -26,15 +26,6 @@ function combinations(arr: number[], k: number): number[][] {
   return result;
 }
 
-function countMatches(combo: number[], drawNumbers: number[]): number {
-  const drawSet = new Set(drawNumbers);
-  let count = 0;
-  for (const n of combo) {
-    if (drawSet.has(n)) count++;
-  }
-  return count;
-}
-
 export function computeMatch(set: SetInput, draw: DrawResult): Result<MatchResult, Error> {
   if (!set.numbers || set.numbers.length === 0) {
     return err(new Error('Set has no numbers'));
