@@ -11,6 +11,7 @@ import { functionTelemetry } from '../_shared/telemetry.ts';
 import { recordExistingDrawSighting } from '../_shared/drawSightings.ts';
 import { feedIdentity, sha256Hex, type FeedId } from '../_shared/drawProvenance.ts';
 import { LOTTO_MAX } from '../../../lib/analyticsTypes.ts';
+import { planBatchCount } from '../_shared/matchJobQueue.ts';
 
 // Every line carries the draw it belongs to, so one filter shows the whole
 // fetch -> compute -> notify -> analytics chain for that draw (#99).
@@ -167,14 +168,7 @@ Deno.serve(async (req) => {
     // A corrected draw needs its matches computed again from scratch - the correction
     // deleted them - and it is announced again, because the numbers users were told were
     // wrong (#50 review). Newly inserted draws follow the usual catch-up rule (#108).
-    for (const drawNumber of correctedDraws) {
-      supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber, notify: true } }).catch((err: unknown) => {
-        log.error('computeMatches invoke failed after correction:', err);
-        void telemetry.captureError(err, {
-          tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber, reason: 'correction' },
-        });
-      });
-    }
+    const correctionPlanFailures = await dispatchMatchJobs(log, correctedDraws, () => true, 'correction');
 
     if (Object.keys(provenance).length > 0) {
       log.info(`Provenance for ${Object.keys(provenance).length} stored draw(s): ${JSON.stringify(provenance)}`);
@@ -183,30 +177,26 @@ Deno.serve(async (req) => {
     const latest = draws[0].drawNumber;
     if (insertedDraws.length === 0) {
       log.info(`Up to date (latest Pais draw ${latest})`);
-      return jsonResponse({ inserted: false, drawNumber: latest, insertedDraws, correctedDraws, provenance, source: fetched.source, reason: 'already exists', jackpot });
+      return jsonResponse({ inserted: false, drawNumber: latest, insertedDraws, correctedDraws, provenance, source: fetched.source, reason: 'already exists', jackpot, ...(correctionPlanFailures.length > 0 ? { planFailedDraws: correctionPlanFailures } : {}) }, correctionPlanFailures.length > 0 ? 500 : 200);
     }
 
     // Chain computeMatches for each new draw (it chains sendNotifications).
     // A catch-up can insert several draws at once: only the newest one pushes,
     // the older ones are computed silently (#108).
-    for (const drawNumber of insertedDraws) {
-      supabaseAdmin.functions.invoke('computeMatches', {
-        body: { drawNumber, notify: shouldNotifyForDraw(insertedDraws, drawNumber) },
-      }).catch((err: unknown) => {
-        log.error('computeMatches invoke failed:', err);
-        // Fire-and-forget: this rejection is the only trace that the chain stopped
-        // before matches existed (#40). Report it, do not just log it.
-        void telemetry.captureError(err, {
-          tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber },
-        });
-      });
-    }
+    const planFailures = await dispatchMatchJobs(
+      log,
+      insertedDraws,
+      (drawNumber) => shouldNotifyForDraw(insertedDraws, drawNumber),
+    );
     return await respondWithAnalytics(log, {
       inserted: true,
       drawNumber: insertedDraws[insertedDraws.length - 1],
       insertedDraws,
       source: fetched.source,
       jackpot,
+      ...(correctionPlanFailures.length + planFailures.length > 0
+        ? { planFailedDraws: [...correctionPlanFailures, ...planFailures] }
+        : {}),
     });
   } catch (error) {
     log.error('Unexpected error:', error);
@@ -335,7 +325,7 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
 
   // A correction deleted this draw's matches and its notification claim, so it is computed
   // and announced again; a new draw follows the usual rule (#50 review, #108).
-  dispatchMatchJobs(dispatchLog, correctedDraws, 'correction');
+  const correctionPlanFailures = await dispatchMatchJobs(dispatchLog, correctedDraws, () => true, 'correction');
 
   if (Object.keys(provenance).length > 0) {
     dispatchLog.info(`Provenance for ${Object.keys(provenance).length} stored draw(s): ${JSON.stringify(provenance)}`);
@@ -343,16 +333,26 @@ async function syncFromLottoYashir(baseLog: Logger): Promise<Response> {
 
   if (insertedDraws.length === 0) {
     log.info(`No new draws on Lotto Yashir (latest stored ${latestStored})`);
-    return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, correctedDraws, provenance, source: 'lottoyashir', jackpot });
+    return jsonResponse({ inserted: false, drawNumber: latestStored, insertedDraws, correctedDraws, provenance, source: 'lottoyashir', jackpot, ...(correctionPlanFailures.length > 0 ? { planFailedDraws: correctionPlanFailures } : {}) }, correctionPlanFailures.length > 0 ? 500 : 200);
   }
 
-  dispatchMatchJobs(dispatchLog, insertedDraws);
+  // A catch-up that inserts several draws announces only the newest (#108).
+  // This path used to pass no notify flag at all, so computeMatches defaulted
+  // every backfilled draw to a push of its own.
+  const planFailures = await dispatchMatchJobs(
+    dispatchLog,
+    insertedDraws,
+    (drawNumber) => shouldNotifyForDraw(insertedDraws, drawNumber),
+  );
   return await respondWithAnalytics(log.withDraw(latestStored), {
     inserted: true,
     drawNumber: insertedDraws[insertedDraws.length - 1],
     insertedDraws,
     source: 'lottoyashir',
     jackpot,
+    ...(correctionPlanFailures.length + planFailures.length > 0
+      ? { planFailedDraws: [...correctionPlanFailures, ...planFailures] }
+      : {}),
   });
 }
 
@@ -566,18 +566,102 @@ async function persistNewDraws(
 }
 
 /**
- * Fire the match jobs. A correction also announces again, because the correction deleted
- * the draw's matches and its notification claim.
+ * Plan the match jobs in the database first, then fire the invoke (#231).
+ *
+ * The plan used to be created inside computeMatches, so the un-awaited invoke
+ * was the only thing standing between a stored draw and its matches: when it
+ * was lost, no plan existed, the five-minute resume had nothing to resume,
+ * and the next sync saw the draw already stored and never dispatched again.
+ * That is draw 3999's shape exactly. A correction already plans in the
+ * database (migration 030); a new draw now does the same here, so the invoke
+ * is only an accelerator and a lost one costs five minutes, not the draw.
+ *
+ * The invoke's result is checked, not only its rejection: supabase-js
+ * resolves with `{ error }` on an HTTP failure instead of throwing, so the
+ * old `.catch(...)` never saw a 401 or a 500 from computeMatches.
+ *
+ * Returns the draws whose plan could not be written. Those are reported to
+ * Sentry and fail the run, because nothing durable owns them yet.
  */
-function dispatchMatchJobs(log: Logger, drawNumbers: number[], reason?: 'correction'): void {
+async function dispatchMatchJobs(
+  log: Logger,
+  drawNumbers: number[],
+  notifyFor: (drawNumber: number) => boolean,
+  reason?: 'correction',
+): Promise<number[]> {
+  const planFailures: number[] = [];
   for (const drawNumber of drawNumbers) {
-    supabaseAdmin.functions.invoke('computeMatches', { body: { drawNumber, ...(reason ? { notify: true } : {}) } }).catch((err: unknown) => {
-      log.error(reason ? 'computeMatches invoke failed after correction:' : 'computeMatches invoke failed:', err);
-      void telemetry.captureError(err, {
-        tags: { function: 'fetchDrawResults', step: 'invoke-computeMatches', draw: drawNumber, ...(reason ? { reason } : {}) },
+    const notify = notifyFor(drawNumber);
+    const planned = await planMatchJobs(log, drawNumber, notify, reason);
+    if (!planned) {
+      planFailures.push(drawNumber);
+      continue;
+    }
+    supabaseAdmin.functions
+      .invoke('computeMatches', { body: { drawNumber, notify } })
+      .then(({ error }: { error: unknown }) => {
+        if (!error) return;
+        log.error(
+          reason ? 'computeMatches invoke failed after correction:' : 'computeMatches invoke failed:',
+          error,
+        );
+        void telemetry.captureError(error, {
+          tags: {
+            function: 'fetchDrawResults',
+            step: 'invoke-computeMatches',
+            draw: drawNumber,
+            ...(reason ? { reason } : {}),
+          },
+        });
+      })
+      .catch((err: unknown) => {
+        log.error(
+          reason ? 'computeMatches invoke failed after correction:' : 'computeMatches invoke failed:',
+          err,
+        );
+        void telemetry.captureError(err, {
+          tags: {
+            function: 'fetchDrawResults',
+            step: 'invoke-computeMatches',
+            draw: drawNumber,
+            ...(reason ? { reason } : {}),
+          },
+        });
       });
-    });
   }
+  return planFailures;
+}
+
+/** Write the draw's match-job plan, the durable record that work is owed. */
+async function planMatchJobs(
+  log: Logger,
+  drawNumber: number,
+  notify: boolean,
+  reason?: 'correction',
+): Promise<boolean> {
+  const report = (error: unknown) => {
+    log.error(`Failed to plan match jobs for draw ${drawNumber}:`, error);
+    void telemetry.captureError(error, {
+      tags: {
+        function: 'fetchDrawResults',
+        step: 'plan-match-jobs',
+        draw: drawNumber,
+        ...(reason ? { reason } : {}),
+      },
+    });
+    return false;
+  };
+  const { count, error: countError } = await supabaseAdmin
+    .from('sets')
+    .select('id', { count: 'exact', head: true });
+  if (countError) return report(countError);
+  const { error } = await supabaseAdmin.rpc('lotto_enqueue_match_jobs', {
+    p_draw_number: drawNumber,
+    p_batches: planBatchCount(count ?? 0),
+    p_notify: notify,
+  });
+  if (error) return report(error);
+  return true;
 }
 
 /** Upsert an already parsed upcoming jackpot into next_draw (same rules as the Pais path). */
@@ -741,7 +825,12 @@ function toSnakeCase(draw: DrawResult) {
 async function respondWithAnalytics(log: Logger, body: Record<string, unknown>) {
   const analytics = await runPrecomputeAnalyticsWithRetry(supabaseAdmin, undefined, undefined, undefined, log);
   if (analytics.ok) {
-    return jsonResponse({ ...body, analyticsRecomputed: true });
+    // A draw whose match plan could not be written has nothing durable owning
+    // it, so the run is a failure even when the cache recomputed (#231): the
+    // pg_net snapshot and the pipeline check are how that reaches a human the
+    // same night instead of at the next draw.
+    const planFailed = Array.isArray(body.planFailedDraws) && body.planFailedDraws.length > 0;
+    return jsonResponse({ ...body, analyticsRecomputed: true }, planFailed ? 500 : 200);
   }
   // The detail goes to the logs: the response follows the same generic-errors
   // contract as every other path here, even for the scheduler (#44, #100).
