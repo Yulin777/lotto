@@ -2,7 +2,7 @@ import React, { Component, type ReactNode } from 'react';
 import { View, Text } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import { useTranslation } from '@/lib/i18n';
-import { ThemedPressable } from '@/components/themedPressable';
+import { Button } from '@/design-system';
 
 interface Props {
   children: ReactNode;
@@ -37,21 +37,15 @@ function ErrorFallback({ onReset }: { onReset: () => void }) {
       >
         {t('error.title')}
       </Text>
-      <ThemedPressable
+      {/* The DS button owns the fill, radius, padding and label tone; this screen
+          had a second copy of all four (#322, finding 6). */}
+      <Button
+        variant="primary"
         onPress={onReset}
-        accessibilityRole="button"
         accessibilityLabel={t('error.tryAgainA11y')}
-        style={{
-          backgroundColor: colors.primary,
-          paddingHorizontal: 24,
-          paddingVertical: 12,
-          borderRadius: 12,
-        }}
       >
-        <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '600' }}>
-          {t('error.tryAgain')}
-        </Text>
-      </ThemedPressable>
+        {t('error.tryAgain')}
+      </Button>
     </View>
   );
 }

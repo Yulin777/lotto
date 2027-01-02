@@ -2,10 +2,6 @@
   "note": "App TS/TSX files over 300 lines, with the issue that refactors each one (#105). Remove an entry when the file drops under the limit. Regenerate with node scripts/ci/checkFileSize.cjs --update.",
   "limit": 300,
   "files": {
-    "app/auth/callback.tsx": {
-      "lines": 306,
-      "issue": "#112"
-    },
     "app/modal/guruPick.tsx": {
       "lines": 389,
       "issue": "#96"

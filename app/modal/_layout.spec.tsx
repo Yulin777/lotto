@@ -1,5 +1,6 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
+import { ThemeProvider } from '@/design-system';
 import ModalLayout from './_layout';
 import { ErrorBoundary } from '@/components/errorBoundary';
 
@@ -21,10 +22,14 @@ describe('modal layout (#67)', () => {
       throw new Error('boom');
     };
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    // The fallback's action is the DS Button, which reads the provider the app
+    // mounts above every route (#322).
     const { getByText } = await render(
-      <ErrorBoundary>
-        <Boom />
-      </ErrorBoundary>,
+      <ThemeProvider mode="light" onModeChange={jest.fn()}>
+        <ErrorBoundary>
+          <Boom />
+        </ErrorBoundary>
+      </ThemeProvider>,
     );
     expect(getByText('Something went wrong')).toBeTruthy();
     expect(getByText('Try Again')).toBeTruthy();
