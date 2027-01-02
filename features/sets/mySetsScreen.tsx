@@ -85,7 +85,11 @@ export function MySetsScreen() {
       // Invisible to the user (the reveal still closes), so it has to reach
       // telemetry or a stuck `revealed` flag is never learned about (#320).
       console.warn('[MySetsScreen] Failed to mark match revealed:', error.message);
-      telemetry.captureError(error, { tags: { mutation: 'markMatchRevealed' } });
+      // Wrap the PostgrestError so Sentry groups on a stable title, with the DB
+      // code as a tag (the notificationService/setRepository pattern, #363 review).
+      telemetry.captureError(new Error(error.message), {
+        tags: { mutation: 'markMatchRevealed', ...(error.code ? { code: error.code } : {}) },
+      });
     }
     await refetch();
     setActiveReveal(null);

@@ -70,11 +70,10 @@ export function useAccountActions() {
             // the save can fail inside the service. Say it rather than implying the
             // token is back (#46 review).
             if (!restored?.granted) {
+              // No capture here (#363 review): registerForPushNotifications already
+              // captures its real failures, and granted:false also means the person
+              // denied permission, which is a choice, not a failure.
               console.warn('[profile] The push token could not be restored; alerts stay off until the toggle is used.');
-              telemetry.captureError(
-                new Error('Push token could not be restored after fresh-sign-in refusal'),
-                { tags: { mutation: 'restorePushToken' } },
-              );
             }
           }
           showAlert(t('profile.deleteAccountFreshSignInTitle'), t('profile.deleteAccountFreshSignInBody'), [

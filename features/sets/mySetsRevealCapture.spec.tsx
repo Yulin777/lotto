@@ -10,7 +10,7 @@ import type { LottoSet, Match } from '../../lib/types';
 // #320: a failed mark-revealed write is invisible to the user (the reveal still
 // closes), so it must reach telemetry instead of only console.warn.
 const mockCaptureError = jest.fn();
-const mockUpdateError = { message: 'update denied' };
+const mockUpdateError = { message: 'update denied', code: '42501' };
 
 jest.mock('@/lib/telemetry', () => ({
   telemetry: { captureError: (...args: unknown[]) => mockCaptureError(...args) },
@@ -68,7 +68,7 @@ jest.mock('../reveal/useLatestMatches', () => ({
 }));
 
 jest.mock('../reveal/components/revealCard', () => {
-  const { Pressable: MockPressable, Text: MockText } = require('react-native');
+  const { Pressable: MockPressable, Text: MockText } = jest.requireActual('react-native');
   return {
     RevealCard: ({ onComplete }: { onComplete: (setId: string, matchId: string) => void }) => (
       <MockPressable testID="finish-reveal" onPress={() => onComplete('set-1', 'match-1')}>
@@ -119,8 +119,9 @@ describe('MySetsScreen mark-revealed failure (#320)', () => {
     const { getByTestId } = await render(<MySetsScreen />);
     await fireEvent.press(getByTestId('pre-reveal-card'));
     await fireEvent.press(getByTestId('finish-reveal'));
-    expect(mockCaptureError).toHaveBeenCalledWith(mockUpdateError, {
-      tags: { mutation: 'markMatchRevealed' },
+    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { mutation: 'markMatchRevealed', code: '42501' },
     });
+    expect((mockCaptureError.mock.calls[0][0] as Error).message).toBe('update denied');
   });
 });
