@@ -91,7 +91,10 @@ describe('insertSetRemote', () => {
 
     expect(result).toEqual({ ok: false, reason: 'no-session', message: 'no authenticated user' });
     expect(mockInsert).not.toHaveBeenCalled();
-    // Signed out is a state, not a failure: it reports nothing (#320 review).
+    // Signed out is a state, not a failure: the sync returns before it writes, so this
+    // path reports nothing. Asserted, because a guard that only exists in a comment stays
+    // green when it is inverted (#320 review).
+    expect(mockCaptureError).not.toHaveBeenCalled();
   });
 
   test('reports a database error', async () => {
@@ -220,11 +223,6 @@ describe('upsertSetRemote (#317)', () => {
     expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
       tags: { feature: 'sets-sync', step: 'upsert', reason: 'failed', code: '42501' },
       level: 'warning',
-    });
-    // A sync failure is the one nobody sees: the console line goes nowhere in production,
-    // so the capture is what makes it visible (#320).
-    expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
-      tags: { feature: 'sets-sync', step: 'upsert', reason: 'failed', code: '42501' },
     });
   });
 });
