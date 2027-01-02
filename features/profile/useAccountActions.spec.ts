@@ -110,7 +110,7 @@ describe('delete account', () => {
     expect(alertSpy.mock.calls[2][0]).toBe('Error');
     // The alert tells the person nothing about why; telemetry is the only record (#315).
     expect(mockCaptureError).toHaveBeenCalledWith(expect.any(Error), {
-      tags: { flow: 'deleteAccount' },
+      tags: { mutation: 'deleteAccount' },
     });
   });
 

@@ -101,8 +101,10 @@ export function useAccountActions() {
     } catch (error) {
       // The one destructive flow in the app: when it fails, the person gets a generic
       // alert, so the error has to reach telemetry or nobody can ever learn why (#315).
-      // The alert text stays as it is: it is the user's, not the log's.
-      telemetry.captureError(error, { tags: { flow: 'deleteAccount' } });
+      // The alert text stays as it is: it is the user's, not the log's. The tag is
+      // `mutation`, the same key lib/mutationError.ts uses, so Sentry groups the two
+      // paths together instead of splitting one idea across two tag names (#315 review).
+      telemetry.captureError(error, { tags: { mutation: 'deleteAccount' } });
       showAlert(t('common.error'), t('profile.deleteAccountFailed'));
     } finally {
       deleteInFlight.current = false;
