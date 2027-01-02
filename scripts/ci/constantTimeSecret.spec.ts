@@ -34,7 +34,7 @@ describe('constant-time secret comparison (#43)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it.each(['computeMatches', 'precomputeAnalytics', 'sendNotifications', 'seedHistoricalDraws'])(
+  it.each(['computeMatches', 'seedHistoricalDraws'])(
     '%s uses bearerMatches',
     (fn) => {
       expect(readFileSync(join(dir, fn, 'index.ts'), 'utf8')).toMatch(/bearerMatches\(/);
@@ -51,6 +51,18 @@ describe('constant-time secret comparison (#43)', () => {
       expect(readFileSync(join(dir, fn, 'index.ts'), 'utf8')).toMatch(
         /from '\.\.\/_shared\/authorize\.ts'/,
       );
+    }
+  });
+
+  it('the functions with a wider caller list use it too (#330)', () => {
+    // precomputeAnalytics and sendNotifications accept the service role key as well, so
+    // they pass an explicit list instead of comparing their own header (#330). The
+    // comparison itself stays in one module.
+    for (const fn of ['precomputeAnalytics', 'sendNotifications']) {
+      const src = readFileSync(join(dir, fn, 'index.ts'), 'utf8');
+      expect(src).toMatch(/from '\.\.\/_shared\/authorize\.ts'/);
+      expect(src).toMatch(/isAuthorizedFor\(/);
+      expect(src).not.toMatch(/replace\(\/\^Bearer/);
     }
   });
 

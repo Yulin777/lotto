@@ -16,17 +16,23 @@ describe('sendNotifications authentication', () => {
   const fn = code('supabase/functions/sendNotifications/index.ts');
   const migration = read('supabase/migrations/018_notification_runs.sql');
 
-  it('accepts the service role key', () => {
-    expect(fn).toMatch(/bearerMatches\(authHeader, serviceRoleKey\)/);
+  it('accepts the service role key through the shared check', () => {
+    // The comparison lives in _shared/authorize.ts now (#330); what this function owns is
+    // the list of credentials it accepts.
+    expect(fn).toMatch(/isAuthorizedFor\(log, req\.headers\.get\('Authorization'\)/);
+    expect(fn).toContain("name: 'service-role'");
   });
 
   it('accepts the scheduler secret through the same check precomputeAnalytics uses', () => {
-    expect(fn).toContain("rpc('lotto_check_fetch_secret'");
-    expect(fn).toMatch(/candidate: authHeader\.replace\(\/\^Bearer\\s\+\/i, ''\)/);
+    const shared = code('supabase/functions/_shared/authorize.ts');
+    expect(shared).toContain("rpc('lotto_check_fetch_secret'");
+    expect(shared).toMatch(/candidate/);
+    // And the header has to be a Bearer header before anything is compared (#330).
+    expect(shared).toMatch(/\^Bearer/);
   });
 
   it('rejects a request that carries neither', () => {
-    expect(fn).toMatch(/if \(!isServiceRole && !isVaultSecret\)/);
+    expect(fn).toMatch(/if \(!authorized\)/);
     expect(fn).toContain("reason: 'Unauthorized' }, 401)");
   });
 

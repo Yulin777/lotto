@@ -24,18 +24,31 @@ export function bearerCandidate(authHeader: string | null): string | null {
   return match ? match[1] : null;
 }
 
+/** A credential this function accepts, named so the caller list reads as a decision. */
+export interface AcceptedSecret {
+  name: string;
+  value: string | undefined;
+}
+
 /**
- * True when the caller is the cron job or the scheduler.
+ * True when the caller holds one of `secrets`, or the scheduler secret in Vault.
  *
- * The cron comparison stays on the whole header through `bearerMatches`, which compares
- * in constant time; the Vault comparison uses the parsed token, so the RPC sees the
- * secret and not the scheme.
+ * Each secret is compared on the whole header through `bearerMatches`, which compares in
+ * constant time; the Vault comparison uses the parsed token, so the RPC sees the secret
+ * and not the scheme. A header that is not `Bearer <token>` is refused before any
+ * comparison happens (#224, #330).
  */
-export async function isAuthorized(log: Logger, authHeader: string | null): Promise<boolean> {
+export async function isAuthorizedFor(
+  log: Logger,
+  authHeader: string | null,
+  secrets: AcceptedSecret[],
+): Promise<boolean> {
   const candidate = bearerCandidate(authHeader);
   if (!candidate) return false;
 
-  if (await bearerMatches(authHeader, Deno.env.get('CRON_SECRET'))) return true;
+  for (const secret of secrets) {
+    if (await bearerMatches(authHeader, secret.value)) return true;
+  }
 
   const { data, error } = await supabaseAdmin.rpc('lotto_check_fetch_secret', { candidate });
   if (error) {
@@ -43,4 +56,9 @@ export async function isAuthorized(log: Logger, authHeader: string | null): Prom
     return false;
   }
   return data === true;
+}
+
+/** The draw pipeline's rule: the cron job, or the scheduler's Vault secret. */
+export function isAuthorized(log: Logger, authHeader: string | null): Promise<boolean> {
+  return isAuthorizedFor(log, authHeader, [{ name: 'cron', value: Deno.env.get('CRON_SECRET') }]);
 }

@@ -1,4 +1,4 @@
-import { bearerCandidate, isAuthorized } from './authorize';
+import { bearerCandidate, isAuthorized, isAuthorizedFor } from './authorize';
 
 const mockRpc = jest.fn();
 
@@ -82,5 +82,29 @@ describe('isAuthorized (#314)', () => {
     setCronSecret(undefined);
     mockRpc.mockResolvedValue({ data: false, error: null });
     await expect(isAuthorized(log, 'Bearer undefined')).resolves.toBe(false);
+  });
+});
+
+describe('isAuthorizedFor (#330)', () => {
+  it('accepts any secret in the list it is given', async () => {
+    await expect(
+      isAuthorizedFor(log, 'Bearer service-key', [{ name: 'service-role', value: 'service-key' }]),
+    ).resolves.toBe(true);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('still refuses a header without the Bearer prefix, even when it matches a secret', async () => {
+    await expect(
+      isAuthorizedFor(log, 'service-key', [{ name: 'service-role', value: 'service-key' }]),
+    ).resolves.toBe(false);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('falls through to the Vault for a token that matches no listed secret', async () => {
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    await expect(
+      isAuthorizedFor(log, 'Bearer scheduler-secret', [{ name: 'service-role', value: 'service-key' }]),
+    ).resolves.toBe(true);
+    expect(mockRpc).toHaveBeenCalledWith('lotto_check_fetch_secret', { candidate: 'scheduler-secret' });
   });
 });
